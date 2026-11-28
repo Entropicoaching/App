@@ -18,6 +18,13 @@ const guard = registerHooks({
 let lavProgramHandlinger
 try { ;({ lavProgramHandlinger } = await import('./dashboard/programHandlinger.js')) } finally { guard.deregister() }
 
+// 2509: Slet øvelse udskydes 8 s (exerciseDeletion.js); prøven kører fristen af med 0 ms.
+async function slet(kald) {
+  const original = globalThis.setTimeout
+  globalThis.setTimeout = (fn, ms, ...rest) => original(fn, ms === 8000 ? 0 : ms, ...rest)
+  try { await kald(); await new Promise(klar => original(klar, 30)) } finally { globalThis.setTimeout = original }
+}
+
 function setup(failing) {
   const calls = [], state = {}, refresh = [], flashes = []
   let pending = Promise.resolve()
@@ -57,7 +64,7 @@ const kald = [
   ['addSession', async f => { await f.h.addSession('u1') }, ['AddingSession', 'SessionForm'], 1],
   ['updateSession', async f => { await f.h.updateSession('s1') }, ['EditingSession'], 1],
   ['deleteSession', async f => { f.h.deleteSession('s1'); await f.ventSletning() }, ['OpenSessionId'], 1],
-  ['deleteExercise', async f => { await f.h.deleteExercise('e1') }, [], 1],
+  ['deleteExercise', async f => { await slet(() => f.h.deleteExercise('e1')) }, [], 1],
   ['reorderSession', async f => { await f.h.reorderSession('u1', 's1', 'down') }, [], 2],
   ['reorderExercise', async f => { await f.h.reorderExercise('s1', 'e1', 'down') }, [], 2],
 ]
@@ -70,7 +77,9 @@ for (const [navn, run, lukker, antal] of kald) {
     assert.equal(f.flashes[0].type, 'error')
     assert.match(f.flashes[0].msg, /skrivning afvist/)
     for (const s of lukker) assert.equal(f.state[s], undefined, `${s} maa ikke kaldes ved fejl`)
-    if (!navn.startsWith('reorder')) assert.deepEqual(f.refresh, [])
+    // 2509: den skjulte øvelse hentes igen, når sletningen fejler
+    if (navn === 'deleteExercise') assert.deepEqual(f.refresh, ['a'])
+    else if (!navn.startsWith('reorder')) assert.deepEqual(f.refresh, [])
   })
   test(`1877 ${navn}: lykket skrivning ser ud som foer`, async () => {
     const f = setup(false)

@@ -11,6 +11,7 @@ import { supabase } from '../supabase.js'
 import { progressionOverrideErrors, updateDraftForecast, updateForecastOverrideReason } from '../progressionDraft.js'
 import { blockPurpose, buildPeriodizationSuggestion } from '../periodizationAssistant.js'
 import { nextWeekStartDate, fillMissingWeekDates } from '../weekDates.js'
+import { exerciseDeletion } from './exerciseDeletion.js'
 import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressions } from './programCopy.js'
 
 // ORDRE 456 (A6 i docs/kritik-446): "Kopiér seneste uge" kører ~8 s på en
@@ -569,10 +570,29 @@ export function lavProgramHandlinger({
     fetchWeeks(selectedAthlete.id)
   }
 
-  async function deleteExercise(exerciseId) {
-    const { error } = await supabase.from('exercises').delete().eq('id', exerciseId)
-    if (error) { showFlash(coachTabCleanup ? 'Øvelsen blev ikke slettet. Prøv igen.' : `Kunne ikke slette øvelsen: ${error.message}`, 'error'); return }
-    fetchWeeks(selectedAthlete.id)
+  // 2509: sletningen udskydes 8 s; Fortryd stopper uret og henter ugerne igen (se exerciseDeletion.js).
+  // Lukkes fanen inden da, er intet slettet, så ingen log eller øvelse kan tabes.
+  function deleteExercise(exerciseId) {
+    const ex = (weeks || []).flatMap(w => w.sessions || []).flatMap(x => x.exercises || []).find(e => e.id === exerciseId)
+    const athleteId = selectedAthlete?.id
+    const without = current => {
+      const next = current.map(w => ({ ...w, sessions: (w.sessions || []).map(x => ({ ...x, exercises: (x.exercises || []).filter(e => e.id !== exerciseId) })) }))
+      return current.coachRead ? Object.assign(next, { coachRead: current.coachRead, ...(current.readEvidence ? { readEvidence: current.readEvidence } : {}) }) : next
+    }
+    exerciseDeletion.schedule({
+      id: exerciseId, name: ex?.name || '',
+      remove: async () => {
+        const { error } = await supabase.from('exercises').delete().eq('id', exerciseId)
+        if (error) throw error
+      },
+      onDeleted: () => { if (athleteId) fetchWeeks(athleteId) },
+      onUndone: () => { if (athleteId) fetchWeeks(athleteId) },
+      onError: error => {
+        showFlash(coachTabCleanup ? 'Øvelsen blev ikke slettet. Prøv igen.' : `Kunne ikke slette øvelsen: ${error?.message || 'Prøv igen.'}`, 'error')
+        if (athleteId) fetchWeeks(athleteId)
+      },
+    })
+    setWeeks?.(without)
   }
 
   // ORDRE 2506: et tal som andet argument gemmer det direkte ("+2,5 kg" ved

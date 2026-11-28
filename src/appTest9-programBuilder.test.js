@@ -298,10 +298,17 @@ test('APP-TEST9 flyt øvelse ned renummererer dubletter og bevarer andre pas', a
   ])
 })
 
+// 2509: Slet øvelse udskydes 8 s (exerciseDeletion.js); prøven kører fristen af med 0 ms.
+async function slet(kald) {
+  const original = globalThis.setTimeout
+  globalThis.setTimeout = (fn, ms, ...rest) => original(fn, ms === 8000 ? 0 : ms, ...rest)
+  try { await kald(); await new Promise(klar => original(klar, 30)) } finally { globalThis.setTimeout = original }
+}
+
 test('APP-TEST9 slet øvelse med logs sender kun afgrænset øvelsessletning', async () => {
   const logs = frozen([{ exercise_id: 'e', set_number: 1, exercises: { session_id: 's' } }])
   const f = setup({ athleteLogs: logs })
-  await f.h.deleteExercise('e')
+  await slet(() => f.h.deleteExercise('e'))
   assert.deepEqual(f.calls, [{ table: 'exercises', op: 'delete', where: { field: 'id', value: 'e' } }])
   assert.deepEqual(f.refresh, ['a'])
   assert.equal(logs.length, 1)

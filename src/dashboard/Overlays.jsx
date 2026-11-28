@@ -3,6 +3,7 @@
 // Samme navne som props som i Dashboard; linjerne står i et fragment (ingen DOM-ændring).
 import { VIDEOCOACH_V3_URL } from './coachVideoHjaelp'
 import { s } from '../dashboardShared'
+import ExerciseDeletionNotice from './ExerciseDeletionNotice.jsx'
 
 export default function Overlays({
   confirmDialog, flash, isMobile, setConfirmDialog, videoCoachFrameRef, videoCoachOpen,
@@ -24,6 +25,7 @@ export default function Overlays({
           />
         </div>
       )}
+      <ExerciseDeletionNotice />
       {/* Toast */}
       {flash && (
         <div style={{
