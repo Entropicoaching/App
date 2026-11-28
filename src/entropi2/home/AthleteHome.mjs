@@ -57,10 +57,10 @@ export function HomeRecordCard({ record }) {
 
 // Keep the preview short without losing whitespace or splitting a surrogate pair.
 // The disclosure contains only the remainder, so expanded text is not duplicated.
-function coachMessageParts(content) {
+function coachMessageParts(content, limit = 160) {
   const characters = Array.from(content)
-  if (characters.length <= 160) return { preview: content, rest: '' }
-  const prefix = characters.slice(0, 160).join('')
+  if (characters.length <= limit) return { preview: content, rest: '' }
+  const prefix = characters.slice(0, limit).join('')
   const boundary = prefix.search(/\s+\S*$/)
   const cut = boundary > 0 ? boundary : prefix.length
   return { preview: content.slice(0, cut), rest: content.slice(cut) }
@@ -200,6 +200,8 @@ export default function AthleteHome(props) {
     }
     return !failed
   }
+  const ugeNoteTekst = typeof props.currentWeek?.coach_note === 'string' ? props.currentWeek.coach_note.trim() : ''
+  const ugeNote = ugeNoteTekst && !programLoading && !programError ? coachMessageParts(ugeNoteTekst, 110) : null
   const link = (route, text, style = s.secondary) => h('button', { key: route, type: 'button', style,
     disabled: typeof setTab !== 'function', onClick: go(route) }, text)
   return h('main', { style: s.page, 'aria-label': 'Hjem', 'data-entropi2-home': '' },
@@ -256,6 +258,13 @@ export default function AthleteHome(props) {
       // Ordre 1714: uden program er der intet at åbne; den ene handling er en besked til coachen.
       // Ordre 2035f: programmet ligger også i bundmenuen, så vejen dertil er et tekstlink, ikke endnu en knap.
       noProgram ? link('beskeder', 'Skriv til din coach', s.link) : link('program', 'Se mit program', s.link)),
+    // Ordre 2519: coachens ugenote (som Program viser) møder også atleten på Hjem; ca. tre linjer, resten foldet. Tom note: intet.
+    ugeNote && h('section', { style: { ...s.card, marginBottom: 8 }, 'aria-label': 'Fra din coach, ugens note', 'data-coach-ugenote': '' },
+      h('p', { style: s.eyebrow }, 'Fra din coach'),
+      h('p', { style: { ...s.text, margin: 0 } }, ugeNote.preview),
+      ugeNote.rest && h('details', null,
+        h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer' } }, 'Læs resten af noten'),
+        h('p', { style: s.text }, ugeNote.rest))),
     week?.line && h('p', { style: { ...s.muted, padding: '0 4px' }, 'data-week-sessions': '' }, week.line),
     // Ordre 2035f (Dhurva 2068): en ny klient har lige set guiden med tre trin (2065), som dækker de samme emner.
     // Introen her vises derfor kun, når guiden ikke er gennemført; ellers er guiden den ene intro.
