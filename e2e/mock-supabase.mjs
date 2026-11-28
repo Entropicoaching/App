@@ -423,6 +423,12 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
         for (const col of TIMESTAMP_DEFAULTS[table] || []) {
           if (row[col] == null) row[col] = new Date().toISOString()
         }
+        // 2512: kostplanens triggere (udkast 20261104211000): plan-status default 'forslag'; en godkendelse faar plan, atlet og tid fra versionen og goer planen 'godkendt'.
+        if (table === 'kostplan_v1_plans' && row.status == null) row.status = 'forslag'
+        if (table === 'kostplan_v1_approvals') {
+          const v = (db.kostplan_v1_versions || []).find(x => x.id === row.version_id), pl = v && (db.kostplan_v1_plans || []).find(x => x.id === v.plan_id)
+          if (pl) { row.plan_id = pl.id; row.athlete_id = pl.athlete_id; row.approved_at = row.approved_at ?? new Date().toISOString(); row.approval_kind = row.approval_kind ?? 'coach'; pl.status = 'godkendt' }
+        }
         rows.push(row)
         created.push(row)
       }
