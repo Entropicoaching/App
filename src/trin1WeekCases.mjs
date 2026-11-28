@@ -53,7 +53,7 @@ export function weekCases(enabled) {
     const rows = JSON.parse(readFileSync(new URL('./trin1Flagoversigt.json', import.meta.url), 'utf8'))
     for (const row of rows.filter(row => row.probe)) {
       const actual = await import(new URL('../' + row.module, import.meta.url))
-      assert.equal(actual[row.probe], false, row.name)
+      assert.equal(actual[row.probe], row.probeValue ?? false, row.name)
     }
   })
 

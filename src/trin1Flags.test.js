@@ -32,7 +32,7 @@ test('profile accepts supported release steps and step 1 only activates appData2
 for (const row of catalog.filter(row => row.probe)) {
   test(`default OFF actual import: ${row.name}`, async () => {
     const module = await import(new URL(row.module, root))
-    assert.equal(module[row.probe], false, row.module + ':' + row.probe)
+    assert.equal(module[row.probe], row.probeValue ?? false, row.module + ':' + row.probe)
   })
 }
 

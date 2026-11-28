@@ -161,9 +161,9 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
                 {feedbackEditable ? (
                   <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.55rem' }}>
-                    {videoReviewTemplates === true && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
+                    {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
                       key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
-                      coachId={coachId} athleteName={selectedAthlete.name} updating={updating}
+                      coachId={coachId} athleteName={selectedAthlete.name} updating={updating} quick={videoReviewTemplates === 'hurtig'}
                       focus={videoAnalysisFeedbackDraft.focus}
                       onApply={text => {
                         setVideoAnalysisFeedbackDraft(current => ({ ...current, focus: text }))

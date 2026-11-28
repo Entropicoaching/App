@@ -30,9 +30,9 @@ function choose(f, name = 'Dybde') {
   return f.render()
 }
 
-test('default OFF and strict flag: no template UI or library reads', () => {
-  assert.equal(DEFAULT_VIDEO_REVIEW_TEMPLATES, false)
-  for (const value of [undefined, false, 'true', 1]) {
+test('default is quick mode (ordre 2507); every other non-true value shows no template UI or library reads', () => {
+  assert.equal(DEFAULT_VIDEO_REVIEW_TEMPLATES, 'hurtig')
+  for (const value of [false, 'true', 1]) {
     const f = fixture({videoReviewTemplates:value})
     assert.equal(text(f.render()).includes('Vælg konklusionsskabelon'), false)
     assert.deepEqual(f.reads, [])
@@ -121,4 +121,17 @@ test('600 character limit is enforced after placeholder expansion without trunca
     assert.equal(b.disabled,size>600); b.onClick()
     assert.equal(applied,size===600?'X'.repeat(600):'')
   }
+})
+
+test('ordre 2507: hurtigvalg lægger skabelonen i Atletens fokus med ét tryk, uden skabeloner vises intet', () => {
+  const f = fixture({ videoReviewTemplates: 'hurtig' })
+  const tree = f.render()
+  assert.equal(text(tree).includes('Vælg konklusionsskabelon'), false)
+  button(tree, 'Dybde').onClick()
+  assert.deepEqual(f.p.videoAnalysisFeedbackDraft, { works: 'Bevar dette', focus: 'Test Atlet: Hold samme dybde.', next_set: 'Mit cue' })
+  assert.equal(f.p.videoAnalysisFeedbackDirty, true)
+  assert.deepEqual(f.counts(), { writes: 0, saves: 0, shares: 0 })
+  globalThis.localStorage = { getItem: () => null, setItem() {} }
+  const tom = mount(Modal, { ...f.p, videoReviewTemplates: 'hurtig' }).render()
+  assert.equal(nodes(tom, n => n.type === 'button' && text(n) === 'Dybde').length, 0)
 })

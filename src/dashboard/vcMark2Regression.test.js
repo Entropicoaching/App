@@ -30,9 +30,9 @@ function choose(f, name = 'Dybde') {
   return f.render()
 }
 
-test('default OFF and strict flag: no template UI or library reads', () => {
-  assert.equal(DEFAULT_VIDEO_REVIEW_TEMPLATES, false)
-  for (const value of [undefined, false, 'true', 1]) {
+test('default is quick mode (ordre 2507); every other non-true value shows no template UI or library reads', () => {
+  assert.equal(DEFAULT_VIDEO_REVIEW_TEMPLATES, 'hurtig')
+  for (const value of [false, 'true', 1]) {
     const f = fixture({videoReviewTemplates:value})
     assert.equal(text(f.render()).includes('Vælg konklusionsskabelon'), false)
     assert.deepEqual(f.reads, [])

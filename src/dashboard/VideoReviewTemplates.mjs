@@ -1,13 +1,14 @@
 import { createElement as h, useState } from 'react'
 import { readCoachTemplates, fillCoachTemplate } from './coachTemplateMessages.mjs'
 
-export const DEFAULT_VIDEO_REVIEW_TEMPLATES = false
+export const DEFAULT_VIDEO_REVIEW_TEMPLATES = 'hurtig'
 const button = { minHeight: 44, margin: '4px 8px 4px 0' }
 
 // Reading the existing coach library is deferred until an explicit open action.
 // This component has no save, send, network or storage-write capability.
 export default function VideoReviewTemplates(props) {
   const [open, setOpen] = useState(false)
+  if (props.quick) return h(QuickTemplates, props)
   return h('div', null,
     h('button', { type: 'button', style: button, disabled: props.updating,
       'aria-expanded': open, onClick: () => { if (!props.updating) setOpen(!open) } },
@@ -38,4 +39,15 @@ export function ReviewTemplatePicker({ coachId, athleteName, focus, updating, on
       h('button', { type: 'button', style: button, disabled: updating || !usable,
         onClick: () => { if (!updating && usable) onApply(text) } },
       focus ? 'Erstat fokus med skabelonen' : 'Indsæt i Atletens fokus')))
+}
+
+// Ordre 2507: hurtigvalg. Coachens egne skabeloner står som knapper; ét tryk lægger teksten i Atletens fokus.
+// Intet at vise uden skabeloner. Intet gemmes eller deles; kladden kan rettes bagefter.
+function QuickTemplates({ coachId, athleteName, updating, onApply, storage = () => globalThis.localStorage }) {
+  const [rows] = useState(() => { try { return readCoachTemplates(storage(), coachId) } catch { return [] } })
+  const usable = rows.filter(row => fillCoachTemplate(row.text, athleteName || '').length <= 600)
+  if (!usable.length) return null
+  return h('div', { role: 'group', 'aria-label': 'Skabeloner til Atletens fokus' },
+    usable.map((row, index) => h('button', { type: 'button', key: index, style: button, disabled: updating,
+      onClick: () => { if (!updating) onApply(fillCoachTemplate(row.text, athleteName || '')) } }, row.name)))
 }

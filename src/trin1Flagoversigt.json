@@ -171,9 +171,10 @@
   {
     "name": "videoReviewTemplates",
     "module": "src/dashboard/VideoReviewTemplates.mjs",
-    "default": false,
-    "activation": "Dashboard/VideoReviewModal prop videoReviewTemplates=true; default constant false",
-    "probe": "DEFAULT_VIDEO_REVIEW_TEMPLATES"
+    "default": "hurtig",
+    "activation": "Ordre 2507: standard 'hurtig' (coachens egne skabeloner som knapper, ét tryk i Atletens fokus, intet uden skabeloner); den gamle vej med videoReviewTemplates=true; false slukker",
+    "probe": "DEFAULT_VIDEO_REVIEW_TEMPLATES",
+    "probeValue": "hurtig"
   },
   {
     "name": "coachActions",
