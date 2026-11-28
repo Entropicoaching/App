@@ -5,7 +5,10 @@ export const EXERCISE_UNDO_MS = 8_000
 const entries = new Map()
 const listeners = new Set()
 let snapshot = []
-const publish = () => { snapshot = [...entries.values()].map(e => ({ id: e.id, name: e.name, expiresAt: e.expiresAt, deleting: e.deleting })); listeners.forEach(fn => fn()) }
+// 2514: lukkes fanen inden fristen, advarer browseren, så coachen ved, at øvelsen ellers bliver stående.
+const advar = e => { e.preventDefault(); e.returnValue = '' }
+const vagt = () => { if (typeof window === 'undefined') return; window.removeEventListener('beforeunload', advar); if (entries.size) window.addEventListener('beforeunload', advar) }
+const publish = () => { vagt(); snapshot = [...entries.values()].map(e => ({ id: e.id, name: e.name, expiresAt: e.expiresAt, deleting: e.deleting })); listeners.forEach(fn => fn()) }
 
 export const exerciseDeletion = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
