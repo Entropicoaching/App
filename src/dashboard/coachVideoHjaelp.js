@@ -109,7 +109,8 @@ function videoCoachNextTimeSuggestion(analysis) {
     const key = finding.id.replace(/^baseline_/, '')
     if (!NEXT_TIME_CUES[key]) continue
     const used = snapshot.find(item => item?.metric_key === key)
-    const delta = Math.abs(Number(used?.delta))
+    if (used?.delta == null) continue
+    const delta = Math.abs(Number(used.delta))
     if (!Number.isFinite(delta)) continue
     const mad = Math.abs(Number(used.mad))
     const severity = mad > 0 ? delta / (mad * 1.4826) : delta
