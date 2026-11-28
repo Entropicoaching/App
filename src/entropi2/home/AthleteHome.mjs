@@ -39,6 +39,14 @@ const danishDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(is
 const labels = { holiday: 'Du er på ferie', missing: 'Programmet er ikke tilgængeligt', 'no-program': 'Din coach er ved at lægge dit program',
   'no-next': 'Intet kommende pas planlagt', done: 'Dagens pas er klaret' }
 
+// Ordre 2517: foldens linje er navn plus de felter, der findes ("Squat · 4 sæt × 5 · 140 kg"); manglende felter udelades.
+function exerciseLine(e) {
+  const reps = typeof e.reps === 'string' ? e.reps.trim() : Number.isFinite(e.reps) && e.reps > 0 ? String(e.reps) : ''
+  const sets = Number.isInteger(e.sets) && e.sets > 0 ? `${e.sets} sæt${reps ? ` × ${reps}` : ''}` : ''
+  const weight = Number.isFinite(e.recommended_weight) && e.recommended_weight > 0 ? `${e.recommended_weight.toLocaleString('da-DK')} kg` : ''
+  return [e.name, sets, weight].filter(Boolean).join(' · ')
+}
+
 export function HomeRecordCard({ record }) {
   if (!record) return null
   return h('section', { style: { ...s.card, padding: 16 }, 'aria-label': 'Ny rekord', 'data-home-record': '' },
@@ -228,7 +236,7 @@ export default function AthleteHome(props) {
         (namedExercises.length > 0 || target.session.exercises.some(e => e.note)) && h('details', {
           key: `${target.week.id}:${target.session.id}`, 'data-home-session-details': '' },
           h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer' } }, 'Se øvelser og coachnoter'),
-          namedExercises.length > 0 && h('ul', { style: { ...s.text, listStylePosition: 'inside', paddingInlineStart: 0 } }, ...namedExercises.map(e => h('li', { key: e.id }, e.name))),
+          namedExercises.length > 0 && h('ul', { style: { ...s.text, listStylePosition: 'inside', paddingInlineStart: 0 } }, ...namedExercises.map(e => h('li', { key: e.id }, exerciseLine(e)))),
           ...target.session.exercises.filter(e => e.note).map(e => h('p', { key: e.id, style: s.text }, `Coach · ${e.name || 'Øvelse'}: ${e.note}`))))
         : kostKlient ? h('div', null,
           h(KostKlientTekst, { key: `ny:${athlete?.id}:${model.today}`, athleteId: athlete?.id, today: model.today, client: props.u5Client,
@@ -239,6 +247,7 @@ export default function AthleteHome(props) {
           : programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.'
           : model.kind === 'holiday' ? holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.'
           : props.offlineSnapshotAt != null ? 'Opdatér programmet, når du har net, før du registrerer et pas.'
+          : model.kind === 'done' ? 'Næste pas står under Program.'
             : 'Se programmet eller kontakt din coach.'),
       (retryWeek || (!programLoading && (programError || props.offlineSnapshotAt != null))) && h('button', {
         type: 'button', style: s.primary, disabled: programLoading || typeof props.onRetryProgram !== 'function', onClick: retryProgram,
