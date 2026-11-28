@@ -100,3 +100,17 @@ test('history view: known zero remains a valid displayed sum', async t => {
   assert.ok(find(history, 'p', '0 kcal · 0 g protein'))
   assert.equal(history.textContent.includes('Næringsdata skal kontrolleres'), false)
 })
+
+test('history view: reached label per day, kcal and protein separately when they differ, nothing when unknown', async t => {
+  const { history } = await mounted(t, [
+    row({ date: '2026-11-02', kcal: 2000, protein: 150 }),
+    row({ date: '2026-11-01', kcal: 500, protein: 20 }),
+    row({ date: '2026-10-31', kcal: 2100, protein: 20 }),
+    row({ date: '2026-10-30', meal: 'Synthetic invalid', fat: null }),
+  ])
+  const texts = groups(history).map(g => g.querySelectorAll('p').map(n => n.textContent))
+  assert.ok(texts[0].includes('Mål nået'))
+  assert.ok(texts[1].includes('Under mål'))
+  assert.ok(texts[2].includes('kcal nået · protein under'))
+  assert.equal(texts[3].some(x => /nået|under/i.test(x)), false)
+})

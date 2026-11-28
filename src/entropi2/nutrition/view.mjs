@@ -23,6 +23,14 @@ let mountSequence = 0
 
 // Mount inside an assembly-owned host; load nutrition.css separately. No global DOM.
 // The caller disposes/remounts on athlete/date change. No shared entry is changed.
+// Pure label for a history day: reached.kcal/protein are true, false or null (unknown, shown as nothing).
+function historyReachedText(reached) {
+  const known = [['kcal', reached.kcal], ['protein', reached.protein]].filter(([, value]) => value !== null)
+  if (!known.length) return ''
+  if (known.every(([, value]) => value === known[0][1]) && known.length === 2) return known[0][1] ? 'Mål nået' : 'Under mål'
+  return known.map(([key, value]) => `${key} ${value ? 'nået' : 'under'}`).join(' · ')
+}
+
 export function mountNutrition(host, controller, { onCoach, onNavigate, clock = () => new Date(), mountWeekPlan = mountUgeplan, clipboard, ...weightProps } = {}) {
   if (!controller) return () => {} // default OFF: do not even touch the host.
   const doc = host.ownerDocument
@@ -690,6 +698,13 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
           append(group, 'p', 'muted', day.kcal === null || day.protein === null
             ? 'Næringsdata skal kontrolleres'
             : `${displayNumber(day.kcal)} kcal · ${displayNumber(day.protein)} g protein`)
+          const reachedText = historyReachedText(day.reached)
+          if (reachedText) {
+            const status = append(group, 'p', 'small', reachedText)
+            // Kost has one dark palette: gold when every known goal is reached, ink otherwise (both well above 4.5:1 on the surface).
+            status.setAttribute('style', 'color:' + (reachedText === 'Mål nået' ? 'var(--gold)' : 'var(--ink)'))
+            status.setAttribute('data-focus', 'history-reached')
+          }
           const list = append(group, 'ul', 'list')
           s.historyRows.filter(row => row.date === day.date && !isDayReceipt(row)).forEach(row =>
             append(list, 'li', '', mealLabel(row.meal)))
