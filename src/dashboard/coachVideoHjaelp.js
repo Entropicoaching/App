@@ -89,14 +89,45 @@ function videoCoachPathPreview(barPath) {
   }
 }
 
-function videoCoachFeedbackDraft(feedback) {
+// ORDRE 2515: "Næste gang" forudfyldes kun for en ubehandlet kladde, når feltet er tomt og
+// analysen allerede har et OBS-fund mod atletens egen median (findings + baseline_snapshot,
+// skrevet af videocoach.html). Ingen tal i cuet; coachen retter eller sletter teksten.
+const NEXT_TIME_CUES = {
+  bar_drift_cm: 'Hold stangen tættere på lodlinjen gennem hele løftet.',
+  path_efficiency_pct: 'Hold en lige stangbane op fra bunden.',
+  velocity_loss_pct: 'Hold farten jævn gennem sættet, og stop sættet tidligere.',
+}
+
+function videoCoachNextTimeSuggestion(analysis) {
+  if (analysis?.status !== 'draft') return ''
+  const findings = Array.isArray(analysis.findings) ? analysis.findings : []
+  const snapshot = Array.isArray(analysis.session_context?.baseline_snapshot)
+    ? analysis.session_context.baseline_snapshot : []
+  let best = null
+  for (const finding of findings) {
+    if (finding?.kind !== 'focus' || typeof finding.id !== 'string') continue
+    const key = finding.id.replace(/^baseline_/, '')
+    if (!NEXT_TIME_CUES[key]) continue
+    const used = snapshot.find(item => item?.metric_key === key)
+    const delta = Math.abs(Number(used?.delta))
+    if (!Number.isFinite(delta)) continue
+    const mad = Math.abs(Number(used.mad))
+    const severity = mad > 0 ? delta / (mad * 1.4826) : delta
+    if (!best || severity > best.severity) best = { key, severity }
+  }
+  return best ? NEXT_TIME_CUES[best.key] : ''
+}
+
+function videoCoachFeedbackDraft(feedback, analysis) {
   const source = feedback && typeof feedback === 'object' ? feedback : {}
   const text = key => Array.isArray(source[key])
     ? source[key].map(item => typeof item === 'string' ? item : item?.text)
       .filter(value => typeof value === 'string')
       .map(value => value.trim()).filter(Boolean).join('\n')
     : typeof source[key] === 'string' ? source[key].trim() : ''
-  return { works: text('works'), focus: text('focus'), next_set: text('next_set') }
+  const draft = { works: text('works'), focus: text('focus'), next_set: text('next_set') }
+  if (analysis && !draft.next_set) draft.next_set = videoCoachNextTimeSuggestion(analysis)
+  return draft
 }
 
 function videoCoachFeedbackPayload(existing, draft, personalBaseline) {
@@ -178,6 +209,6 @@ function videoCoachMeasurementText(summary) {
 
 export {
   VIDEOCOACH_V3_PREFIX, VIDEOCOACH_V3_URL, videoCoachBridgeConfig, validateVideoCoachV3Row,
-  videoCoachPathPreview, videoCoachFeedbackDraft, videoCoachFeedbackPayload, coachVideoPriorityDetail,
+  videoCoachPathPreview, videoCoachFeedbackDraft, videoCoachNextTimeSuggestion, videoCoachFeedbackPayload, coachVideoPriorityDetail,
   videoCoachMeasurementSummary, videoCoachMeasurementText,
 }

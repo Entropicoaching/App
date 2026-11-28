@@ -117,7 +117,7 @@ export function lavVideoReviewHandlinger({
   }
 
   function discardVideoAnalysisFeedback(analysis) {
-    setVideoAnalysisFeedbackDraft(videoCoachFeedbackDraft(analysis?.athlete_feedback))
+    setVideoAnalysisFeedbackDraft(videoCoachFeedbackDraft(analysis?.athlete_feedback, analysis))
     const baselineOptions = videoCoachPersonalBaselineOptions(videoBaselines, analysis,
       selectedAthlete?.id)
     setVideoAnalysisBaselineFindingId(videoCoachPersonalBaselineSelection(
@@ -176,7 +176,7 @@ export function lavVideoReviewHandlinger({
       if (!data || data.id !== analysis.id || data.athlete_id !== selectedAthlete.id)
         throw new Error('Databasen returnerede reviewdata for en forkert analyse')
       setVideoAnalysisReview(data)
-      setVideoAnalysisFeedbackDraft(videoCoachFeedbackDraft(data.athlete_feedback))
+      setVideoAnalysisFeedbackDraft(videoCoachFeedbackDraft(data.athlete_feedback, data))
       const baselineOptions = videoCoachPersonalBaselineOptions(videoBaselines, data,
         selectedAthlete.id)
       setVideoAnalysisBaselineFindingId(videoCoachPersonalBaselineSelection(
