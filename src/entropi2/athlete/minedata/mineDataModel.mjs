@@ -69,6 +69,10 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
   }) : []
   const observed = weeks.filter(w => w.kg !== null)
   const delta = observed.length >= 2 ? observed.at(-1).kg - observed[0].kg : null
+  // Ordre 2532b: ændring mod ugen før kun når begge uger har mindst 4 vejedage.
+  const [prev, latest] = weeks.slice(-2)
+  const shiftKg = prev && latest.count >= 4 && prev.count >= 4
+    ? Math.round((latest.kg - prev.kg) * 10) / 10 : null
   return {
     start, end,
     sessions: { state: sessionSource.state, completed: sessionSource.state === 'ready' ? completed : null },
@@ -77,7 +81,7 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
       assessedDays: assessed.length, unknownDays: days.length - assessed.length,
       goalDays: nutritionSource.state === 'ready' ? assessed.filter(r => r.goalMet).length : null },
     weight: { state: weightSource.state, weeks, recordedDays: weightDays.length,
-      deltaKg: delta, from: observed[0]?.start ?? null, to: observed.at(-1)?.start ?? null },
+      deltaKg: delta, shiftKg, from: observed[0]?.start ?? null, to: observed.at(-1)?.start ?? null },
   }
 }
 

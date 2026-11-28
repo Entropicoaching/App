@@ -127,3 +127,18 @@ test('equal records on the same date resolve consistently by stable record ID', 
   for (const rows of [[a, b], [b, a]])
     assert.equal(mineDataModel(input({ records: ready(rows) })).records.lifts[0].exercise, 'First')
 })
+// Ordre 2532b: ændring mod ugen før står under vægten i Mine data.
+const dayRows = (from, kgs) => kgs.map((kg, i) => row({ date: `${from.slice(0, 8)}${String(Number(from.slice(8)) + i).padStart(2, '0')}`, kg }))
+const shiftText = rows => {
+  const el = MineData(input({ weights: ready(rows) }))
+  return nodes(el).map(content).filter(t => t.startsWith('Ændring mod ugen før'))
+}
+const before = [80, 80, 80, 80], rows2 = (a, b) => [...dayRows('2026-10-21', a), ...dayRows('2026-10-28', b)]
+test('vægtskift mod ugen før: stigning, fald, nul og for få vejedage', () => {
+  assert.deepEqual(shiftText(rows2(before, [80.4, 80.4, 80.4, 80.4])), ['Ændring mod ugen før: +0,4 kg'])
+  assert.deepEqual(shiftText(rows2(before, [79.6, 79.6, 79.6, 79.6])), ['Ændring mod ugen før: −0,4 kg'])
+  assert.deepEqual(shiftText(rows2(before, [80, 80, 80, 80])), ['Ændring mod ugen før: 0,0 kg'])
+  assert.deepEqual(shiftText(rows2(before, [81, 81, 81])), [])
+  assert.deepEqual(shiftText(rows2([80, 80, 80], [81, 81, 81, 81])), [])
+  assert.equal(mineDataModel(input({ weights: ready(rows2(before, [81, 81, 81])) })).weight.shiftKg, null)
+})

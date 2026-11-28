@@ -12,6 +12,9 @@ const styles = {
   heading: { fontSize: 20, margin: '0 0 12px' },
   text: { fontSize: 16, lineHeight: 1.5, margin: '8px 0', color: '#b8b4a8' },
 }
+const shiftNumber = new Intl.NumberFormat('da-DK', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+// Samme to uger som ugens ændring: perioden gentager ikke tallet.
+const sameAsShift = weight => weight.shiftKg !== null && weight.from === weight.weeks.at(-2).start
 const text = value => h('p', { style: styles.text }, value)
 const card = (key, heading, ...children) => h('section', { key, style: styles.card, 'aria-label': heading },
   h('h3', { style: styles.heading }, heading), ...children)
@@ -44,6 +47,7 @@ export default function MineData(props = {}) {
       text(`${weight.recordedDays} ${antalOrd(weight.recordedDays, 'dag', 'dage')} med registreret kropsvægt.`),
       h('ul', { style: { paddingLeft: 20, lineHeight: 1.6 } }, ...weight.weeks.filter(week => week.kg !== null).map(week =>
         h('li', { key: week.start }, `${date(week.start)}–${date(week.end)}: ${number.format(week.kg)} kg (${week.count} ${antalOrd(week.count, 'dag', 'dage')})`))),
-      weight.deltaKg !== null && text(`Forskel mellem gennemsnit for perioderne fra ${date(weight.from)} og ${date(weight.to)}: ${number.format(Math.abs(weight.deltaKg) < 0.05 ? 0 : weight.deltaKg)} kg.`),
+      weight.shiftKg !== null && text(`Ændring mod ugen før: ${weight.shiftKg > 0 ? '+' : weight.shiftKg < 0 ? '−' : ''}${shiftNumber.format(Math.abs(weight.shiftKg))} kg`),
+      weight.deltaKg !== null && !sameAsShift(weight) && text(`Forskel mellem gennemsnit for perioderne fra ${date(weight.from)} og ${date(weight.to)}: ${number.format(Math.abs(weight.deltaKg) < 0.05 ? 0 : weight.deltaKg)} kg.`),
       text('Gennemsnit i perioder på 7 dage. Manglende målinger udfyldes ikke. Ændringen beskriver registreringerne.')))
 }
