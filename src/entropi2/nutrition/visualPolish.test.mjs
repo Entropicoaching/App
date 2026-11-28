@@ -80,7 +80,7 @@ test('visual: Danish rounded row and total text preserves exact input, progress 
   const rows = [row({ kcal: '1000,125', protein: '0,1' }), row({ id: 'synthetic:other', kcal: 0.2, protein: 0.2 })]
   const original = structuredClone(rows)
   const f = await mount(t, { rows })
-  assert.ok(find(f.host, 'small', '1.000,1 kcal · 0,1 g protein'))
+  assert.ok(find(f.host, 'small', '1.000,1 kcal · 0,1 g protein · 20 g kulhydrat · 2 g fedt'))
   assert.ok(find(f.host, 'p', 'Energi: 1.000,3 kcal'))
   assert.ok(find(f.host, 'p', 'Protein: 0,3 g'))
   for (const target of ['Energi: 2.000,1 kcal', 'Protein: 120,2 g']) {

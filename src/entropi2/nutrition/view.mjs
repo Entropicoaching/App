@@ -532,7 +532,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         append(li, 'strong', '', label)
         const validRow = typeof row.meal === 'string' && row.meal.trim()
           && ['kcal', 'protein', 'carb', 'fat'].every(key => parseInputNumber(row[key]) !== null)
-        append(li, 'small', '', validRow ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein` : 'Kontrollér næringsværdierne for dette måltid.')
+        append(li, 'small', '', validRow ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.')
         if (s.mealTemplates?.diaryIds.includes(row.id)) {
           const saveTemplate = button(li, 'Gem som skabelon: ' + label, () => {
             if (destroyed || !inHost(saveTemplate)) return
@@ -627,6 +627,9 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
             const progress = append(goals, 'progress'); progress.max = target; progress.value = Math.min(target, s.totals[key])
             progress.setAttribute('aria-label', label + (planReference ? ', registreret i forhold til aktiv plans indhold' : ', registreret i forhold til aftalt mål'))
           }
+        }
+        for (const [key, label] of [['carb', 'Kulhydrat'], ['fat', 'Fedt']]) {
+          if (Number.isFinite(s.totals[key])) append(goals, 'p', 'muted space', `${label}: ${displayNumber(s.totals[key])} g`)
         }
       }
       // Med en godkendt plan viser kortet Dagens kostplan allerede samme linje (1659).

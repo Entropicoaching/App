@@ -53,7 +53,7 @@ test('mixed valid and invalid meals: correction belongs only to the invalid row;
   const f = await mount(t, { rows: [row(), row({ id: 'synthetic:bad', meal: 'Ret værdier', protein: null })],
     athlete: { kcal_target: 2000, protein_target: 120 }, contracts: { update: async () => true } })
   assert.equal(f.host.querySelectorAll('small').filter(n => /Kontrollér næringsværdierne/.test(n.textContent)).length, 1)
-  assert.ok(find(f.host, 'small', '400 kcal · 25 g protein'))
+  assert.ok(find(f.host, 'small', '400 kcal · 25 g protein · 40 g kulhydrat · 10 g fedt'))
   const protein = find(f.host, 'h3', 'Protein pr. måltid').parentElement
   assert.deepEqual(protein.querySelectorAll('li').map(n => n.textContent), ['Min ret: 25 g protein'])
   assert.ok(find(f.host, 'button', 'Ret måltid: Ret værdier'))
