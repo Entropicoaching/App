@@ -36,3 +36,11 @@ test('React: exact completion and skips advance next action; errors and strict O
     if (extra.entropi2 !== undefined) assert.doesNotMatch(html, /data-entropi2-program-motion/)
   }
 })
+
+test('React: tidligere uge med klaret pas viser gemt vurdering uden formular (ordre 2529)', () => {
+  const base = programQolFixture()
+  const allWeeks = base.allWeeks.map((w, i) => i !== 0 ? w : { ...w, sessions: w.sessions.map((s, d) => d === 0 ? { ...s, athlete_rating: 4 } : s) })
+  const html = render({ allWeeks, viewingWeekIdx: 0, progOpenSession: 'session-0-0', pastLogs: [{ exercise_id: 'ex-0-0', set_number: 1, skipped: false }] })
+  assert.match(html, /Træningsfeedback gemt · [^<]*: 4 af 5/)
+  assert.doesNotMatch(html, /Hvordan gik træningen\?/)
+})

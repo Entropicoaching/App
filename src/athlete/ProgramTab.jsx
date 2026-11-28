@@ -1347,7 +1347,7 @@ export default function ProgramTab({
                             {(session.exercises || []).length === 0 && (
                               <div style={{ fontSize: '0.85rem', color: (programAppearanceOn ? programColors.muted : '#4a4844'), fontStyle: 'italic' }}>Ingen øvelser i denne træning endnu.</div>
                             )}
-                            {programAppearanceOn && !readOnly && isDone && isCurrentWeek && !!session.athlete_rating && (
+                            {programAppearanceOn && isDone && !!session.athlete_rating && (
                               <div role="status" style={{ color: programColors.done, marginTop: '1rem' }}>
                                 Træningsfeedback gemt · {sessionContext}: {session.athlete_rating} af 5
                               </div>
