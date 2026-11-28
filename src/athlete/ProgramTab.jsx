@@ -961,6 +961,11 @@ export default function ProgramTab({
                                         )
                                       })()}
                                     </div>
+                                    {!isCurrentWeek && showPrescription && ex.recommended_weight != null && (
+                                      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: '#c8923a', marginBottom: '0.2rem' }}>
+                                        Anbefalet: {komma(ex.recommended_weight)}kg
+                                      </div>
+                                    )}
                                     {isCurrentWeek && (
                                       <>
                                         {showPrescription && (ex.recommended_weight != null ? (
