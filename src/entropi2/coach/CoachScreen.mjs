@@ -91,6 +91,13 @@ function ClockedCoach(props) {
 export const GRUND_TO_LINJER = 60
 // Ordre 2005a: et trin i ugen viser fem rækker; resten står i en lukket fold under trinnet.
 export const STEP_ROWS = 5
+// Ordre 2533: Indbakkens række viser, hvor længe det har ventet: " · i dag", " · i går" eller " · 3 dage" (kalenderdage til model.day).
+export function ventetidTekst(createdAt, day) {
+  const made = typeof createdAt === 'string' ? activityDay(createdAt) : null
+  if (!made || !day) return ''
+  const n = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(made + 'T00:00:00Z')) / 86400000)
+  return !Number.isFinite(n) || n < 0 ? '' : n === 0 ? ' · i dag' : n === 1 ? ' · i går' : ` · ${n} dage`
+}
 export const SENDT_FOLD_ATLETER = 10
 export function reasonParts(name, reason) {
   const text = String(reason ?? '')
@@ -165,7 +172,7 @@ export function CoachView(input = {}) {
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { 'data-u11-linje': '', style: { ...twoLines, flex: 1 } },
-      h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason : reasonParts(row.athlete.name, row.reason).head))),
+      h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head))),
     !inbox && !plain && rowDetails(row))
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
