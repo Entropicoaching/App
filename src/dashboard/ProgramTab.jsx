@@ -1024,9 +1024,18 @@ export default function ProgramTab({
                                           ) : (
                                             (() => {
                                               const last = bestLog(ex.name, ex.reps)
+                                              const kg = Number(ex.recommended_weight)
                                               if (ex.recommended_weight != null) return (
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                                 <div ref={node => restoreRecommendedFocus(node, recommendedReturn, ex.id)} role="button" tabIndex={0} aria-label={`Rediger anbefalet vægt for ${ex.name}`} onKeyDown={activateOnKey} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#c8923a', marginTop: '0.25rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }} onClick={() => { setEditingRecommended(ex.id); setRecommendedInput(ex.recommended_weight.toString()) }}>
                                                   Anbefalet: {komma(ex.recommended_weight)}kg <span style={{ opacity: 0.6 }}>✎</span>
+                                                </div>
+                                                {/* ORDRE 2506: hæv vægten med ét tryk; kun ved en vægt i kg. */}
+                                                {Number.isFinite(kg) && kg > 0 && (
+                                                  <button type="button" aria-label={`Hæv anbefalet vægt for ${ex.name} med 2,5 kg`} style={{ ...s.btnSm, marginTop: '0.25rem', fontSize: '0.7rem', minHeight: isMobile ? '32px' : undefined }} onClick={() => saveRecommendedWeight(ex.id, Math.round((kg + 2.5) * 100) / 100)}>
+                                                    +2,5 kg
+                                                  </button>
+                                                )}
                                                 </div>
                                               )
                                               if (last) return (

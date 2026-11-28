@@ -575,13 +575,16 @@ export function lavProgramHandlinger({
     fetchWeeks(selectedAthlete.id)
   }
 
-  async function saveRecommendedWeight(exerciseId) {
-    const val = parseInputNumber(recommendedInput)
-    if (val === null && !optionalInput(recommendedInput)) { showFlash('Brug en gyldig vægt.', 'error'); return }
+  // ORDRE 2506: et tal som andet argument gemmer det direkte ("+2,5 kg" ved
+  // Anbefalet) ad samme vej og med samme fejl; et åbent vægtfelt bliver stående.
+  async function saveRecommendedWeight(exerciseId, direkte) {
+    const input = direkte === undefined ? recommendedInput : String(direkte)
+    const val = parseInputNumber(input)
+    if (val === null && !optionalInput(input)) { showFlash('Brug en gyldig vægt.', 'error'); return }
     const request = supabase.from('exercises').update({ recommended_weight: val }).eq('id', exerciseId)
     const { error } = await (coachTabCleanup ? Promise.resolve(request).catch(() => ({ error: true })) : request)
     if (error) { showFlash(coachTabCleanup ? 'Vægten blev ikke gemt. Prøv igen.' : `Kunne ikke gemme: ${error.message}`, 'error'); return }
-    setEditingRecommended(null)
+    if (direkte === undefined) setEditingRecommended(null)
     fetchWeeks(selectedAthlete.id)
   }
 
