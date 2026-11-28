@@ -23,6 +23,13 @@ let mountSequence = 0
 
 // Mount inside an assembly-owned host; load nutrition.css separately. No global DOM.
 // The caller disposes/remounts on athlete/date change. No shared entry is changed.
+// One meal's numbers, shared by the diary and the history lines; invalid numbers keep the check text.
+function mealNutritionText(row) {
+  const valid = typeof row.meal === 'string' && row.meal.trim()
+    && ['kcal', 'protein', 'carb', 'fat'].every(key => parseInputNumber(row[key]) !== null)
+  return valid ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.'
+}
+
 // Pure label for a history day: reached.kcal/protein are true, false or null (unknown, shown as nothing).
 function historyReachedText(reached) {
   const known = [['kcal', reached.kcal], ['protein', reached.protein]].filter(([, value]) => value !== null)
@@ -530,9 +537,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         part.addEventListener('change', () => controller.toggleMealPart(index))
         append(partLabel, 'span', '', 'Vælg til eget måltid')
         append(li, 'strong', '', label)
-        const validRow = typeof row.meal === 'string' && row.meal.trim()
-          && ['kcal', 'protein', 'carb', 'fat'].every(key => parseInputNumber(row[key]) !== null)
-        append(li, 'small', '', validRow ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.')
+        append(li, 'small', '', mealNutritionText(row))
         if (s.mealTemplates?.diaryIds.includes(row.id)) {
           const saveTemplate = button(li, 'Gem som skabelon: ' + label, () => {
             if (destroyed || !inHost(saveTemplate)) return
@@ -710,7 +715,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
           }
           const list = append(group, 'ul', 'list')
           s.historyRows.filter(row => row.date === day.date && !isDayReceipt(row)).forEach(row =>
-            append(list, 'li', '', mealLabel(row.meal)))
+            append(list, 'li', '', mealLabel(row.meal) + ' · ' + mealNutritionText(row)))
         }
       }
     }

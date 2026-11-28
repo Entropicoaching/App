@@ -40,7 +40,10 @@ test('history view: Danish calendar label, daily sums and meals including duplic
   assert.equal(label(day).getAttribute('datetime'), '2026-11-02')
   assert.ok(find(day, 'p', '220,5 kcal · 22,5 g protein'))
   assert.equal(day.querySelectorAll('li').length, 3)
-  assert.deepEqual(day.querySelectorAll('li').map(n => n.textContent), ['Synthetic meal', 'Synthetic second', 'Synthetic meal'])
+  assert.deepEqual(day.querySelectorAll('li').map(n => n.textContent), [
+    'Synthetic meal · 100 kcal · 10 g protein · 5 g kulhydrat · 2 g fedt',
+    'Synthetic second · 20,5 kcal · 2,5 g protein · 5 g kulhydrat · 2 g fedt',
+    'Synthetic meal · 100 kcal · 10 g protein · 5 g kulhydrat · 2 g fedt'])
 })
 
 test('history view: days newest first, invalid day unknown, other days and receipts isolated', async t => {
@@ -51,6 +54,7 @@ test('history view: days newest first, invalid day unknown, other days and recei
   assert.ok(find(days[0], 'p', 'Næringsdata skal kontrolleres'))
   assert.equal(days[0].querySelectorAll('p').some(n => n.textContent.includes('0 kcal')), false)
   assert.equal(days[0].querySelectorAll('li').length, 2)
+  assert.ok(find(days[0], 'li', 'Synthetic invalid · Kontrollér næringsværdierne for dette måltid.'))
   assert.ok(find(days[1], 'p', '100 kcal · 10 g protein'))
   assert.equal(history.textContent.includes('[appData2-day-v1]'), false)
 })
@@ -89,8 +93,8 @@ test('history view: closing/reopening and redraw preserve controls without new I
 
 test('history view: unknown meal labels and HTML-like text stay inert text', async t => {
   const { history } = await mounted(t, [row({ meal: null }), row({ meal: '<img src=x onerror=synthetic()>' })])
-  assert.ok(find(history, 'li', 'Måltid uden navn'))
-  assert.ok(find(history, 'li', '<img src=x onerror=synthetic()>'))
+  assert.ok(find(history, 'li', 'Måltid uden navn · Kontrollér næringsværdierne for dette måltid.'))
+  assert.ok(find(history, 'li', '<img src=x onerror=synthetic()> · 100 kcal · 10 g protein · 5 g kulhydrat · 2 g fedt'))
   assert.equal(history.querySelectorAll('img').length, 0)
   assert.ok(find(history, 'p', 'Næringsdata skal kontrolleres'))
 })

@@ -71,7 +71,7 @@ test('visual: blank and non-string meals have a name in diary, protein, accessib
   await find(f.host, 'button', 'Behold måltid').fire('click')
   await find(f.host, 'button', 'Se historik').fire('click')
   const history = find(f.host, 'h2', 'Historik · seneste 30 dage').parentElement
-  assert.deepEqual(history.querySelectorAll('li').map(n => n.textContent), Array(5).fill('Måltid uden navn'))
+  assert.deepEqual(history.querySelectorAll('li').map(n => n.textContent), Array(5).fill('Måltid uden navn · Kontrollér næringsværdierne for dette måltid.'))
   assert.equal(find(f.host, 'h2', 'Registreret indtag'), undefined)
   assert.deepEqual(f.writes, [])
 })
