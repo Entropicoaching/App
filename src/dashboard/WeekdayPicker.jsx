@@ -15,11 +15,11 @@ export default function WeekdayPicker({
           const active = sessionForm.weekday === i
           return (
             <button aria-pressed={active} key={i} onClick={() => setSessionForm(p => ({ ...p, weekday: active ? null : i }))}
-              style={{ ...s.btnSm, fontSize: '0.55rem', padding: '0.25rem 0.5rem', background: active ? 'rgba(200,146,58,0.18)' : 'transparent', borderColor: active ? '#c8923a' : 'rgba(237,234,226,0.12)', color: active ? '#c8923a' : '#7a7770' }}>{d}</button>
+              style={{ ...s.btnSm, fontSize: '0.55rem', padding: '0.25rem 0.5rem', minWidth: '44px', minHeight: '44px', background: active ? 'rgba(200,146,58,0.18)' : 'transparent', borderColor: active ? '#c8923a' : 'rgba(237,234,226,0.12)', color: active ? '#c8923a' : '#7a7770' }}>{d}</button>
           )
         })}
         <button aria-pressed={sessionForm.weekday == null} onClick={() => setSessionForm(p => ({ ...p, weekday: null }))}
-          style={{ ...s.btnSm, fontSize: '0.55rem', padding: '0.25rem 0.5rem', background: 'transparent', borderColor: sessionForm.weekday == null ? '#c8923a' : 'rgba(237,234,226,0.12)', color: sessionForm.weekday == null ? '#c8923a' : '#7a7770' }}>Ingen</button>
+          style={{ ...s.btnSm, fontSize: '0.55rem', padding: '0.25rem 0.5rem', minWidth: '44px', minHeight: '44px', background: 'transparent', borderColor: sessionForm.weekday == null ? '#c8923a' : 'rgba(237,234,226,0.12)', color: sessionForm.weekday == null ? '#c8923a' : '#7a7770' }}>Ingen</button>
       </div>
     </div>
   )
