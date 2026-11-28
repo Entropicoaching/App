@@ -28,7 +28,7 @@ export function normalize(tree) {
 const styles = new Proxy({}, { get: () => ({}) })
 export const signouts = []
 const fakes = {
-  react: { createElement: h, Fragment },
+  react: { createElement: h, Fragment, useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}] },
   'dashboardShared.js': { s: styles, initials: name => name.slice(0, 2) },
   'coachKonstanter.js': { holidayInfo: () => null, ferieBadgeLabel: () => '' },
   weekDates: { nextWeekStartDate: () => { throw Error('Unused synthetic dependency') } },

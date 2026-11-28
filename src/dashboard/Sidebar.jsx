@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CoachMenuMore, CoachTemaValg } from './coachMenuMore.mjs'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Sidebaren: logo, menupunkter, atletliste, "Se som atlet", Værktøjer.
@@ -5,6 +6,16 @@ import { CoachMenuMore, CoachTemaValg } from './coachMenuMore.mjs'
 import { s, initials } from '../dashboardShared.js'
 import { holidayInfo, ferieBadgeLabel } from './coachKonstanter.js'
 import { signOutHard } from '../supabase.js'
+
+// Ordre 2508: samme navnefilter som Dine atleter paa forsiden (AthleteOverview.mjs): trim og ingen forskel paa store og smaa bogstaver.
+// Staar her og ikke som import, fordi coachRyd-harnesserne kun godkender navngivne moduler.
+const navnMatcher = query => {
+  const needle = String(query || '').trim().toLocaleLowerCase('da')
+  return name => String(name || '').toLocaleLowerCase('da').includes(needle)
+}
+
+// Ordre 2508: soegefeltet i sidemenuens atletliste vises kun paa desktop og kun ved flere end 12 atleter.
+export const SIDEBAR_SOEG_FRA = 13
 
 // Ordre 2487: fornavn alene; ved ens fornavn tilfoejes efternavnets forbogstav.
 function sidebarNavn(ath, athletes) {
@@ -21,6 +32,10 @@ export default function Sidebar({ coachRyd = false, programOverblik = false,
   setPickingMine, setPreviewPickerOpen, setSelectedAthlete, setSidebarMoreOpen, setSidebarOpen, setView,
   sidebarMoreOpen, sidebarOpen, todayData, unreadCounts, view,
 }) {
+  const [soeg, setSoeg] = useState('')
+  const synlige = athletes.filter(a => !hiddenAthleteIds.has(a.id))
+  const visSoeg = !isMobile && synlige.length >= SIDEBAR_SOEG_FRA
+  const matcher = navnMatcher(visSoeg ? soeg : '')
   const navigationItems = [
             { icon: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>, label: 'Forside', active: view === 'list', onClick: () => { setView('list'); setSelectedAthlete(null); setSidebarOpen(false) } },
             { icon: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />, label: 'Min træning', active: false, onClick: () => { setSidebarOpen(false); goToMyProfile() } },
@@ -86,7 +101,16 @@ export default function Sidebar({ coachRyd = false, programOverblik = false,
           {coachRyd && <button type="button" style={{ ...s.btnGhost, fontSize: '0.7rem' }} onClick={navigationItems[0].onClick}>Atleter</button>}
           <div style={{ borderTop: '1px solid rgba(237,234,226,0.06)', margin: '0.75rem 1.25rem' }} />
           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#4a4844', padding: '0 1.25rem', marginBottom: '0.45rem' }}>Atleter</div>
-          {athletes.filter(a => !hiddenAthleteIds.has(a.id)).map(ath => {
+          {visSoeg && (
+            <div style={{ padding: '0 1.25rem 0.5rem' }}>
+              <input type="search" aria-label="Søg efter atletnavn" placeholder="Søg atlet" value={soeg} onChange={e => setSoeg(e.target.value)}
+                style={{ width: '100%', boxSizing: 'border-box', minHeight: 32, padding: '0 0.5rem', background: '#141410', color: '#edeae2', border: '1px solid rgba(237,234,226,0.2)', borderRadius: '2px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem' }} />
+              {soeg.trim() && synlige.filter(a => matcher(a.name)).length === 0 && (
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', padding: '0.5rem 0' }}>Ingen match</div>
+              )}
+            </div>
+          )}
+          {synlige.filter(a => matcher(a.name)).map(ath => {
             const isActive = (view === 'profile' || view === 'list') && selectedAthlete?.id === ath.id
             const unread = unreadCounts[ath.id] || 0
             const ws = athleteWeekSummary[ath.id]
