@@ -5,16 +5,19 @@ import { ATHLETE_USER, ATHLETE_ID, buildSeed } from './fixtures.mjs'
 import { createMockSupabase } from './mock-supabase.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT } from './harness.mjs'
 const DAY = 864e5
+// Fast tid (ordre 2546): seed og side bruger samme "nu", saa proeven ikke afhaenger af klokkeslaet. E2E_NU overstyrer til bevis.
+const NU = new Date(process.env.E2E_NU || '2026-11-28T12:00:00Z')
 const seed = buildSeed()
 // Seneste uge (i dag og 6 dage tilbage) 80,4 kg; ugen foer 80,0 kg; fire vejedage i hver.
 seed.tables.weight_logs = [0, 1, 2, 3, 7, 8, 9, 10].map((dage, i) => ({
   id: `25320000-0000-4000-8000-00000000000${i}`, athlete_id: ATHLETE_ID, weight: dage < 7 ? 80.4 : 80,
-  logged_at: new Date(Date.now() - dage * DAY).toISOString().slice(0, 10) + 'T08:00:00Z' }))
+  logged_at: new Date(NU.getTime() - dage * DAY - 36e5).toISOString() }))
 const mock = createMockSupabase({ users: seed.users, tables: structuredClone(seed.tables) }); await mock.listen(MOCK_PORT)
 const vite = await startVite(), browser = await launchBrowser()
 try {
   for (const tema of ['lys', 'moerk']) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: tema === 'lys' ? 'light' : 'dark' }); const page = await ctx.newPage()
+    await page.clock.setFixedTime(NU)
     await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
     await page.goto(APP_URL); await page.evaluate(() => { try { localStorage.clear() } catch {} }); await page.goto(APP_URL)
     await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email); await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
