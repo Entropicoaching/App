@@ -7,6 +7,8 @@ export const formatLastSeen = () => null
 export const styrkeLinje = () => null
 export const styrkeSmerteRegel = value => value
 export const statusLabels = { active: 'Aktiv' }
+export const holidayInfo = () => null
+export const ferieBadgeLabel = () => ''
 export const HUB_SECTIONS = []
 export function ProfileActions() { return null }
 export function CoachFold({ children }) { return createElement('div', null, children) }

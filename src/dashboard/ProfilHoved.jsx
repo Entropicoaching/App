@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { s, initials, formatLastSeen } from '../dashboardShared.js'
 import { styrkeLinje, styrkeSmerteRegel } from '../coachFremgang.js'
-import { statusLabels } from './coachKonstanter.js'
+import { statusLabels, holidayInfo, ferieBadgeLabel } from './coachKonstanter.js'
 import { HUB_SECTIONS } from './hubSektioner.jsx'
 
 const STYRKE_LOG_DAGE = 120 // 84 dage "før"-vindue + margen
@@ -208,7 +208,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                 })()}
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <span style={s.badge(a.status)}>{statusLabels[a.status]}</span>
+                <span style={s.badge(a.status)}>{holidayInfo(a)?.onHoliday ? ferieBadgeLabel(holidayInfo(a)) : statusLabels[a.status]}</span>
                 {!coachRyd && <button style={s.btnDanger} onClick={() => setShowDeleteModal(true)}>Fjern</button>}
               </div>
             </div>
