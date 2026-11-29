@@ -44,7 +44,7 @@ try {
       } else {
         await kort.locator('summary', { hasText: 'Se øvelser og coachnoter' }).tap()
         const li = await kort.locator('details li').allInnerTexts()
-        kraev(li.length === 1 && /^Squat · 4 sæt × 4-6 · 80 kg$/.test(li[0]), `${tag}: folden viser "${li[0]}"`)
+        kraev(li.length === 1 && /^Squat · 4 sæt × 4-6 · 80 kg · RPE 8$/.test(li[0]), `${tag}: folden viser "${li[0]}"`)
         const brud = await kort.locator('details li').evaluateAll(els => els.map(e => e.getBoundingClientRect().right - window.innerWidth))
         kraev(brud.every(b => b <= 0), `${tag}: foldens linjer holder sig inden for skærmen`)
       }

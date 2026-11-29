@@ -44,7 +44,10 @@ function exerciseLine(e) {
   const reps = typeof e.reps === 'string' ? e.reps.trim() : Number.isFinite(e.reps) && e.reps > 0 ? String(e.reps) : ''
   const sets = Number.isInteger(e.sets) && e.sets > 0 ? `${e.sets} sæt${reps ? ` × ${reps}` : ''}` : ''
   const weight = Number.isFinite(e.recommended_weight) && e.recommended_weight > 0 ? `${e.recommended_weight.toLocaleString('da-DK')} kg` : ''
-  return [e.name, sets, weight].filter(Boolean).join(' · ')
+  // Ordre 2565: coachens intensitet ("RPE 8", "80%") gemmes som tekst; vises kort efter vægten, kun hvis den ikke allerede står i linjen.
+  const intensity = typeof e.intensity === 'string' ? e.intensity.trim() : ''
+  const line = [e.name, sets, weight].filter(Boolean).join(' · ')
+  return intensity && !line.includes(intensity) ? `${line} · ${intensity}` : line
 }
 
 export function HomeRecordCard({ record }) {
