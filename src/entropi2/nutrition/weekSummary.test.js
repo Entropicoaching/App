@@ -104,7 +104,7 @@ test('week view: zero or one logged date shows count and insufficient-days text'
 test('week view: compact rounding/count and trend replace goal lines; toggles/save do not read again', async t => {
   const { host, week, controller, calls } = await mounted(t, [row({ kcal: '100,5', protein: 10 }),
     row({ date: '2026-11-02', kcal: 200, protein: 20 })], { protein_target: 15, kcal_target: 2000 })
-  assert.ok(find(week, 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 150,3 kcal · 15 g protein pr. logget dag.'))
+  assert.ok(find(week, 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 150,3 kcal · 15 g protein · 5 g kulhydrat · 2 g fedt pr. logget dag.'))
   assert.ok(find(week, 'p', 'Loggede dage pr. kalenderuge: 0 → 0 → 0 → 2 · ældste først, denne uge indtil nu.'))
   assert.equal(week.querySelectorAll('p').length, 2)
   assert.equal(week.querySelectorAll('button').length, 0)
@@ -117,7 +117,7 @@ test('week view: compact rounding/count and trend replace goal lines; toggles/sa
   assert.deepEqual(calls, { load: 1, save: 0, storage: 0 })
   await controller.log(row({ protein: 10 }), 'synthetic-week-add')
   const updated = find(host, 'h2', 'Din uge').parentElement
-  assert.ok(find(updated, 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 200,3 kcal · 20 g protein pr. logget dag.'))
+  assert.ok(find(updated, 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 200,3 kcal · 20 g protein · 7,5 g kulhydrat · 3 g fedt pr. logget dag.'))
   assert.ok(find(updated, 'p', 'Loggede dage pr. kalenderuge: 0 → 0 → 0 → 2 · ældste først, denne uge indtil nu.'))
   assert.deepEqual(calls, { load: 1, save: 1, storage: 0 })
 })
