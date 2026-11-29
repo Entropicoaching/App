@@ -3,7 +3,7 @@ import { createElement as h, useRef, useState } from 'react'
 import { energySuggestion } from './energySuggestion.mjs'
 import { vaegtRaekker, vaegtMaalLinje } from '../kostplan/atlet/vaegtMaalModel.mjs'
 import { nutritionBasis, nutritionWeek, nutritionGoalWeek, nutritionLatestMeals, nutritionLastLog } from './nutritionWeek.mjs'
-import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDraft, proteinSuggestion, vaegtklasseLinje } from './model.mjs'
+import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDraft, proteinSuggestion, vaegtklasseLinje, maalLinje } from './model.mjs'
 
 const button = { minHeight: 44, padding: '10px 16px', font: 'inherit', border: '1px solid #777267', borderRadius: 8, color: 'inherit', background: '#282820', cursor: 'pointer' }
 const input = { boxSizing: 'border-box', width: '100%', minWidth: 0, minHeight: 44, padding: 10, font: 'inherit', color: 'inherit', background: '#141410', border: '1px solid #777267', borderRadius: 6 }
@@ -33,6 +33,7 @@ function EnabledKostMaal(props) {
   const vaegtMaal = weightReady && planVersion && model.day
     ? vaegtMaalLinje({ rows: vaegtRaekker(weightLogs, athlete?.id), date: model.day, version: planVersion }) : null
   const klasseLinje = weightReady ? vaegtklasseLinje(athlete?.weight_class, model.latest) : null
+  const maal = maalLinje(athlete?.goal)
   const basis = nutritionBasis(props)
   const week = nutritionWeek(props, basis)
   const goalWeek = nutritionGoalWeek(props, basis)
@@ -69,6 +70,7 @@ function EnabledKostMaal(props) {
     (model.kcal !== null || model.protein !== null) && h('dl', null,
       model.kcal !== null && value('Energi', `${displayNumber(model.kcal)} kcal`),
       model.protein !== null && value('Protein', `${displayNumber(model.protein)} g`)),
+    maal && h('p', { 'data-atlet-maal': true }, maal),
     basis.state !== 'ready' && h('p', { role: basis.state === 'error' ? 'alert' : 'status' }, basis.text),
     lastLog && h('p', { 'data-seneste-kostlog': lastLog.day ?? 'ingen' }, lastLog.text),
     week && h('p', null, week.text),

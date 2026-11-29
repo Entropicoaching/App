@@ -1,3 +1,4 @@
+import { profileModel } from '../profile/profileModel.mjs'
 export const DEFAULT_ENABLED = false
 const DAY = 86400000
 const zone = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -23,6 +24,11 @@ export function positive(value) {
   return Number.isFinite(number) && number > 0 ? number : null
 }
 export const displayNumber = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
+// Ordre 2594: atletens mål med samme ord som atleten ser i Profil. Intet mål giver ingen linje.
+export function maalLinje(goal) {
+  const tekst = profileModel({ goal }).goal
+  return tekst ? `Mål: ${tekst}` : null
+}
 // Ordre 2570: atletens vægtklasse mod seneste vejning. Ingen klasse eller vejning giver ingen linje.
 export function vaegtklasseLinje(weightClass, latest) {
   const klasse = positive(weightClass), vejet = positive(latest?.weight)
