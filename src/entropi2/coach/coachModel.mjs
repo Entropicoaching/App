@@ -20,6 +20,11 @@ const kostFelter = (kost, id) => {
 }
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k)
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
+// Ordre 2596: en række i Indbakken står efter og viser alderen på den ældste ulæste besked i sporet, ikke den nyeste.
+const oldestUnread = (rows, athleteId, track) => (Array.isArray(rows) ? rows : [])
+  .filter(m => m?.athlete_id === athleteId && m.sender_role === 'athlete' && !m.read_by_coach && ((m.category || 'besked') === 'teknik' ? 'teknik' : 'besked') === track
+    && Number.isFinite(Date.parse(m.created_at)))
+  .map(m => m.created_at).sort((x, y) => Date.parse(x) - Date.parse(y))[0]
 const count = n => Number.isSafeInteger(n) && n > 0 ? n : 0
 const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? activityDay(value) : null
 const loggedDay = value => typeof value === 'string' ? activityDay(value) : null
@@ -107,7 +112,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
       if (!n || !last || last.athlete_id !== athlete.id) continue
       const item = { kind: 'message', key: `message-${athlete.id}-${track}`, athlete, track,
         title: athlete.name, detail: messageText(last), count: n,
-        createdAt: data.noteSignalEnabled === true ? pending.oldestAt : last.created_at }
+        createdAt: data.noteSignalEnabled === true ? pending.oldestAt : oldestUnread(messages.rows, athlete.id, track) || last.created_at }
       candidates.push({ key: item.key, athlete, rank: 0, item,
         reason: `${n} ${antalOrd(n, 'ulæst', 'ulæste')} ${track === 'teknik' ? antalOrd(n, 'teknikbesked', 'teknikbeskeder') : antalOrd(n, 'besked', 'beskeder')}` })
     }
