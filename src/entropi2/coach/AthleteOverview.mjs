@@ -75,12 +75,26 @@ function statusMarks(athlete, day) {
   ].filter(Boolean)
 }
 
+// Ordre 2566m: forsidelisten er én kompakt linje pr. atlet: navn, en lille statusprik og højst én kort note.
+// Noten er det vigtigste, som ikke allerede står i Kræver dig: ferie, udsat, ikke tilknyttet, Peaking/Off-season og stævne
+// (højst to korte dele på én linje); ellers programslut eller kostklient. Resten ligger i "Flere tal pr. atlet" længere nede.
+const PAUSE_MARK = /^(Ferie|Udsat|Ikke tilknyttet)/
+function forsideNote(row) {
+  const parts = [...row.marks.filter(mark => PAUSE_MARK.test(mark.text)), ...row.marks.filter(mark => !PAUSE_MARK.test(mark.text))]
+    .map(mark => mark.text).concat(row.competition ?? []).slice(0, 2)
+  if (parts.length) return parts.join(' · ')
+  if (row.badge?.tone === 'warn') return row.badge.text
+  return row.program === 'Kostklient' ? 'Kostklient' : null
+}
+
 export function athleteOverviewModel(context = {}) {
-  const { day, athletes = [], plans = {}, calendarReady, logs, actions = [], complete } = context
+  const { day, athletes = [], plans = {}, calendarReady, logs, actions = [], idag, complete } = context
   if (!civil(day)) return []
   // Ordre 1544 (Marc 16. nov.: ingen gentagelser): grunden står allerede i Kræver dit blik lige over listen.
   // Mærket siger kun, at atleten står dér, så samme tekst og tal ikke står to gange på forsiden.
   const attention = new Set(actions.map(row => row?.athlete?.id))
+  // Ordre 2566m: prikken er gul, når atleten står i Kræver dig i dag (ellers i opgavelisten), eller programmet slutter snart.
+  const kraever = new Set((Array.isArray(idag) ? idag : actions).map(row => row?.athlete?.id))
   const ending = new Map(calendarReady ? buildProgramOverblik({ athletes, calendarWeeks: plans, today: day })
     .filter(entry => !hasUndatedPlannedWeek(plans[entry.athlete.id] || []))
     .map(entry => [entry.athlete.id, entry]) : [])
@@ -97,59 +111,68 @@ export function athleteOverviewModel(context = {}) {
       : entry?.daysLeft != null && entry.daysLeft < 0 ? { tone: 'warn', text: 'Program udløbet' }
         : entry?.daysLeft != null && entry.daysLeft < 7 ? { tone: 'warn', text: 'Slutter snart' }
           : calm ? { tone: 'calm', text: 'Rolig' } : null
-    return { athlete, badge, marks: statusMarks(athlete, day),
+    const row = { athlete, badge, marks: statusMarks(athlete, day),
       // Ordre 2103: en kostklient har kostpakke og intet program; det er ikke en mangel.
       program: calendarReady ? (erKostKlient(athlete, plans[athlete.id]) ? 'Kostklient' : programLine(Array.isArray(plans[athlete.id]) ? plans[athlete.id] : [], day)) : null,
       lastSession: logs?.usable && !erKostKlient(athlete, plans[athlete.id]) ? lastSessionLine(logs.rows || [], athlete.id, day, logs.complete === true) : null,
       competition: erKostKlient(athlete, plans[athlete.id]) ? null : competitionLine(athlete, day) }
+    const pause = row.marks.some(mark => PAUSE_MARK.test(mark.text))
+    return { ...row, note: forsideNote(row), prik: kraever.has(athlete.id) || badge?.tone === 'warn' ? 'kraever' : pause ? 'pause' : 'rolig' }
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name, 'da') || a.athlete.id.localeCompare(b.athlete.id))
 }
 
+// Ordre 2566m: prikken er et farvet punkt; teksten står i title, og rækkens aria-label bærer atletens navn som før.
+const PRIK = { kraever: { color: '#d8b16b', text: 'Kræver dig' }, pause: { color: '#77776b', text: 'Pause' }, rolig: { color: '#6f9f6a', text: 'Rolig' } }
 const tones = { gold: { color: '#141410', background: '#d8b16b' }, warn: { color: '#f1cf7b', background: '#2a2416' },
   calm: { color: '#b9b4a8', background: '#24241f' } }
+// Ordre 2566m: "⋯" yderst til højre i linjen åbner atletens øvrige oplysninger under linjen. Lukket fylder den intet,
+// og navnet står kun i linjen (Marc 16. nov.: ingen gentagelser). Bruges også i Kræver dig.
+export const flereToggle = (id, navn, children, attr = 'data-u11-flere') => h('details', { [attr]: id },
+  h('summary', { 'aria-label': `Flere tal for ${navn}`, style: { position: 'absolute', top: 0, right: 0, width: 48, height: 48, boxSizing: 'border-box',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#b9b4a8', fontSize: 20, listStyle: 'none' } }, '⋯'),
+  h('div', { style: { margin: '0 0 8px', paddingInline: 8 } }, ...children))
 
-// Ordre 1692: søgningen fra Atletkort står nu over listen, når holdet har mere end seks atleter.
-export const SEARCH_FROM = 7
+// Ordre 2566m: søgefeltet er altid synligt (Marc 29. nov.: "nemt have overblik og klikke ind på de forskellige atleter").
 export default function AthleteOverview({ context, openProfile, details, query = '', onQueryChange }) {
   const all = athleteOverviewModel(context)
   if (!all.length) return null
   const needle = query.trim().toLocaleLowerCase('da')
   const rows = all.filter(row => row.athlete.name.toLocaleLowerCase('da').includes(needle))
   const canOpen = typeof openProfile === 'function'
-  const flere = athlete => {
-    const children = typeof details === 'function' ? details(athlete)?.filter(Boolean) : null
-    return children?.length ? h('details', { 'data-u11-flere': athlete.id, style: { margin: '0 0 10px', paddingInline: 4 } },
-      h('summary', { style: { cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: '#b9b4a8' } },
-        h('span', { 'aria-hidden': true, style: { marginRight: 10, color: '#d8b16b' } }, '▸'), 'Flere tal'),
-      ...children) : null
+  const field = { font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #77776b', borderRadius: 8, minHeight: 44 }
+  // Mærker, program, seneste pas og atletens øvrige tal: alt det, der før stod på hver række.
+  const flere = row => {
+    const facts = [row.program, row.lastSession, row.competition].filter(Boolean)
+    const extra = typeof details === 'function' ? details(row.athlete)?.filter(Boolean) ?? [] : []
+    if (!row.marks.length && !row.badge && !facts.length && !extra.length) return null
+    return flereToggle(row.athlete.id, row.athlete.name, [
+      (row.marks.length > 0 || row.badge) && h('div', { key: 'maerker', style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '0 0 6px' } },
+        ...row.marks.map(mark => h('span', { key: mark.text, 'data-u11-status': mark.text, style: { ...tones[mark.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, mark.text)),
+        row.badge && h('span', { key: 'badge', 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, row.badge.text)),
+      facts.length > 0 && h('p', { key: 'fakta', style: { margin: '0 0 6px', color: '#b9b4a8' } }, facts.join(' · ')),
+      ...extra])
   }
-  const list = h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...rows.map(row =>
-    h('li', { key: row.athlete.id }, h('button', {
+  const list = h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...rows.map(row => {
+    const more = flere(row)
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, h('button', {
       type: 'button', disabled: !canOpen, 'data-u11-atlet': row.athlete.id,
       'aria-label': `Åbn programmet for ${row.athlete.name}`,
       onClick: canOpen ? () => openProfile(row.athlete, 'program', 'list') : undefined,
-      style: { display: 'block', width: '100%', boxSizing: 'border-box', minHeight: 56, margin: '0 0 6px', padding: '10px 14px',
-        font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #414139', borderRadius: 12,
+      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: '0 0 4px', padding: more ? '6px 52px 6px 12px' : '6px 12px',
+        font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10,
         textAlign: 'left', cursor: canOpen ? 'pointer' : 'default' } },
-      h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-        h('strong', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.athlete.name),
-        ...row.marks.map(mark => h('span', { key: mark.text, 'data-u11-status': mark.text, style: { ...tones[mark.tone], flex: '0 1 auto',
-          fontSize: 13, padding: '2px 10px', borderRadius: 999, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, mark.text)),
-        row.badge && h('span', { 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], flex: '0 1 auto', maxWidth: '60%', fontSize: 13,
-          padding: '2px 10px', borderRadius: 999, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.badge.text)),
-      (row.program || row.lastSession || row.competition) && h('span', { style: { display: 'block', marginTop: 2, color: '#b9b4a8', fontSize: 15,
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-      [row.program, row.lastSession, row.competition].filter(Boolean).join(' · '))),
-    // Ordre 1692: atletens øvrige oplysninger i én lukket fold under rækken, uden at navnet gentages.
-    flere(row.athlete))))
-  if (all.length < SEARCH_FROM) return list
-  const field = { font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #77776b', borderRadius: 8, minHeight: 44 }
+    h('span', { 'data-u11-prik': row.prik, title: PRIK[row.prik].text, 'aria-hidden': true,
+      style: { flex: 'none', width: 10, height: 10, borderRadius: 999, background: PRIK[row.prik].color } }),
+    h('strong', { style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 } }, row.athlete.name),
+    row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
+      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.note)), more)
+  }))
   return h('div', null,
-    h('label', { style: { display: 'block' } }, 'Søg efter atletnavn',
-      h('input', { type: 'search', value: query, onChange: event => onQueryChange?.(event.target.value),
-        style: { ...field, display: 'block', boxSizing: 'border-box', width: '100%', marginTop: 8, padding: '0 12px' } })),
-    needle && h('button', { type: 'button', style: { ...field, marginTop: 8, padding: '0 14px' }, onClick: () => onQueryChange?.('') }, 'Nulstil søgning'),
-    h('p', { 'aria-live': 'polite' }, `${rows.length} af ${all.length}`),
+    h('input', { type: 'search', value: query, 'aria-label': 'Søg efter atletnavn', placeholder: 'Søg efter atletnavn',
+      onChange: event => onQueryChange?.(event.target.value),
+      style: { ...field, display: 'block', boxSizing: 'border-box', width: '100%', margin: '0 0 8px', padding: '0 12px' } }),
+    needle && h('p', { 'aria-live': 'polite', style: { margin: '0 0 8px', color: '#b9b4a8' } }, `${rows.length} af ${all.length}`),
+    needle && h('button', { type: 'button', style: { ...field, margin: '0 0 8px', padding: '0 14px' }, onClick: () => onQueryChange?.('') }, 'Nulstil søgning'),
     rows.length === 0 && h('p', null, 'Ingen match på atletnavnet.'),
     list)
 }

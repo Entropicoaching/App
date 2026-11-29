@@ -32,7 +32,7 @@ test('real React: task limit, order, closed remainder and inbox portions for zer
     assert.equal((html.match(/data-coach-action=/g) ?? []).length, count)
     assert.deepEqual([...html.matchAll(/data-coach-action="([^"]+)"/g)].map(m => m[1]), model.idag.map(r => r.key))
     assert.equal(html.includes('data-coach-fold="idag-resten"'), count > 5)
-    if (count > 5) assert.match(html.replace(/<[^>]+>/g, ' '), new RegExp(`Vis resten \\(${count - 5}\\)`))
+    if (count > 5) assert.match(html.replace(/<[^>]+>/g, ' '), new RegExp(`Vis alle \\(${count}\\)`))
     assert.doesNotMatch(html, /data-coach-fold="opgaver"/)
     const inbox = render(h(CoachScreen, { ...p, tab: 'inbox' }))
     assert.doesNotMatch(inbox, /Vis resten|type="search"/)
@@ -68,8 +68,9 @@ test('real React: controlled name search, no match and reset render above the at
   const p = fixture(10)
   for (const [athleteQuery, expected] of [['', 10], ['  ÆBLE  ', 1], ['intet-match', 0]]) {
     const html = render(h(CoachView, { ...p, athleteQuery, onAthleteQueryChange() {} }))
-    assert.match(html, /<label[^>]*>Søg efter atletnavn<input type="search"/)
-    assert.match(html, new RegExp(`${expected} af 10`))
+    assert.match(html, /<input type="search" aria-label="Søg efter atletnavn"/)
+    // Ordre 2566m: søgefeltet er altid synligt; tællingen står kun, mens der søges.
+    if (athleteQuery.trim()) assert.match(html, new RegExp(`${expected} af 10`))
     assert.equal((html.match(/data-u11-atlet=/g) ?? []).length, expected)
     assert.equal(html.includes('Ingen match på atletnavnet.'), expected === 0)
     if (athleteQuery) assert.match(html, /Nulstil søgning/)

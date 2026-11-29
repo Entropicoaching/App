@@ -37,7 +37,7 @@ async function main() {
     const tekst = await raekke.innerText()
     assert.equal(tekst.match(/Ferie til 7\/12/g)?.length, 1, `Ferie-mærket skal stå én gang, fik: ${tekst}`)
     assert.equal(tekst.match(/Ikke tilknyttet/g)?.length, 1, `Ikke tilknyttet skal stå én gang, fik: ${tekst}`)
-    assert.equal(await page.getByText('Ikke tilknyttet', { exact: true }).count(), 1, 'mærket står kun på den ene række')
+    assert.equal(await page.locator('[data-u11-note]').filter({ hasText: 'Ikke tilknyttet' }).count(), 1, 'mærket står som note på den ene række')
     await page.screenshot({ path: join(process.env.E2E_2559_OUT || OUT_DIR, `coach-oversigt-ferie-2559-${LABEL}.png`), fullPage: false })
     const bred = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(bred <= 0, `ingen vandret scroll, fandt ${bred}px`)

@@ -33,8 +33,8 @@ const kor = [
   ['atlet udloebet lys', 'udloebet', ATHLETE_USER, MOBILE, 'light', async page => { await tekst(page, 'Din kost i dag'); await ingenScroll(page) }],
   ['atlet udloebet moerk', 'udloebet', ATHLETE_USER, MOBILE, 'dark', async page => { await tekst(page, 'Din kost i dag'); await ingenScroll(page) }],
   ['coach ny: ingen kostuge-linje uden kladde', 'ny', COACH_USER, DESKTOP, 'dark', async page => { const t = await tekst(page, 'Dine atleter (1)'); krav(!/Mangler (første|ny) kostuge/.test(t), 'Kostuge-linje uden kladde') }],
-  ['coach kladde: Mangler første kostuge', 'kladde', COACH_USER, DESKTOP, 'dark', async page => { const t = await tekst(page, 'Mangler første kostuge'); krav(!/Mangler ny kostuge/.test(t), 'Forkert linje') }],
-  ['coach udloebet: Mangler ny kostuge', 'udloebet', COACH_USER, DESKTOP, 'dark', async page => { const t = await tekst(page, 'Mangler ny kostuge'); krav(/Kostklient/.test(t), 'Kortet siger ikke Kostklient') }],
+  ['coach kladde: Mangler første kostuge', 'kladde', COACH_USER, DESKTOP, 'dark', async page => { await page.locator('[data-coach-fold="ugen"] > summary').click({ timeout: 20000 }); const t = await tekst(page, 'Mangler første kostuge'); krav(!/Mangler ny kostuge/.test(t), 'Forkert linje') }],
+  ['coach udloebet: Mangler ny kostuge', 'udloebet', COACH_USER, DESKTOP, 'dark', async page => { await page.locator('[data-coach-fold="ugen"] > summary').click({ timeout: 20000 }); const t = await tekst(page, 'Mangler ny kostuge'); krav(/Kostklient/.test(t), 'Kortet siger ikke Kostklient') }],
 ]
 const vite = await startVite(), browser = await launchBrowser(), errors = []
 let fejl = null

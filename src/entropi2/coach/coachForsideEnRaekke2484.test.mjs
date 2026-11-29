@@ -37,7 +37,7 @@ test('2484: grunden fra Mangler ny uge følger med ind i rækken og vises i Deta
   assert.match(html.replace(/<[^>]+>/g, ' '), /Mangler ny uge: Ingen uge sendt til næste mandag/)
 })
 
-test('2484 og 2491: en atlet ud over de 5 første står i Vis resten og ikke også i Mangler ny uge', () => {
+test('2484 og 2491: en atlet ud over de 5 første står i Vis alle og ikke også i Mangler ny uge', () => {
   const p = fredag()
   const mere = ['f', 'g', 'h'].map(id => ({ id, name: `Atlet ${id.toUpperCase()}` }))
   p.athletes = [...p.athletes, ...mere]
@@ -50,5 +50,5 @@ test('2484 og 2491: en atlet ud over de 5 første står i Vis resten og ikke ogs
   assert.equal(m.idag.filter(r => ugeIds(m).includes(r.athlete.id)).length, 0, 'ingen atlet står både i Kræver dig i dag og Mangler ny uge')
   assert.ok(m.idag.slice(5).every(r => r.ugeGrund), 'også rækken i Vis resten bærer ugens grund')
   const html = renderToStaticMarkup(CoachView(p))
-  assert.match(html.replace(/<[^>]+>/g, ' '), /Vis resten \(1\)/)
+  assert.match(html.replace(/<[^>]+>/g, ' '), /Vis alle \(6\)/)
 })

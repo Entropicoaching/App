@@ -36,7 +36,7 @@ async function main() {
     const raekke = page.getByRole('button', { name: /Åbn programmet for Testatlet/ })
     const tekst = await raekke.innerText()
     assert.equal(tekst.match(/Stævne om 12 dage/g)?.length, 1, `rækken skal vise nedtællingen én gang, fik: ${tekst}`)
-    assert.equal(await page.getByText('Stævne om 12 dage').count(), 1, 'nedtællingen står kun på den ene række')
+    assert.equal(await page.locator('[data-u11-note]').filter({ hasText: 'Stævne om 12 dage' }).count(), 1, 'nedtællingen står som note på den ene række')
     await page.screenshot({ path: join(process.env.E2E_2542_OUT || OUT_DIR, `coach-oversigt-staevne-2542-${LABEL}.png`), fullPage: false })
     const bred = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(bred <= 0, `ingen vandret scroll, fandt ${bred}px`)
