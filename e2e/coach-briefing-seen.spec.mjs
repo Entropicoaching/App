@@ -9,6 +9,7 @@
 //      og mockens coach_briefing_seen får præcis én række (coach_id + punkt-nøgle);
 //   3. et helsides genindlæs (page.reload) beviser at "Set" overlever — videoen
 //      er stadig sat som set, hentet fra mocken, ikke kun fra React-state.
+// Overskriften er "Kræver dig i dag" siden ordre 2417 (d425f861, CoachScreen.mjs); ordre 2586 rettede specen.
 // Forældet 20. nov. (ordre 1544/1692/1707): forsidens egen "Set"-knap og
 // data-coach-briefing-point-rækkerne hører til den gamle forside (ForsideView,
 // kun når entropi2 er slået fra). Entropi 2 sætter "Set" for videoen, når coachen
@@ -71,7 +72,7 @@ async function runCoachBriefingSeen(page, { appUrl, outDir, mock, viewport }) {
   await loginPaaForsiden(page, appUrl)
 
   // ---- 1) alle tre punkter tæller med, atleten står i "Kræver dit blik", intet er sat set ----
-  await page.getByRole('heading', { name: 'Kræver dit blik' }).waitFor({ state: 'visible', timeout: 15000 })
+  await page.getByRole('heading', { name: 'Kræver dig i dag' }).waitFor({ state: 'visible', timeout: 15000 })
   await kraeverRaekke(page).waitFor({ state: 'visible', timeout: 10000 })
   // Menuens tæller (beskeder + video) står kun i den smalle visning; på desktop er menuen ikke knapper.
   if (viewport.width < 600) await briefingMenu(page, 3).waitFor({ state: 'visible', timeout: 10000 })
@@ -95,7 +96,7 @@ async function runCoachBriefingSeen(page, { appUrl, outDir, mock, viewport }) {
 
   // ---- 3) et helsides genindlæs beviser at "Set" kommer fra mocken, ikke kun React-state ----
   await page.reload()
-  await page.getByRole('heading', { name: 'Kræver dit blik' }).waitFor({ state: 'visible', timeout: 15000 })
+  await page.getByRole('heading', { name: 'Kræver dig i dag' }).waitFor({ state: 'visible', timeout: 15000 })
   await aabnSamtale(page, 'program')
   assert.equal(await page.getByRole('button', { name: /^Video · .*Ulæst/ }).count(), 0, 'videoen skal stadig være set efter genindlæs')
   assert.equal(await videoKnap(page).count(), 1, 'videoen skal stadig stå i samtalen efter genindlæs')
