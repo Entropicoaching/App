@@ -38,17 +38,24 @@ export function threadFor(athleteId, messages = [], analyses = []) {
 }
 // U9 (Marc 11. nov.): samme kvittering i tråden som på videosiden, med klokkeslæt; atletens note under.
 const receiptClock = new Intl.DateTimeFormat('da-DK', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit' })
-export function feedbackText(row) {
+export function feedbackText(row, role) {
   if (row.status !== 'shared') {
     const sent = conversationDate(row.created_at)
-    const receipt = `Sendt til Marc ✓${sent ? ` kl. ${receiptClock.format(sent).replace(':', '.')}` : ''} · afventer feedback`
+    // Ordre 2575: coachen ser ikke atletens egen kvittering, men at klippet venter på svar.
+    const receipt = role === 'coach'
+      ? `Atletens klip${sent ? ` kl. ${receiptClock.format(sent).replace(':', '.')}` : ''} · venter på dit svar`
+      : `Sendt til Marc ✓${sent ? ` kl. ${receiptClock.format(sent).replace(':', '.')}` : ''} · afventer feedback`
     const note = row.session_context?.athlete_note
     return typeof note === 'string' && note.trim() ? `${receipt}
 ${note}` : receipt
   }
   const feedback = row.athlete_feedback || {}
-  return ['works', 'focus', 'next_set'].flatMap(key => (Array.isArray(feedback[key]) ? feedback[key] : [])
-    .filter(item => typeof item?.text === 'string').map(item => item.text)).join('\n') || 'Videofeedback uden tekst.'
+  // Ordre 2575: har feedbacken flere afsnit, får hvert en overskrift; ét afsnit alene er uændret.
+  const used = [['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
+    lines: (Array.isArray(feedback[key]) ? feedback[key] : []).filter(item => typeof item?.text === 'string').map(item => item.text) }))
+    .filter(section => section.lines.length)
+  return used.map(section => (used.length > 1 ? [section.title, ...section.lines] : section.lines).join('\n')).join('\n')
+    || 'Videofeedback uden tekst.'
 }
 const videoDate = new Intl.DateTimeFormat('da-DK', {
   timeZone: 'Europe/Copenhagen', day: 'numeric', month: 'short',

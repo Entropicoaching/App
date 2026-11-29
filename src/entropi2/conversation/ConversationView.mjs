@@ -292,7 +292,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         border: '0', borderRadius: '0', padding: '8px 0', background: 'transparent',
         color: '#b6b2a8', fontSize: '0.875rem', lineHeight: '1.5', whiteSpace: 'normal', cursor: 'pointer' })
       toggle.setAttribute('aria-expanded', String(expanded.has(item.key)))
-      const text = item.kind === 'video' ? feedbackText(row) : messageText(row)
+      const text = item.kind === 'video' ? feedbackText(row, state.role) : messageText(row)
       const content = node('div', text)
       content.hidden = !expanded.has(item.key)
       if (item.kind === 'video') content.append(button(state.role === 'coach' ? 'Åbn videoreview' : 'Åbn videofeedback', () => controller.open(item.key)))
