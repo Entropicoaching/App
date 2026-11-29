@@ -22,7 +22,7 @@ export async function readTodayMeals({ athleteId, today, client } = {}) {
 }
 
 // Ordre 1690: dagens godkendte kostplan med den samme læser, som Kost bruger (planAdapter.loadActive).
-// Kun antal måltider og planens kcal. Ingen plan, manglende tabeller eller fejl giver null,
+// Kun antal måltider, planens kcal og protein (2590). Ingen plan, manglende tabeller eller fejl giver null,
 // så Mad-rækken bevarer sin gamle tekst og aldrig viser en fejl.
 export async function readTodayPlan({ athleteId, today, client } = {}) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return null
@@ -31,14 +31,15 @@ export async function readTodayPlan({ athleteId, today, client } = {}) {
     const plan = await createPlanAdapter({ enabled: true, athleteId, date: today, client: await appClient(client) }).loadActive()
     if (!plan || !Array.isArray(plan.meals) || !plan.meals.length) return null
     const kcal = Number.isFinite(plan.targets?.kcal) && plan.targets.kcal > 0 ? Math.round(plan.targets.kcal) : null
-    return { athleteId, today, meals: plan.meals.length, kcal, names: plan.meals.map(meal => String(meal?.name ?? '')) }
+    const protein = Number.isFinite(plan.targets?.protein) && plan.targets.protein > 0 ? Math.round(plan.targets.protein) : null
+    return { athleteId, today, meals: plan.meals.length, kcal, protein, names: plan.meals.map(meal => String(meal?.name ?? '')) }
   } catch { return null }
 }
 
 export function planLine(plan) {
   if (!plan || !Number.isSafeInteger(plan.meals) || plan.meals < 1) return null
   const meals = `${plan.meals} ${plan.meals === 1 ? 'måltid' : 'måltider'}`
-  return `Din kostplan i dag: ${meals}${plan.kcal ? `, ${plan.kcal.toLocaleString('da-DK')} kcal` : ''}.`
+  return `Din kostplan i dag: ${meals}${plan.kcal ? `, ${plan.kcal.toLocaleString('da-DK')} kcal` : ''}${plan.protein ? `, ${plan.protein.toLocaleString('da-DK')} g protein` : ''}.`
 }
 
 // 2353: for en kostklient kopieres i går som Kost i dags "Alt fra i går" (KostIDag.mjs, iGaarMedPlannavne),

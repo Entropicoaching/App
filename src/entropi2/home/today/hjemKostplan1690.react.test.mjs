@@ -70,7 +70,7 @@ async function mount(props) {
 test('1690: med godkendt plan i dag siger Mad-rækken planen i én linje, og Log mad fører til Kost', gate, async () => {
   const tabs = [], m = await mount({ u5Client: fakeClient(planTables()), setTab: t => tabs.push(t) })
   try {
-    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal\./)
+    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal, 139 g protein\./)
     assert.doesNotMatch(m.meal(), /Søg eller vælg en favorit under Kost/)
     assert.equal(m.host.textContent.split('Din kostplan i dag').length - 1, 1)
     await act(async () => { click(m.host, 'Log mad'); await new Promise(r => setTimeout(r, 0)) })
@@ -91,7 +91,7 @@ test('1690: med "Jeg spiste som i går" bevares knappen; planlinjen er teksten u
   const m = await mount({ u5Client: fakeClient({ ...planTables(), meal_logs: yesterdayMeals() }), setTab() {} })
   try {
     assert.match(m.meal(), /Jeg spiste som i går \(2 måltider\)/)
-    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal\./)
+    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal, 139 g protein\./)
     assert.doesNotMatch(m.meal(), /Spiste du andet/)
   } finally { await m.done() }
 })
@@ -120,6 +120,13 @@ test('1690: planen læses én gang pr. atlet og dag, ikke ved hver gengivelse', 
     await m.render({ weightLogs: [] }); await m.render({ readinessLog: null })
     assert.deepEqual(calls, [today])
   } finally { await m.done() }
+})
+
+test('2590: planlinjen nævner planens protein, og uden protein er den som før', gate, () => {
+  assert.equal(todayRead.planLine({ meals: 4, kcal: 2400, protein: 180 }), 'Din kostplan i dag: 4 måltider, 2.400 kcal, 180 g protein.')
+  assert.equal(todayRead.planLine({ meals: 3, kcal: null, protein: 150 }), 'Din kostplan i dag: 3 måltider, 150 g protein.')
+  assert.equal(todayRead.planLine({ meals: 4, kcal: 2400, protein: null }), 'Din kostplan i dag: 4 måltider, 2.400 kcal.')
+  assert.equal(todayRead.planLine({ meals: 4, kcal: 2400 }), 'Din kostplan i dag: 4 måltider, 2.400 kcal.')
 })
 
 test('1690: planlinjen tåler ét måltid og manglende kcal', gate, () => {
