@@ -91,6 +91,15 @@ function ClockedCoach(props) {
 export const GRUND_TO_LINJER = 60
 // Ordre 2005a: et trin i ugen viser fem rækker; resten står i en lukket fold under trinnet.
 export const STEP_ROWS = 5
+// Ordre 2577: videorækken viser løft, kg og reps som ekstra linje, fx "Squat 180 kg × 3". Felter der mangler, udelades.
+const VIDEO_LOEFT = { squat: 'Squat', bench: 'Bænkpres', deadlift: 'Dødløft' }
+export function videoLoeftTekst(video) {
+  const navn = VIDEO_LOEFT[video?.lift]
+  if (!navn) return ''
+  const kg = Number(video.load_kg), reps = Number(video.reps_count)
+  return [navn, video.load_kg != null && Number.isFinite(kg) && kg > 0 ? `${String(kg).replace('.', ',')} kg` : '',
+    video.reps_count != null && Number.isFinite(reps) && reps > 0 ? `× ${reps}` : ''].filter(Boolean).join(' ')
+}
 // Ordre 2533: Indbakkens række viser, hvor længe det har ventet: " · i dag", " · i går" eller " · 3 dage" (kalenderdage til model.day).
 export function ventetidTekst(createdAt, day) {
   const made = typeof createdAt === 'string' ? activityDay(createdAt) : null
@@ -171,8 +180,11 @@ export function CoachView(input = {}) {
       ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
-    h('span', { 'data-u11-linje': '', style: { ...twoLines, flex: 1 } },
-      h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head))),
+    h('span', { style: { flex: 1, minWidth: 0 } },
+      h('span', { 'data-u11-linje': '', style: twoLines },
+        h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head)),
+      row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
+        style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)))),
     !inbox && !plain && rowDetails(row))
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
