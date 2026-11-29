@@ -30,6 +30,27 @@ function mealNutritionText(row) {
   return valid ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.'
 }
 
+// ISO week number of a calendar week's Monday (weekStart is an ISO date).
+function isoWeekNumber(weekStart) {
+  const thursday = new Date(Date.parse(weekStart + 'T00:00:00Z') + 3 * 86400000)
+  const firstThursday = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 4))
+  return 1 + Math.floor((thursday - firstThursday) / 86400000 / 7 + ((firstThursday.getUTCDay() + 6) % 7) / 7)
+}
+
+// One line per calendar week: average kcal/protein per logged day and days with goals reached (null = unknown or no goal, shown as nothing).
+function weekAverageText(week) {
+  const label = 'Uge ' + isoWeekNumber(week.weekStart) + ': '
+  if (!week.loggedDays) return label + 'ingen log'
+  const { kcal, protein } = week.averages
+  if (kcal === null || protein === null) return label + 'snit kan ikke vises'
+  const parts = [`snit ${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
+  const reached = [['kcal-mål', week.reached.kcal], ['proteinmål', week.reached.protein]].filter(([, days]) => days !== null)
+  const dayText = days => days + (days === 1 ? ' dag' : ' dage')
+  if (reached.length === 1) parts.push('mål nået ' + dayText(reached[0][1]))
+  else if (reached.length) parts.push(reached.map(([name, days]) => name + ' nået ' + dayText(days)).join(' · '))
+  return label + parts.join(' · ')
+}
+
 // Pure label for a history day: reached.kcal/protein are true, false or null (unknown, shown as nothing).
 function historyReachedText(reached) {
   const known = [['kcal', reached.kcal], ['protein', reached.protein]].filter(([, value]) => value !== null)
@@ -672,6 +693,11 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         if (weeks.length) append(weekly, 'p', 'small muted space',
           'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ')
           + ' · ældste først, denne uge indtil nu.')
+        if (weeks.length) {
+          const list = append(weekly, 'ul', 'small muted space')
+          list.setAttribute('data-focus', 'week-averages')
+          weeks.forEach(week => append(list, 'li', '', weekAverageText(week)))
+        }
       }
       const planInputs = controller.weekPlanInputs()
       const key = JSON.stringify({ ...planInputs, storage: undefined })

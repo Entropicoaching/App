@@ -97,7 +97,7 @@ test('week view: zero or one logged date shows count and insufficient-days text'
     const { week } = await mounted(t, rows, { protein_target: 5 })
     if (!rows.length || rows[0].meal.startsWith('[appData2-day-v1]')) { assert.equal(week, undefined); continue }
     assert.match(week.textContent, /Seneste 7 dage: 1 af 7 dage logget · for få dage til et gennemsnit\./)
-    assert.doesNotMatch(week.textContent, /snit [0-9]|Protein nået/)
+    assert.doesNotMatch(week.querySelectorAll('p').map(p => p.textContent).join(' '), /snit [0-9]|Protein nået/)
   }
 })
 
