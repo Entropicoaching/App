@@ -40,3 +40,11 @@ test('2559 render: mærkerne står én gang på rækken', () => {
   const marks = nodes(tree).filter(n => n.props?.['data-u11-status']).map(n => n.props.children)
   assert.deepEqual(marks, ['Ferie til 1/12', 'Ikke tilknyttet'])
 })
+
+test('2559 model: ugyldig slutdato giver "Ferie" uden dato, aldrig NaN', () => {
+  const by = Object.fromEntries(athleteOverviewModel({ day, plans: {}, calendarReady: false, athletes: [
+    { id: 'i-1', name: 'Syntetisk Et', status: 'ferie', vacation_until: 'abc' },
+    { id: 'i-2', name: 'Syntetisk To', status: 'ferie', vacation_until: '2026-13-45' },
+    { id: 'i-3', name: 'Syntetisk Tre', status: 'ferie', vacation_until: day }] }).map(r => [r.athlete.id, texts(r)]))
+  assert.deepEqual(by, { 'i-1': ['Ferie'], 'i-2': ['Ferie'], 'i-3': ['Ferie til 28/11'] })
+})

@@ -53,8 +53,10 @@ function competitionLine(athlete, day) {
 // Ordre 2559: Ferie og Ikke tilknyttet som korte mærker; ferien måles mod forsidens dag, og data skjules ikke.
 function statusMarks(athlete, day) {
   const info = holidayInfo(athlete)
+  // En ugyldig slutdato tæller som ingen dato: mærket siger kun "Ferie", aldrig "NaN".
+  const until = civil(info?.until)
   return [
-    info && (!info.until || info.until >= day) ? { tone: 'calm', text: ferieBadgeLabel(info) } : null,
+    info && (!until || until >= day) ? { tone: 'calm', text: ferieBadgeLabel({ until }) } : null,
     athlete?.user_id === null ? { tone: 'calm', text: 'Ikke tilknyttet' } : null,
   ].filter(Boolean)
 }
