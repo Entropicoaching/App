@@ -48,6 +48,22 @@ export function useMeetResults({ client, athleteId }) {
   return live && state?.athleteId === athleteId ? meetRows(state.rows) : []
 }
 
+// Ordre 2555: ændring mod næste række (forrige stævne). Kun de hentede felter; rundet mod flydende støj.
+const LIFT_SHORT = [['Squat', 'SQ'], ['Bænkpres', 'BP'], ['Dødløft', 'DL']]
+const signed = delta => {
+  const d = Math.round(delta * 100) / 100
+  return d === 0 ? '0' : `${d > 0 ? '+' : '-'}${formatHistoryKg(Math.abs(d))}`
+}
+export function meetChange(row, older) {
+  if (!older || row.total === null || older.total === null) return null
+  const total = Math.round((row.total - older.total) * 100) / 100
+  const head = total === 0 ? 'Total uændret' : `Total ${signed(total)} kg`
+  const value = (r, label) => r.lifts.find(([name]) => name === label)?.[1]
+  const lifts = LIFT_SHORT.map(([label, short]) => [short, value(row, label), value(older, label)])
+  const all = lifts.every(([, now, before]) => now !== undefined && before !== undefined)
+  return `${head} siden forrige stævne${all ? ` (${lifts.map(([short, now, before]) => `${short} ${signed(now - before)}`).join(' · ')})` : ''}`
+}
+
 const card = { border: '1px solid #414139', borderRadius: 16, padding: 16, marginBottom: 16, minWidth: 0 }
 
 export function MeetList({ rows }) {
@@ -56,12 +72,13 @@ export function MeetList({ rows }) {
   return h('section', { 'aria-label': 'Stævner', 'data-analysis-meets': true, style: card },
     h('h2', null, 'Stævner'),
     h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } },
-      ...rows.map(row => h('li', { key: `${row.day}-${row.name}`, style: { padding: '8px 0', borderTop: '1px solid #2c2c26' } },
+      ...rows.map((row, i) => h('li', { key: `${row.day}-${row.name}`, style: { padding: '8px 0', borderTop: '1px solid #2c2c26' } },
         h('p', { style: { margin: 0, lineHeight: 1.5 } },
           h('strong', null, developmentDate(row.day)), ` · ${row.name}`),
         (row.total !== null || row.lifts.length > 0) && h('p', { style: { margin: '4px 0 0', lineHeight: 1.5 } },
           [row.total !== null ? `Total ${formatHistoryKg(row.total)} kg` : null,
-            ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · '))))))
+            ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · ')),
+        meetChange(row, rows[i + 1]) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, rows[i + 1]))))))
 }
 
 export default function StaevnerView({ client, athleteId }) {

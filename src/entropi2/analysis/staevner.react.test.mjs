@@ -142,3 +142,36 @@ test('fejl i læsningen og manglende klient viser intet', async () => {
     try { assert.equal(host.querySelector('[data-analysis-meets]'), null) } finally { await done() }
   }
 })
+
+// Ordre 2555: én linje under hvert stævne med ændring siden forrige stævne.
+async function changeLines(rows) {
+  const { client } = syntheticClient({ meet_results: rows })
+  const { host, done } = await mount({ ...base('synthetic-s'), u3Client: client })
+  try {
+    return Array.from(host.querySelectorAll('[data-analysis-meets] li')).map(li => li.querySelector('[data-meet-change]')?.textContent ?? null)
+  } finally { await done() }
+}
+
+test('fremgang: total og alle tre løft vises med fortegn og dansk decimal', async () => {
+  assert.deepEqual(await changeLines(meetsS),
+    ['Total +18 kg siden forrige stævne (SQ +5,5 · BP +2,5 · DL +10)', null])
+  assert.deepEqual(await changeLines([meet('2026-03-14', 'A', 180, 120, 220, 520), meet('2026-09-20', 'B', 185, 122.5, 225, 532.5)]),
+    ['Total +12,5 kg siden forrige stævne (SQ +5 · BP +2,5 · DL +5)', null])
+})
+
+test('tilbagegang og lige: minus og uændret', async () => {
+  assert.deepEqual(await changeLines([meet('2026-03-14', 'A', 180, 120, 220, 520), meet('2026-09-20', 'B', 175, 120, 220, 515)]),
+    ['Total -5 kg siden forrige stævne (SQ -5 · BP 0 · DL 0)', null])
+  assert.deepEqual(await changeLines([meet('2026-03-14', 'A', 180, 120, 220, 520), meet('2026-09-20', 'B', 180, 120, 220, 520)]),
+    ['Total uændret siden forrige stævne (SQ 0 · BP 0 · DL 0)', null])
+})
+
+test('manglende total eller løft: ingen linje, eller kun total', async () => {
+  assert.deepEqual(await changeLines([meet('2026-03-14', 'A', 180, 120, 220, null), meet('2026-09-20', 'B', 180, 120, 220, 520)]), [null, null])
+  assert.deepEqual(await changeLines([meet('2026-03-14', 'A', 180, 120, null, 500), meet('2026-09-20', 'B', 180, 120, 220, 520)]),
+    ['Total +20 kg siden forrige stævne', null])
+})
+
+test('ét stævne giver ingen ændringslinje', async () => {
+  assert.deepEqual(await changeLines([meetsS[0]]), [null])
+})
