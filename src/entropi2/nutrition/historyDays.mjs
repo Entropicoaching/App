@@ -37,3 +37,18 @@ export function historyDays(historyRows, targets) {
       key, day[key] === null || goals[key] === null ? null : day[key] + 1e-9 >= goals[key],
     ])) }))
 }
+
+// Daily carbohydrate and fat sums, kept apart from historyDays so its day shape stays unchanged.
+// A day with any unknown meal data, receipts aside, has no entry, like the kcal/protein sums.
+export function historyMacros(historyRows) {
+  const days = new Map()
+  for (const row of Array.isArray(historyRows) ? historyRows : []) {
+    if (isDayReceipt(row) || calendarTime(row?.date) === null) continue
+    const meal = mealTemplateItems([row])?.[0]
+    const sum = days.has(row.date) ? days.get(row.date) : { carb: 0, fat: 0 }
+    if (!meal || isDayReceipt({ meal: meal.meal.trimStart() }) || sum === null) { days.set(row.date, null); continue }
+    const carb = sum.carb + meal.carb, fat = sum.fat + meal.fat
+    days.set(row.date, Number.isFinite(carb) && Number.isFinite(fat) ? { carb, fat } : null)
+  }
+  return new Map([...days].filter(([, sum]) => sum !== null))
+}

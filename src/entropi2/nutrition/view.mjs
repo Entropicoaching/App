@@ -3,7 +3,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { mountUgeplan } from './ugeplan/mount.mjs'
 import { unitsForFood, mealKey, foodPortion } from './controller.mjs'
 import { startAdvice, weightSummary, displayNumber, remainingToday } from './startModel.mjs'
-import { historyDays } from './historyDays.mjs'
+import { historyDays, historyMacros } from './historyDays.mjs'
 import { weekText } from './weekText.mjs'
 import { weeklyTrend } from './weeklyTrend.mjs'
 import { mealLabel } from './mealLabel.mjs'
@@ -722,6 +722,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         const section = append(main, 'section', 'card'); append(section, 'h2', '', 'Historik · seneste 30 dage')
         append(section, 'p', 'small muted', 'Sammenligning bruger profilens nuværende mål, ikke historiske planmål.')
         const days = historyDays(s.historyRows, s.profileTargets || s.targets)
+        const macros = historyMacros(s.historyRows)
         const dateFormat = new Intl.DateTimeFormat('da-DK', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
         if (!days.length) append(section, 'p', 'muted', 'Ingen registreringer i perioden.')
         for (const day of days) {
@@ -732,6 +733,11 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
           append(group, 'p', 'muted', day.kcal === null || day.protein === null
             ? 'Næringsdata skal kontrolleres'
             : `${displayNumber(day.kcal)} kcal · ${displayNumber(day.protein)} g protein`)
+          const dayMacros = macros.get(day.date)
+          if (dayMacros && day.kcal !== null) {
+            append(group, 'p', 'muted', `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`)
+              .setAttribute('data-focus', 'history-macros')
+          }
           const reachedText = historyReachedText(day.reached)
           if (reachedText) {
             const status = append(group, 'p', 'small', reachedText)
