@@ -72,6 +72,14 @@ export function conversationDate(value) {
   const date = new Date(value)
   return Number.isFinite(date.getTime()) ? date : null
 }
+// Ordre 2583: videorækken viser løft, kg, reps og RPE, fx "Squat · 140 kg × 3 · RPE 8". Felter der mangler, udelades.
+const SET_LIFT = { squat: 'Squat', bench: 'Bænkpres', deadlift: 'Dødløft' }
+const setNumber = value => { const n = value == null || value === '' ? NaN : Number(value); return Number.isFinite(n) ? n : null }
+export function videoSetLine(row) {
+  const kg = setNumber(row?.load_kg), reps = setNumber(row?.reps_count), rpe = setNumber(row?.rpe)
+  const load = [kg > 0 ? `${String(kg).replace('.', ',')} kg` : '', reps > 0 ? `× ${reps}` : ''].filter(Boolean).join(' ')
+  return [SET_LIFT[row?.lift] || '', load, rpe !== null && rpe >= 0 && rpe <= 10 ? `RPE ${String(rpe).replace('.', ',')}` : ''].filter(Boolean).join(' · ')
+}
 export function videoLabel(row) {
   const lift = typeof row?.lift === 'string' && row.lift.trim() ? row.lift.trim() : ''
   const title = lift ? `${lift[0].toLocaleUpperCase('da-DK')}${lift.slice(1)}-video` : 'Video'

@@ -1,5 +1,5 @@
 import { antalOrd } from '../antalOrd.mjs'
-import { feedbackText, videoLabel, conversationDate, messageText } from './conversationModel.mjs'
+import { feedbackText, videoLabel, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
@@ -299,7 +299,12 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const characters = Array.from(text)
       const preview = node('p', characters.slice(0, 120).join('') + (characters.length > 120 ? '…' : ''))
       preview.hidden = expanded.has(item.key)
-      li.append(toggle, content, preview)
+      const setLine = item.kind === 'video' ? videoSetLine(row) : ''
+      if (setLine) {
+        const setNode = node('p', setLine); setNode.dataset.videoSet = item.key
+        Object.assign(setNode.style, { margin: '0 0 4px', color: '#d9d4c8', overflowWrap: 'anywhere' })
+        li.append(toggle, setNode, content, preview)
+      } else li.append(toggle, content, preview)
       if (question?.key === item.key) {
         const replies = node('div')
         replies.setAttribute('aria-label', 'Hurtige svar til coachens spørgsmål')
