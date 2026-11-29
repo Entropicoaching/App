@@ -23,6 +23,14 @@ export function positive(value) {
   return Number.isFinite(number) && number > 0 ? number : null
 }
 export const displayNumber = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
+// Ordre 2570: atletens vægtklasse mod seneste vejning. Ingen klasse eller vejning giver ingen linje.
+export function vaegtklasseLinje(weightClass, latest) {
+  const klasse = positive(weightClass), vejet = positive(latest?.weight)
+  if (klasse === null || vejet === null) return null
+  const diff = Math.round((vejet - klasse) * 10) / 10
+  const tekst = diff === 0 ? 'på klassegrænsen' : `${displayNumber(Math.abs(diff))} kg ${diff > 0 ? 'over' : 'under'}`
+  return `Vægtklasse ${displayNumber(klasse)} kg · ${tekst}`
+}
 const target = value => { const n = positive(value); return Number.isSafeInteger(n) && n <= 2147483647 ? n : null }
 const mean = rows => {
   if (!rows.length) return null
