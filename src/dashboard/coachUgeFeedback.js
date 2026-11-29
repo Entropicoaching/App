@@ -60,7 +60,8 @@ export function ugeFeedbackTree(h, feedback, ugeNr, scope = ugeNr, navne = {}) {
     h('p', null, 'Overblikket bygger på de indlæste logs. Coachen vurderer spørgsmålene sammen med atleten. Programmet ændres ikke automatisk.'),
     list('Pas og sæt', feedback.pas.map(p => `${p.titel || 'Pas'}: ${PAS_STATUS[p.status] || p.status}. ${p.gennemfoertSaet}/${p.planlagtSaet} gennemførte sæt; ${p.sprunget} sprunget over.${p.manglendeOevelser.length ? ' Uden fuld dækning: ' + p.manglendeOevelser.join(', ') + '.' : ''}`)),
     list('Afvigelser', feedback.afvigelser.map(afvigelseTekst)),
-    list('Atletens noter', feedback.noter.map(n => n.tekst)),
+    list('Atletens noter', feedback.noter.map(n => n.ovelse ? `${n.ovelse}: ${n.tekst}` : n.tekst)),
+    ...(feedback.vurderinger?.length ? [list('Atletens vurdering', feedback.vurderinger.map(v => [v.titel, v.rating != null ? `${v.rating} af 5` : null, v.kommentar].filter(Boolean).join(' · ')))] : []),
     h('h4', { 'aria-level': 5 }, 'RPE'),
     h('p', null, r.kilde),
     h('p', null, `Gennemsnit: ${r.gennemsnit ?? 'ukendt'} · Maks: ${r.max ?? 'ukendt'} · Med RPE: ${r.saetMedRpe} · Uden RPE: ${r.saetUdenRpe} · Ugyldige: ${r.ugyldigeRpe}`),
@@ -68,9 +69,19 @@ export function ugeFeedbackTree(h, feedback, ugeNr, scope = ugeNr, navne = {}) {
     coachTekstTree(h, coachTekstForslag(feedback, navne), scope))
 }
 
+// Atletens vurdering pr. pas (sessions.athlete_rating/athlete_comment) og noternes oevelsesnavn, fra ugens egne data.
+function medVurdering(week, feedback) {
+  const sessions = week?.sessions || []
+  const navn = new Map(sessions.flatMap(s => (s.exercises || []).map(e => [e.id, e.name])))
+  const rating = v => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n >= 1 && n <= 5 ? n : null }
+  const vurderinger = sessions.map((s, i) => ({ titel: s.title || `Pas ${i + 1}`, rating: rating(s.athlete_rating), kommentar: typeof s.athlete_comment === 'string' ? s.athlete_comment.trim() : '' }))
+    .filter(v => v.rating !== null || v.kommentar)
+  return { ...feedback, noter: feedback.noter.map(n => navn.get(n.ovelseId) ? { ...n, ovelse: navn.get(n.ovelseId) } : n), vurderinger }
+}
+
 export function coachUgeFeedback(week, athleteLogs, now) {
   if (!erAfsluttetUge(week, now) || !Array.isArray(athleteLogs)) return null
   // App logs store actual RPE in rpe_actual; the pure summary accepts rpe.
   const logs = logsForUge(week, athleteLogs).map(log => ({ ...log, rpe: log.rpe_actual }))
-  return summarizeWeek(dataEnoughEnabled() ? { ...week, closed: true, end_date: new Date(Date.parse(week.start_date + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10) } : week, logs)
+  return medVurdering(week, summarizeWeek(dataEnoughEnabled() ? { ...week, closed: true, end_date: new Date(Date.parse(week.start_date + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10) } : week, logs))
 }

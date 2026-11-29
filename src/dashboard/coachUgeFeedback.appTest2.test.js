@@ -65,3 +65,31 @@ test('APP-TEST2: pure element tree exposes status and disclaimer without React',
   assert.equal(tree.props['aria-label'], 'Coachens ugeoverblik for uge 3')
   assert.match(text(tree), /Programmet ændres ikke automatisk/)
 })
+
+// Ordre 2537: atletens vurdering pr. pas og oevelsesnavn ved noter i coachens ugeoverblik.
+const medVurdering = (extra = {}) => { const w = week(); Object.assign(w.sessions[0], extra); return w }
+test('2537: note med kendt oevelse faar oevelsesnavn foran teksten', () => {
+  const f = coachUgeFeedback(week(), [row('sq', { note: 'knæet ømt' })], now())
+  assert.match(text(ugeFeedbackTree(h, f, 3)), /Squat: knæet ømt/)
+})
+test('2537: note uden oevelsesnavn viser kun teksten', () => {
+  const w = week(); w.sessions[0].exercises.push({ id: 'x', sets: 1, reps: 5 })
+  const t = text(ugeFeedbackTree(h, coachUgeFeedback(w, [row('x', { note: 'slet ikke ømt' })], now()), 3))
+  assert.match(t, /Atletens noter\s+slet ikke ømt/)
+  assert.doesNotMatch(t, /: slet ikke ømt/)
+})
+test('2537: pas med vurdering og kommentar vises en gang med x af 5', () => {
+  const f = coachUgeFeedback(medVurdering({ athlete_rating: 4, athlete_comment: 'god dag' }), [row('sq')], now())
+  const t = text(ugeFeedbackTree(h, f, 3))
+  assert.match(t, /Atletens vurdering/)
+  assert.match(t, /Dag 1 · 4 af 5 · god dag/)
+  assert.equal(t.match(/4 af 5/g).length, 1)
+})
+test('2537: kun kommentar eller kun vurdering giver stadig en linje', () => {
+  assert.match(text(ugeFeedbackTree(h, coachUgeFeedback(medVurdering({ athlete_comment: 'træt' }), [], now()), 3)), /Dag 1 · træt/)
+  assert.match(text(ugeFeedbackTree(h, coachUgeFeedback(medVurdering({ athlete_rating: 2 }), [], now()), 3)), /Dag 1 · 2 af 5/)
+})
+test('2537: uge uden vurdering har ingen overskrift', () => {
+  const t = text(ugeFeedbackTree(h, coachUgeFeedback(week(), [row('sq')], now()), 3))
+  assert.doesNotMatch(t, /Atletens vurdering/)
+})
