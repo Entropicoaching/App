@@ -261,6 +261,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     // focus at this update, never steal focus back after an async read.
     const focusedKey = Array.from(list.children).find(li => li.children[0] === doc.activeElement)?.dataset.key
     let focusedToggle = null
+    // Ordre 2538: kun atletens nyeste egne besked kan få "Læst", og kun når coachen har læst den.
+    const newestOwn = state.role === 'athlete' ? ordered.findLast(item => item.kind === 'message' && item.value.sender_role === 'athlete') : null
     list.replaceChildren(...ordered.map(item => {
       const li = node('li'), row = item.value
       li.dataset.key = item.key; li.style.whiteSpace = 'pre-wrap'; li.style.marginBottom = '20px'
@@ -271,7 +273,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
           paddingInlineStart: '8px' })
       }
       const label = [item.kind === 'video' ? 'Video' : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
-        formatConversationTime(item.at), unread ? 'Ulæst' : ''].filter(Boolean).join(' · ')
+        formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach ? 'Læst' : ''].filter(Boolean).join(' · ')
       const toggle = button(label, async () => {
         if (disposed) return
         expanded.add(item.key)
