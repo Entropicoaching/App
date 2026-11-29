@@ -45,15 +45,78 @@ function preloadHrefForRole(role, chunkHrefs) {
   return null
 }
 
+
+
+const TIDLIG_MAX_ALDER_MS = 20000
+
+function tidligeKaldForRolle(rolle, brugerId) {
+  if (rolle === 'coach' && brugerId) {
+    return [
+      '/rest/v1/exercise_library?select=*&order=category.asc%2Cname.asc',
+      '/rest/v1/profiles?select=last_backup_at&id=eq.' + encodeURIComponent(brugerId),
+      '/rest/v1/athletes?select=*&order=name.asc',
+    ]
+  }
+  if (rolle === 'athlete' && brugerId) {
+    return ['/rest/v1/athletes?select=*&user_id=eq.' + encodeURIComponent(brugerId)]
+  }
+  return []
+}
+
+function tidligNoegle(url, autorisation) {
+  return autorisation + ' ' + url
+}
+
+function laesSessionFraLager(storage, nuSek) {
+  try {
+    const noegle = findAuthTokenKey(storage)
+    if (!noegle) return null
+    const raw = JSON.parse(storage.getItem(noegle))
+    if (!raw || !raw.access_token || !raw.user || !raw.user.id) return null
+    if (raw.expires_at && raw.expires_at < nuSek + 60) return null
+    return { brugerId: raw.user.id, token: raw.access_token }
+  } catch {
+    return null
+  }
+}
+
+function startTidligeKald(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
+  if (!supabaseUrl || !supabaseNoegle) return
+  const session = laesSessionFraLager(win.localStorage, nu / 1000)
+  if (!session) return
+  const adresser = tidligeKaldForRolle(rolle, session.brugerId)
+  if (adresser.length === 0) return
+  const lager = win.__tidlig || (win.__tidlig = {})
+  const autorisation = 'Bearer ' + session.token
+  for (let i = 0; i < adresser.length; i++) {
+    const url = supabaseUrl + adresser[i]
+    const svar = hent(url, {
+      headers: { apikey: supabaseNoegle, Authorization: autorisation, 'Accept-Profile': 'public' },
+    }).then((r) => (r.ok ? r : null), () => null)
+    lager[tidligNoegle(url, autorisation)] = { start: nu, svar }
+  }
+}
+
+function tagTidligtSvar(win, url, autorisation, nu) {
+  const lager = win && win.__tidlig
+  if (!lager) return null
+  const noegle = tidligNoegle(url, autorisation)
+  const post = lager[noegle]
+  if (!post) return null
+  delete lager[noegle]
+  if (nu - post.start > TIDLIG_MAX_ALDER_MS) return null
+  return post.svar
+}
+
 try {
   var __role = guessRoleFromStorage(window.localStorage);
-  var __href = preloadHrefForRole(__role, {"coach":"/assets/Dashboard-DNcC0qF2.js","athlete":"/assets/AthleteView-dr52WqXP.js"});
+  var __href = preloadHrefForRole(__role, {"coach":"/assets/Dashboard-C7PGgwL4.js","athlete":"/assets/AthleteView-gtg8mbt2.js"});
   if (__href) {
     var __link = document.createElement('link');
     __link.rel = 'modulepreload';
     __link.href = __href;
     document.head.appendChild(__link);
-    var __deps = {"coach":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-CwJFpaho.js","/assets/exerciseNames-C7WVPWF9.js","/assets/exerciseSetView-CnbC_dFC.js","/assets/rel1030-Dq21UINo.js","/assets/supabase-Ci3XKtO2.js","/assets/offlineSession-hheZxgTY.js","/assets/jsx-runtime-NZYk81nU.js","/assets/dayClock-xTO1S9yx.js","/assets/fremgangLogs-BGD9xtmT.js","/assets/antalOrd-v_ykYf-A.js","/assets/kostNumbers-CBauqqa-.js","/assets/calendarDate-Cv2edYTw.js","/assets/conversationModel-C46CcthB.js","/assets/CoachMobility-PzDCXDQT.js","/assets/coachMobility-CVNwijHx.js","/assets/athleteShared-DVrwBm5v.js","/assets/dataEnough-CkpLSI-y.js","/assets/ugenoegle-CMQBKaBG.js","/assets/exerciseProgress-BL2LZg_O.js","/assets/videoMarkerReplies-BRiOpA7g.js","/assets/videoCoachLabels-CukX_SCj.js","/assets/mealEvidence-CO0PERBJ.js","/assets/nutritionTrend-Ckmy4FLg.js","/assets/weekOverview-7_w8ltie.js","/assets/dataEvidence-DmzWWWJf.js","/assets/model-C4-iVGvt.js","/assets/catalog-Wy7PI1Gp.js","/assets/foedevarer-wQFsMJtI.js","/assets/coachTemplateMessages-DYRYzJ-5.js","/assets/coachBriefingSeen-CNhMgsIl.js","/assets/approvedAnalysisConclusion-D9fAyrIv.js","/assets/nextSet-BBx3jp2K.js","/assets/inputValues-DX15Ul6e.js","/assets/saetSmerte-DSc3WvCt.js","/assets/coachBriefingRules-B7Xq7u1S.js","/assets/vcForenkl4-D3N4Wtuw.js","/assets/programOverblik-CeOp5rVQ.js","/assets/flag-DG8cOpXN.js","/assets/planAdapter-OYCpnK26.js","/assets/realisme-BPPgKZlN.js","/assets/strengthTrend-DMPIX_lX.js","/assets/warmup-CYa2Box3.js","/assets/weightTrend-BE1-0x_r.js","/assets/videoCoachBaselineProgress-MObb6QMf.js","/assets/dashboardShared-DVYp2QFC.js","/assets/coachPriority-BJwqqRUB.js","/assets/planGrundlag-CZ2D4FoP.js","/assets/weekDates-BFkuiO_Q.js","/assets/BlokFremgang-1GSSPt5q.js","/assets/atletHandlinger-BokaGOWK.js","/assets/painRead-BTGaF4-T.js","/assets/trackingContract-g0GvLJd7.js","/assets/evaluate-bo2qBqtK.js","/assets/weeklyDataBasis-BNmPLzvf.js","/assets/nutritionReport-39alyJh1.js","/assets/frida55ExtendedLoader-BCN6iGLj.js"],"athlete":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-CwJFpaho.js","/assets/exerciseNames-C7WVPWF9.js","/assets/exerciseSetView-CnbC_dFC.js","/assets/supabase-Ci3XKtO2.js","/assets/offlineSession-hheZxgTY.js","/assets/jsx-runtime-NZYk81nU.js","/assets/fremgangLogs-BGD9xtmT.js","/assets/dayClock-xTO1S9yx.js","/assets/rel1030-Dq21UINo.js","/assets/antalOrd-v_ykYf-A.js","/assets/kostNumbers-CBauqqa-.js","/assets/calendarDate-Cv2edYTw.js","/assets/conversationModel-C46CcthB.js","/assets/CoachMobility-PzDCXDQT.js","/assets/coachMobility-CVNwijHx.js","/assets/athleteShared-DVrwBm5v.js","/assets/dataEnough-CkpLSI-y.js","/assets/ugenoegle-CMQBKaBG.js","/assets/exerciseProgress-BL2LZg_O.js","/assets/videoMarkerReplies-BRiOpA7g.js","/assets/videoCoachLabels-CukX_SCj.js","/assets/mealEvidence-CO0PERBJ.js","/assets/nutritionTrend-Ckmy4FLg.js","/assets/weekOverview-7_w8ltie.js","/assets/dataEvidence-DmzWWWJf.js","/assets/model-C4-iVGvt.js","/assets/catalog-Wy7PI1Gp.js","/assets/foedevarer-wQFsMJtI.js","/assets/coachTemplateMessages-DYRYzJ-5.js","/assets/coachBriefingSeen-CNhMgsIl.js","/assets/contactLatest-MJLjKa0M.js","/assets/approvedAnalysisConclusion-D9fAyrIv.js","/assets/nextSet-BBx3jp2K.js","/assets/repsPrescription-U53BRPlK.js","/assets/RestDays-5mLlXoQh.js","/assets/saetSmerte-DSc3WvCt.js","/assets/coachBriefingRules-B7Xq7u1S.js","/assets/inputValues-DX15Ul6e.js","/assets/sessionRecordReceipt-BB4GQTzV.js","/assets/warmup-CYa2Box3.js","/assets/ForsideGrafer-BtUTB3oO.js","/assets/mobilityLibrary-B-bTgmqY.js","/assets/smerteStop-ZxVtoaJp.js","/assets/rekorder-D7n8YCa7.js","/assets/CountdownRing-DZDGNnZP.js","/assets/vcForenkl4-D3N4Wtuw.js","/assets/athleteWriteGuard-BkUHkY2q.js","/assets/athleteSilentFailLog-1xt8wLnh.js","/assets/programBlockOverview-CzUBVOLb.js","/assets/programOverblik-CeOp5rVQ.js","/assets/flag-DG8cOpXN.js","/assets/planAdapter-OYCpnK26.js","/assets/print-CtUNvXI1.js","/assets/realisme-BPPgKZlN.js","/assets/strengthTrend-DMPIX_lX.js","/assets/weightTrend-BE1-0x_r.js","/assets/overview-S32edXFM.js","/assets/SleepOverview-3WhPuWqd.js","/assets/RestitutionOverview-Co7PuIAN.js","/assets/blokslutModel-KE6XRiGU.js"]}[__role] || [];
+    var __deps = {"coach":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-ChxqcRsZ.js","/assets/delt-coach-yraIBada.js"],"athlete":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-ChxqcRsZ.js","/assets/delt-atlet-D9agCRcT.js"]}[__role] || [];
     for (var __i = 0; __i < __deps.length; __i++) {
       var __d = document.createElement('link');
       __d.rel = 'modulepreload';
@@ -61,6 +124,7 @@ try {
       document.head.appendChild(__d);
     }
   }
+  startTidligeKald(window, window.fetch.bind(window), "https://dsqgaxwgtcbqgphsofav.supabase.co", "sb_publishable_5pPmUgyjEHtrAQbGnEr5QA_dkBhZLNS", __role, Date.now());
 } catch (e) { /* ingen forudindlæsning ved fejl, adfærd som i dag */ }
 })();</script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg?v=8" />
@@ -79,15 +143,11 @@ try {
     <meta name="apple-mobile-web-app-title" content="Entropi" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Entropi Coaching</title>
-    <script type="module" crossorigin src="/assets/index-CxKHragU.js"></script>
+    <script type="module" crossorigin src="/assets/index-DzGevedC.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-hePW80VL.js">
-    <link rel="modulepreload" crossorigin href="/assets/react-CwJFpaho.js">
-    <link rel="modulepreload" crossorigin href="/assets/exerciseNames-C7WVPWF9.js">
-    <link rel="modulepreload" crossorigin href="/assets/exerciseSetView-CnbC_dFC.js">
-    <link rel="modulepreload" crossorigin href="/assets/rel1030-Dq21UINo.js">
-    <link rel="modulepreload" crossorigin href="/assets/offlineSession-hheZxgTY.js">
-    <link rel="modulepreload" crossorigin href="/assets/supabase-Ci3XKtO2.js">
-    <link rel="modulepreload" crossorigin href="/assets/jsx-runtime-NZYk81nU.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-BNmTiJ-I.js">
+    <link rel="modulepreload" crossorigin href="/assets/delt-start-ChxqcRsZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/delt-coach-yraIBada.js">
     <link rel="stylesheet" crossorigin href="/assets/index-1JYwdc5K.css">
   </head>
   <body>
