@@ -28,6 +28,7 @@ import {
 } from '../dashboardShared.js'
 import { BarChart, LineChart, ScatterPlot } from '../dashboardCharts.jsx'
 import AnalyseLokaltVaerktoej from './AnalyseLokaltVaerktoej.jsx'
+import { videoSetQueueDetail } from '../athlete/videoSetSelection.mjs'
 import { primaerKurve, primaerOverskrift } from './primaerKurve.js'
 import { danskDag } from '../danskDato.js' // ORDRE 456 (A8): PR-tidslinjen i dansk tid
 import AthleteSilentFailNote from '../AthleteSilentFailNote.jsx' // ORDRE 131 · commit 3, flyttet hertil ordre 137 · commit 1 (Dashboard.jsx splittet under 130) — eneste rendering, se RAPPORT-131.md
@@ -73,6 +74,10 @@ function CoachReadStatus({ value, athleteId, enabled, label }) {
   </div>
 }
 
+// Ordre 2566: sætlinjen kommer kun, når atleten har bundet klippet til et sæt; kg og gentagelser står så i linjen.
+const klipSaetReps = analysis => analysis?.session_context?.video_set?.reps
+const klipSaetKort = (analysis, detail) => ({ detail, skjulReps: !!detail && Number(analysis.reps_count) === Number(klipSaetReps(analysis)) })
+const klipSaetStyle = { color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.35rem', overflowWrap: 'anywhere' }
 const knownNumber = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 
 export default function AnalyseTab({ analyseMissingData = false, sendMissingDataMessage, analyseConclusionMessage = false, coachId, sendConclusionMessage, coachRyd = false, videoRetentionObjects,
@@ -370,6 +375,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                           // eget, enklere kort med ét klik til at spore den.
                           if (analysis.analysis_state === 'awaiting_analysis') {
                             const opening = videoAnalysisReviewLoadingId === analysis.id
+                            const saetLinje = videoSetQueueDetail(analysis)
                             // U9 (Marc 11. nov.): har atleten selv sporet sættet, vises atletens stangbane her,
                             // og "Spor nu" kun når der ingen sporing er. Ingen ny import (lukkede prøvegrafer).
                             const bane = analysis.bar_path
@@ -386,8 +392,9 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                       {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
                                     </div>
                                     <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
-                                      Modtaget {new Date(analysis.created_at).toLocaleDateString('da-DK')}{analysis.load_kg != null ? ` · ${komma(analysis.load_kg)} kg` : ''}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
+                                      Modtaget {new Date(analysis.created_at).toLocaleDateString('da-DK')}{analysis.load_kg != null && !saetLinje ? ` · ${komma(analysis.load_kg)} kg` : ''}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
                                     </div>
+                                    {saetLinje ? <div data-klip-saet="" style={klipSaetStyle}>{saetLinje}</div> : null}
                                   </div>
                                   <span style={{ color: '#67dff5', border: '1px solid rgba(103,223,245,0.4)', background: 'rgba(103,223,245,0.1)', padding: '0.2rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                     {athleteTracked ? 'Sporet af atleten' : 'Afventer sporing'}
@@ -416,6 +423,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                           const nextSet = feedback.next_set?.[0]?.text
                           const feedbackQuality = videoCoachFeedbackQuality(feedback)
                           const updating = videoAnalysisUpdatingId === analysis.id
+                          const { detail: saetLinje, skjulReps } = klipSaetKort(analysis, videoSetQueueDetail(analysis))
                           return (
                             <div key={analysis.id || analysis.client_analysis_id} style={{ border: '1px solid rgba(237,234,226,0.075)', background: 'rgba(20,20,16,0.58)', padding: isMobile ? '0.8rem' : '0.95rem' }}>
                               <div className="videoQueueRowHead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.8rem', flexWrap: 'wrap' }}>
@@ -423,11 +431,12 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                   <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.8rem' }}>
                                     {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
                                   </div>
-                                  {coachTabCleanup ? <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
-                                    {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')}{coachTabCleanup ? [knownNumber(analysis.load_kg) && `${komma(analysis.load_kg)} kg`, knownNumber(analysis.reps_count) && `${analysis.reps_count} reps`].filter(Boolean).map(value => ` · ${value}`).join('') : ` · ${analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · ${analysis.reps_count || 0} reps`}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
+                                  {coachTabCleanup || saetLinje ? <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
+                                    {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')}{coachTabCleanup || saetLinje ? [!saetLinje && knownNumber(analysis.load_kg) && `${komma(analysis.load_kg)} kg`, !skjulReps && knownNumber(analysis.reps_count) && `${analysis.reps_count} reps`].filter(Boolean).map(value => ` · ${value}`).join('') : ` · ${analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · ${analysis.reps_count || 0} reps`}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
                                   </div> : <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
                                     {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')} · {analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · {analysis.reps_count || 0} reps{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
                                   </div>}
+                                  {saetLinje ? <div data-klip-saet="" style={klipSaetStyle}>{saetLinje}</div> : null}
                                   {analysis.source_mode === 'athlete_submission' && (
                                     <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', marginTop: '0.3rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                       Sendt af atleten

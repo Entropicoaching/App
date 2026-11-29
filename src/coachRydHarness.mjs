@@ -70,6 +70,7 @@ export async function app(legacy = false, previous = false, r2Before = false) {
     'AnalysePakkeReview.js': { default: () => h('aside', { 'data-synthetic': 'package' }, 'Lokal analysepakke') },
     'AnalyseLokaltVaerktoej.js': { default: () => h('aside', {}, 'Syntetisk værktøj') },
     'AthleteSilentFailNote.js': { default: stub },
+    'videoSetSelection.mjs': { videoSetQueueDetail: () => null },
   }
   registry.set(key, { h, jsxH: (type, props, ignored, ...children) => h(type,props,...children), fakes })
   registerHooks({

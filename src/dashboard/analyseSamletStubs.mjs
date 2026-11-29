@@ -23,3 +23,4 @@ export const BarChart = () => null
 export const LineChart = () => null
 export const ScatterPlot = () => null
 export default function LegacyChild() { return null }
+export const videoSetQueueDetail = () => null

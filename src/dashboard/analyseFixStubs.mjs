@@ -29,3 +29,4 @@ export const legacyActual = [{ y: 777, label: 'legacy-only' }]
 export const legacyPlan = [{ y: 888, label: 'planned-only' }]
 export let planPresent = true
 export const setPlanPresent = value => { planPresent = value }
+export const videoSetQueueDetail = () => null
