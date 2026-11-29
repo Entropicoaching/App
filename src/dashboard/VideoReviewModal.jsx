@@ -1,5 +1,7 @@
 // u8d: lukkede prøve-loadere tillader ingen ny import; samme regel som danskTal.mjs.
 const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
+// Ordre 2578: kendte quality_flags fra videocoachen som dansk tekst; ukendte vises ikke.
+const KVALITETSFLAG = { tracking_coverage_low: 'Sporingen dækker ikke hele løftet', tracking_confidence_low: 'Usikker sporing' }
 import VideoMarkerTemplates from './VideoMarkerTemplates.mjs'
 import { videoFeedbackPlaybackEnabled } from '../athlete/videoFeedbackPlayback.mjs'
 import { markerRepliesEnabled } from '../videoMarkerReplies.mjs'
@@ -70,6 +72,8 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const feedbackQualityColor = ({ strong: '#6cba6c', review: '#c8923a', blocked: '#cf6b4e' })[feedbackQuality.level]
         const baselineImpact = videoCoachBaselineReviewImpact(videoBaselines, videoAnalyses, analysis)
         const updating = videoAnalysisUpdatingId === analysis.id
+        const kvalitetsflag = Array.isArray(analysis.quality_flags)
+          ? [...new Set(analysis.quality_flags.filter(flag => typeof flag === 'string' && Object.hasOwn(KVALITETSFLAG, flag)))] : []
         const measurement = (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(220px,0.8fr) minmax(0,1.2fr)', gap: '0.9rem' }}>
                 <div style={{ border: '1px solid rgba(237,234,226,0.09)', background: '#141410', minHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.8rem' }}>
@@ -90,6 +94,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                     <span style={{ color: status.color, border: `1px solid ${status.color}55`, padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase' }}>{status.label}</span>
                     <span style={{ color: Number(analysis.low_conf_pct) > 15 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Lav tracking-confidence {Number(analysis.low_conf_pct || 0).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>
                     {analysis.position_quality_pct != null && <span style={{ color: Number(analysis.position_quality_pct) > 25 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Positionsafvigelse {Number(analysis.position_quality_pct).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>}
+                    {kvalitetsflag.map(flag => <span key={flag} style={{ color: '#c8923a', border: '1px solid rgba(200,146,58,0.4)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', overflowWrap: 'anywhere' }}>{KVALITETSFLAG[flag]}</span>)}
                   </div>
 
                   {baselineImpact && (() => {
