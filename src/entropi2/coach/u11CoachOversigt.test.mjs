@@ -139,3 +139,24 @@ test('U11 forside: hver opgave er én linje; detaljer og udkast ligger i en lukk
   assert.equal(line.props.style.WebkitLineClamp, 2)
   assert.equal(line.props.style.overflow, 'hidden')
 })
+
+// Ordre 2542 (Marc 28. nov.: forbedr coach view): rækken viser stævnet 0 til 28 dage frem, sidst i samme linje.
+test('U11 model: Stævne om N dage kun 0 til 28 dage frem og aldrig for kostklienter', () => {
+  const dag = d => new Date(Date.parse(`${today}T00:00:00Z`) + d * 86400000).toISOString().slice(0, 10)
+  const model = (athlete, plans = []) => athleteOverviewModel({ day: today, athletes: [{ id: 'k-1', name: 'Syntetisk Kim', ...athlete }],
+    plans: { 'k-1': plans }, calendarReady: true, complete: true, logs: { usable: true, complete: true, rows: [] }, actions: [] })[0]
+  assert.equal(model({ competition_date: dag(12) }).competition, 'Stævne om 12 dage')
+  assert.equal(model({ competition_date: dag(0) }).competition, 'Stævne i dag')
+  assert.equal(model({ competition_date: dag(1) }).competition, 'Stævne i morgen')
+  assert.equal(model({ competition_date: dag(28) }).competition, 'Stævne om 28 dage')
+  assert.equal(model({ competition_date: dag(29) }).competition, null)
+  assert.equal(model({ competition_date: dag(-1) }).competition, null)
+  assert.equal(model({ competition_date: '' }).competition, null)
+  assert.equal(model({ competition_date: '2026-13-45' }).competition, null)
+  assert.equal(model({}).competition, null)
+  assert.equal(model({ competition_date: dag(12), kostPakke: true }).competition, null)
+  const html = text(AthleteOverview({ context: { day: today, athletes: [{ id: 'k-1', name: 'Syntetisk Kim', competition_date: dag(12) }],
+    plans: { 'k-1': calendarWeeks['a-1'] }, calendarReady: true, complete: true, logs: { usable: true, complete: true, rows: [] }, actions: [] } }))
+  assert.equal(html.match(/Stævne om 12 dage/g)?.length, 1)
+  assert.match(html, /Intet pas logget · Stævne om 12 dage/)
+})

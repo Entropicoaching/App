@@ -41,6 +41,14 @@ function lastSessionLine(rows, id, day, complete) {
   return n === 0 ? 'Seneste pas i dag' : n === 1 ? 'Seneste pas i går' : `Seneste pas for ${n} ${antalOrd(n, 'dag', 'dage')} siden`
 }
 
+// Ordre 2542: coachen ser, hvem der snart skal til stævne (0 til 28 dage frem); fortid og ugyldig dato giver intet.
+function competitionLine(athlete, day) {
+  const date = civil(athlete?.competition_date)
+  if (!date) return null
+  const n = ordinal(date) - ordinal(day)
+  return !(n >= 0 && n <= 28) ? null : n === 0 ? 'Stævne i dag' : n === 1 ? 'Stævne i morgen' : `Stævne om ${n} dage`
+}
+
 export function athleteOverviewModel(context = {}) {
   const { day, athletes = [], plans = {}, calendarReady, logs, actions = [], complete } = context
   if (!civil(day)) return []
@@ -63,7 +71,8 @@ export function athleteOverviewModel(context = {}) {
     return { athlete, badge,
       // Ordre 2103: en kostklient har kostpakke og intet program; det er ikke en mangel.
       program: calendarReady ? (erKostKlient(athlete, plans[athlete.id]) ? 'Kostklient' : programLine(Array.isArray(plans[athlete.id]) ? plans[athlete.id] : [], day)) : null,
-      lastSession: logs?.usable && !erKostKlient(athlete, plans[athlete.id]) ? lastSessionLine(logs.rows || [], athlete.id, day, logs.complete === true) : null }
+      lastSession: logs?.usable && !erKostKlient(athlete, plans[athlete.id]) ? lastSessionLine(logs.rows || [], athlete.id, day, logs.complete === true) : null,
+      competition: erKostKlient(athlete, plans[athlete.id]) ? null : competitionLine(athlete, day) }
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name, 'da') || a.athlete.id.localeCompare(b.athlete.id))
 }
 
@@ -97,9 +106,9 @@ export default function AthleteOverview({ context, openProfile, details, query =
         h('strong', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.athlete.name),
         row.badge && h('span', { 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], flex: '0 1 auto', maxWidth: '60%', fontSize: 13,
           padding: '2px 10px', borderRadius: 999, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.badge.text)),
-      (row.program || row.lastSession) && h('span', { style: { display: 'block', marginTop: 2, color: '#b9b4a8', fontSize: 15,
+      (row.program || row.lastSession || row.competition) && h('span', { style: { display: 'block', marginTop: 2, color: '#b9b4a8', fontSize: 15,
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-      [row.program, row.lastSession].filter(Boolean).join(' · '))),
+      [row.program, row.lastSession, row.competition].filter(Boolean).join(' · '))),
     // Ordre 1692: atletens øvrige oplysninger i én lukket fold under rækken, uden at navnet gentages.
     flere(row.athlete))))
   if (all.length < SEARCH_FROM) return list
