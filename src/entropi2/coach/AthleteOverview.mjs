@@ -50,13 +50,19 @@ function competitionLine(athlete, day) {
   return !(n >= 0 && n <= 28) ? null : n === 0 ? 'Stævne i dag' : n === 1 ? 'Stævne i morgen' : `Stævne om ${n} dage`
 }
 
+// Ordre 2567: coachen har udsat atleten (athletes.snooze_until); kun en fremtidig dato tæller.
+const snoozedUntil = (athlete, day) => { const until = civil(athlete?.snooze_until); return until && until > day ? until : null }
+const udsatLabel = until => `Udsat til ${Number(until.slice(8))}/${Number(until.slice(5, 7))}`
+
 // Ordre 2559: Ferie og Ikke tilknyttet som korte mærker; ferien måles mod forsidens dag, og data skjules ikke.
 function statusMarks(athlete, day) {
   const info = holidayInfo(athlete)
   // En ugyldig slutdato tæller som ingen dato: mærket siger kun "Ferie", aldrig "NaN".
   const until = civil(info?.until)
+  const snoozed = snoozedUntil(athlete, day)
   return [
     info && (!until || until >= day) ? { tone: 'calm', text: ferieBadgeLabel({ until }) } : null,
+    snoozed ? { tone: 'calm', text: udsatLabel(snoozed) } : null,
     athlete?.user_id === null ? { tone: 'calm', text: 'Ikke tilknyttet' } : null,
   ].filter(Boolean)
 }
@@ -76,7 +82,10 @@ export function athleteOverviewModel(context = {}) {
     const calm = complete === true && calendarReady && !hasUndatedPlannedWeek(plans[athlete.id] || [])
     // Ordre 1707 (Marc 18. nov.: "coach siden er lidt rodet"): atleten står allerede i Kræver dit blik lige over;
     // et mærke med samme ord gentog afsnittets overskrift på hver række, så den række har intet mærke.
+    // Ordre 2567: en udsat atlet viser hverken "Program udløbet" eller "Slutter snart"; mærket Udsat står i stedet.
+    const snoozed = snoozedUntil(athlete, day)
     const badge = attention.has(athlete.id) ? null
+      : snoozed ? null
       : entry?.daysLeft != null && entry.daysLeft < 0 ? { tone: 'warn', text: 'Program udløbet' }
         : entry?.daysLeft != null && entry.daysLeft < 7 ? { tone: 'warn', text: 'Slutter snart' }
           : calm ? { tone: 'calm', text: 'Rolig' } : null
