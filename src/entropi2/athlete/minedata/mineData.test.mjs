@@ -142,3 +142,35 @@ test('vægtskift mod ugen før: stigning, fald, nul og for få vejedage', () => 
   assert.deepEqual(shiftText(rows2([80, 80, 80], [81, 81, 81, 81])), [])
   assert.equal(mineDataModel(input({ weights: ready(rows2(before, [81, 81, 81])) })).weight.shiftKg, null)
 })
+
+// Ordre 2541: gennemsnit af kcal og protein pr. logget dag
+const mealProps = meals => ({ athlete: { id: 'synthetic-a' }, now: new Date('2026-11-03T12:00:00Z'),
+  fremgangLogs: [], weightLogs: [], historicalMealLogs: meals })
+const meal = (date, kcal, protein, extra = {}) => ({ date, meal: 'Synthetisk måltid', kcal, protein, ...extra })
+const intakeOf = async meals => {
+  const { analysisMineData } = await import('../../analysis/analysisMineData.mjs')
+  const props = mealProps(meals), data = analysisMineData(props, props.now)
+  return { data, model: mineDataModel(data) }
+}
+const days = ['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03']
+test('intake: tre måltider samme dag summeres til én dag, dagskvittering tælles ikke', async () => {
+  const meals = [meal('2026-11-01', 800, 40), meal('2026-11-01', 900, 50), meal('2026-11-01', 700, 60),
+    meal('2026-11-01', 5000, 500, { meal: '[appData2-day-v1] synthetic' })]
+  const { data } = await intakeOf(meals)
+  assert.equal(data.nutritionDays.rows.length, 1)
+  assert.equal(data.nutritionDays.rows[0].kcal, 2400); assert.equal(data.nutritionDays.rows[0].protein, 150)
+})
+test('intake: 3 dage giver ingen linje, 5 dage giver rigtigt snit, uden protein kun kcal', async () => {
+  const three = await intakeOf(days.slice(0, 3).map(d => meal(d, 2000, 150)))
+  assert.equal(three.model.intake, null)
+  assert.doesNotMatch(content(MineData(three.data)), /I snit/)
+  const kcal = [2400, 2500, 2450, 2460, 2440]
+  const five = await intakeOf(days.flatMap((d, i) => [meal(d, kcal[i] - 500, 70), meal(d, 500, 90)]))
+  assert.deepEqual(five.model.intake, { days: 5, kcal: 2450, protein: 160 })
+  assert.match(content(MineData(five.data)), /I snit 2\.450 kcal og 160 g protein pr\. logget dag/)
+  const bare = await intakeOf(days.map((d, i) => meal(d, kcal[i], null)))
+  assert.deepEqual(bare.model.intake, { days: 5, kcal: 2450, protein: null })
+  const s = content(MineData(bare.data))
+  assert.match(s, /I snit 2\.450 kcal pr\. logget dag/); assert.doesNotMatch(s, /protein/)
+  assert.equal((s.match(/I snit/g) ?? []).length, 1)
+})

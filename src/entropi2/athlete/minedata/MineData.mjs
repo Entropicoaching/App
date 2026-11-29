@@ -39,6 +39,7 @@ export default function MineData(props = {}) {
       records.lifts.length > 3 ? text(`Viser 3 af ${records.lifts.length} ${antalOrd(records.lifts.length, 'øvelse', 'øvelser')}.`) : null,
       text('Bedste registrerede sæt pr. øvelse i de 4 uger: højeste vægt, derefter flest gentagelser. Det er ikke en livstidsrekord.')),
     visible.nutrition && card('nutrition', 'Loggede kostdage', text(`${nutrition.loggedDays} ${antalOrd(nutrition.loggedDays, 'registreret dag', 'registrerede dage')} af 28.`),
+      model.intake && text(`I snit ${number.format(model.intake.kcal)} kcal${model.intake.protein === null ? '' : ` og ${number.format(model.intake.protein)} g protein`} pr. logget dag`),
       text('Dage med en kostlog er ikke nødvendigvis hele kostdage.')),
     visible.nutrition && nutrition.assessedDays > 0 && card('nutrition-goals', 'Kostdage mod mål',
       text(`${nutrition.goalDays} af ${nutrition.assessedDays} ${antalOrd(nutrition.assessedDays, 'kostdag', 'kostdage')} med vurderbart mål nåede dagens mål.`),

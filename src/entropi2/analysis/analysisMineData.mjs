@@ -40,9 +40,17 @@ export function analysisMineData(props = {}, now) {
   if (!Array.isArray(props.fremgangLogs)) recordSource.state = state(null, props.fremgangLoading, props.fremgangError)
   if (localOwns && (props.exerciseLogsLoading === true || props.exerciseLogsError))
     recordSource.state = props.exerciseLogsError ? 'error' : 'loading'
-  const meals = list(props.historicalMealLogs).filter(r => confirmed(r) &&
-    !isDayReceipt({ meal: typeof r.meal === 'string' ? r.meal.trimStart() : r.meal }) &&
-    parseInputNumber(r.kcal) !== null).map(r => ({ athlete_id: athleteId, date: r.date }))
+  // Ordre 2541: meal_logs har én række pr. måltid; kcal og protein lægges sammen pr. dato,
+  // så modellen ser én række pr. dag (og unique() ikke kasserer dage med flere måltider).
+  const perDay = new Map()
+  for (const r of list(props.historicalMealLogs)) {
+    const kcal = parseInputNumber(r.kcal)
+    if (!confirmed(r) || kcal === null ||
+      isDayReceipt({ meal: typeof r.meal === 'string' ? r.meal.trimStart() : r.meal })) continue
+    const protein = parseInputNumber(r.protein), sum = perDay.get(r.date) || { kcal: 0, protein: null }
+    perDay.set(r.date, { kcal: sum.kcal + kcal, protein: protein === null ? sum.protein : (sum.protein ?? 0) + protein })
+  }
+  const meals = [...perDay].map(([d, sum]) => ({ athlete_id: athleteId, date: d, ...sum }))
   const weights = list(props.weightLogs).filter(r => confirmed(r) && r.athlete_id === athleteId)
     .map(r => ({ athlete_id: athleteId, date: date(r), kg: parseInputNumber(r.weight) }))
   // The current program week supplies explicitly limited session coverage.

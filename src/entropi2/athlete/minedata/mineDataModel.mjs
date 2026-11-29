@@ -60,6 +60,13 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
       weightKg: r.weightKg, reps: r.reps }))
   const days = unique(nutritionSource.rows, r => r.date, r => [r.goalMet])
   const assessed = days.filter(r => typeof r.goalMet === 'boolean')
+  // Ordre 2541: gennemsnit pr. logget dag. Protein kun når alle tællede dage har protein.
+  const intakeDays = days.filter(r => typeof r.kcal === 'number' && Number.isFinite(r.kcal))
+  const withProtein = intakeDays.every(r => typeof r.protein === 'number' && Number.isFinite(r.protein))
+  const avg = key => intakeDays.reduce((sum, r) => sum + r[key], 0) / intakeDays.length
+  const intake = nutritionSource.state === 'ready' && intakeDays.length >= 4
+    ? { days: intakeDays.length, kcal: Math.round(avg('kcal') / 10) * 10,
+      protein: withProtein ? Math.round(avg('protein')) : null } : null
   const weightDays = unique(weightSource.rows, r => r.date, r => [r.kg])
     .filter(r => positive(r.kg))
   const weeks = start ? Array.from({ length: 4 }, (_, i) => {
@@ -80,6 +87,7 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
     nutrition: { state: nutritionSource.state, loggedDays: days.length,
       assessedDays: assessed.length, unknownDays: days.length - assessed.length,
       goalDays: nutritionSource.state === 'ready' ? assessed.filter(r => r.goalMet).length : null },
+    intake,
     weight: { state: weightSource.state, weeks, recordedDays: weightDays.length,
       deltaKg: delta, shiftKg, from: observed[0]?.start ?? null, to: observed.at(-1)?.start ?? null },
   }
