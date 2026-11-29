@@ -8,6 +8,11 @@ import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDra
 const button = { minHeight: 44, padding: '10px 16px', font: 'inherit', border: '1px solid #777267', borderRadius: 8, color: 'inherit', background: '#282820', cursor: 'pointer' }
 const input = { boxSizing: 'border-box', width: '100%', minWidth: 0, minHeight: 44, padding: 10, font: 'inherit', color: 'inherit', background: '#141410', border: '1px solid #777267', borderRadius: 6 }
 
+// Samme tekst som atletens Kost (nutrition/view.mjs); en værdi uden tal udelades.
+const mealLine = meal => [meal.name, `${displayNumber(meal.kcal)} kcal`,
+  ...[['protein', 'protein'], ['carb', 'kulhydrat'], ['fat', 'fedt']]
+    .filter(([key]) => typeof meal[key] === 'number').map(([key, label]) => `${displayNumber(meal[key])} g ${label}`)].join(' · ')
+
 // Default OFF: do not read data, call callbacks, or mount the hooked editor.
 export default function KostMaal(props = {}) {
   if (props.enabled !== true) return null
@@ -71,7 +76,7 @@ function EnabledKostMaal(props) {
     latestMeals && h('details', { 'data-seneste-maaltider': latestMeals.day },
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, `Måltider ${latestMeals.label}`),
       h('ul', { style: { margin: '4px 0 14px', paddingLeft: 20 } }, latestMeals.meals.map(meal =>
-        h('li', { key: meal.id }, `${meal.name} · ${displayNumber(meal.kcal)} kcal`)))),
+        h('li', { key: meal.id }, mealLine(meal))))),
     active ? h('form', { onSubmit: submit, 'aria-busy': Boolean(locked) },
       h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12 } }, field('kcal_target', 'Kcal-mål'), field('protein_target', 'Proteinmål (g)')),
       h('p', null, 'Et tomt felt fjerner målet.'),
