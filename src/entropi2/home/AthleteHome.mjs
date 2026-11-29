@@ -40,6 +40,12 @@ const labels = { holiday: 'Du er på ferie', missing: 'Programmet er ikke tilgæ
   'no-next': 'Intet kommende pas planlagt', done: 'Dagens pas er klaret' }
 
 // Ordre 2517: foldens linje er navn plus de felter, der findes ("Squat · 4 sæt × 5 · 140 kg"); manglende felter udelades.
+// Ordre 2569: ugens navn og blokkens navn i eyebrow'en; tom eller manglende blok giver uændret "Uge N".
+function ugeTekst(week) {
+  const blok = typeof week?.block_name === 'string' ? week.block_name.trim() : ''
+  return blok ? `Uge ${week.week_number} · ${blok}` : `Uge ${week.week_number}`
+}
+
 function exerciseLine(e) {
   const reps = typeof e.reps === 'string' ? e.reps.trim() : Number.isFinite(e.reps) && e.reps > 0 ? String(e.reps) : ''
   const sets = Number.isInteger(e.sets) && e.sets > 0 ? `${e.sets} sæt${reps ? ` × ${reps}` : ''}` : ''
@@ -212,7 +218,7 @@ export default function AthleteHome(props) {
     !props.coachOwnTraining && renderStaevneHome(h, { enabled: true, athlete, currentWeek: props.currentWeek, now, setTab }),
     // Marc 3. nov.: datoen stod tre gange (topbjaelke, her og i kortet). Topbjaelken viser datoen;
     // her kun ugen, og kortet siger "I dag" eller en dansk dato.
-    !programLoading && !programError && props.offlineSnapshotAt == null && (target?.week || props.currentWeek)?.week_number != null && h('p', { style: s.eyebrow }, `Uge ${(target?.week || props.currentWeek).week_number}`),
+    !programLoading && !programError && props.offlineSnapshotAt == null && (target?.week || props.currentWeek)?.week_number != null && h('p', { style: s.eyebrow }, ugeTekst(target?.week || props.currentWeek)),
     // Marc 3. nov.: overskriften maa ikke spoerge til et pas, der allerede er klaret.
     h('h1', { ref: headingRef, tabIndex: -1, style: s.title }, model.kind === 'done' ? (name ? `Godt arbejde i dag, ${name}` : 'Godt arbejde i dag')
       : target ? (name ? `Klar til dit pas, ${name}?` : 'Klar til dit pas?') : (name ? `Dit overblik, ${name}` : 'Dit overblik')),
