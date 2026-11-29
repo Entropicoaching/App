@@ -2,7 +2,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { createElement as h, useRef, useState } from 'react'
 import { energySuggestion } from './energySuggestion.mjs'
 import { vaegtRaekker, vaegtMaalLinje } from '../kostplan/atlet/vaegtMaalModel.mjs'
-import { nutritionBasis, nutritionWeek, nutritionGoalWeek, nutritionLatestMeals } from './nutritionWeek.mjs'
+import { nutritionBasis, nutritionWeek, nutritionGoalWeek, nutritionLatestMeals, nutritionLastLog } from './nutritionWeek.mjs'
 import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDraft, proteinSuggestion } from './model.mjs'
 
 const button = { minHeight: 44, padding: '10px 16px', font: 'inherit', border: '1px solid #777267', borderRadius: 8, color: 'inherit', background: '#282820', cursor: 'pointer' }
@@ -35,6 +35,7 @@ function EnabledKostMaal(props) {
   const basis = nutritionBasis(props)
   const week = nutritionWeek(props, basis)
   const goalWeek = nutritionGoalWeek(props, basis)
+  const lastLog = nutritionLastLog(props, basis)
   const latestMeals = nutritionLatestMeals(props, basis)
   const energy = weightReady ? energySuggestion(model, week, basis) : { kcal: null }
   const showEnergy = basis.state === 'ready' && weightReady && (energy.kcal !== null || helpRequested)
@@ -68,6 +69,7 @@ function EnabledKostMaal(props) {
       model.kcal !== null && value('Energi', `${displayNumber(model.kcal)} kcal`),
       model.protein !== null && value('Protein', `${displayNumber(model.protein)} g`)),
     basis.state !== 'ready' && h('p', { role: basis.state === 'error' ? 'alert' : 'status' }, basis.text),
+    lastLog && h('p', { 'data-seneste-kostlog': lastLog.day ?? 'ingen' }, lastLog.text),
     week && h('p', null, week.text),
     goalWeek && h('p', null, goalWeek.text),
     basis.skipped > 0 && h('p', { role: 'status' }, basis.skipped === 1

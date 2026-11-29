@@ -65,6 +65,20 @@ export function nutritionBasis(props = {}) {
   return { state: 'ready', days: totals.get(athlete.id) ?? new Map(), skipped }
 }
 
+// Seneste dag med log ud fra samme kvittering som nutritionBasis; vises også under 3 loggede dage og uden kostmål.
+export function kostlogTekst(last, today) {
+  if (!civilDay(last) || !civilDay(today)) return 'Ingen kostlog endnu'
+  const n = ordinal(today) - ordinal(last)
+  if (n <= 0) return 'Seneste kostlog: i dag'
+  return n === 1 ? 'Seneste kostlog: i går' : `Seneste kostlog: for ${n} dage siden`
+}
+
+export function nutritionLastLog(props = {}, basis = nutritionBasis(props)) {
+  if (basis.state !== 'ready') return null
+  const last = [...basis.days.keys()].sort().at(-1) ?? null
+  return { day: last, text: kostlogTekst(last, props.today) }
+}
+
 export function nutritionWeek(props = {}, basis = nutritionBasis(props)) {
   const days = basis.state === 'ready' ? basis.days : null
   if (!days || days.size < 3) return null
