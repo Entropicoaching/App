@@ -38,7 +38,7 @@ test('four distinct days show daily averages and both targets', () => {
   const value = line(fixture())
   assert.equal(value.days, 4); assert.equal(value.kcal, 2000); assert.equal(value.protein, 100)
   assert.match(value.text, /2000 kcal \/ 100 g protein/)
-  assert.equal(value.text, 'Kost · 4/7 dage · Gns. pr. logget dag: 2000 kcal / 100 g protein · Mål: 2400 kcal / 150 g protein · Protein nået 0 af 4 dage · mod profilens mål')
+  assert.equal(value.text, 'Kost · 4/7 dage · Gns. pr. logget dag: 2000 kcal / 100 g protein · Mål: 2400 kcal / 150 g protein · Kcal ramt 0 af 4 dage · Protein nået 0 af 4 dage · mod profilens mål')
 })
 test('all meals sum before dividing by logged days', () => {
   const p = fixture(); p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'extra', kcal: 400, protein: 20 })
@@ -60,7 +60,7 @@ test('missing target rows display Ingen mål endnu', () => {
 })
 for (const value of [undefined, null, '', 0, -1, 'bad', Infinity, false]) test(`missing or invalid goal ${String(value)}`, () => {
   const p = fixture(); p.coachNutrition.targets[0].protein_target = value
-  assert.match(line(p).text, /Mål: 2400 kcal · mod profilens mål$/)
+  assert.match(line(p).text, /Mål: 2400 kcal · Kcal ramt 0 af 4 dage · mod profilens mål$/)
   assert.equal(line(p).proteinTarget, null)
   assert.equal(line(p).proteinReachedDays, null)
 })
@@ -252,7 +252,7 @@ test('each goal displays independently in actual overview text children', () => 
     !n || typeof n === 'boolean' ? '' : typeof n === 'object'
       ? content(n.props?.children ?? n.children) : String(n)
   for (const [kcal, protein, expected, reached] of [
-    [2400, null, 'Mål: 2400 kcal · mod profilens mål', null],
+    [2400, null, 'Mål: 2400 kcal · Kcal ramt 0 af 4 dage · mod profilens mål', null],
     [null, 150, 'Mål: 150 g protein · Protein nået 0 af 4 dage · mod profilens mål', 0],
     [null, null, 'Ingen mål endnu · mod profilens mål', null],
   ]) {
@@ -266,4 +266,23 @@ test('each goal displays independently in actual overview text children', () => 
     assert.ok(content(rendered[0]).includes(expected))
     assert.deepEqual(p, snapshot)
   }
+})
+
+// Ordre 2534: kcal-dagtælling ved siden af protein, samme 10 %-tolerance som kostplanen.
+test('kcal ramt tæller dage inden for 10 % af målet, over og under tæller ikke', () => {
+  const p = fixture(); p.coachNutrition.rows.forEach((r, i) => { r.kcal = [2160, 2640, 2159, 2641][i] })
+  assert.match(line(p).text, / · Kcal ramt 2 af 4 dage · Protein nået 0 af 4 dage · mod profilens mål$/)
+})
+
+test('kcal ramt uden gyldigt kcal-mål udelades, protein står uændret', () => {
+  for (const kcal of [undefined, null, 0, -1, 'bad']) {
+    const p = fixture(); p.coachNutrition.targets[0].kcal_target = kcal
+    assert.doesNotMatch(line(p).text, /Kcal ramt/)
+    assert.match(line(p).text, /Mål: 150 g protein · Protein nået 0 af 4 dage/)
+  }
+})
+
+test('kcal ramt uden proteinmål står alene og bruger samme dage', () => {
+  const p = fixture(); p.coachNutrition.targets[0].protein_target = null; p.coachNutrition.rows.forEach(r => { r.kcal = 2400 })
+  assert.match(line(p).text, /Mål: 2400 kcal · Kcal ramt 4 af 4 dage · mod profilens mål$/)
 })

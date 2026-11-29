@@ -2,7 +2,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
-import { kostDageModPlan, makroDageModPlan, planWindow, MIN_ASSESSED_DAYS } from '../analysis/kostDageModPlan.mjs'
+import { kostDageModPlan, makroDageModPlan, planWindow, KCAL_TOLERANCE, MIN_ASSESSED_DAYS } from '../analysis/kostDageModPlan.mjs'
 
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
 const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && activityDay(value) === value
@@ -137,12 +137,17 @@ export function coachNutritionLines(props, day, athletes, rosterReady) {
     const goals = goalParts.length ? `Mål: ${goalParts.join(' / ')}` : 'Ingen mål endnu'
     const proteinReachedDays = proteinTarget > 0
       ? [...days.values()].filter(d => d.protein + 1e-9 >= proteinTarget).length : null
+    // Ordre 2534: kcal ramt = inden for samme 10 % som kostplanen, på samme dage som proteintællingen.
+    const kcalReachedDays = kcalTarget > 0
+      ? [...days.values()].filter(d => Math.abs(d.kcal - kcalTarget) <= kcalTarget * KCAL_TOLERANCE).length : null
+    const kcalProgress = kcalReachedDays !== null
+      ? ` · Kcal ramt ${kcalReachedDays} af ${days.size} ${antalOrd(days.size, 'dag', 'dage')}` : ''
     const proteinProgress = proteinReachedDays !== null
       ? ` · Protein nået ${proteinReachedDays} af ${days.size} ${antalOrd(days.size, 'dag', 'dage')}` : ''
     result.set(athlete.id, { from: source.from, through: day, days: days.size, kcal, protein,
       kcalTarget: kcalTarget > 0 ? kcalTarget : null,
       proteinTarget: proteinTarget > 0 ? proteinTarget : null, proteinReachedDays,
-      text: `Kost · ${days.size}/7 dage · Gns. pr. logget dag: ${Math.round(kcal)} kcal / ${Math.round(protein)} g protein · ${goals}${proteinProgress} · mod profilens mål` })
+      text: `Kost · ${days.size}/7 dage · Gns. pr. logget dag: ${Math.round(kcal)} kcal / ${Math.round(protein)} g protein · ${goals}${kcalProgress}${proteinProgress} · mod profilens mål` })
   }
   return result
 }

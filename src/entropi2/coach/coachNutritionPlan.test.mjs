@@ -49,7 +49,7 @@ test('uden plan-opgradering viser samme batch profillinjen (før-tilstanden)', a
   const batch = await readCoachNutrition(client, context())
   const line = lineOf(batch)
   assert.equal(line.mod, undefined)
-  assert.equal(line.text, 'Kost · 6/7 dage · Gns. pr. logget dag: 1267 kcal / 77 g protein · Mål: 2400 kcal / 150 g protein · Protein nået 2 af 6 dage · mod profilens mål')
+  assert.equal(line.text, 'Kost · 6/7 dage · Gns. pr. logget dag: 1267 kcal / 77 g protein · Mål: 2400 kcal / 150 g protein · Kcal ramt 0 af 6 dage · Protein nået 2 af 6 dage · mod profilens mål')
 })
 
 test('dag under arkiveret plan er ikke vurderet og indgår ikke i tallet', async () => {
