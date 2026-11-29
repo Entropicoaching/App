@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { varmTemaPlugin } from './src/tema/varmTema.mjs'
+import { lazyFanerPlugin, laesKildeMedLazyFaner } from './scripts/vite-lazy-faner.mjs'
 import { writeFileSync, readFileSync, existsSync, statSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -146,7 +147,7 @@ function statiskeModuler(rod) {
     if (set.has(fil)) return
     set.add(fil)
     if (!/\.(jsx?|mjs)$/.test(fil)) return
-    const kilde = readFileSync(fil, 'utf-8')
+    const kilde = laesKildeMedLazyFaner(fil, readFileSync(fil, 'utf-8'))
     const re = /(?:^|[\n;])\s*(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|(?:^|[\n;])\s*import\s*['"](\.[^'"]+)['"]/g
     let m
     while ((m = re.exec(kilde))) {
@@ -182,6 +183,7 @@ export default defineConfig({
   plugins: [
     // Ordre 1541: lyst varmt tema; faste farver bliver til CSS-variabler ved bygning.
     varmTemaPlugin(),
+    lazyFanerPlugin(),
     react(),
     roleGuessPreloadPlugin(),
     {

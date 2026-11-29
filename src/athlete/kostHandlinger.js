@@ -9,6 +9,7 @@ import { dataAllowed, dataMessage } from '../dataEnough.mjs'
 import { supabase as database } from '../supabase.js'
 import { runGuardedWrite } from '../athleteWriteGuard.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
+import { delKald } from '../sammeKald.js'
 import { shiftDate, unitsForFood } from '../athleteShared.js'
 import { mealTemplateItems } from './kostSkabeloner.mjs'
 import { LOCAL_FOODS } from './lokaleFoedevarer.js'
@@ -25,7 +26,8 @@ export function lavKostHandlinger({
   const supabase = guardWrite(database)
   async function fetchLogs(athleteId, date = kostDate) {
     if (dataEnoughEnabled()) setHistoricalMealLogs([])
-    const { data, ok } = await runGuardedRead(
+    // Ordre 2566r: samtidige kald for samme dag deler ét netkald.
+    const { data, ok } = await delKald(database, `dagslog|${athleteId}|${date}`, () => runGuardedRead(
       () => supabase
         .from('meal_logs')
         .select('*')
@@ -33,7 +35,7 @@ export function lavKostHandlinger({
         .eq('date', date)
         .order('created_at'),
       onReadError('Dagens kostlog', athleteId),
-    )
+    ))
     if (!ok) return
     setLogs(dataEnoughEnabled() ? (data || []).filter(r => !isDayReceipt(r)) : data || [])
     if (dataEnoughEnabled()) await fetchHistoricalMealLogs(athleteId)
