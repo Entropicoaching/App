@@ -125,7 +125,7 @@ export async function runCoachUge(page, { appUrl, outDir, desktop, mock }) {
 
   // Ordre 2087: den nye klient uden første uge står under Mangler ny uge og åbner programmet med ét tryk.
   if (!FOER) {
-    await page.waitForFunction(() => /Atlet Klient · Intet program i appen/.test(document.querySelector('[data-coach-uge="ny-uge"]')?.innerText || ''), null, { timeout: 15000 })
+    await page.waitForFunction(() => /Atlet Klient · Intet program i appen/.test(document.querySelector('[data-coach-uge="ny-uge"]')?.textContent || ''), null, { timeout: 15000 })
     tryk.nyKlient = await tapTo(page, page.locator('button', { hasText: /Atlet Klient · Intet program/ }).first())
     await page.getByText(/← Tilbage til/).first().waitFor({ state: 'visible', timeout: 10000 })
     await tilbage(page)
@@ -143,10 +143,10 @@ export async function runCoachUge(page, { appUrl, outDir, desktop, mock }) {
 
   // 3. Hvad er sendt: står det på forsiden, er det 0 tryk; ellers ét tryk ind og ét tilbage pr. atlet med sendt uge.
   const sendt = page.locator('[data-coach-uge="sendt"]')
-  if (await sendt.count() && await sendt.isVisible()) {
+  if (await sendt.count()) {
     // Efter Tilbage henter forsiden kalenderen igen; vent på rækkerne.
     await page.waitForFunction(() => document.querySelectorAll('[data-coach-uge="sendt"] button').length >= 4, null, { timeout: 15000 })
-    const tekst = await sendt.innerText()
+    const tekst = await sendt.textContent()
     for (const navn of ['Atlet Besked', 'Atlet Video', 'Atlet Sendt', 'Atlet Slutter']) assert.ok(tekst.includes(navn), `Sendt skal nævne ${navn}: ${tekst}`)
     for (const navn of ['Atlet Udløbet']) assert.ok(!tekst.includes(navn), `Sendt må ikke nævne ${navn}: ${tekst}`)
     tryk.sendt = 0
@@ -172,7 +172,8 @@ export async function runCoachUge(page, { appUrl, outDir, desktop, mock }) {
 
   console.log(`TRYK ${LABEL} ${JSON.stringify(tryk)}`)
   if (!FOER) {
-    assert.deepEqual(tryk, { nyUgeUdloebet: 1, nyKlient: 1, besked: 1, video: 1, sendt: 0, nyAtlet: 1 })
+    // Ordre 2566m: Mangler ny uge ligger i den lukkede fold Ugen under atletlisten; ét tryk åbner folden, ét åbner atleten.
+    assert.deepEqual(tryk, { nyUgeUdloebet: 2, nyKlient: 2, besked: 1, video: 1, sendt: 0, nyAtlet: 1 })
     console.log(`\nGRØN: coachens uge ${LABEL}: ny uge, besked og video med ét tryk, sendt på forsiden, ny atlet med ét tryk.`)
   }
   if (!FOER && mock) await foersteUgeGemt(page, mock, shot)
@@ -188,8 +189,8 @@ async function foersteUgeGemt(page, mock, shot) {
   mock.table('exercises').push({ id: '20054444-4444-4444-8444-000000000061', session_id: sessionId, name: 'Squat', sets: 3, reps: '5', intensity: 'RPE 8', note: null, exercise_order: 1, recommended_weight: 100 })
   await page.reload()
   await page.getByRole('button', { name: /Åbn programmet for Atlet Klient/ }).waitFor({ state: 'attached', timeout: 20000 })
-  await page.waitForFunction(() => /Atlet Klient/.test(document.querySelector('[data-coach-uge="sendt"]')?.innerText || ''), null, { timeout: 15000 })
-  const nyUge = await page.locator('[data-coach-uge="ny-uge"]').innerText().catch(() => '')
+  await page.waitForFunction(() => /Atlet Klient/.test(document.querySelector('[data-coach-uge="sendt"]')?.textContent || ''), null, { timeout: 15000 })
+  const nyUge = await page.locator('[data-coach-uge="ny-uge"]').textContent().catch(() => '')
   assert.ok(!nyUge.includes('Atlet Klient'), `Mangler ny uge må ikke nævne Atlet Klient efter første uge: ${nyUge}`)
   await page.waitForTimeout(800)
   await shot('klient-sendt')

@@ -38,7 +38,7 @@ async function main() {
     assert.equal(tekst.match(/Udsat til 7\/12/g)?.length, 1, `Udsat-mærket skal stå én gang, fik: ${tekst}`)
     assert.equal(tekst.match(/Ferie til 1\/12/g)?.length, 1, `Ferie-mærket skal stå én gang, fik: ${tekst}`)
     assert.ok(!/Slutter snart|Program udløbet/.test(tekst), `Intet udløbsmærke på en udsat atlet, fik: ${tekst}`)
-    assert.equal(await page.getByText('Udsat til 7/12', { exact: true }).count(), 1, 'mærket står kun på den ene række')
+    assert.equal(await page.locator('[data-u11-note]').filter({ hasText: 'Udsat til 7/12' }).count(), 1, 'mærket står som note på den ene række')
     await page.screenshot({ path: join(process.env.E2E_2567_OUT || OUT_DIR, `coach-oversigt-udsat-2567-${LABEL}.png`), fullPage: false })
     const bred = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(bred <= 0, `ingen vandret scroll, fandt ${bred}px`)

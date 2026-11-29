@@ -61,7 +61,7 @@ async function main() {
     await idag.locator('[data-coach-action]').first().waitFor({ state: 'visible', timeout: 20000 })
     await page.waitForTimeout(1500)
     const raekker = await idag.locator('[data-coach-action]').allInnerTexts()
-    const nyUge = await page.locator('[data-coach-uge="ny-uge"] [data-coach-action]').allInnerTexts().catch(() => [])
+    const nyUge = await page.locator('[data-coach-uge="ny-uge"] [data-coach-action]').allTextContents().catch(() => [])
     const navneIdag = ATLETER.map(a => a.navn).filter(n => raekker.some(r => r.includes(n)))
     const navneNyUge = ATLETER.map(a => a.navn).filter(n => nyUge.some(r => r.includes(n)))
     assert.deepEqual(navneIdag.sort(), ['Atlet Slutter0', 'Atlet Slutter1', 'Atlet Slutter2'], `Kræver dig i dag: ${raekker}`)

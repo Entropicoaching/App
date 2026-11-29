@@ -129,7 +129,9 @@ test('local controlled search preserves task list, scope, full names and profile
     const tree = mount(CoachScreen, { ...p, athleteQuery: query, onAthleteQueryChange: value => queries.push(value) }).render()
     const expected = model.athletes.filter(a => a.name.toLocaleLowerCase('da').includes(query.trim().toLocaleLowerCase('da')))
     assert.deepEqual(rowsOf(tree).map(n => n.props['data-u11-atlet']).sort(), expected.map(a => a.id).sort())
-    assert.match(text(tree), new RegExp(`${expected.length} af 10`))
+    // Ordre 2566m: tællingen "n af 10" står kun, mens der søges.
+    if (query.trim()) assert.match(text(tree), new RegExp(`${expected.length} af 10`))
+    else assert.doesNotMatch(text(tree), /af 10/)
     assert.equal(text(tree).includes('Ingen match'), expected.length === 0)
     assert.deepEqual(openActions(tree).map(n => n.props['data-coach-action']), model.idag.slice(0, 5).map(r => r.key))
     const input = searchBox(tree)
@@ -151,7 +153,7 @@ test('actual enabled state boundary retains search across renders without storag
   assert.match(text(filtered), /1 af 10/)
   assert.equal(openActions(filtered).length, 5)
   all(filtered).find(n => n.type === 'button' && text(n) === 'Nulstil søgning').props.onClick()
-  assert.match(text(app.render()), /10 af 10/)
+  assert.doesNotMatch(text(app.render()), /af 10/)
 })
 
 test('loading, failed and empty reads cannot become search misses or task counts', () => {

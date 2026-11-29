@@ -33,11 +33,11 @@ async function main() {
     const idag = page.locator('[data-coach-idag]')
     await idag.locator('[data-coach-action]').first().waitFor({ state: 'visible', timeout: 30000 })
     await page.waitForTimeout(2000)
-    // Uden tryk: 5 rækker. Med ét tryk på "Vis resten": alle 9.
+    // Uden tryk: 5 rækker. Med ét tryk på "Vis alle": alle 9.
     assert.equal(await idag.locator('[data-coach-action]:visible').count(), 5)
     const fold = idag.locator('[data-coach-fold="idag-resten"]')
-    assert.equal(await fold.count(), 1, 'Vis resten findes under Kræver dig i dag')
-    assert.match(await fold.locator(':scope > summary').innerText(), /Vis resten \(4\)/)
+    assert.equal(await fold.count(), 1, 'Vis alle findes under Kræver dig i dag')
+    assert.match(await fold.locator(':scope > summary').innerText(), /Vis alle \(9\)/)
     await fold.locator(':scope > summary').click()
     const navne = (await idag.locator('[data-coach-action]:visible').allInnerTexts()).join(' ')
     const mangler = KRAEVER.filter(n => !navne.includes(`Atlet ${n} ·`))

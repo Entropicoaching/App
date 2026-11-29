@@ -33,6 +33,9 @@ test('2571 model: Ferie står kun én gang og sammen med Udsat er der ét mærke
 
 test('2571 render: mærket står én gang på rækken', () => {
   const tree = AthleteOverview({ context: { day, athletes: [athletes[0]], plans: {}, calendarReady: false } })
+  // Ordre 2566m: mærket står i linjens note og i rækkens "⋯" (flere tal), aldrig som farvet mærke på selve linjen.
   const hits = nodes(tree).filter(n => n.props?.children === 'Peaking')
-  assert.equal(hits.length, 1)
+  assert.equal(hits.length, 2)
+  assert.equal(hits.filter(n => n.props['data-u11-status']).length, 1)
+  assert.equal(nodes(tree).filter(n => n.props?.['data-u11-note']).length, 1)
 })

@@ -31,10 +31,11 @@ test('coach home: attention comes first; only useful confirmed folds are mounted
   // Programmer og noter. Atletkortene flytter ned, fordi den åbne atletliste står over grupperne.
   // Ordre 1692: Atletkort, Ugens programmer og Programmer der slutter er flyttet ind i Dine atleter (én fold pr. række).
   // Ordre 2005a (Marc 20. nov.: "nogle af tingene på coach view er outdatede"): grupperne ligger under én lukket fold Mere.
-  assert.deepEqual(folds, ['mere', undefined, 'hold', 'ugerapport', 'kost', undefined, 'noter'])
+  // Ordre 2566m: Ugen (Mangler ny uge og Sendt) er en lukket fold under atletlisten.
+  assert.deepEqual(folds, ['ugen', 'mere', undefined, 'hold', 'ugerapport', 'kost', undefined, 'noter'])
   assert.deepEqual(all.filter(n => n.type === 'details').map(n => n.props['data-u11-gruppe']).filter(Boolean), ['hold', 'programmer'])
   for (const d of all.filter(n => n.type === 'details')) assert.notEqual(d.props.open, true)
-  assert.match(htmlTekst(CoachView(props('home'))), /Syntetisk atlet[\s\S]*Flere tal[\s\S]*Kost/, 'kost line still rendered inside the athlete row')
+  assert.match(htmlTekst(CoachView(props('home'))), /Syntetisk atlet[\s\S]*⋯[\s\S]*Kost/, 'kost line still rendered inside the athlete row')
 })
 
 test('coach inbox: "Venter på dig" open, "Alle samtaler" folded', () => {
