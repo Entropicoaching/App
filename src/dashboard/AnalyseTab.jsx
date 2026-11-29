@@ -37,6 +37,9 @@ import { analyseSammenlignEnabled } from './analyseSammenlign.mjs'
 import AnalyseSamletPrototype from './AnalyseSamletPrototype.jsx'
 import { analyseSamletEnabled } from './analyseSamlet.mjs'
 
+// Ordre 2543: atletens eget notat til klip-rækken (afkortes med CSS til én linje)
+const klipNotat = analysis => typeof analysis?.session_context?.athlete_note === 'string' ? analysis.session_context.athlete_note.replace(/\s+/g, ' ').trim() : ''
+
 const sleepOverviewFactory = () => import('../entropi2/tracking/soevn/CoachSleep.mjs')
 const restitutionFactory = () => import('../entropi2/tracking/restitution/CoachRestitution.mjs')
 const monthlyExportFactory = () => import('../entropi2/tracking/eksport/CoachMonthlyExport.mjs')
@@ -380,6 +383,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                     {athleteTracked ? 'Sporet af atleten' : 'Afventer sporing'}
                                   </span>
                                 </div>
+                                {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
                                 {athleteTracked && (
                                   <div data-u9-atletens-sporing="" style={{ marginTop: '0.65rem' }}>
                                     <div style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>Atletens sporing</div>
@@ -429,6 +433,8 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                   </span>
                                 </div>
                               </div>
+
+                              {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
 
                               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0,1fr))' : 'repeat(4, minmax(0,1fr))', gap: '0.5rem', marginTop: '0.75rem' }}>
                                 {VIDEOCOACH_METRICS.map(def => {
