@@ -7,7 +7,7 @@ import { coachAthleteWorkspace } from './coachWorkspaceModel.mjs'
 import CoachSessionNotes from './SessionNotesView.mjs'
 import { programEndingModel, programEndingLines } from './ProgramEndingView.mjs'
 import { programLinesFor } from './CoachProgramsView.mjs'
-import AthleteOverview from './AthleteOverview.mjs'
+import AthleteOverview, { flereToggle } from './AthleteOverview.mjs'
 import { CoachTeamRegistrations, teamAthleteLines } from '../tracking/hold/CoachTeam.mjs'
 import { coachTeamModel } from './coachTeamModel.mjs'
 import { coachHomeModel, openCoachRow } from './coachModel.mjs'
@@ -152,15 +152,13 @@ export function CoachView(input = {}) {
   // ligger samlet i en lukket fold under rækken, så tre opgaver ikke fylder hele telefonen.
   // Ordre 1547: grunden står på højst 2 linjer ved 390 px; er den længere, står hele grunden i folden.
   const twoLines = { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, minWidth: 0, overflow: 'hidden', whiteSpace: 'normal' }
-  const rowDetails = row => {
+  const rowDetailParts = row => {
     const also = model.u3 && !inbox && alsoLine(row.reasons), day = dayLine(row)
     const heavy = heavyWeek && rowAttention(row), draft = draftBlock(row)
     const long = reasonParts(row.athlete.name, row.reason).rest
     const kvitter = row.smerte && typeof props.onKvitterSmerte === 'function'
     if (!also && !day && !heavy && !coachData && !draft && !long && !kvitter && !row.ugeGrund) return null
-    return h('details', { 'data-u11-detaljer': row.athlete.id, style: { margin: '0 0 10px', paddingInline: 4 } },
-      h('summary', { style: { cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: '#b9b4a8' } },
-        arrow, long ? 'Hele grunden' + (also || day || heavy || coachData || draft || row.ugeGrund ? ' og detaljer' : '') : draft ? 'Detaljer og udkast' : 'Detaljer'),
+    return [
       long && h('span', { 'data-coach-hel-grund': true, style: { display: 'block', marginTop: 4, color: '#edeae2' } }, long),
       row.ugeGrund && h('span', { 'data-coach-uge-grund': row.athlete.id, style: { display: 'block', marginTop: 4, color: '#edeae2' } }, `Mangler ny uge: ${row.ugeGrund}`),
       also && h('span', { 'data-coach-also': true, style: { display: 'block', marginTop: 4, color: '#b9b4a8' } }, also),
@@ -172,20 +170,36 @@ export function CoachView(input = {}) {
       draft,
       kvitter && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id,
         style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 },
-        'aria-label': `Kvittér smerte for ${row.athlete.name}`, onClick: () => props.onKvitterSmerte(row.athlete.id, row.smerte) }, 'Kvittér smerte'))
+        'aria-label': `Kvittér smerte for ${row.athlete.name}`, onClick: () => props.onKvitterSmerte(row.athlete.id, row.smerte) }, 'Kvittér smerte')
+    ].filter(Boolean)
   }
-  const rowButton = (row, index, plain = false) => h('li', { key: row.key }, h('button', {
+  const rowDetails = row => {
+    const parts = rowDetailParts(row)
+    if (!parts) return null
+    const also = model.u3 && !inbox && alsoLine(row.reasons), long = reasonParts(row.athlete.name, row.reason).rest
+    return h('details', { 'data-u11-detaljer': row.athlete.id, style: { margin: '0 0 10px', paddingInline: 4 } },
+      h('summary', { style: { cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: '#b9b4a8' } },
+        arrow, long ? 'Hele grunden' + (also || dayLine(row) || (heavyWeek && rowAttention(row)) || coachData || draftFor(row) || row.ugeGrund ? ' og detaljer' : '') : draftFor(row) ? 'Detaljer og udkast' : 'Detaljer'),
+      ...parts)
+  }
+  // Ordre 2566m: en kompakt række (Kræver dig) er én linje: navn og kort grund (løft fra videoen i samme linje), uden avatar.
+  // Detaljerne åbnes med "⋯" yderst i linjen, så fem rækker ikke bliver ti.
+  const rowButton = (row, index, plain = false, kompakt = false) => h('li', { key: row.key, ...(kompakt ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
-    style: { ...button, width: '100%', marginBlock: 6, display: 'flex', alignItems: 'center', minHeight: 56, paddingBlock: 8,
-      ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
+    style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
+      ...(kompakt ? { padding: rowDetailParts(row) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
-    h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
+    !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
       h('span', { 'data-u11-linje': '', style: twoLines },
-        h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head)),
-      row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
+        h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head),
+        kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { style: { color: '#b9b4a8' } }, ' · ',
+          h('span', { 'data-coach-video-loeft': row.athlete.id }, videoLoeftTekst(row.item.video)))),
+      !kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
         style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)))),
-    !inbox && !plain && rowDetails(row))
+    !inbox && !plain && !kompakt && rowDetails(row),
+    // Ordre 2566m: Kræver dig-rækkens detaljer åbnes med "⋯" yderst i linjen og står under linjen; lukket fylder de intet.
+    kompakt && (parts => parts && flereToggle(row.athlete.id, row.athlete.name, parts, 'data-u11-detaljer'))(rowDetailParts(row)))
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
@@ -272,13 +286,23 @@ export function CoachView(input = {}) {
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,
-          idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...idagRows.map((row, index) => rowButton(row, index))) :
+          idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRows.map((row, index) => rowButton(row, index, true, true))) :
             calm && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
-            h('summary', { style: foldSummary }, arrow, `Vis resten (${idagRest.length})`),
-            h('ul', { style: { listStyle: 'none', padding: 0 } }, ...idagRest.map(row => rowButton(row, -1))))),
-        model.state !== 'empty' && step('ny-uge', 'Mangler ny uge', model.uge.nyUge, 'Alle har en uge i appen.'),
-        model.state !== 'empty' && step('sendt', 'Sendt', model.uge.sendt, 'Ingen uge sendt til denne uge endnu.', true, model.athletes.length > SENDT_FOLD_ATLETER)),
+            h('summary', { style: foldSummary }, arrow, `Vis alle (${idagRows.length + idagRest.length})`),
+            h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRest.map(row => rowButton(row, -1, true, true))))),
+        // Ordre 2566m (Marc 29. nov.: "jeg savner at møde en konkret forside"): efter Kræver dig kommer søgning og atletlisten.
+        // Mangler ny uge og Sendt er foldet ind længere nede i Ugen.
+        !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter', style: { marginTop: 8 } },
+          model.athletes.length > 0 && h('h2', { style: { fontSize: 20, margin: '16px 0 8px' } }, `Dine atleter (${model.athletes.length})`),
+          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+          // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
+          typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
+            style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),
+        model.state !== 'empty' && h('details', { 'aria-label': 'Ugen', 'data-coach-fold': 'ugen', style: fold },
+          h('summary', { style: foldSummary }, arrow, h('h2', { style: foldHeading }, `Ugen · ny uge ${model.uge.nyUge.length} · sendt ${model.uge.sendt.length}`)),
+          step('ny-uge', 'Mangler ny uge', model.uge.nyUge, 'Alle har en uge i appen.'),
+          step('sendt', 'Sendt', model.uge.sendt, 'Ingen uge sendt til denne uge endnu.', true, model.athletes.length > SENDT_FOLD_ATLETER))),
     !inbox && coachRadarEnabled(props.coachRadarEnabled) && h(CoachRadar, { enabled: true, source: props, context: model }),
     !inbox && (model.nutritionState === 'error' || model.nutritionState === 'partial') && h('details', {
       'aria-label': 'Kostoverblik', 'data-coach-fold': 'kost', 'data-coach-nutrition-state': model.nutritionState, open: true, style: fold },
@@ -287,14 +311,6 @@ export function CoachView(input = {}) {
         ? 'Kostdata kunne ikke hentes. Overblikket viser ikke kost lige nu.'
         : 'Kostdata er ufuldstændige. Overblikket viser ikke kost lige nu.'),
       model.nutritionReload && h('button', { type: 'button', style: button, onClick: model.nutritionReload }, 'Hent kost igen')),
-    // U11 (Marc 11. nov.): en nem oversigt, så coachen hurtigt kan klikke ind og se en atlets program.
-    !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter',
-      style: { marginTop: 24 } },
-      model.athletes.length > 0 && h('h2', null, `Dine atleter (${model.athletes.length})`),
-      model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
-      // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
-      typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
-        style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),
     // U11: det, der hører sammen, under én overskrift. Grupperne er lukkede.
     inbox ? model.rosterReady && h('details', { 'aria-label': 'Alle samtaler', 'data-coach-fold': 'samtaler', style: fold },
       h('summary', { style: foldSummary }, arrow, h('h2', { style: foldHeading }, `Alle samtaler (${model.athletes.length})`)),

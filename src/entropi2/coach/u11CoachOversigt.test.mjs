@@ -110,7 +110,10 @@ test('U11 visning: ét tryk på en atlet åbner programmet med vej tilbage til f
     logs: { usable: true, complete: true, rows: logs }, actions: [] }, openProfile: (...args) => calls.push(args) })
   const buttons = nodes(view).filter(n => n.type === 'button')
   assert.equal(buttons.length, 4)
-  assert.match(text(buttons[1]), /Syntetisk Bo.*Rolig.*Styrke 2 · uge 5 · Seneste pas i går/)
+  assert.equal(text(buttons[1]), 'Syntetisk Bo')
+  // Ordre 2566m: Rolig, program og seneste pas ligger i rækkens "⋯" (flere tal), ikke på linjen.
+  const flere = nodes(view).find(n => n.props?.['data-u11-flere'] && /Rolig/.test(text(n)))
+  assert.match(text(flere), /Rolig.*Styrke 2 · uge 5 · Seneste pas i går/)
   buttons[1].props.onClick()
   assert.deepEqual(calls, [[athletes[0], 'program', 'list']])
   assert.equal(buttons[1].props['aria-label'], 'Åbn programmet for Syntetisk Bo')
@@ -157,6 +160,7 @@ test('U11 model: Stævne om N dage kun 0 til 28 dage frem og aldrig for kostklie
   assert.equal(model({ competition_date: dag(12), kostPakke: true }).competition, null)
   const html = text(AthleteOverview({ context: { day: today, athletes: [{ id: 'k-1', name: 'Syntetisk Kim', competition_date: dag(12) }],
     plans: { 'k-1': calendarWeeks['a-1'] }, calendarReady: true, complete: true, logs: { usable: true, complete: true, rows: [] }, actions: [] } }))
-  assert.equal(html.match(/Stævne om 12 dage/g)?.length, 1)
+  // Ordre 2566m: stævnet står som note på linjen og i "⋯" (flere tal) sammen med program og seneste pas.
+  assert.equal(html.match(/Stævne om 12 dage/g)?.length, 2)
   assert.match(html, /Intet pas logget · Stævne om 12 dage/)
 })

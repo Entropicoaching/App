@@ -34,8 +34,10 @@ async function main() {
     // (a) Sendt: 15 atleter, foldet helt. Overskrift med antal er synlig, ingen raekker foer tryk.
     const sendt = page.locator('[data-coach-uge="sendt"]')
     assert.equal(await sendt.count(), 1, 'Sendt findes')
-    assert.match(await sendt.locator('h2').first().innerText(), /Sendt \(\d+\)/)
+    assert.match(await sendt.locator('h2').first().textContent(), /Sendt \(\d+\)/)
     assert.equal(await sendt.locator('[data-coach-action]:visible').count(), 0, 'ingen synlige raekker i Sendt foer tryk')
+    // Ordre 2566m: Sendt står i den lukkede fold Ugen; åbn den først.
+    await page.locator('[data-coach-fold="ugen"] > summary').click()
     await sendt.locator('summary').first().click()
     assert.ok(await sendt.locator('[data-coach-action]:visible').count() > 0, 'raekkerne staar efter ét tryk')
     await sendt.locator('summary').first().click()
