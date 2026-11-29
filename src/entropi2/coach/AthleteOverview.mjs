@@ -4,6 +4,7 @@ import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { hasUndatedPlannedWeek } from './coachModel.mjs'
 import { erKostKlient } from './kostKlienter.mjs'
+import { holidayInfo, ferieBadgeLabel } from '../../dashboard/coachKonstanter.js'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -49,6 +50,15 @@ function competitionLine(athlete, day) {
   return !(n >= 0 && n <= 28) ? null : n === 0 ? 'Stævne i dag' : n === 1 ? 'Stævne i morgen' : `Stævne om ${n} dage`
 }
 
+// Ordre 2559: Ferie og Ikke tilknyttet som korte mærker; ferien måles mod forsidens dag, og data skjules ikke.
+function statusMarks(athlete, day) {
+  const info = holidayInfo(athlete)
+  return [
+    info && (!info.until || info.until >= day) ? { tone: 'calm', text: ferieBadgeLabel(info) } : null,
+    athlete?.user_id === null ? { tone: 'calm', text: 'Ikke tilknyttet' } : null,
+  ].filter(Boolean)
+}
+
 export function athleteOverviewModel(context = {}) {
   const { day, athletes = [], plans = {}, calendarReady, logs, actions = [], complete } = context
   if (!civil(day)) return []
@@ -68,7 +78,7 @@ export function athleteOverviewModel(context = {}) {
       : entry?.daysLeft != null && entry.daysLeft < 0 ? { tone: 'warn', text: 'Program udløbet' }
         : entry?.daysLeft != null && entry.daysLeft < 7 ? { tone: 'warn', text: 'Slutter snart' }
           : calm ? { tone: 'calm', text: 'Rolig' } : null
-    return { athlete, badge,
+    return { athlete, badge, marks: statusMarks(athlete, day),
       // Ordre 2103: en kostklient har kostpakke og intet program; det er ikke en mangel.
       program: calendarReady ? (erKostKlient(athlete, plans[athlete.id]) ? 'Kostklient' : programLine(Array.isArray(plans[athlete.id]) ? plans[athlete.id] : [], day)) : null,
       lastSession: logs?.usable && !erKostKlient(athlete, plans[athlete.id]) ? lastSessionLine(logs.rows || [], athlete.id, day, logs.complete === true) : null,
@@ -104,6 +114,8 @@ export default function AthleteOverview({ context, openProfile, details, query =
         textAlign: 'left', cursor: canOpen ? 'pointer' : 'default' } },
       h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
         h('strong', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.athlete.name),
+        ...row.marks.map(mark => h('span', { key: mark.text, 'data-u11-status': mark.text, style: { ...tones[mark.tone], flex: '0 1 auto',
+          fontSize: 13, padding: '2px 10px', borderRadius: 999, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, mark.text)),
         row.badge && h('span', { 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], flex: '0 1 auto', maxWidth: '60%', fontSize: 13,
           padding: '2px 10px', borderRadius: 999, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.badge.text)),
       (row.program || row.lastSession || row.competition) && h('span', { style: { display: 'block', marginTop: 2, color: '#b9b4a8', fontSize: 15,
