@@ -365,7 +365,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                     {!videoAnalysisLoading && filteredVideoAnalyses.length > 0 && (
                       <div style={{ display: 'grid', gap: '0.65rem' }}>
-                        {filteredVideoAnalyses.slice(0, isMobile ? 4 : 8).map(analysis => {
+                        {[filteredVideoAnalyses.slice(0, isMobile ? 4 : 8), filteredVideoAnalyses.slice(isMobile ? 4 : 8)].map((gruppe, del) => { const kort = gruppe.map(analysis => {
                           // ORDRE 57 · commit 2: en afventende video har ingen tal at vise endnu -
                           // eget, enklere kort med ét klik til at spore den.
                           if (analysis.analysis_state === 'awaiting_analysis') {
@@ -518,7 +518,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                               )}
                             </div>
                           )
-                        })}
+                        }); return del === 0 || !gruppe.length ? kort : (<details key="flere" data-klip-flere="" style={{ display: 'grid', gap: '0.65rem' }}><summary style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }}>{gruppe.length} flere klip</summary><div style={{ display: 'grid', gap: '0.65rem' }}>{kort}</div></details>) })}
                       </div>
                     )}
                   </div>
