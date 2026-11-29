@@ -38,6 +38,16 @@ import AnalyseSamletPrototype from './AnalyseSamletPrototype.jsx'
 import { analyseSamletEnabled } from './analyseSamlet.mjs'
 
 // Ordre 2543: atletens eget notat til klip-rækken (afkortes med CSS til én linje)
+// Ordre 2560: klip-rækkens linjer. Grænserne er de samme som i VideoReviewModal (15 og 25 procent).
+const klipUsikkerSporing = analysis =>
+  (analysis?.low_conf_pct != null && Number(analysis.low_conf_pct) > 15) || (analysis?.position_quality_pct != null && Number(analysis.position_quality_pct) > 25)
+// Hele danske dage et kladde-klip har ventet på coachens svar; null når det ikke venter eller har ventet under én dag.
+const klipVenterDage = (analysis, nu = new Date()) => {
+  if (analysis?.status !== 'draft' || !analysis.created_at) return null
+  const fra = Date.parse(`${danskDag(analysis.created_at)}T00:00:00Z`), til = Date.parse(`${danskDag(nu.toISOString())}T00:00:00Z`)
+  const n = Math.round((til - fra) / 86400000)
+  return Number.isFinite(n) && n >= 1 ? n : null
+}
 const klipNotat = analysis => typeof analysis?.session_context?.athlete_note === 'string' ? analysis.session_context.athlete_note.replace(/\s+/g, ' ').trim() : ''
 
 const sleepOverviewFactory = () => import('../entropi2/tracking/soevn/CoachSleep.mjs')
@@ -435,6 +445,9 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                               </div>
 
                               {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
+
+                              {klipUsikkerSporing(analysis) ? <div data-klip-usikker="" style={{ color: '#cf6b4e', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.4, marginTop: '0.45rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Usikker sporing</div> : null}
+                              {klipVenterDage(analysis) ? <div data-klip-venter="" style={{ color: '#c8923a', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.4, marginTop: '0.3rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Venter på dig i {klipVenterDage(analysis)} {klipVenterDage(analysis) === 1 ? 'dag' : 'dage'}</div> : null}
 
                               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0,1fr))' : 'repeat(4, minmax(0,1fr))', gap: '0.5rem', marginTop: '0.75rem' }}>
                                 {VIDEOCOACH_METRICS.map(def => {
