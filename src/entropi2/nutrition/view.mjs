@@ -3,7 +3,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { mountUgeplan } from './ugeplan/mount.mjs'
 import { unitsForFood, mealKey, foodPortion } from './controller.mjs'
 import { startAdvice, weightSummary, displayNumber, remainingToday } from './startModel.mjs'
-import { historyDays, historyMacros } from './historyDays.mjs'
+import { historyDays, historyMacros, macroAverages } from './historyDays.mjs'
 import { weekText } from './weekText.mjs'
 import { weeklyTrend } from './weeklyTrend.mjs'
 import { mealLabel } from './mealLabel.mjs'
@@ -38,12 +38,13 @@ function isoWeekNumber(weekStart) {
 }
 
 // One line per calendar week: average kcal/protein per logged day and days with goals reached (null = unknown or no goal, shown as nothing).
-function weekAverageText(week) {
+function weekAverageText(week, macros) {
   const label = 'Uge ' + isoWeekNumber(week.weekStart) + ': '
   if (!week.loggedDays) return label + 'ingen log'
   const { kcal, protein } = week.averages
   if (kcal === null || protein === null) return label + 'snit kan ikke vises'
   const parts = [`snit ${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
+  if (macros) parts.push(`${displayNumber(macros.carb)} g kulhydrat`, `${displayNumber(macros.fat)} g fedt`)
   const reached = [['kcal-mål', week.reached.kcal], ['proteinmål', week.reached.protein]].filter(([, days]) => days !== null)
   const dayText = days => days + (days === 1 ? ' dag' : ' dage')
   if (reached.length === 1) parts.push('mål nået ' + dayText(reached[0][1]))
@@ -696,7 +697,10 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         if (weeks.length) {
           const list = append(weekly, 'ul', 'small muted space')
           list.setAttribute('data-focus', 'week-averages')
-          weeks.forEach(week => append(list, 'li', '', weekAverageText(week)))
+          weeks.forEach(week => {
+            const last = week.weekEnd < s.date ? week.weekEnd : s.date
+            append(list, 'li', '', weekAverageText(week, macroAverages(s.historyRows, week.weekStart, last)))
+          })
         }
       }
       const planInputs = controller.weekPlanInputs()

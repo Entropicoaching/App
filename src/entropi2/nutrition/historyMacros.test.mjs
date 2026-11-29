@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { historyMacros } from './historyDays.mjs'
+import { historyMacros, macroAverages } from './historyDays.mjs'
 import { createNutritionController } from './controller.mjs'
 import { mountNutrition } from './view.mjs'
 import { syntheticHost, find, flush } from './synthetic-dom.mjs'
@@ -44,4 +44,13 @@ test('history view: no carb and fat line when the day needs checking', async t =
   const section = await history(t, [row(), row({ fat: null })])
   assert.ok(find(section, 'p', 'Næringsdata skal kontrolleres'))
   assert.equal(section.textContent.includes('Kulhydrat '), false)
+})
+
+test('macroAverages: mean per logged day in the span, null for no days, gaps or bad dates', () => {
+  const rows = [row({ date: '2026-11-02', carb: 10, fat: 4 }), row({ date: '2026-11-02', carb: 10, fat: 4 }), row({ date: '2026-11-03', carb: 5, fat: 2 }), row({ date: '2026-10-01', carb: 999, fat: 999 })]
+  assert.deepEqual(macroAverages(rows, '2026-11-01', '2026-11-07'), { carb: 12.5, fat: 5 })
+  assert.equal(macroAverages(rows, '2026-11-10', '2026-11-16'), null)
+  assert.equal(macroAverages([...rows, row({ date: '2026-11-04', fat: null })], '2026-11-01', '2026-11-07'), null)
+  assert.equal(macroAverages(rows, 'bad', '2026-11-07'), null)
+  assert.equal(macroAverages(null, '2026-11-01', '2026-11-07'), null)
 })

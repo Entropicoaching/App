@@ -32,7 +32,7 @@ test('week wiring: rolling days differ from calendar weeks; duplicate days/recei
     row('2026-10-28'), row('2026-10-28'), row('2026-10-31'),
     row('2026-11-02', { meal: '[appData2-day-v1][]' }), row(date),
   ])
-  assert.ok(find(week(), 'p', 'Seneste 7 dage: 3 af 7 dage logget · snit 133,3 kcal · 13,3 g protein pr. logget dag.'))
+  assert.ok(find(week(), 'p', 'Seneste 7 dage: 3 af 7 dage logget · snit 133,3 kcal · 13,3 g protein · 6,7 g kulhydrat · 2,7 g fedt pr. logget dag.'))
   const trend = find(week(), 'p', 'Loggede dage pr. kalenderuge: 2 → 1 → 2 → 1 · ældste først, denne uge indtil nu.')
   assert.ok(trend); assert.equal(trend.className, 'small muted space')
   assert.equal(week().querySelectorAll('p').length, 2)
@@ -46,7 +46,7 @@ test('week wiring: rolling days differ from calendar weeks; duplicate days/recei
 test('week wiring: update/remove redraw from existing history without an additional read', async t => {
   const { controller, week, calls } = await setup(t, [row(date, { id: 'synthetic-edit' }), row('2026-11-02')])
   await controller.update('synthetic-edit', { meal: 'Synthetic changed', kcal: 300, protein: 30, carb: 5, fat: 2 }, 'edit')
-  assert.ok(find(week(), 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 200 kcal · 20 g protein pr. logget dag.'))
+  assert.ok(find(week(), 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 200 kcal · 20 g protein · 5 g kulhydrat · 2 g fedt pr. logget dag.'))
   await controller.remove('synthetic-edit', 'remove', true)
   assert.ok(find(week(), 'p', 'Seneste 7 dage: 1 af 7 dage logget · for få dage til et gennemsnit.'))
   assert.ok(find(week(), 'p', 'Loggede dage pr. kalenderuge: 0 → 0 → 0 → 1 · ældste først, denne uge indtil nu.'))
@@ -57,7 +57,7 @@ test('week wiring: year boundary and Monday begin a labelled partial calendar we
   const { week } = await setup(t, [row('2026-12-14'), row('2026-12-21'), row('2026-12-28'),
     row('2027-01-03'), row('2027-01-04')], '2027-01-04')
   assert.ok(find(week(), 'p', 'Loggede dage pr. kalenderuge: 1 → 1 → 2 → 1 · ældste først, denne uge indtil nu.'))
-  assert.ok(find(week(), 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 100 kcal · 10 g protein pr. logget dag.'))
+  assert.ok(find(week(), 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 100 kcal · 10 g protein · 5 g kulhydrat · 2 g fedt pr. logget dag.'))
 })
 
 test('week wiring: another athlete fails closed; meal markup is absent from summary', async t => {

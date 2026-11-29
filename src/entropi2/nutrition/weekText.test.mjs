@@ -80,10 +80,10 @@ test('weekText compact: one short summary, sparse/unknown days and unchanged ful
   assert.equal(compact([]), 'Seneste 7 dage: 0 af 7 dage logget · for få dage til et gennemsnit.')
   assert.equal(compact([row(), row()]), 'Seneste 7 dage: 1 af 7 dage logget · for få dage til et gennemsnit.')
   const rows = [row({ kcal: '100,5', protein: 10 }), row({ date: '2026-11-02', kcal: 200, protein: 20 })]
-  assert.equal(compact(rows), 'Seneste 7 dage: 2 af 7 dage logget · snit 150,3 kcal · 15 g protein pr. logget dag.')
+  assert.equal(compact(rows), 'Seneste 7 dage: 2 af 7 dage logget · snit 150,3 kcal · 15 g protein · 150 g kulhydrat · 50 g fedt pr. logget dag.')
   assert.equal(compact([row({ kcal: null }), rows[1]]), 'Seneste 7 dage: 2 af 7 dage logget · gennemsnittet kan ikke beregnes, fordi næringsdata mangler eller skal kontrolleres.')
   assert.equal(compact([row({ kcal: 0, protein: 0 }), row({ date: '2026-11-02', kcal: 0, protein: 0 })]),
-    'Seneste 7 dage: 2 af 7 dage logget · snit 0 kcal · 0 g protein pr. logget dag.')
+    'Seneste 7 dage: 2 af 7 dage logget · snit 0 kcal · 0 g protein · 150 g kulhydrat · 50 g fedt pr. logget dag.')
   assert.match(weekText(rows, {}, date), /^Kost /)
   assert.equal(weekText(rows, {}, date, { compact: false }), weekText(rows, {}, date))
   assert.equal(weekText(rows, {}, 'invalid', { compact: true }), 'Kostuge: perioden er ukendt.')

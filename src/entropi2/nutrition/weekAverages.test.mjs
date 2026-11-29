@@ -19,20 +19,27 @@ const four = [row('2026-11-02', 2000, 100), row('2026-11-03', 3000, 200),
 
 test('week averages: one line per calendar week, oldest first, empty week says no log, no goals shows no reached', async t => {
   const { list } = await lines(t, four)
-  assert.deepEqual(list, ['Uge 45: snit 2.500 kcal · 150 g protein', 'Uge 46: ingen log',
-    'Uge 47: snit 2.500 kcal · 160 g protein', 'Uge 48: snit 2.600 kcal · 170 g protein'])
+  assert.deepEqual(list, ['Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt', 'Uge 46: ingen log',
+    'Uge 47: snit 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt', 'Uge 48: snit 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt'])
 })
 
 test('week averages: with goals each line adds days reached', async t => {
   const { list } = await lines(t, four, { kcal_target: 2500, protein_target: 165 })
-  assert.equal(list[0], 'Uge 45: snit 2.500 kcal · 150 g protein · kcal-mål nået 1 dag · proteinmål nået 1 dag')
+  assert.equal(list[0], 'Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 1 dag')
   assert.equal(list[1], 'Uge 46: ingen log')
-  assert.equal(list[2], 'Uge 47: snit 2.500 kcal · 160 g protein · kcal-mål nået 1 dag · proteinmål nået 0 dage')
+  assert.equal(list[2], 'Uge 47: snit 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 0 dage')
   const one = await lines(t, four, { protein_target: 165 })
-  assert.equal(one.list[3], 'Uge 48: snit 2.600 kcal · 170 g protein · mål nået 1 dag')
+  assert.equal(one.list[3], 'Uge 48: snit 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt · mål nået 1 dag')
 })
 
 test('week averages: existing trend line stays and paragraph count is unchanged', async t => {
   const { week } = await lines(t, four)
   assert.ok(find(week, 'p', 'Loggede dage pr. kalenderuge: 2 → 0 → 1 → 1 · ældste først, denne uge indtil nu.'))
+})
+
+test('week averages: carb and fat mean per logged day; a week with an unknown meal keeps its old line', async t => {
+  const full = (date, carb, fat) => ({ ...row(date, 2000, 100), carb, fat })
+  const { list } = await lines(t, [full('2026-11-23', 100, 40), full('2026-11-24', 200, 50), { ...full('2026-11-02', 100, 40), fat: null }, row('2026-11-03', 2000, 100)])
+  assert.equal(list[3], 'Uge 48: snit 2.000 kcal · 100 g protein · 150 g kulhydrat · 45 g fedt')
+  assert.equal(list[0], 'Uge 45: snit kan ikke vises')
 })

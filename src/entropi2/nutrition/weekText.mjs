@@ -1,5 +1,6 @@
 import { calendarTime, parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { weekSummary } from './weekSummary.mjs'
+import { macroAverages } from './historyDays.mjs'
 
 const display = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 const amount = (value, unit) => value === null ? 'ukendt' : `${display(value)} ${unit}`
@@ -16,9 +17,12 @@ export function weekText(historyRows, targets, date, { compact = false } = {}) {
   const { loggedDays, averages } = weekSummary(historyRows, targets, date)
   // Compact athlete view; the default projection retains dates and agreed goals.
   if (compact) {
+    const from = new Date(calendarTime(date) - 6 * 86400000).toISOString().slice(0, 10)
+    const macros = macroAverages(historyRows, from, date)
+    const macroText = macros ? ` · ${display(macros.carb)} g kulhydrat · ${display(macros.fat)} g fedt` : ''
     const detail = loggedDays < 2 ? 'for få dage til et gennemsnit'
       : averages.kcal === null || averages.protein === null ? 'gennemsnittet kan ikke beregnes, fordi næringsdata mangler eller skal kontrolleres'
-      : `snit ${amount(averages.kcal, 'kcal')} · ${amount(averages.protein, 'g protein')} pr. logget dag`
+      : `snit ${amount(averages.kcal, 'kcal')} · ${amount(averages.protein, 'g protein')}${macroText} pr. logget dag`
     return `Seneste 7 dage: ${loggedDays} af 7 dage logget · ${detail}.`
   }
   const end = calendarTime(date)

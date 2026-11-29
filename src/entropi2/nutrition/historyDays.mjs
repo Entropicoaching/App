@@ -52,3 +52,18 @@ export function historyMacros(historyRows) {
   }
   return new Map([...days].filter(([, sum]) => sum !== null))
 }
+
+// Mean carbohydrate and fat per logged day between two ISO dates (inclusive). Null when no day is
+// logged or any logged day in the span lacks known carb/fat, so the average never hides a gap.
+export function macroAverages(historyRows, from, to) {
+  const start = calendarTime(from), end = calendarTime(to)
+  if (start === null || end === null) return null
+  const inSpan = date => { const time = calendarTime(date); return time !== null && time >= start && time <= end }
+  const rows = (Array.isArray(historyRows) ? historyRows : []).filter(row => !isDayReceipt(row) && inSpan(row?.date))
+  const dates = new Set(rows.map(row => row.date))
+  if (!dates.size) return null
+  const macros = historyMacros(rows)
+  if (macros.size !== dates.size) return null
+  const sum = [...macros.values()].reduce((total, day) => ({ carb: total.carb + day.carb / dates.size, fat: total.fat + day.fat / dates.size }), { carb: 0, fat: 0 })
+  return Number.isFinite(sum.carb) && Number.isFinite(sum.fat) ? sum : null
+}
