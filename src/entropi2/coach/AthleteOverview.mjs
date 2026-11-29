@@ -4,7 +4,7 @@ import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { hasUndatedPlannedWeek } from './coachModel.mjs'
 import { erKostKlient } from './kostKlienter.mjs'
-import { holidayInfo, ferieBadgeLabel } from '../../dashboard/coachKonstanter.js'
+import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -54,13 +54,21 @@ function competitionLine(athlete, day) {
 const snoozedUntil = (athlete, day) => { const until = civil(athlete?.snooze_until); return until && until > day ? until : null }
 const udsatLabel = until => `Udsat til ${Number(until.slice(8))}/${Number(until.slice(5, 7))}`
 
+// Ordre 2571: Peaking og Off-season som mærke; active, ferie (har sit eget mærke), null og ukendt værdi giver intet.
+const statusText = athlete => {
+  const status = athlete?.status
+  return typeof status === 'string' && status !== 'active' && status !== 'ferie' && Object.hasOwn(statusLabels, status) ? statusLabels[status] : null
+}
+
 // Ordre 2559: Ferie og Ikke tilknyttet som korte mærker; ferien måles mod forsidens dag, og data skjules ikke.
 function statusMarks(athlete, day) {
   const info = holidayInfo(athlete)
   // En ugyldig slutdato tæller som ingen dato: mærket siger kun "Ferie", aldrig "NaN".
   const until = civil(info?.until)
   const snoozed = snoozedUntil(athlete, day)
+  const status = statusText(athlete)
   return [
+    status ? { tone: 'calm', text: status } : null,
     info && (!until || until >= day) ? { tone: 'calm', text: ferieBadgeLabel({ until }) } : null,
     snoozed ? { tone: 'calm', text: udsatLabel(snoozed) } : null,
     athlete?.user_id === null ? { tone: 'calm', text: 'Ikke tilknyttet' } : null,
