@@ -100,7 +100,10 @@ export default function StaevnedagTab({
                     </tr>
                   </thead>
                   <tbody>
-                    {meetResults.map(m => (
+                    {meetResults.map(m => {
+                      const bw = Number(m.bodyweight)
+                      const note = typeof m.notes === 'string' ? m.notes.trim() : ''
+                      return [
                       <tr key={m.id} style={{ borderTop: '1px solid rgba(237,234,226,0.06)', fontSize: '0.72rem', color: '#edeae2' }}>
                         <td style={{ padding: '0.5rem 0.4rem 0.5rem 0', whiteSpace: 'nowrap' }}>{new Date(m.meet_date + 'T12:00:00').toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: '2-digit' })}</td>
                         <td style={{ padding: '0.5rem 0.4rem', color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif" }}>{m.meet_name || '—'}</td>
@@ -108,8 +111,17 @@ export default function StaevnedagTab({
                         <td style={{ padding: '0.5rem 0.4rem', textAlign: 'right', color: m.bench != null ? '#edeae2' : '#3a3a36' }}>{m.bench != null ? m.bench : '–'}</td>
                         <td style={{ padding: '0.5rem 0.4rem', textAlign: 'right', color: m.deadlift != null ? '#edeae2' : '#3a3a36' }}>{m.deadlift != null ? m.deadlift : '–'}</td>
                         <td style={{ padding: '0.5rem 0 0.5rem 0.4rem', textAlign: 'right', color: '#c8923a' }}>{m.total != null ? m.total : '–'}</td>
-                      </tr>
-                    ))}
+                      </tr>,
+                      (bw > 0 || note) ? (
+                        <tr key={m.id + '-note'}>
+                          <td colSpan={6} style={{ padding: '0 0 0.5rem', fontSize: '0.66rem', color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", overflowWrap: 'anywhere' }}>
+                            {bw > 0 ? <div>{`Kropsvægt ${bw.toLocaleString('da-DK', { maximumFractionDigits: 1 })} kg`}</div> : null}
+                            {note ? <div>{note}</div> : null}
+                          </td>
+                        </tr>
+                      ) : null,
+                      ]
+                    })}
                   </tbody>
                 </table>
               </div>
