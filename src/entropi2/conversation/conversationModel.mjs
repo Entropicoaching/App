@@ -31,6 +31,9 @@ export function threadFor(athleteId, messages = [], analyses = []) {
         : item.value.sender_role === 'athlete' && !item.value.read_by_coach,
       // Ordre 2538: atletens egne beskeder bærer, om coachen har læst dem.
       readByCoach: item.kind === 'message' && item.value.sender_role === 'athlete' && item.value.read_by_coach === true,
+      // Ordre 2554: coachens egne beskeder og delte videosvar bærer, om atleten har set dem.
+      readByAthlete: item.kind === 'video' ? item.value.status === 'shared' && Boolean(item.value.athlete_seen_at)
+        : item.value.sender_role === 'coach' && Boolean(item.value.read_at),
     }))
 }
 // U9 (Marc 11. nov.): samme kvittering i tråden som på videosiden, med klokkeslæt; atletens note under.

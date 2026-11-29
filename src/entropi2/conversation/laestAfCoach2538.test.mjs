@@ -30,6 +30,7 @@ test('atlet: ulæst nyeste har ingen markering', async () => {
 test('atlet: ældre læst under nyere ulæst har ingen markering', async () => {
   assert.equal(count(await labels('athlete', [msg('a1', '2026-11-01T08:00:00Z', 'athlete', true), msg('a2', '2026-11-02T08:00:00Z', 'athlete', false)])), 0)
 })
-test('coach: ingen Læst-markering', async () => {
+// Ordre 2554: omskrevet bevidst. Coachen ser nu atletens læsning af egne beskeder, men aldrig en markering på atletens beskeder.
+test('coach: atletbeskeder har ingen Læst-markering', async () => {
   assert.equal(count(await labels('coach', [msg('a1', '2026-11-01T08:00:00Z', 'athlete', true)])), 0)
 })
