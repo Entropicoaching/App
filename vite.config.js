@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { varmTemaPlugin } from './src/tema/varmTema.mjs'
-import { writeFileSync, readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { writeFileSync, readFileSync, existsSync, statSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -29,9 +29,13 @@ const buildId = new Date().toISOString().replace(/[^\dT]/g, '').slice(0, 15)
 // kopi der kan gå i utakt. Forkert gæt eller intet gæt: ingen fejl, ingen
 // preload — adfærd som i dag (se roleCache.js's kommentarer for detaljen).
 function roleGuessPreloadPlugin() {
+  let supabaseEnv = { url: '', key: '' }
   return {
     name: 'entropi-role-guess-preload',
     apply: 'build',
+    configResolved(config) {
+      supabaseEnv = { url: config.env.VITE_SUPABASE_URL || '', key: config.env.VITE_SUPABASE_KEY || '' }
+    },
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
@@ -78,11 +82,20 @@ function roleGuessPreloadPlugin() {
           .filter((line) => !/^\s*\/\//.test(line))
           .join('\n')
 
+        // ORDRE 2566r3: tidlig start af de første datakald (src/tidligStart.js,
+        // samme kilde ord for ord, uden import og kommentarer).
+        const tidligSource = readFileSync(join(__dirname, 'src/tidligStart.js'), 'utf-8')
+          .replace(/^import .*$/gm, '')
+          .replace(/^export /gm, '')
+          .split('\n')
+          .filter((line) => !/^\s*\/\//.test(line))
+          .join('\n')
+
         // Pakket i en IIFE, så roleCache.js's navne (roleCacheKey m.fl.) ikke
         // lækker til det globale scope — dette er et almindeligt, ikke-module
         // inline script, og skal derfor selv rydde op efter sig.
         const inlineScript =
-          `(function(){\n${roleCacheSource}\n` +
+          `(function(){\n${roleCacheSource}\n${tidligSource}\n` +
           `try {\n` +
           `  var __role = guessRoleFromStorage(window.localStorage);\n` +
           `  var __href = preloadHrefForRole(__role, ${JSON.stringify(chunkHrefs)});\n` +
@@ -99,6 +112,7 @@ function roleGuessPreloadPlugin() {
           `      document.head.appendChild(__d);\n` +
           `    }\n` +
           `  }\n` +
+          `  startTidligeKald(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
           `} catch (e) { /* ingen forudindlæsning ved fejl, adfærd som i dag */ }\n` +
           `})();`
 
@@ -114,6 +128,53 @@ function roleGuessPreloadPlugin() {
         return patchedHtml
       },
     },
+  }
+}
+
+// ORDRE 2566r3 — de små delte filer ved start. Dashboard og AthleteView deler
+// ca. 60 små moduler (hver under få kB), som Rolldown lægger i hver sin lille
+// fil; hver fil er en anmodning og et modul at afvikle under 4x CPU. Her
+// findes (kun ud fra statiske importer, aldrig import()) de moduler, som begge
+// skærme trækker ind, og de samles i én chunk; moduler kun den ene skærm
+// bruger, men som også deles med en doven chunk, samles i én chunk pr. skærm.
+// Faner, dialoger og andet der hentes ved et tryk (import()) røres ikke, så
+// de kommer ikke med i første chunk. Fejler gennemgangen, bygger Vite som før.
+function statiskeModuler(rod) {
+  const set = new Set()
+  const kandidater = (fra) => [fra, fra + '.js', fra + '.jsx', fra + '.mjs', join(fra, 'index.js'), join(fra, 'index.jsx')]
+  const visit = (fil) => {
+    if (set.has(fil)) return
+    set.add(fil)
+    if (!/\.(jsx?|mjs)$/.test(fil)) return
+    const kilde = readFileSync(fil, 'utf-8')
+    const re = /(?:^|[\n;])\s*(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|(?:^|[\n;])\s*import\s*['"](\.[^'"]+)['"]/g
+    let m
+    while ((m = re.exec(kilde))) {
+      const maal = resolve(dirname(fil), m[1] || m[2])
+      const fundet = kandidater(maal).find((k) => existsSync(k) && statSync(k).isFile())
+      if (fundet) visit(fundet)
+    }
+  }
+  visit(rod)
+  return set
+}
+
+function smaaDeltGrupper() {
+  try {
+    const norm = (p) => p.split('\\').join('/')
+    const coach = new Set([...statiskeModuler(join(__dirname, 'src/Dashboard.jsx'))].map(norm))
+    const atlet = new Set([...statiskeModuler(join(__dirname, 'src/AthleteView.jsx'))].map(norm))
+    const skaerme = (id) => /\/src\/(Dashboard|AthleteView)\.jsx$/.test(id)
+    const rent = (id) => norm(id).split('?')[0]
+    return [
+      // React og react-dom i egen chunk som før; ellers trækkes de ind i en skærmgruppe (og den anden skærm henter så den).
+      { name: 'react', priority: 5, test: /node_modules\/(react|react-dom|scheduler)\// },
+      { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && coach.has(i) && atlet.has(i) } },
+      { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && coach.has(i) && !atlet.has(i) } },
+      { name: 'delt-atlet', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && atlet.has(i) && !coach.has(i) } },
+    ]
+  } catch {
+    return []
   }
 }
 
@@ -138,4 +199,5 @@ export default defineConfig({
     __APP_ADRESSE__: JSON.stringify('https://' + readFileSync(join(__dirname, 'public', 'CNAME'), 'utf8').trim()),
   },
   base: '/',
+  build: { rolldownOptions: { output: { codeSplitting: { groups: smaaDeltGrupper() } } } },
 })

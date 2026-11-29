@@ -24,7 +24,7 @@ export function writeCachedRole(userId, role) {
 // under netop denne nøgle, ingen anden konfiguration (ingen userStorage).
 const AUTH_TOKEN_KEY_PATTERN = /^sb-.*-auth-token$/
 
-function findAuthTokenKey(storage) {
+export function findAuthTokenKey(storage) {
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
     if (key && AUTH_TOKEN_KEY_PATTERN.test(key)) return key

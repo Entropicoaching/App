@@ -20,6 +20,7 @@ import { FunctionsClient } from '@supabase/functions-js'
 import { signOutHardCore, isSupabaseAuthTokenKey } from './authSignOut'
 import { clearOfflineSnapshots } from './athlete/offlineSnapshot'
 import { markNetworkFailure, markNetworkSuccess } from './offlineSession'
+import { tagTidligtSvar } from './tidligStart.js'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY
@@ -92,6 +93,13 @@ function withAuthHeaders(fetchImpl) {
     if (!headers.has('Authorization')) {
       const { data: { session } } = await authClient.getSession()
       headers.set('Authorization', `Bearer ${session?.access_token ?? SUPABASE_KEY}`)
+    }
+    // ORDRE 2566r3: har index.html allerede sendt præcis dette GET-kald med
+    // samme token, bruges det svar (én gang) i stedet for et nyt kald.
+    if (!init.method || init.method === 'GET') {
+      const tidligt = tagTidligtSvar(typeof window === 'undefined' ? null : window, String(input), headers.get('Authorization'), Date.now())
+      const svar = tidligt ? await tidligt : null
+      if (svar) return svar
     }
     return fetchImpl(input, { ...init, headers })
   }
