@@ -174,3 +174,21 @@ test('intake: 3 dage giver ingen linje, 5 dage giver rigtigt snit, uden protein 
   assert.match(s, /I snit 2\.450 kcal pr\. logget dag/); assert.doesNotMatch(s, /protein/)
   assert.equal((s.match(/I snit/g) ?? []).length, 1)
 })
+
+// Ordre 2550: snit af atletens egen vurdering af pas
+const rated = ratings => ready(ratings.map((rating, i) => row({ id: `v${i}`, status: 'completed', rating })))
+const ratingText = ratings => content(MineData(input({ sessions: rated(ratings) })))
+test('vurdering: 0, 1 og 3 vurderede pas, null og ugyldige ignoreres', () => {
+  const rating = ratings => mineDataModel(input({ sessions: rated(ratings) })).sessions.rating
+  assert.equal(rating([]), null)
+  assert.equal(rating([4]), null)
+  assert.equal(rating([4, null, undefined, 0, 6, 3.5, '5']), null)
+  assert.deepEqual(rating([4, 5, 4]), { count: 3, average: 4.3 })
+  assert.deepEqual(rating([4, null, 3, 6]), { count: 2, average: 3.5 })
+  assert.equal(ratingText([4]).includes('Din vurdering'), false)
+  assert.equal(ratingText([]).includes('Din vurdering'), false)
+  const s = ratingText([4, 5, 4, null])
+  assert.match(s, /Din vurdering: snit 4,3 af 5 over 3 pas/)
+  assert.equal((s.match(/Din vurdering/g) ?? []).length, 1)
+  assert.match(ratingText([5, 5]), /snit 5,0 af 5 over 2 pas/)
+})

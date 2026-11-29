@@ -39,8 +39,13 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
   const read = source => sourceRows(source, athleteId, start, end)
   const sessionSource = read(sessions), recordSource = read(records)
   const nutritionSource = read(nutritionDays), weightSource = read(weights)
-  const completed = unique(sessionSource.rows, r => validId(r.id) ? r.id : null,
-    r => [r.date, r.status]).filter(r => r.status === 'completed').length
+  const done = unique(sessionSource.rows, r => validId(r.id) ? r.id : null,
+    r => [r.date, r.status, r.rating]).filter(r => r.status === 'completed')
+  const completed = done.length
+  // Ordre 2550: snit af atletens egen vurdering (1 til 5); null og ugyldige ignoreres, mindst 2 vurderede pas.
+  const rated = done.map(r => r.rating).filter(v => Number.isInteger(v) && v >= 1 && v <= 5)
+  const rating = rated.length >= 2
+    ? { count: rated.length, average: Math.round(rated.reduce((sum, v) => sum + v, 0) / rated.length * 10) / 10 } : null
   const sets = unique(recordSource.rows, r => validId(r.id) ? r.id : null,
     r => [r.date, r.exerciseId, r.exercise, r.weightKg, r.reps])
     .filter(r => validId(r.exerciseId) && validId(r.exercise) && positive(r.weightKg) &&
@@ -82,7 +87,8 @@ export function mineDataModel({ athleteId, today, sessions, records, nutritionDa
     ? Math.round((latest.kg - prev.kg) * 10) / 10 : null
   return {
     start, end,
-    sessions: { state: sessionSource.state, completed: sessionSource.state === 'ready' ? completed : null },
+    sessions: { state: sessionSource.state, completed: sessionSource.state === 'ready' ? completed : null,
+      rating: sessionSource.state === 'ready' ? rating : null },
     records: { state: recordSource.state, lifts },
     nutrition: { state: nutritionSource.state, loggedDays: days.length,
       assessedDays: assessed.length, unknownDays: days.length - assessed.length,

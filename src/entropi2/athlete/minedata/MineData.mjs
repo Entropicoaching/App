@@ -32,6 +32,7 @@ export default function MineData(props = {}) {
     visible.error && h('p', { role: 'alert', style: styles.text }, 'Dine registreringer kunne ikke hentes. Prøv at åbne analyse igen.'),
     visible.sessions && card('sessions', props.sessionsLabel ?? (props.sessionsNote ? 'Pas i den viste programuge' : 'Pas gennemført'),
       text(`${sessions.completed} ${antalOrd(sessions.completed, 'registreret, gennemført pas', 'registrerede, gennemførte pas')}.`),
+      sessions.rating && text(`Din vurdering: snit ${shiftNumber.format(sessions.rating.average)} af 5 over ${sessions.rating.count} pas`),
       text('Kun færdigregistrerede pas tæller med. Delvise og oversprungne pas er udeladt.')),
     visible.records && card('records', 'Rekorder i perioden',
       h('ul', { style: { paddingLeft: 20, lineHeight: 1.6 } }, ...lifts.map(lift =>

@@ -51,7 +51,7 @@ export function analysisSessions(props, now) {
       }
     }
     if (complete) rows.push({ athlete_id: props.athlete?.id,
-      id: JSON.stringify([start, session.id]), date: last, status: 'completed' })
+      id: JSON.stringify([start, session.id]), date: last, status: 'completed', rating: session.athlete_rating })
   }
   return { state: 'ready', rows }
 }
