@@ -9,6 +9,7 @@ import { applyCoachDraft } from '../u6/draftHandoff.mjs'
 import CoachUgevideo from '../../ugevideo/CoachUgevideo.mjs'
 import { rulSvarfeltNaarKlar } from './svarfeltRul.mjs'
 import { laesSkjulTraening } from './kostKlientLaesning.mjs'
+import { medFuldTekstLaesning } from './atletLaestFuldTekst.mjs'
 
 // All names below are existing App/AthleteView/Dashboard capabilities.
 // getEntry must read current render state, not capture a previous athlete/session.
@@ -72,6 +73,8 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
   const kostPakke = entry.athlete?.kostPakke === true
   const factory = useMemo(() => createEntryFactory({ enabled, role, getEntry: () => live.current(),
     openFeedback: setFeedback, getSkjulTraening: () => skjulRef.current }), [enabled, role, athleteId, ownerId])
+  // Ordre 2669: kun atletens levende samtale læser coachens korte besked uden tryk; fabrikken selv skriver intet.
+  const samtaleFactory = useMemo(() => role === 'athlete' ? medFuldTekstLaesning(factory) : factory, [factory, role])
   useEffect(() => {
     if (enabled !== true || role !== 'athlete' || !kostPakke || !validId(athleteId)) return undefined
     let current = true
@@ -95,7 +98,7 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
   return h('section', { 'aria-label': 'Samlet samtale' },
     // Ordre 1953: coachens ugevideo til den valgte atlet, over samtalen; kun for coachens egne atleter.
     role === 'coach' && scoped && h(CoachUgevideo, { key: `ugevideo-${athleteId}`, client: entry.inboxDatabase, athlete: entry.selectedAthlete }),
-    h(Conversation, { key: `${role}:${ownerId}:${athleteId}`, enabled, createController: factory, controllerRef, initial,
+    h(Conversation, { key: `${role}:${ownerId}:${athleteId}`, enabled, createController: samtaleFactory, controllerRef, initial,
       onUnread: (summary, previous) => shareUnread(live.current(), summary, previous) }),
     role === 'athlete' && feedback?.athlete_id === athleteId && entry.athlete?.user_id === ownerId
       && entry.renderSharedFeedbackCards?.([feedback], { expanded: true }))

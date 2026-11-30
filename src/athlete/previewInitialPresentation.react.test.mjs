@@ -149,7 +149,9 @@ test('family SSR: actual host escapes supplied scoped messages, rejects foreign 
 })
 
 test('family ReactDOM: original entry/adapters replace initial view once, preserve draft across fetched updates, and clean owner churn', async () => {
-  const store = storage(), client = database([message('one', 'Live one'), message('two', 'Live two')])
+  // Ordre 2669: atletens levende samtale sætter read_at på en ulæst kort coachbesked; her er de læst, så ingen skrivning er ventet.
+  const read = row => ({ ...row, read_at: '2026-11-04T11:00:00Z' })
+  const store = storage(), client = database([read(message('one', 'Live one')), read(message('two', 'Live two'))])
   let entry = entryFor('one', client, store)
   const ref = { current: null }, getEntry = () => entry
   await mounted(async ({ host, render }) => {
