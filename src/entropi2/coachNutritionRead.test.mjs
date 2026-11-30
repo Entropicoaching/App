@@ -126,10 +126,12 @@ test('owner, athlete, day, unfinished weight and incomplete receipt guards survi
     { enabled: false }, { loading: true }, { loadError: true },
     { session: { user: { id: 'other-coach' } } }, { athlete: { id: 'outside-read' } },
     { today: '2026-11-06' }, { readContext: { ...readContext, athleteIds: [athleteId] } },
-    { weightStatus: { athleteId, state: 'error' } },
     ...['partial', 'error', 'loading'].map(state => ({ coachNutrition: { ...batch, state } })),
     { coachNutrition: { ...batch, complete: false } },
   ]) assert.equal(kostMaalNutritionRead({ ...props, ...change }), undefined)
+  // ORDRE 2619: ufaerdig vaegt skjuler ikke rapporten, kun weightLogs udelades.
+  const noWeight = kostMaalNutritionRead({ ...props, weightStatus: { athleteId, state: 'error' } })
+  assert.equal(noWeight.mealLogs.length, 1); assert.equal('weightLogs' in noWeight, false)
   assert.equal(selectCoachNutrition({ context: readContext, batch }, true, { ...readContext }), undefined)
   assert.equal(db.calls.length, 4)
 })

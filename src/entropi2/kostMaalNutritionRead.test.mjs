@@ -83,15 +83,11 @@ test('stale, partial, failed, foreign or unfinished reads cannot become a report
   const changes = [
     { loading: true }, { loadError: true }, { readContext: undefined }, { coachNutrition: undefined },
     { today: '2026-11-09' }, { session: { user: { id: 'foreign-coach' } } },
-    { athlete: { id: 'foreign-athlete' } }, { weightStatus: undefined },
-    { weightStatus: { ...props.weightStatus, athleteId: 'foreign-athlete' } },
+    { athlete: { id: 'foreign-athlete' } },
     ...['loading', 'error', 'partial'].map(state => ({ coachNutrition: { ...props.coachNutrition, state } })),
     { coachNutrition: { ...props.coachNutrition, complete: false } },
     { coachNutrition: { ...props.coachNutrition, from: '2026-11-03' } },
     { coachNutrition: { ...props.coachNutrition, rows: [{ ...props.coachNutrition.rows[0], athlete_id: 'foreign-athlete' }] } },
-    { weightStatus: { ...props.weightStatus, state: 'loading' } },
-    { weightStatus: { ...props.weightStatus, state: 'error' } },
-    { weightStatus: { ...props.weightStatus, rows: [{ athlete_id: 'foreign-athlete' }] } },
   ]
   for (const change of changes) {
     const current = { ...props, ...change }
@@ -100,6 +96,17 @@ test('stale, partial, failed, foreign or unfinished reads cannot become a report
   }
   assert.deepEqual(kostMaalNutritionRead({ ...props,
     coachNutrition: { ...props.coachNutrition, rows: [] }, weightStatus: { ...props.weightStatus, rows: [] } }).mealLogs, [])
+})
+
+test('ORDRE 2619: uden klar vaegt faar rapporten stadig maaltidsraekkerne, men ingen weightLogs', async () => {
+  const { props } = await fixture()
+  for (const weightStatus of [undefined, { ...props.weightStatus, state: 'loading' }, { ...props.weightStatus, state: 'error' },
+    { ...props.weightStatus, athleteId: 'foreign-athlete' }, { ...props.weightStatus, rows: [{ athlete_id: 'foreign-athlete' }] }]) {
+    const receipt = kostMaalNutritionRead({ ...props, weightStatus })
+    assert.equal(receipt.state, 'ready')
+    assert.equal(receipt.mealLogs.length, 2)
+    assert.equal('weightLogs' in receipt, false)
+  }
 })
 
 test('explicit saved-history receipts remain unchanged and OFF reads no data', async () => {

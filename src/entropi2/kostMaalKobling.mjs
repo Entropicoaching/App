@@ -32,10 +32,12 @@ export function kostMaalNutritionRead(props = {}) {
   if (props.enabled !== true || nutritionBasis(props).state !== 'ready') return undefined
   const { athlete, today, coachNutrition, readContext, weightStatus } = props
   const weight = kostMaalVaegt(weightStatus, athlete.id)
-  if (weight.state !== 'ready') return undefined
+  // 7-dages rapporten bruger ikke vægt (dagsvejen sender weightLogs: []). Er vægten ikke klar, udelades
+  // weightLogs, så kun de vægtafhængige dele (justeringsforslaget) venter, som før.
   return { coachId: readContext.coachId, athleteId: athlete.id, date: today,
     state: 'ready', complete: true, planHistory: 'unavailable',
-    mealLogs: coachNutrition.rows.filter(row => row.athlete_id === athlete.id), weightLogs: weight.rows }
+    mealLogs: coachNutrition.rows.filter(row => row.athlete_id === athlete.id),
+    ...(weight.state === 'ready' ? { weightLogs: weight.rows } : {}) }
 }
 
 // Dagsreferencerne (de gemte, godkendte planer pr. dag) læses asynkront med samme bundne læsning som
