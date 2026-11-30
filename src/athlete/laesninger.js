@@ -17,7 +17,8 @@ import { smerteNoter } from '../coachFremgang.js'
 import { smerteStopFor, historikSomLogs } from '../saetSmerte.js'
 import { supabase as database, withRetry, queueWrite } from '../supabase.js'
 import { mergeAthleteSetInputs } from '../athleteTrainingInputs.js'
-import { guideKontekstFraAtlet, hasCompletedOnboardingGuide, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
+import { guideGennemfoert, huskGuide } from './guideHuskLokalt.mjs'
+import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
 import { clearReadinessDraft } from '../readinessDraft.js'
 import { loadRestPause } from '../restPause.js'
@@ -111,7 +112,7 @@ export function lavLaesninger({
     const snap = loadOfflineSnapshot(session.user.id)
     if (!snap?.athlete?.id) return false
     const a = snap.athlete
-    setOnboardingDone(hasCompletedOnboardingGuide(a))
+    setOnboardingDone(guideGennemfoert(a, session?.user?.id))
     setAthlete(a)
     setRestPause(loadRestPause(a.id))
     if (snap.week) {
@@ -203,7 +204,7 @@ export function lavLaesninger({
       rememberForOffline({ athlete: data })
       if (!coachAthleteId) {
         supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
-        setOnboardingDone(hasCompletedOnboardingGuide(data))
+        setOnboardingDone(guideGennemfoert(data, session?.user?.id))
       }
       setAthlete(data)
       // ORDRE 263 · commit 2: en igangværende pause overlever et lukket/
@@ -738,6 +739,7 @@ export function lavLaesninger({
   function completeOnboardingGuide() {
     // Ordre 2421: guiden er den ene rundvisning; Hjem-turen markeres set (se firstVisitState.mjs).
     markFirstVisitAfterGuide(athlete)
+    if (ownView()) huskGuide(session.user.id)
     queueWrite(() => supabase.rpc('complete_athlete_onboarding_v1'))
     setOnboardingDone(true)
     setGuideOpen(false)
