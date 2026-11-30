@@ -109,6 +109,7 @@ export default function ProgramTab({
   const request = programCopyEnabled === true && copyFormAthleteRef.current === copyRequest?.athleteId && copyRequest?.athleteId === selectedAthlete?.id && requestedWeeks?.length
     ? { ...copyRequest, weeks: requestedWeeks } : null
   const requestCopy = (kind, sourceWeeks) => setCopyRequest({ kind, weeks: sourceWeeks, athleteId: selectedAthlete.id })
+  const logsReady = coachTabState(athleteLogs, selectedAthlete?.id, coachTabCleanup) === 'ready'
   if (coachTabState(allWeeks, selectedAthlete?.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={allWeeks} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Program" />
   return (
               <div>
@@ -895,7 +896,7 @@ export default function ProgramTab({
                             {/* Ordre 2036: bloknavnet står i blokkortet; ugekortet gentager det kun, når flere blokke vises samlet. */}
                             {week.block_name && programBlockStart === 'all' && computePhases(weeks).length > 1 && <span style={{ fontFamily: "'Playfair Display', serif", fontSize: '1rem', color: '#edeae2' }}>{week.block_name}</span>}
                           </div>
-                          {loggetProcent(week, athleteLogs) && <div data-uge-logget={week.week_number} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginTop: '0.2rem' }}>{loggetProcent(week, athleteLogs)}</div>}
+                          {logsReady && loggetProcent(week, athleteLogs) && <div data-uge-logget={week.week_number} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginTop: '0.2rem' }}>{loggetProcent(week, athleteLogs)}</div>}
                           {week.coach_note && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginTop: '0.2rem' }}>{week.coach_note}</div>}
                           {week.block_description && <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem', color: '#4a4844', fontStyle: 'italic', marginTop: '0.2rem' }}>{week.block_description}</div>}
                         </div>
@@ -913,7 +914,7 @@ export default function ProgramTab({
                     {/* Sessions (expanded week) */}
                     {openWeekId === week.id && (
                       <div style={{ marginLeft: isMobile ? '0.5rem' : '1.5rem', borderLeft: '2px solid rgba(200,146,58,0.15)', paddingLeft: isMobile ? '0.5rem' : '1rem', paddingTop: '0.5rem', paddingBottom: '0.5rem' }}>
-                        <UgeFeedbackKort week={week} athleteLogs={athleteLogs} />
+                        {logsReady ? <UgeFeedbackKort week={week} athleteLogs={athleteLogs} /> : <CoachReadStatus value={athleteLogs} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Logs" />}
                         {(week.sessions || []).map((session, sessionIdx, sessionsArr) => (
                           <div key={session.id} style={{ marginBottom: '0.5rem' }}>
                             {/* Session header */}
