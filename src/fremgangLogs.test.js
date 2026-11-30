@@ -139,3 +139,22 @@ test('hentAlleSider: en fejl på en side giver fejl, ikke en halv historik', asy
   assert.equal(data, null)
   assert.equal(error.code, '57014')
 })
+
+// ORDRE 2637: løftehistorikken skal hente rpe_actual og note, ellers kan RPE-historikken aldrig tegnes.
+test('fremgangLogsQuery henter rpe_actual og note (2637)', async () => {
+  const { calls } = await hent(historik(1))
+  assert.match(calls.select, /rpe_actual/)
+  assert.match(calls.select, /\bnote\b/)
+})
+
+test('RPE-historikken tegnes af atletens eget svar og ikke af forudfyldt RPE (2637)', async () => {
+  const { rpeHistory } = await import('./entropi2/analysis/rpeHistory.mjs')
+  const { rpeNote } = await import('./rpeEvidence.mjs')
+  const now = new Date('2026-11-30T12:00:00Z')
+  const sat = { exercise_id: 1, set_number: 1, weight: 100, reps_completed: 5, rpe_actual: 8, logged_at: '2026-11-27T10:00:00Z', exercises: { name: 'Squat' } }
+  const eget = { ...sat, note: rpeNote('', sat, true) }
+  const forudfyldt = { ...sat, note: null }
+  const vis = rows => rpeHistory({ fremgangLogs: rows, fremgangLoading: false }, now).series.some(r => r.points.some(p => p.count > 0))
+  assert.equal(vis([eget]), true)
+  assert.equal(vis([forudfyldt]), false)
+})

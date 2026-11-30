@@ -12,7 +12,8 @@ export function fremgangLogsQuery(client, athleteId, { fra = null, til = null } 
     .from('exercise_logs')
     // ORDRE 439: exercise_id, så ugens egne sæt kan tages fra exerciseLogs
     // i stedet (rekorder.js), uden at et sæt tælles to gange.
-    .select('exercise_id, weight, reps_completed, logged_at, exercises(name, sessions(weeks(block_name)))')
+    // ORDRE 2637: rpe_actual og note (bærer atletens RPE-bevis), så RPE-historikken kan tegnes.
+    .select('exercise_id, weight, reps_completed, rpe_actual, note, logged_at, exercises(name, sessions(weeks(block_name)))')
     .eq('athlete_id', athleteId)
     .eq('skipped', false)
     .gt('weight', 0)
