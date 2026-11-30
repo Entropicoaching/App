@@ -186,9 +186,42 @@ function applyOrder(rows, orderParam) {
   })
 }
 
+// ORDRE 2678: check-reglen video_analyses_v3_payload_bounds, som den staar i databasen. Mocken har ingen
+// check-regler ellers, saa 2652 var groen mens live afviste hver afventende send. Opt-in via
+// createMockSupabase(.., { videoRegel: 'gammel' | 'ny' }) eller env E2E_VIDEO_REGEL; uden flag ingen kontrol.
+// gammel = live i dag (migration 20260815123142). ny = udkastet 20261130_video_payload_bounds_awaiting.sql.
+// SQL-semantik: en null i et led goer hele udtrykket null, og coalesce(.., false) afviser raekken.
+const VIDEO_REGEL_NAVN = 'video_analyses_v3_payload_bounds'
+const arrLen = v => (Array.isArray(v) ? v.length : null)
+const size = v => (v == null ? 0 : JSON.stringify(v).length)
+const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v)
+const imellem = (v, a, b) => v != null && v >= a && v <= b
+function videoRegelOk(r, regel) {
+  if ((r.source_mode ?? '') !== 'athlete_submission') return true
+  const faelles = r.schema_version === 3 && r.schema_v === 3
+    && (r.load_kg == null || imellem(r.load_kg, 0, 1000)) && (r.rpe == null || imellem(r.rpe, 0, 10))
+    && (r.low_conf_pct == null || imellem(r.low_conf_pct, 0, 100))
+    && (r.position_quality_pct == null || imellem(r.position_quality_pct, 0, 100))
+    && (r.bar_path == null || (isObj(r.bar_path) && size(r.bar_path) <= 262144))
+    && r.coach_note == null && r.bias_note == null
+  const faerdig = imellem(r.reps_count, 1, 20) && isObj(r.metrics) && size(r.metrics) <= 262144
+    && Array.isArray(r.findings) && r.findings.length <= 32 && size(r.findings) <= 131072
+    && Array.isArray(r.rep_details) && arrLen(r.rep_details) === r.reps_count && size(r.rep_details) <= 131072
+  if (regel === 'ny' && r.analysis_state === 'awaiting_analysis') {
+    return faelles && (r.reps_count == null || r.reps_count === 0)
+      && (r.metrics == null || (isObj(r.metrics) && size(r.metrics) <= 262144))
+      && (r.findings == null || (Array.isArray(r.findings) && r.findings.length === 0))
+      && (r.rep_details == null || (Array.isArray(r.rep_details) && r.rep_details.length === 0))
+  }
+  return faelles && faerdig
+}
+function videoRegelFejl(res, sendJson) {
+  return sendJson(res, 400, { code: '23514', message: `new row for relation "video_analyses" violates check constraint "${VIDEO_REGEL_NAVN}"`, details: null, hint: null })
+}
+
 // ORDRE 456: maxRows efterligner Supabase' "Max rows" (PostgREST db-max-rows):
 // et GET giver hoejst saa mange raekker, uanset limit.
-export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
+export function createMockSupabase({ users, tables }, { maxRows = null, videoRegel = process.env.E2E_VIDEO_REGEL || null } = {}) {
   const db = {}
   for (const [table, rows] of Object.entries(tables || {})) {
     db[table] = rows.map(r => ({ ...r }))
@@ -412,6 +445,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
           const existing = rows.find(r => onConflict.split(',').every(c => r[c] === item[c]))
           if (existing) {
             if (ignoreDuplicates) { created.push(existing); continue }
+            if (table === 'video_analyses' && videoRegel && !videoRegelOk({ ...existing, ...item }, videoRegel)) return videoRegelFejl(res, sendJson)
             Object.assign(existing, item)
             created.push(existing)
             continue
@@ -429,6 +463,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
           const v = (db.kostplan_v1_versions || []).find(x => x.id === row.version_id), pl = v && (db.kostplan_v1_plans || []).find(x => x.id === v.plan_id)
           if (pl) { row.plan_id = pl.id; row.athlete_id = pl.athlete_id; row.approved_at = row.approved_at ?? new Date().toISOString(); row.approval_kind = row.approval_kind ?? 'coach'; pl.status = 'godkendt' }
         }
+        if (table === 'video_analyses' && videoRegel && !videoRegelOk(row, videoRegel)) return videoRegelFejl(res, sendJson)
         rows.push(row)
         created.push(row)
       }
@@ -440,6 +475,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
     if (req.method === 'PATCH') {
       const body = await readJson(req) || {}
       const matched = applyFilters(rows, url.searchParams)
+      if (table === 'video_analyses' && videoRegel && matched.some(row => !videoRegelOk({ ...row, ...body }, videoRegel))) return videoRegelFejl(res, sendJson)
       for (const row of matched) Object.assign(row, body)
       if (!wantsRepresentation(req)) { res.writeHead(204); res.end(); return }
       const projected = matched.map(r => project(table, r, selectStr))
