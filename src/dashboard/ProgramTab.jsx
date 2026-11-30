@@ -21,6 +21,7 @@ import { activateOnKey, cancelRecommended, restoreRecommendedFocus } from './coa
 import UgeFeedbackKort from './UgeFeedbackKort.jsx'
 import VideoCoachNote from './VideoCoachNote.jsx'
 import CoachProgramTools from '../entropi2/coach/blokplan/CoachProgramTools.mjs'
+import CoachAtletUgeStatus from '../entropi2/coach/CoachAtletUgeStatus2626.mjs'
 import * as Entropi2 from '../entropi2/flag.mjs'
 
 function coachTabState(value, athleteId, enabled) {
@@ -113,6 +114,8 @@ export default function ProgramTab({
   if (coachTabState(allWeeks, selectedAthlete?.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={allWeeks} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Program" />
   return (
               <div>
+                {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
+                <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
                   <div role="heading" aria-level={2} aria-label={weeks.length ? `Program: ${weeks.length} uger` : 'Program: ingen uger endnu'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>
                     {weeks.length ? `${weeks.length} uge${weeks.length !== 1 ? 'r' : ''}` : (!addingWeek && 'Ingen uger endnu')}
