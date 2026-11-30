@@ -87,6 +87,16 @@ export function videoSendLoginAfvist(error, text = '') {
     .test(`${error?.message || ''} ${text}`)
 }
 
+// ORDRE 2673 (Marc 30. nov.: "vidoe analyses v3 payloads bounds"): databasens check-regel video_analyses_v3_payload_bounds
+// (SQLSTATE 23514) blev vist som den står. Reglens navn er ikke en tekst til atleten eller coachen; en afventende række
+// afvist af reglen får en dansk forklaring, alle andre fejl beholder deres egen tekst.
+export const VIDEO_RAEKKE_AFVIST_TEKST = 'Videoen blev uploadet, men serveren kunne ikke oprette analysen endnu. Det er en fejl hos Entropi, ikke hos dig. Prøv igen om lidt.'
+export function videoSendRaekkeFejl(error, fallback = '') {
+  const message = String(error?.message || '')
+  if (/video_analyses_v3_payload_bounds/.test(`${message} ${error?.details || ''}`)) return VIDEO_RAEKKE_AFVIST_TEKST
+  return message || fallback
+}
+
 export function videoSendCoachLoginReason(text, athlete, userId, error = null) {
   const coachLogin = typeof userId === 'string' && !!userId && athlete?.coach_id === userId && athlete?.user_id !== userId
   return coachLogin && videoSendLoginAfvist(error, text)
