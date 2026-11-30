@@ -139,7 +139,8 @@ test('flere hovedløft holdes adskilt; visningen er foldet ind og uden kg', () =
   const html = renderToStaticMarkup(createElement(PaaSigtView, props({ fremgangLogs: [...squat, ...bench] })))
   assert.match(html, /<details[^>]*data-analysis-paa-sigt/)
   assert.doesNotMatch(html, /<details[^>]*\bopen/)
-  assert.doesNotMatch(html, /\bkg\b|e1RM/)
+  // Ordre 2634: kg og e1RM står nu kun i fremskrivningslinjen.
+  assert.doesNotMatch(html.replace(/<p data-paa-sigt-fremskrivning[^>]*>.*?<\/p>/g, ''), /\bkg\b|e1RM/)
   const rolig = renderToStaticMarkup(createElement(PaaSigtView, props({ fremgangLogs: [] })))
   assert.match(rolig, /data-paa-sigt-rolig/)
 })
@@ -149,4 +150,20 @@ test('ordre 1657: fire uger uden ny top siges som stilstand, ikke som fremgang (
   assert.equal(m.lifts[0].direction, 'stille')
   assert.equal(m.lifts[0].text, 'Din squat har ligget stabilt de seneste 3 uger.')
   assert.equal(m.lifts[0].top, null)
+})
+
+// Ordre 2634: fremskrivning i kg e1RM om 6 uger; tre tilfælde.
+test('fremskrivning: fremgang giver kg rundet til 2,5, stilstand og for lidt data giver ingen linje', () => {
+  const frem = paaSigtModel(props(), now)
+  assert.match(frem.lifts[0].fremskrivning, /^Med fremgangen fra de sidste 6 uger: ca. \d+(,5)? kg e1RM om 6 uger\.$/)
+  const kg = Number(frem.lifts[0].fremskrivning.match(/ca\. ([\d,]+) kg/)[1].replace(',', '.'))
+  assert.equal(kg % 2.5, 0)
+  assert.ok(kg > 171.6 && kg < 200)
+  const stille = paaSigtModel(props({ fremgangLogs: [5, 3, 1, 0].map(w => set(w, 150)) }), now)
+  assert.equal(stille.lifts[0].fremskrivning, null)
+  const lidt = paaSigtModel(props({ fremgangLogs: [2, 1, 0].map(w => set(w, 150 + w)) }), now)
+  assert.equal(lidt.lifts.length, 0)
+  const html = renderToStaticMarkup(createElement(PaaSigtView, props()))
+  assert.match(html, /data-paa-sigt-fremskrivning="Squat"/)
+  assert.doesNotMatch(renderToStaticMarkup(createElement(PaaSigtView, props({ fremgangLogs: [5, 3, 1, 0].map(w => set(w, 150)) }))), /fremskrivning/)
 })

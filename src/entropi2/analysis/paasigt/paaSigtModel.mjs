@@ -14,6 +14,7 @@ export const PAA_SIGT_MIN_DAGE = 28
 export const PAA_SIGT_MIN_UGER = 3
 export const PAA_SIGT_FRISK_DAGE = 14
 export const PAA_SIGT_TOP_UGER = 8
+export const PAA_SIGT_FREMSKRIV_UGER = 6
 export const PAA_SIGT_ROLIG = 'Når du har logget tunge sæt i samme løft i mindst 4 uger, viser vi her, hvor din styrke er på vej hen.'
 
 const subjekt = lift => ({ Squat: 'Din squat', Bænkpres: 'Dit bænkpres', Dødløft: 'Dit dødløft', 'Sumo dødløft': 'Dit sumo dødløft' })[lift]
@@ -115,7 +116,13 @@ export function paaSigtModel(props = {}, now) {
       top = n <= PAA_SIGT_TOP_UGER ? `Holder tempoet, er en ny top realistisk om cirka ${uger(n)}.`
         : `Holder tempoet, er en ny top mere end ${PAA_SIGT_TOP_UGER} uger væk.`
     }
-    return [{ lift, zone, weeks, percent, direction, text, top, plan: ugensPlan(contract, lift), points: points.length }]
+    // Ordre 2634: fremskrivning af e1RM om 6 uger med samme hældning; kun ved mindst 4 ugers data og positiv hældning.
+    let fremskrivning = null
+    if (direction === 'frem' && fit.slope > 0) {
+      const kg = Math.round(fit.at(calendarDaysBetween(points[0].day, today) + PAA_SIGT_FREMSKRIV_UGER * 7) / 2.5) * 2.5
+      fremskrivning = `Med fremgangen fra de sidste ${PAA_SIGT_FREMSKRIV_UGER} uger: ca. ${String(kg).replace('.', ',')} kg e1RM om ${PAA_SIGT_FREMSKRIV_UGER} uger.`
+    }
+    return [{ lift, zone, weeks, percent, direction, text, top, fremskrivning, plan: ugensPlan(contract, lift), points: points.length }]
   })
   const deload = contract.activeWeek && erDeloadBlok(props.currentWeek?.block_name)
     ? 'Denne uge er planlagt som aflastning, så en ny top ventes først bagefter.' : null
