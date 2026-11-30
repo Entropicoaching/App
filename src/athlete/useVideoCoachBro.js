@@ -13,7 +13,7 @@ import { recordSilentFail, attachPendingSilentFails, clearPendingSilentFails, ma
 import { flushVideoCoachDraftQueue, isRetryableVideoCoachError,
   queueVideoCoachDraft, saveVideoCoachDraft } from '../videoCoachSubmission'
 import { buildAwaitingAnalysisRow, buildVideoUploadPath, validateVideoUploadRequest,
-  videoSendCoachLoginReason, videoUploadAlreadyExistsError, videoUploadMaxBytes, videoUploadReserveFejl, videoUploadReserveMulig, VIDEOCOACH_UPLOAD_BUCKET } from '../videoCoachUpload'
+  videoSendCoachLoginReason, videoSendRaekkeFejl, videoUploadAlreadyExistsError, videoUploadMaxBytes, videoUploadReserveFejl, videoUploadReserveMulig, VIDEOCOACH_UPLOAD_BUCKET } from '../videoCoachUpload'
 import { ATHLETE_VIDEOCOACH_PREFIX, ATHLETE_VIDEOCOACH_QUEUE_CHANGED,
   validateAthleteVideoCoachRow } from './videoCoachBro'
 
@@ -256,7 +256,7 @@ export function useVideoCoachBro({
         if (saved.error) {
           // Videoen er allerede lagt i bucket'en (idempotent sti pr. client_analysis_id) -
           // kun selve rækken mangler. Et nyt tryk på "Prøv at sende igen" er nok.
-          reply({ ok: false, error: coachLoginReason(saved.error.message || 'Videoen blev uploadet, men analysen kunne ikke oprettes. Prøv igen.', saved.error) })
+          reply({ ok: false, error: coachLoginReason(videoSendRaekkeFejl(saved.error, 'Videoen blev uploadet, men analysen kunne ikke oprettes. Prøv igen.'), saved.error) })
           return
         }
         clearPendingSilentFails(currentAthlete.id)
