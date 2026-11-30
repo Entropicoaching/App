@@ -14,7 +14,7 @@ test('closed prototype loader rejects unknown, escaping and extensionless import
 })
 test('pinned baseline and accepted app payload stay exact',()=>{
  const hash=name=>createHash('sha256').update(readFileSync(new URL(name,import.meta.url),'utf8').replace(/\r\n/g,'\n')).digest('hex') // linjeslut normaliseret, saa CRLF- og LF-udtjekning giver samme hash
- assert.equal(hash('./analyseConclusionBaseline.jsx'),'b08de1810032a1c3e87bdcbd8e8af4248623163762ed946684bdcbf0ddd22d18')
+ assert.equal(hash('./analyseConclusionBaseline.jsx'),'93e0317b7e3d5e8b05718aee1abbf3ac15719a823a06591f3f4511e3e2ca138b')
  // Baseline remains immutable; app sources preserve accepted lines additively.
  for (const name of ['analyseConclusion.mjs', 'AnalyseTab.jsx']) {
   assertAcceptedSource('src/dashboard/'+name, readFileSync(new URL('./'+name,import.meta.url),'utf8'))

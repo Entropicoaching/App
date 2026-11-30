@@ -77,7 +77,7 @@ function CoachReadStatus({ value, athleteId, enabled, label }) {
 // Ordre 2566: sætlinjen kommer kun, når atleten har bundet klippet til et sæt; kg og gentagelser står så i linjen.
 const klipSaetReps = analysis => analysis?.session_context?.video_set?.reps
 const klipSaetKort = (analysis, detail) => ({ detail, skjulReps: !!detail && Number(analysis.reps_count) === Number(klipSaetReps(analysis)) })
-const klipSaetStyle = { color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.35rem', overflowWrap: 'anywhere' }
+const klipSaetStyle = { color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', marginTop: '0.35rem', overflowWrap: 'anywhere' }
 const knownNumber = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 
 export default function AnalyseTab({ analyseMissingData = false, sendMissingDataMessage, analyseConclusionMessage = false, coachId, sendConclusionMessage, coachRyd = false, videoRetentionObjects,
@@ -223,7 +223,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                   {/* AI Rapport */}
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
-                    <button style={{ ...s.btnGhost, fontSize: '0.6rem', padding: '0.4rem 0.9rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.35)' }} onClick={() => { setAiExportText(''); setShowAiExport(true) }}>AI Rapport</button>
+                    <button style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.4rem 0.9rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.35)' }} onClick={() => { setAiExportText(''); setShowAiExport(true) }}>AI Rapport</button>
                   </div>
 
                   {showAiExport && (
@@ -236,7 +236,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                           <span style={s.fieldLabel}>Periode:</span>
                           {[4, 8, 12, 16].map(n => (
-                            <button key={n} style={{ ...s.btnGhost, fontSize: '0.55rem', padding: '0.3rem 0.7rem', color: aiExportWeeks === n ? '#c8923a' : '#7a7770', borderColor: aiExportWeeks === n ? 'rgba(200,146,58,0.5)' : 'rgba(237,234,226,0.15)', background: aiExportWeeks === n ? 'rgba(200,146,58,0.08)' : 'transparent' }} onClick={() => setAiExportWeeks(n)}>{n} uger</button>
+                            <button key={n} style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.3rem 0.7rem', color: aiExportWeeks === n ? '#c8923a' : '#7a7770', borderColor: aiExportWeeks === n ? 'rgba(200,146,58,0.5)' : 'rgba(237,234,226,0.15)', background: aiExportWeeks === n ? 'rgba(200,146,58,0.08)' : 'transparent' }} onClick={() => setAiExportWeeks(n)}>{n} uger</button>
                           ))}
                           <input
                             type="number" min="1" max="52"
@@ -244,18 +244,18 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             onChange={e => setAiExportWeeks(Math.max(1, parseInt(e.target.value) || 1))}
                             style={{ ...s.input, width: '60px', padding: '0.3rem 0.5rem', fontSize: '0.7rem', textAlign: 'center' }}
                           />
-                          <button style={{ ...s.btnPrimary, fontSize: '0.6rem', padding: '0.4rem 0.9rem' }} onClick={() => generateAIReport(aiExportWeeks)}>Generer</button>
+                          <button style={{ ...s.btnPrimary, fontSize: '0.6875rem', padding: '0.4rem 0.9rem' }} onClick={() => generateAIReport(aiExportWeeks)}>Generer</button>
                         </div>
                         {aiExportText && (
                           <>
                             <textarea
                               readOnly
                               value={aiExportText}
-                              style={{ flex: 1, minHeight: '340px', background: '#141410', border: '1px solid rgba(237,234,226,0.1)', color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', lineHeight: 1.6, padding: '0.75rem', resize: 'vertical', outline: 'none' }}
+                              style={{ flex: 1, minHeight: '340px', background: '#141410', border: '1px solid rgba(237,234,226,0.1)', color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.6, padding: '0.75rem', resize: 'vertical', outline: 'none' }}
                               onClick={e => e.target.select()}
                             />
                             <button
-                              style={{ ...s.btnPrimary, fontSize: '0.6rem', padding: '0.5rem 1rem', alignSelf: 'flex-end', background: aiExportCopied ? '#4a7a4a' : undefined }}
+                              style={{ ...s.btnPrimary, fontSize: '0.6875rem', padding: '0.5rem 1rem', alignSelf: 'flex-end', background: aiExportCopied ? '#4a7a4a' : undefined }}
                               onClick={() => { navigator.clipboard.writeText(aiExportText); setAiExportCopied(true); setTimeout(() => setAiExportCopied(false), 2000) }}
                             >{aiExportCopied ? '✓ Kopieret!' : 'Kopiér til udklipsholder'}</button>
                           </>
@@ -275,7 +275,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                           Samme atlet, løft og variation sammenlignes over tid. Kun coach-godkendte analyser må forme den personlige baseline.
                         </div>
                       </div>
-                      <button style={{ ...s.btnPrimary, fontSize: '0.58rem', padding: '0.45rem 0.8rem', minHeight: '44px', boxSizing: 'border-box' }} onClick={openVideoCoachV3}>
+                      <button style={{ ...s.btnPrimary, fontSize: '0.6875rem', padding: '0.45rem 0.8rem', minHeight: '44px', boxSizing: 'border-box' }} onClick={openVideoCoachV3}>
                         Ny videoanalyse →
                       </button>
                     </div>
@@ -296,12 +296,12 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
                       {[['all', 'Alle'], ['squat', 'Squat'], ['bench', 'Bænk'], ['deadlift', 'Dødløft']].map(([key, label]) => (
-                        <button key={key} onClick={() => setVideoLiftFilter(key)} style={{ ...s.btnGhost, padding: '0.3rem 0.65rem', fontSize: '0.52rem', color: videoLiftFilter === key ? '#c8923a' : '#7a7770', borderColor: videoLiftFilter === key ? 'rgba(200,146,58,0.42)' : 'rgba(237,234,226,0.1)', background: videoLiftFilter === key ? 'rgba(200,146,58,0.07)' : 'transparent' }}>
+                        <button key={key} onClick={() => setVideoLiftFilter(key)} style={{ ...s.btnGhost, padding: '0.3rem 0.65rem', fontSize: '0.6875rem', color: videoLiftFilter === key ? '#c8923a' : '#7a7770', borderColor: videoLiftFilter === key ? 'rgba(200,146,58,0.42)' : 'rgba(237,234,226,0.1)', background: videoLiftFilter === key ? 'rgba(200,146,58,0.07)' : 'transparent' }}>
                           {label}
                         </button>
                       ))}
                       {latestVideo && (
-                        <span style={{ marginLeft: isMobile ? 0 : 'auto', fontFamily: "'IBM Plex Mono', monospace", color: '#7a7770', fontSize: '0.5rem' }}>
+                        <span style={{ marginLeft: isMobile ? 0 : 'auto', fontFamily: "'IBM Plex Mono', monospace", color: '#7a7770', fontSize: '0.6875rem' }}>
                           Senest {new Date(latestVideo.analyzed_at).toLocaleDateString('da-DK')}
                         </span>
                       )}
@@ -311,7 +311,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                       <div style={{ border: '1px solid rgba(103,223,245,0.14)', background: 'rgba(103,223,245,0.025)', padding: isMobile ? '0.75rem' : '0.85rem 0.95rem', marginBottom: '0.9rem' }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.65rem' }}>
                           <div style={s.cardLabel}>Personlig baseline</div>
-                          <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>5 brugbare, godkendte = klar</span>
+                          <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>5 brugbare, godkendte = klar</span>
                         </div>
                         <div style={{ display: 'grid', gap: '0.6rem' }}>
                           {visibleBaselineProfiles.filter(profile => !coachTabCleanup || profile.nAnalyses > 0).map(profile => {
@@ -325,8 +325,8 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             return (
                               <div key={profile.key}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem', marginBottom: '0.28rem' }}>
-                                  <span style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.66rem', minWidth: 0 }}>{profile.label}</span>
-                                  <span style={{ color: ready ? '#7fa188' : preliminary ? '#c8923a' : '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', flexShrink: 0 }}>{statusText}</span>
+                                  <span style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', minWidth: 0 }}>{profile.label}</span>
+                                  <span style={{ color: ready ? '#7fa188' : preliminary ? '#c8923a' : '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', flexShrink: 0 }}>{statusText}</span>
                                 </div>
                                 <div style={{ height: 3, background: 'rgba(237,234,226,0.08)', overflow: 'hidden' }}>
                                   <div style={{ width: `${profile.progressPct}%`, height: '100%', background: ready ? '#6cba6c' : preliminary ? '#c8923a' : '#527d84', transition: 'width 180ms ease-out' }} />
@@ -339,21 +339,21 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     )}
 
                     {visibleBaselineProfiles.length === 0 && visibleApprovedVideoCount > 0 && (
-                      <div style={{ border: '1px solid rgba(103,223,245,0.14)', background: 'rgba(103,223,245,0.025)', padding: '0.75rem 0.9rem', marginBottom: '0.9rem', color: '#8f918b', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.68rem', lineHeight: 1.5 }}>
+                      <div style={{ border: '1px solid rgba(103,223,245,0.14)', background: 'rgba(103,223,245,0.025)', padding: '0.75rem 0.9rem', marginBottom: '0.9rem', color: '#8f918b', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', lineHeight: 1.5 }}>
                         {coachTabCleanup ? <details><summary>Grundlag for baseline</summary>Baseline kræver godkendte videoer med tilstrækkelig målekvalitet. Tidligere historik er bevaret.</details> : 'Den nye kvalitetssikrede baseline bygges fra målinger med dokumenteret tracking-confidence. Den tidligere historik er bevaret, men bruges ikke til automatiske sammenligninger.'}
                       </div>
                     )}
 
                     {videoAnalysisLoading && (
-                      <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.58rem', padding: '1rem 0' }}>Henter bevægelsesanalyser…</div>
+                      <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', padding: '1rem 0' }}>Henter bevægelsesanalyser…</div>
                     )}
                     {videoAnalysisError && !videoAnalysisLoading && (
-                      <div style={{ border: '1px solid rgba(207,107,78,0.28)', background: 'rgba(207,107,78,0.06)', padding: '0.85rem', color: '#d79a83', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.55rem', lineHeight: 1.5 }}>
+                      <div style={{ border: '1px solid rgba(207,107,78,0.28)', background: 'rgba(207,107,78,0.06)', padding: '0.85rem', color: '#d79a83', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.5 }}>
                         {coachTabCleanup ? 'Videoanalyserne kunne ikke hentes.' : videoAnalysisError} <button onClick={() => fetchVideoCoachHistory(selectedAthlete.id)} style={{ background: 'none', border: 0, padding: 0, color: '#c8923a', cursor: 'pointer', font: 'inherit' }}>Prøv igen</button>
                       </div>
                     )}
                     {videoAnalysisReviewError && (
-                      <div style={{ border: '1px solid rgba(207,107,78,0.28)', background: 'rgba(207,107,78,0.06)', padding: '0.7rem 0.85rem', color: '#d79a83', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', lineHeight: 1.5, marginBottom: '0.7rem' }}>
+                      <div style={{ border: '1px solid rgba(207,107,78,0.28)', background: 'rgba(207,107,78,0.06)', padding: '0.7rem 0.85rem', color: '#d79a83', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.5, marginBottom: '0.7rem' }}>
                         {videoAnalysisReviewError}
                       </div>
                     )}
@@ -362,7 +362,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         <div style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.76rem', marginBottom: '0.35rem' }}>
                           {videoAnalyses.length ? 'Ingen analyser for dette løft endnu.' : coachTabCleanup ? 'Ingen bevægelsesanalyser endnu.' : 'Første bevægelsesprofil er ikke oprettet endnu.'}
                         </div>
-                        <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', lineHeight: 1.5 }}>
+                        <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.5 }}>
                           {coachTabCleanup ? <button style={s.btnGhost} onClick={() => openVideoCoachV3()}>Tilføj video</button> : 'Efter 3 godkendte analyser vises en foreløbig personlig retning. Ved 5+ kan baseline bruges i feedback.'}
                         </div>
                       </div>
@@ -391,26 +391,26 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                     <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.8rem' }}>
                                       {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
                                     </div>
-                                    <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
+                                    <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.25rem' }}>
                                       Modtaget {new Date(analysis.created_at).toLocaleDateString('da-DK')}{analysis.load_kg != null && !saetLinje ? ` · ${komma(analysis.load_kg)} kg` : ''}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
                                     </div>
                                     {saetLinje ? <div data-klip-saet="" style={klipSaetStyle}>{saetLinje}</div> : null}
                                   </div>
-                                  <span style={{ color: '#67dff5', border: '1px solid rgba(103,223,245,0.4)', background: 'rgba(103,223,245,0.1)', padding: '0.2rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                  <span style={{ color: '#67dff5', border: '1px solid rgba(103,223,245,0.4)', background: 'rgba(103,223,245,0.1)', padding: '0.2rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                     {athleteTracked ? 'Sporet af atleten' : 'Afventer sporing'}
                                   </span>
                                 </div>
-                                {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
+                                {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
                                 {athleteTracked && (
                                   <div data-u9-atletens-sporing="" style={{ marginTop: '0.65rem' }}>
-                                    <div style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>Atletens sporing</div>
+                                    <div style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>Atletens sporing</div>
                                     <svg viewBox={sporBox} width="100%" height="150" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Atletens stangbane" style={{ display: 'block' }}>
                                       <polyline points={sporPunkter.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#c8923a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                                     </svg>
                                   </div>
                                 )}
                                 <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(237,234,226,0.07)' }}>
-                                  <button disabled={opening} onClick={() => openAwaitingAnalysisVideo(analysis)} style={{ ...s.btnPrimary, padding: '0.38rem 0.7rem', fontSize: '0.52rem', opacity: opening ? 0.55 : 1 }}>
+                                  <button disabled={opening} onClick={() => openAwaitingAnalysisVideo(analysis)} style={{ ...s.btnPrimary, padding: '0.38rem 0.7rem', fontSize: '0.6875rem', opacity: opening ? 0.55 : 1 }}>
                                     {opening ? 'Åbner…' : athleteTracked ? 'Åbn video →' : 'Spor nu →'}
                                   </button>
                                 </div>
@@ -431,32 +431,32 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                   <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.8rem' }}>
                                     {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
                                   </div>
-                                  {coachTabCleanup || saetLinje ? <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
+                                  {coachTabCleanup || saetLinje ? <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.25rem' }}>
                                     {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')}{coachTabCleanup || saetLinje ? [!saetLinje && knownNumber(analysis.load_kg) && `${komma(analysis.load_kg)} kg`, !skjulReps && knownNumber(analysis.reps_count) && `${analysis.reps_count} reps`].filter(Boolean).map(value => ` · ${value}`).join('') : ` · ${analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · ${analysis.reps_count || 0} reps`}{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
-                                  </div> : <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.25rem' }}>
+                                  </div> : <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.25rem' }}>
                                     {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')} · {analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · {analysis.reps_count || 0} reps{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}
                                   </div>}
                                   {saetLinje ? <div data-klip-saet="" style={klipSaetStyle}>{saetLinje}</div> : null}
                                   {analysis.source_mode === 'athlete_submission' && (
-                                    <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', marginTop: '0.3rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                                    <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.3rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                       Sendt af atleten
                                     </div>
                                   )}
                                 </div>
                                 <div className="videoQueueRowActions" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                  <button disabled={videoAnalysisReviewLoadingId === analysis.id} onClick={() => openVideoAnalysisReview(analysis)} style={{ ...s.btnGhost, padding: '0.24rem 0.7rem', fontSize: '0.46rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', opacity: videoAnalysisReviewLoadingId === analysis.id ? 0.55 : 0.9 }}>
+                                  <button disabled={videoAnalysisReviewLoadingId === analysis.id} onClick={() => openVideoAnalysisReview(analysis)} style={{ ...s.btnGhost, padding: '0.24rem 0.7rem', fontSize: '0.6875rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', opacity: videoAnalysisReviewLoadingId === analysis.id ? 0.55 : 0.9 }}>
                                     {videoAnalysisReviewLoadingId === analysis.id ? 'Åbner…' : 'Gennemgå måling'}
                                   </button>
-                                  <span style={{ color: status.color, border: `1px solid ${status.color}55`, background: `${status.color}10`, padding: '0.2rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                  <span style={{ color: status.color, border: `1px solid ${status.color}55`, background: `${status.color}10`, padding: '0.2rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                     {status.label}
                                   </span>
                                 </div>
                               </div>
 
-                              {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.64rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
+                              {klipNotat(analysis) ? <div data-klip-notat="" title={klipNotat(analysis)} style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', marginTop: '0.55rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Atletens notat: {klipNotat(analysis)}</div> : null}
 
-                              {klipUsikkerSporing(analysis) ? <div data-klip-usikker="" style={{ color: '#cf6b4e', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.4, marginTop: '0.45rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Usikker sporing</div> : null}
-                              {klipVenterDage(analysis) ? <div data-klip-venter="" style={{ color: '#c8923a', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.4, marginTop: '0.3rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Venter på dig i {klipVenterDage(analysis)} {klipVenterDage(analysis) === 1 ? 'dag' : 'dage'}</div> : null}
+                              {klipUsikkerSporing(analysis) ? <div data-klip-usikker="" style={{ color: '#cf6b4e', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.4, marginTop: '0.45rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Usikker sporing</div> : null}
+                              {klipVenterDage(analysis) ? <div data-klip-venter="" style={{ color: '#c8923a', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.4, marginTop: '0.3rem', width: 0, minWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Venter på dig i {klipVenterDage(analysis)} {klipVenterDage(analysis) === 1 ? 'dag' : 'dage'}</div> : null}
 
                               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0,1fr))' : 'repeat(4, minmax(0,1fr))', gap: '0.5rem', marginTop: '0.75rem' }}>
                                 {VIDEOCOACH_METRICS.map(def => {
@@ -467,8 +467,8 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                   return (
                                     <div key={def.key} style={{ minWidth: 0 }}>
                                       <div style={s.fieldLabel}>{def.label}</div>
-                                      <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.64rem' }}>{videoCoachMetricText(metric)}</div>
-                                      {baselineText && <div style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.43rem', marginTop: '0.18rem', lineHeight: 1.35 }}>{baselineText}</div>}
+                                      <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>{videoCoachMetricText(metric)}</div>
+                                      {baselineText && <div style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.18rem', lineHeight: 1.35 }}>{baselineText}</div>}
                                     </div>
                                   )
                                 })}
@@ -476,21 +476,21 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                               {(focus || nextSet) && (
                                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0.5rem', marginTop: '0.75rem' }}>
-                                  {focus && <div style={{ borderLeft: '2px solid #c8923a', paddingLeft: '0.55rem' }}><div style={s.fieldLabel}>Fokus</div><div style={{ color: '#b8b4a8', fontSize: '0.66rem', lineHeight: 1.45 }}>{focus}</div></div>}
-                                  {nextSet && <div style={{ borderLeft: '2px solid #6cba6c', paddingLeft: '0.55rem' }}><div style={s.fieldLabel}>Næste sæt</div><div style={{ color: '#b8b4a8', fontSize: '0.66rem', lineHeight: 1.45 }}>{nextSet}</div></div>}
+                                  {focus && <div style={{ borderLeft: '2px solid #c8923a', paddingLeft: '0.55rem' }}><div style={s.fieldLabel}>Fokus</div><div style={{ color: '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.45 }}>{focus}</div></div>}
+                                  {nextSet && <div style={{ borderLeft: '2px solid #6cba6c', paddingLeft: '0.55rem' }}><div style={s.fieldLabel}>Næste sæt</div><div style={{ color: '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.45 }}>{nextSet}</div></div>}
                                 </div>
                               )}
 
                               {analysis.status === 'draft' && (
                                 <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(237,234,226,0.07)', display: 'flex', alignItems: isMobile ? 'stretch' : 'center', justifyContent: 'space-between', gap: '0.7rem', flexDirection: isMobile ? 'column' : 'row' }}>
-                                  <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.45 }}>
+                                  <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45 }}>
                                     Kontrollér bane og feedback. Godkend kun en brugbar måling.
                                   </div>
                                   <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'coach_approved')} style={{ ...s.btnPrimary, padding: '0.38rem 0.7rem', fontSize: '0.52rem', background: '#4f7d50', opacity: updating ? 0.55 : 1 }}>
+                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'coach_approved')} style={{ ...s.btnPrimary, padding: '0.38rem 0.7rem', fontSize: '0.6875rem', background: '#4f7d50', opacity: updating ? 0.55 : 1 }}>
                                       {updating ? 'Gemmer…' : 'Godkend til baseline'}
                                     </button>
-                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, padding: '0.38rem 0.7rem', fontSize: '0.52rem', opacity: updating ? 0.55 : 1 }}>
+                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, padding: '0.38rem 0.7rem', fontSize: '0.6875rem', opacity: updating ? 0.55 : 1 }}>
                                       Udelad
                                     </button>
                                   </div>
@@ -499,12 +499,12 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                               {analysis.status === 'coach_approved' && (
                                 <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(237,234,226,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem', flexWrap: 'wrap' }}>
-                                  <span style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Indgår i personlig baseline</span>
+                                  <span style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>Indgår i personlig baseline</span>
                                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                    <button disabled={updating} onClick={() => feedbackQuality.level === 'strong' ? reviewVideoAnalysis(analysis, 'shared') : openVideoAnalysisReview(analysis)} style={{ ...s.btnPrimary, padding: '0.34rem 0.62rem', fontSize: '0.48rem', background: feedbackQuality.level === 'strong' ? '#3f7c87' : '#8a6b36', opacity: updating ? 0.55 : 1 }}>
+                                    <button disabled={updating} onClick={() => feedbackQuality.level === 'strong' ? reviewVideoAnalysis(analysis, 'shared') : openVideoAnalysisReview(analysis)} style={{ ...s.btnPrimary, padding: '0.34rem 0.62rem', fontSize: '0.6875rem', background: feedbackQuality.level === 'strong' ? '#3f7c87' : '#8a6b36', opacity: updating ? 0.55 : 1 }}>
                                       {updating ? 'Deler…' : feedbackQuality.level === 'strong' ? 'Del med atlet' : 'Gennemgå feedback'}
                                     </button>
-                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', fontSize: '0.46rem', opacity: updating ? 0.55 : 0.78 }}>
+                                    <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', fontSize: '0.6875rem', opacity: updating ? 0.55 : 0.78 }}>
                                       Fjern fra baseline
                                     </button>
                                   </div>
@@ -512,22 +512,22 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                               )}
 
                               {analysis.status === 'shared' && (
-                                <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(237,234,226,0.07)', color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>
+                                <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(237,234,226,0.07)', color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>
                                   Synlig for atleten · indgår fortsat i personlig baseline
                                 </div>
                               )}
 
                               {analysis.status === 'invalid' && (
                                 <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(237,234,226,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem', flexWrap: 'wrap' }}>
-                                  <span style={{ color: '#b07b68', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Tæller ikke med i baseline</span>
-                                  <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'draft')} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', fontSize: '0.46rem', opacity: updating ? 0.55 : 0.9 }}>
+                                  <span style={{ color: '#b07b68', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>Tæller ikke med i baseline</span>
+                                  <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'draft')} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', fontSize: '0.6875rem', opacity: updating ? 0.55 : 0.9 }}>
                                     {updating ? 'Gemmer…' : 'Tilbage til kladde'}
                                   </button>
                                 </div>
                               )}
                             </div>
                           )
-                        }); return del === 0 || !gruppe.length ? kort : (<details key="flere" data-klip-flere="" style={{ display: 'grid', gap: '0.65rem' }}><summary style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }}>{gruppe.length} flere klip</summary><div style={{ display: 'grid', gap: '0.65rem' }}>{kort}</div></details>) })}
+                        }); return del === 0 || !gruppe.length ? kort : (<details key="flere" data-klip-flere="" style={{ display: 'grid', gap: '0.65rem' }}><summary style={{ color: '#b8b4a8', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }}>{gruppe.length} flere klip</summary><div style={{ display: 'grid', gap: '0.65rem' }}>{kort}</div></details>) })}
                       </div>
                     )}
                   </div>
@@ -552,13 +552,13 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     {dataEnoughEnabled() && !dataAllowed('D37', planBasis) && missing('D37', () => planBasis, <p>{dataMessage('D37')}</p>)}
                   {dataAllowed('D37', planBasis) && totalPlannedSessions > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', color: '#7a7770', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#7a7770', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>
                           Compliance
                         </div>
                         <div style={{ flex: 1, height: '3px', background: '#242420', borderRadius: '2px', maxWidth: '180px' }}>
                           <div style={{ height: '3px', width: `${Math.min(100, Math.round((dataEnoughEnabled() ? planBasis.performedSessions : completedSessionIds.size) / (dataEnoughEnabled() ? planBasis.plannedSessions : totalPlannedSessions) * 100))}%`, background: '#c8923a', borderRadius: '2px' }} />
                         </div>
-                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', color: '#c8923a' }}>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#c8923a' }}>
                           {dataEnoughEnabled() ? planBasis.performedSessions : completedSessionIds.size}/{dataEnoughEnabled() ? planBasis.plannedSessions : totalPlannedSessions}
                         </div>
                       </div>
@@ -596,14 +596,14 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                       <div style={s.card}>
                         <div style={{ ...s.cardLabel, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                           <span>{dataEnoughEnabled() ? 'Registreret aktivitet' : 'Træningskonsistens'}</span>
-                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.55rem', color: '#c8923a', fontWeight: 400, letterSpacing: '0.04em', textTransform: 'none' }}>{totalDays} dage · {pct}% de seneste {WEEKS} uger</span>
+                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#c8923a', fontWeight: 400, letterSpacing: '0.04em', textTransform: 'none' }}>{totalDays} dage · {pct}% de seneste {WEEKS} uger</span>
                         </div>
                         <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
                           {['M','','O','','F','','S'].map((lbl, i) => lbl && (
-                            <text key={i} x={PAD_LEFT - 4} y={PAD_TOP + i * STEP + CELL / 2 + 3.5} textAnchor="end" fill="#4a4844" fontSize="9" fontFamily="IBM Plex Mono">{lbl}</text>
+                            <text key={i} x={PAD_LEFT - 4} y={PAD_TOP + i * STEP + CELL / 2 + 5} textAnchor="end" fill="#4a4844" fontSize="14" fontFamily="IBM Plex Mono">{lbl}</text>
                           ))}
                           {monthLabels.map(({ w, label }) => (
-                            <text key={w} x={PAD_LEFT + w * STEP + CELL / 2} y={11} textAnchor="middle" fill="#7a7770" fontSize="9" fontFamily="IBM Plex Mono">{label}</text>
+                            <text key={w} x={PAD_LEFT + w * STEP + CELL / 2} y={15} textAnchor="middle" fill="#7a7770" fontSize="14" fontFamily="IBM Plex Mono">{label}</text>
                           ))}
                           {cells.map(({ w, d, trained, today, future }) => (
                             <rect key={`${w}-${d}`} x={PAD_LEFT + w * STEP} y={PAD_TOP + d * STEP} width={CELL} height={CELL} rx={4}
@@ -624,7 +624,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `repeat(${lifts.length}, 1fr)`, gap: '1.5rem' }}>
                       {lifts.filter(l => !coachTabCleanup || primaerKurve(l.s).data.length > 0).map(({ label, s: ls }) => (
                         <div key={label}>
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}{primaerKurve(ls).note ? ` · ${primaerKurve(ls).note}` : ''}</div>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}{primaerKurve(ls).note ? ` · ${primaerKurve(ls).note}` : ''}</div>
                           <LineChart series={[{ data: primaerKurve(ls).data, color: '#c8923a' }]} />
                         </div>
                       ))}
@@ -638,7 +638,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         Planlagt vs faktisk
                         <div style={{ display: 'flex', gap: '1rem' }}>
                           {[['#c8923a', false, 'Faktisk'], ['#7a7770', true, 'Planlagt']].map(([color, dashed, lbl]) => (
-                            <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
+                            <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
                               <svg width="16" height="8" style={{ flexShrink: 0 }}>
                                 <line x1="0" y1="4" x2="16" y2="4" stroke={color} strokeWidth="1.75" strokeDasharray={dashed ? '4,3' : undefined} />
                               </svg>
@@ -650,7 +650,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `repeat(${lifts.length}, 1fr)`, gap: '1.5rem' }}>
                         {lifts.filter(l => !coachTabCleanup || l.s.plannedData.length > 0 || (dataEnoughEnabled() ? liftEvidence(athleteLogs, l.label).rows.length > 0 : l.s.actualData.length > 0)).map(({ label, s: ls }) => (
                           <div key={label}>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
+                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
                             <LineChart series={[
                               { data: dataEnoughEnabled() ? liftEvidence(athleteLogs, label).rows.map(p => ({ y: p.e1rm, label: p.dag })) : ls.actualData, color: '#c8923a' },
                               { data: ls.plannedData, color: '#7a7770', dashed: true },
@@ -700,11 +700,11 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                       <div style={s.card}>
                         <div style={s.cardLabel}>
                           Ugentligt volumen
-                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', color: '#4a4844', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>tons (vægt × reps / 1000)</span>
+                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>tons (vægt × reps / 1000)</span>
                         </div>
                         <div style={{ display: 'flex', gap: '1.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                           {volLifts.filter(l => !coachTabCleanup || l.data.length > 0).map(({ label, color, data }) => data.length > 0 && (
-                            <span key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color }}>
+                            <span key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color }}>
                               <svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke={color} strokeWidth="1.75" /></svg>
                               {label}
                             </span>
@@ -713,7 +713,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '1.5rem' }}>
                           {volLifts.filter(l => !coachTabCleanup || l.data.length > 0).map(({ label, data, color }) => data.length > 1 && (
                             <div key={label}>
-                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
+                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
                               <LineChart series={[{ data, color }]} height={110} />
                             </div>
                           ))}
@@ -745,7 +745,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             const sorted = [...prs].sort((a, b) => a.logged_at.localeCompare(b.logged_at))
                             return (
                               <div key={name}>
-                                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: isMain(name) ? '#c8923a' : '#7a7770', marginBottom: '0.5rem' }}>{name}</div>
+                                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: isMain(name) ? '#c8923a' : '#7a7770', marginBottom: '0.5rem' }}>{name}</div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                                   {sorted.map((pr, i) => {
                                     const isLatest = i === sorted.length - 1
@@ -755,7 +755,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                         <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.72rem', color: isLatest ? '#edeae2' : '#7a7770', fontWeight: isLatest ? 500 : 400 }}>
                                           {komma(pr.weight)} kg{pr.reps > 1 ? ` × ${pr.reps}` : ''}
                                         </span>
-                                        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', color: '#4a4844', marginLeft: 'auto' }}>{fmtPRDate(danskDag(pr.logged_at))}</span>
+                                        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', marginLeft: 'auto' }}>{fmtPRDate(danskDag(pr.logged_at))}</span>
                                       </div>
                                     )
                                   })}
@@ -775,7 +775,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                   {athleteWeightLogs.laesefejl && (
                     <div style={s.card}>
                       <div style={s.cardLabel}>Kropsvægt</div>
-                      <div role="alert" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', letterSpacing: '0.08em', color: '#e07a5f', overflowWrap: 'anywhere' }}>Vægt kunne ikke hentes</div>
+                      <div role="alert" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.08em', color: '#e07a5f', overflowWrap: 'anywhere' }}>Vægt kunne ikke hentes</div>
                     </div>
                   )}
                   {weightChartData.length > 1 && (
@@ -794,14 +794,14 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                       <div key={sess.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: i < recentSessions.length - 1 ? '1px solid rgba(237,234,226,0.05)' : 'none' }}>
                         <div>
                           <div style={{ fontSize: '0.88rem', color: '#b8b4a8' }}>{sess.title}</div>
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#4a4844', marginTop: '0.15rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{fmtDate(sess.date)}</div>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', marginTop: '0.15rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{fmtDate(sess.date)}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem' }}>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>
                             <span style={{ color: dataAllowed('D38', dataEnoughEnabled() ? planEvidence(weeks, athleteLogs, a.id, basisToday, sess.id) : {}) && sess.plannedSets > 0 && sess.setsLogged >= sess.plannedSets ? '#6cba6c' : '#c8923a' }}>{sess.setsLogged}</span>
                             {sess.plannedSets > 0 && <span style={{ color: '#4a4844' }}>/{sess.plannedSets}</span>}
                           </div>
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#4a4844' }}>sæt</div>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#4a4844' }}>sæt</div>
                         </div>
                       </div>
                     ))}
@@ -862,7 +862,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         {dataEnoughEnabled() && !dataAllowed('D13', dataEnoughEnabled() ? rpeTrendEvidence(athleteLogs) : {}) && missing('D13', () => rpeTrendEvidence(athleteLogs), <p>{dataMessage('D13')}</p>)}
                   {dataAllowed('D13', dataEnoughEnabled() ? rpeTrendEvidence(athleteLogs) : {}) && fatigueWarning && (
                           <div style={{ ...s.card, borderLeft: '3px solid #c8923a', background: 'rgba(200,146,58,0.06)' }}>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#c8923a', marginBottom: '0.5rem' }}>
+                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#c8923a', marginBottom: '0.5rem' }}>
                               ⚠ Stigende RPE-trend
                             </div>
                             <div style={{ fontSize: '0.82rem', color: '#b8b4a8' }}>
@@ -885,7 +885,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                 </div>
                               ))}
                             </div>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', color: '#4a4844', marginTop: '0.75rem', letterSpacing: '0.06em' }}>
+                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', marginTop: '0.75rem', letterSpacing: '0.06em' }}>
                               Positiv afvigelse = faktisk RPE højere end planlagt
                             </div>
                           </div>
@@ -897,7 +897,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                               RPE — planlagt vs faktisk
                               <div style={{ display: 'flex', gap: '1rem' }}>
                                 {[['#c8923a', false, 'Faktisk'], ['#7a7770', true, 'Planlagt']].map(([color, dashed, lbl]) => (
-                                  <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
+                                  <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
                                     <svg width="16" height="8" style={{ flexShrink: 0 }}>
                                       <line x1="0" y1="4" x2="16" y2="4" stroke={color} strokeWidth="1.75" strokeDasharray={dashed ? '4,3' : undefined} />
                                     </svg>
@@ -909,7 +909,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '1.5rem' }}>
                               {rpeSeries.map(({ label, actualData, plannedData }) => actualData.length > 0 && (
                                 <div key={label}>
-                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
+                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>{label}</div>
                                   <LineChart series={[
                                     { data: actualData, color: '#c8923a' },
                                     { data: plannedData, color: '#7a7770', dashed: true },
@@ -946,7 +946,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         {dataEnoughEnabled() && lowStreak < 3 && missing('D06', () => ({ rows: athleteReadiness }), <p>{dataMessage('D06')}</p>)}
                         {lowStreak >= 3 && (
                           <div style={{ ...s.card, borderLeft: '3px solid #e05555', background: 'rgba(224,85,85,0.05)' }}>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#e05555', marginBottom: '0.5rem' }}>
+                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#e05555', marginBottom: '0.5rem' }}>
                               ⚠ Lav parathed {lowStreak} dage i træk
                             </div>
                             <div style={{ fontSize: '0.82rem', color: '#b8b4a8' }}>
@@ -976,10 +976,10 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                           </div>
                           {topZones.length > 0 && (
                             <div>
-                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>Hyppigst ømme zoner</div>
+                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>Hyppigst ømme zoner</div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                                 {topZones.map(([zone, count]) => (
-                                  <div key={zone} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', background: '#1c1c18', border: '1px solid rgba(237,234,226,0.08)', padding: '0.2rem 0.6rem', color: '#b8b4a8' }}>
+                                  <div key={zone} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', background: '#1c1c18', border: '1px solid rgba(237,234,226,0.08)', padding: '0.2rem 0.6rem', color: '#b8b4a8' }}>
                                     {zone} <span style={{ color: '#4a4844' }}>× {count}</span>
                                   </div>
                                 ))}
@@ -1109,7 +1109,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         {dataEnoughEnabled() && !dataAllowed('D14', { rows: dataEnoughEnabled() ? normalizedRatings(athleteLogs) : [], checkins: athleteReadiness, today: new Date().toLocaleDateString('en-CA') }) && missing('D14', () => ({ rows: normalizedRatings(athleteLogs), checkins: athleteReadiness, today: basisToday }), <p>{dataMessage('D14')}</p>)}
                   {dataAllowed('D14', { rows: dataEnoughEnabled() ? normalizedRatings(athleteLogs) : [], checkins: athleteReadiness, today: new Date().toLocaleDateString('en-CA') }) && overtrainingAlert && (
                           <div style={{ ...s.card, borderLeft: '3px solid #e05555', background: 'rgba(224,85,85,0.06)' }}>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#e05555', marginBottom: '0.5rem' }}>
+                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#e05555', marginBottom: '0.5rem' }}>
                               {dataEnoughEnabled() ? 'Gennemgå lav selvrapport og afvigende RPE' : '⚠ Mulig overtræning — overvej deload'}
                             </div>
                             <div style={{ fontSize: '0.82rem', color: '#b8b4a8' }}>
@@ -1124,7 +1124,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             <BarChart bars={weekBars} height={110} />
                             <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                               {(dataEnoughEnabled() ? [['#c8923a', 'Plan eller foreløbig logaktivitet']] : [['#c8923a', 'Normal'], ['#e05555', 'Under 70% compliance']]).map(([color, lbl]) => (
-                                <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color }}>
+                                <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color }}>
                                   <span style={{ width: 10, height: 10, background: color, display: 'inline-block', opacity: 0.75, flexShrink: 0 }} />{lbl}
                                 </span>
                               ))}
@@ -1141,7 +1141,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                 <ScatterPlot points={scatterPoints} height={130} />
                                 <div style={{ display: 'flex', gap: '1rem', marginTop: '0.4rem' }}>
                                   {[['#6cba6c', 'Readiness ≥ 60'], ['#e05555', 'Readiness < 60']].map(([color, lbl]) => (
-                                    <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', color }}>
+                                    <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color }}>
                                       <svg width="8" height="8"><circle cx="4" cy="4" r="4" fill={color} opacity="0.7" /></svg>{lbl}
                                     </span>
                                   ))}
@@ -1152,18 +1152,18 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                   <div style={{ background: '#141410', padding: '0.75rem' }}>
                                     <div style={s.fieldLabel}>Lav readiness (&lt;60)</div>
                                     <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', color: avgDevLow > 0.5 ? '#e05555' : '#edeae2' }}>{avgDevLow > 0 ? '+' : ''}{avgDevLow}</div>
-                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', textTransform: 'uppercase' }}>Ø RPE-afvigelse</div>
+                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', textTransform: 'uppercase' }}>Ø RPE-afvigelse</div>
                                   </div>
                                 )}
                                 {avgDevHigh != null && (
                                   <div style={{ background: '#141410', padding: '0.75rem' }}>
                                     <div style={s.fieldLabel}>Høj readiness (≥60)</div>
                                     <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', color: '#edeae2' }}>{avgDevHigh > 0 ? '+' : ''}{avgDevHigh}</div>
-                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', textTransform: 'uppercase' }}>Ø RPE-afvigelse</div>
+                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', textTransform: 'uppercase' }}>Ø RPE-afvigelse</div>
                                   </div>
                                 )}
                                 {!dataEnoughEnabled() && readInsight && (
-                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', color: '#7a7770', lineHeight: 1.6, letterSpacing: '0.02em' }}>{readInsight}</div>
+                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#7a7770', lineHeight: 1.6, letterSpacing: '0.02em' }}>{readInsight}</div>
                                 )}
                               </div>
                             </div>
@@ -1177,14 +1177,14 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
                               {sleepBucketAvgs.map(({ bucket, avg, n }) => (
                                 <div key={bucket} style={{ textAlign: 'center', padding: '0.75rem 1rem', background: '#141410', border: '1px solid rgba(237,234,226,0.07)', flex: '1 1 60px', minWidth: '60px' }}>
-                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>{bucket}</div>
+                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>{bucket}</div>
                                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', color: avg >= 4 ? '#6cba6c' : avg >= 3 ? '#c8923a' : '#e05555' }}>{avg}</div>
-                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', color: '#4a4844', textTransform: 'uppercase', marginTop: '0.1rem' }}>{n} log{n !== 1 ? 's' : ''}</div>
+                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', textTransform: 'uppercase', marginTop: '0.1rem' }}>{n} log{n !== 1 ? 's' : ''}</div>
                                 </div>
                               ))}
                             </div>
                             {!dataEnoughEnabled() && bestBucket && (
-                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', color: '#7a7770', letterSpacing: '0.04em' }}>
+                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#7a7770', letterSpacing: '0.04em' }}>
                                 Bedste træningsfeedback ved {bestBucket.bucket} søvn — Ø {bestBucket.avg}/5
                               </div>
                             )}
@@ -1198,7 +1198,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                               Fremgang på primære løft
                               <div style={{ display: 'flex', gap: '1rem' }}>
                                 {[['#c8923a', false, 'Løftet'], ['rgba(200,146,58,0.4)', true, 'Trend']].map(([color, dashed, lbl]) => (
-                                  <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
+                                  <span key={lbl} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color, textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
                                     <svg width="16" height="8" style={{ flexShrink: 0 }}>
                                       <line x1="0" y1="4" x2="16" y2="4" stroke={color} strokeWidth="1.75" strokeDasharray={dashed ? '4,3' : undefined} />
                                     </svg>
@@ -1217,7 +1217,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                                 const tl = dataEnoughEnabled() ? regression?.data || [] : trendLine(ls.actualData)
                                 return (
                                   <div key={label}>
-                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                       <span>{label}</span>
                                       {trend && <span style={{ color: trend.color, letterSpacing: '0.06em' }}>{trend.text}</span>}
                                     </div>
