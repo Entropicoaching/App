@@ -500,8 +500,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     append(intro, 'h1', '', isToday ? 'Dit næste måltid' : 'Din kostdagbog')
     append(intro, 'p', 'muted', 'Brug dine mål uden at logge. Dagbogen er valgfri.')
     const hero = append(main, 'section', 'card hero'); hero.setAttribute('data-kost-del', 'maal')
-    append(hero, 'h2', '', isToday ? 'Dagens mål' : 'Mål for den valgte dag')
     const planReference = s.targetReference?.source === 'approved-plan'
+    append(hero, 'h2', '', isToday ? (planReference ? 'Dagens plan' : 'Dagens mål') : 'Mål for den valgte dag')
     append(hero, 'p', 'muted', planReference ? 'Aktiv plans indhold · godkendte portioner.' : 'Profilens mål.')
     if (['idle', 'loading'].includes(s.targetReference?.state)) append(hero, 'p', 'small muted', 'Dagsplanen hentes. Målgrundlaget opdateres, når læsningen er bekræftet.')
     if (['load-error', 'unavailable', 'disposed'].includes(s.targetReference?.state)) append(hero, 'p', 'small muted',
@@ -675,10 +675,13 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
       const library = (title, items, prefix) => {
         if (!items.length) return
         const section = append(main, 'section', 'card'); append(section, 'h2', '', title)
+        // Samme navn flere gange: kcal skiller rækkerne ad (ordre 2604).
+        const names = items.map(item => item.meal)
         items.forEach((meal, i) => {
           const row = append(section, 'div', 'space stack')
           const favorite = s.favoriteKeys.includes(mealKey(meal))
-          const f = button(row, favorite ? 'Fjern favorit: ' + meal.meal : 'Gem favorit: ' + meal.meal, () => controller.toggleFavorite(meal), s.pending)
+          const name = names.filter(n => n === meal.meal).length > 1 && Number.isFinite(meal.kcal) ? meal.meal + ' · ' + displayNumber(meal.kcal) + ' kcal' : meal.meal
+          const f = button(row, favorite ? 'Fjern favorit: ' + name : 'Gem favorit: ' + name, () => controller.toggleFavorite(meal), s.pending)
           f.setAttribute('aria-pressed', String(favorite))
           f.setAttribute('data-focus', prefix + '-favorite-' + i)
         })

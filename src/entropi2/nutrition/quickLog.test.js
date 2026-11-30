@@ -109,3 +109,13 @@ test('quick: strict OFF leaves an empty host and accesses no dependencies', () =
     assert.equal(host.children.length, 0)
   }
 })
+
+// 2604: samme måltidsnavn flere gange i biblioteket får kcal; et navn alene står uændret.
+test('quick 2604: Gem favorit viser kcal kun når navnet står flere gange', async t => {
+  const dobbelt = (kcal, i) => ({ ...meal(i), meal: 'Frokost', kcal, athlete_id: id, date })
+  const { host } = await mounted(t, { rows: [dobbelt(920, 1), dobbelt(640, 2), row(3)] })
+  assert.ok(find(host, 'button', 'Gem favorit: Frokost · 920 kcal'))
+  assert.ok(find(host, 'button', 'Gem favorit: Frokost · 640 kcal'))
+  assert.equal(find(host, 'button', 'Gem favorit: Frokost'), undefined)
+  assert.ok(find(host, 'button', 'Gem favorit: Synthetic meal 3'))
+})

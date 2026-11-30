@@ -64,3 +64,12 @@ test('model 2359b: nærmeste åbne planmåltid vinder; kcal og protein skal begg
   assert.equal(spistIgenMedPlannavn({ meal: 'X', kcal: 200, protein: 30 }, aabne).plannavn, null)
   assert.equal(spistIgenMedPlannavn({ meal: 'X', kcal: 200, protein: 20 }, []).plannavn, null)
 })
+
+// 2604: samme måltidsnavn flere gange i "Spist igen" får kcal; et navn alene står uændret.
+test('Spist igen 2604: kcal på knappen kun når navnet står flere gange', async t => {
+  const r = await mount(t, { rows: [hist('Skyr med nødder', 250, 21, 0), hist('Skyr med nødder', 410, 31, 1), hist('Havregryn', 330, 12, 2)], plan: false })
+  assert.ok(r.labelled('Spist igen: Skyr med nødder · 250 kcal'))
+  assert.ok(r.labelled('Spist igen: Skyr med nødder · 410 kcal'))
+  assert.equal(!!r.labelled('Spist igen: Skyr med nødder'), false)
+  assert.ok(r.labelled('Spist igen: Havregryn'))
+})

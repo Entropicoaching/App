@@ -151,3 +151,17 @@ test('START: OFF never reads weight data or callback and leaves host untouched',
     assert.equal(host.textContent, 'legacy')
   }
 })
+
+// 2604: med godkendt plan hedder kortet "Dagens plan"; uden plan "Dagens mål".
+test('START 2604: overskriften er Dagens plan med godkendt plan og Dagens mål uden', async () => {
+  const owner = Object.freeze({})
+  const dayTargets = { owner, athleteId: id, date, snapshot: () => ({ owner, athleteId: id, date, source: 'approved-plan', state: 'ready',
+    planId: 'plan-2604', revision: 'rev-2604', targets: { kcal: 1050, protein: 80 } }) }
+  const med = mount({ contracts: { async load() { return [] }, dayTargets } }); await flush()
+  assert.equal(med.host.querySelectorAll('section')[0].querySelectorAll('h2')[0].textContent, 'Dagens plan')
+  assert.doesNotMatch(med.host.textContent, /Dagens mål/)
+  med.cleanup()
+  const uden = mount(); await flush()
+  assert.equal(uden.host.querySelectorAll('section')[0].querySelectorAll('h2')[0].textContent, 'Dagens mål')
+  uden.cleanup()
+})
