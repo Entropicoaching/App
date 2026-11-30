@@ -26,7 +26,7 @@ test('real React prop refresh preserves step/RPE focus, optional RPE and confirm
   try {
     await act(async () => root.render(h(App)))
     await act(async () => host.querySelector('button').click())
-    assert.equal(fold().open, false)
+    assert.equal(fold().open, true)
     for (const id of ['weight-up', 'weight-down', 'reps-up', 'reps-down', 'rpe-8.5', 'rpe-8.5']) {
       if (id.startsWith('rpe-')) fold().open = true
       await act(async () => { step(id).focus(); step(id).click() })
@@ -45,7 +45,7 @@ test('real React prop refresh preserves step/RPE focus, optional RPE and confirm
     assert.equal(f.calls.length, 1); assert.equal(f.calls[0].input.rpe, '')
     assert.equal(f.calls[0].input.rpe_source, null)
     assert.ok(doc.activeElement === host.querySelector('[data-heading]'))
-    assert.equal(fold().open, false)
+    assert.equal(fold().open, true)
     assert.equal(host.querySelectorAll('[data-rekord-fejring]').length, 1)
     await act(async () => { step('weight-up').focus(); f.p.rekordFejring = null; rerender() })
     assert.equal(host.querySelectorAll('[data-rekord-fejring]').length, 0)

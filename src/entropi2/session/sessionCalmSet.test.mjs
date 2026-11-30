@@ -21,11 +21,11 @@ const input = (f, name) => f.root.querySelector(`[data-field="${name}"]`)
 const step = (f, id) => f.root.querySelector(`[data-step="${id}"]`)
 const approve = f => { const s = f.view.controller.state(); return f.view.controller.approve(s.key, s.input, s.selection.stamp) }
 
-test('optional RPE starts folded after weight/reps, exposes all choices and never copies planned RPE', t => {
+test('optional RPE starts open after weight/reps (ordre 2632), exposes all choices and never copies planned RPE', t => {
   const f = setup(t)
   f.exercise.intensity = 'RPE 8'; f.view.update(); f.view.controller.start()
   const d = fold(f)
-  assert.ok(d); assert.equal(d.open, false)
+  assert.ok(d); assert.equal(d.open, true)
   assert.equal(d.querySelector('summary').textContent, 'Tilføj oplevet anstrengelse (RPE)')
   assert.equal(input(f, 'rpe').value, '')
   assert.equal(d.querySelector('label').textContent, 'Oplevet RPE (valgfri)')
@@ -49,7 +49,7 @@ test('typed RPE, including zero, stays visible/open; cleared RPE stays empty and
     assert.equal(await approve(f), true)
     assert.equal(f.calls[0].input.rpe, ''); assert.equal(f.calls[0].input.rpe_source, null)
     assert.deepEqual(f.calls[0].options, { preserveMissingRpe: true, sessionOnly: true })
-    assert.equal(fold(f).open, false); assert.equal(input(f, 'rpe').value, '')
+    assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '')
   }
 })
 
@@ -139,9 +139,9 @@ test('a step inside a closed RPE fold is unavailable and cannot receive restored
   assert.ok(f.doc.activeElement === f.root.querySelector('[data-heading]'))
 })
 
-test('ordre 1576: fold open from set 2 after RPE given, one tap saves; closed without RPE, in set 1 and when self-closed', async t => {
+test('ordre 1576 og 2632: fold open from set 1, one tap saves, also after RPE given', async t => {
   const f = setup(t)
-  assert.equal(fold(f).open, false); assert.equal(input(f, 'rpe').value, '')
+  assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '')
   step(f, 'rpe-9').click(); f.view.update()
   assert.equal(await approve(f), true)
   assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '')
@@ -152,14 +152,14 @@ test('ordre 1576: fold open from set 2 after RPE given, one tap saves; closed wi
   assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '')
 })
 
-test('ordre 1576: no RPE in the pass keeps the fold closed in every set', async t => {
+test('ordre 2632: no RPE in the pass keeps the fold open in every set', async t => {
   const f = setup(t)
   for (let n = 0; n < 2; n++) {
-    assert.equal(fold(f).open, false)
+    assert.equal(fold(f).open, true)
     assert.equal(await approve(f), true)
     assert.equal(f.calls[n].input.rpe, '')
   }
-  assert.equal(fold(f).open, false)
+  assert.equal(fold(f).open, true)
 })
 
 test('ordre 1576: a fold the athlete closes stays closed for the rest of the pass', async t => {
@@ -204,8 +204,8 @@ test('ordre 1594: first set of the pass opens the empty fold when the last logge
   assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '')
 })
 
-test('ordre 1594: first set stays closed without RPE last time, with a failed read or odd values', t => {
-  for (const rpeUsedLastTime of [false, undefined, null, 'true', 1]) assert.equal(fold(setup(t, { rpeUsedLastTime })).open, false)
+test('ordre 2632: first set is open whatever the last-day read said, also failed read or odd values', t => {
+  for (const rpeUsedLastTime of [false, undefined, null, 'true', 1]) assert.equal(fold(setup(t, { rpeUsedLastTime })).open, true)
 })
 
 test('ordre 1594: a fold the athlete closes stays closed, also when RPE was used last time', async t => {

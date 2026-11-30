@@ -396,9 +396,8 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         history.append(el('p', `Sæt ${log.set_number}: ${log.skipped ? 'Sprunget over' : `${planKg(present(log.weight))} kg, ${present(log.reps_completed)} gent.${given(log.rpe_actual) ? `, RPE ${planKg(log.rpe_actual)}` : ''}`}`))
     }
     body.append(history)
-    const sessionIds = new Set((s.session.exercises || []).map(ex => ex.id))
-    // Ordre 1594: HomeSession læser én gang, om atletens seneste loggede dag havde RPE (p.rpeUsedLastTime); ellers som før.
-    const rpeAuto = !rpeClosedByUser && (s.logs.some(l => sessionIds.has(l.exercise_id) && !l.skipped && given(l.rpe_actual)) || p.rpeUsedLastTime === true)
+    // Ordre 2632 (Marc 3. nov.): RPE-tallene står åbne som standard, så RPE 8 koster ét tryk; atleten kan stadig folde dem sammen.
+    const rpeAuto = !rpeClosedByUser
     for (const node of body.querySelectorAll('details')) {
       const detail = node.getAttribute('data-detail')
       const overview = detail === 'overview' || detail?.startsWith('overview-')
