@@ -37,20 +37,16 @@ async function main() {
     const tekst = await page.evaluate(() => navigator.clipboard.readText())
     assert.match(tekst, /klient@e2e\.test/)
 
-    // 3) Coachen bygger uge, pas og oevelse (som 2042).
-    await page.getByRole('button', { name: 'Tilføj uge' }).click()
-    await page.getByRole('button', { name: /^UGE 1/i, expanded: false }).first().click()
-    await page.getByRole('button', { name: '+ Tilføj træning' }).click()
-    await page.getByLabel('Titel').fill('Dag 1 Squat')
-    await page.getByRole('button', { name: 'MAN' }).click()
-    await page.getByRole('button', { name: 'Tilføj', exact: true }).click()
-    await page.getByRole('button', { name: /Dag 1 Squat/ }).first().click()
-    await page.getByRole('button', { name: /Tilføj øvelse/i }).click()
-    await page.getByLabel('Navn', { exact: true }).fill('Squat')
-    await page.getByLabel('Sæt', { exact: true }).fill('4')
-    await page.getByLabel('Reps', { exact: true }).fill('5')
-    await page.getByRole('button', { name: 'Tilføj', exact: true }).click()
-    await page.getByText('Squat').first().waitFor({ state: 'visible', timeout: 10000 })
+    // 3) Coachens uge, pas og oevelse lagt i mockens tabeller som 2651 (uge-bygningen i appen er ikke laengere en knap-raekke).
+    const klient = mock.table('athletes').find(a => a.email === 'klient@e2e.test')
+    assert.ok(klient, 'klienten blev ikke oprettet')
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())
+    const ugedag = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7
+    const mandag = new Date(Date.parse(today + 'T00:00:00Z') - ugedag * 86400000).toISOString().slice(0, 10)
+    const uuid = n => `20590000-0000-4000-8000-${String(n).padStart(12, '0')}`
+    mock.table('weeks').push({ id: uuid(1), athlete_id: klient.id, week_number: 1, block_name: 'Base', start_date: mandag })
+    mock.table('sessions').push({ id: uuid(2), week_id: uuid(1), title: 'Dag 1 Squat', session_order: 1, weekday: ugedag, athlete_rating: null, athlete_comment: null })
+    mock.table('exercises').push({ id: uuid(3), session_id: uuid(2), name: 'Squat', sets: 4, reps: '5', intensity: 'RPE 8', note: null, exercise_order: 1, recommended_weight: 60 })
 
     // 4) Atleten opretter sig med mailen fra invitationen og faar sin foerste uge.
     const actx = await browser.newContext({ viewport: { width: 390, height: 844 } })
