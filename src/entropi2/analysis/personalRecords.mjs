@@ -25,5 +25,5 @@ export function personalRecords(props = {}, now = new Date()) {
   }
   return { lifts, message: unavailable || (lifts.length ? 'Rekorder i den indlæste historik.'
     : 'Ingen rekorder i den indlæste historik. Log vægt og gentagelser på tunge sæt.'),
-    note: 'Kun bekræftede tunge sæt med 1–8 gentagelser i kendte programblokke indgår. Deload, taper og aflastning er udeladt. e1RM er et beregnet enrepetitionsmaksimum. Ved samme vægt vælges flest gentagelser; ens rekorder vises med første dato.' }
+    note: 'Kun bekræftede tunge sæt med 1–8 gentagelser i kendte programblokke indgår. Deload, taper og aflastning er udeladt. e1RM: skønnet 1RM ud fra dine sæt, et beregnet enrepetitionsmaksimum. Ved samme vægt vælges flest gentagelser; ens rekorder vises med første dato.' }
 }

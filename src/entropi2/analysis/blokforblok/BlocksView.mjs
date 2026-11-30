@@ -82,6 +82,7 @@ export function BlocksTable({ model, source = 'coach' }) {
           h('tbody', null, ...rows.map(([label, render]) => h('tr', { key: label },
             h('th', { scope: 'row', style: head }, label),
             ...blocks.map((b, i) => h('td', { key: i, style: cell }, render(b)))))))),
+      h('p', { style: { ...small, lineHeight: 1.5 } }, 'e1RM: skønnet 1RM ud fra dine sæt.'),
       h('p', { style: { ...small, lineHeight: 1.5 } },
         `${blocks.map(b => `${blockName(b)}: ${b.light ? 'let blok, ' : ''}${b.completedWeeks} ${b.completedWeeks === 1 ? 'uge' : 'uger'}`).join(' · ')}.`)))
 }
