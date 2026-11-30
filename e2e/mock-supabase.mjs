@@ -607,6 +607,8 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
     sendJson(res, 404, { error: 'not-found' })
   }
 
+  const functionStubs = new Map()
+
   const server = createServer(async (req, res) => {
     withCors(res)
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
@@ -654,6 +656,11 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
         if (body.action === 'public-key') return sendJson(res, 200, { publicKey: process.env.E2E_U8_PUBLIC_KEY })
         return sendJson(res, 401, { error: 'Ikke tilladt' })
       }
+      // Ordre 2681: edge-funktioner, som en prove stubber med mock.stubFunction(navn, async body => json).
+      const fnNavn = url.pathname.startsWith('/functions/v1/') ? url.pathname.slice('/functions/v1/'.length) : null
+      if (fnNavn && req.method === 'POST' && functionStubs.has(fnNavn)) {
+        return sendJson(res, 200, await functionStubs.get(fnNavn)(await readJson(req) || {}))
+      }
       sendJson(res, 404, { error: 'not-found', path: url.pathname })
     } catch (err) {
       sendJson(res, 500, { error: String(err?.message || err) })
@@ -672,5 +679,6 @@ export function createMockSupabase({ users, tables }, { maxRows = null } = {}) {
     // in-memory-tabeller, som ordren beder om ("Assertions mod mockens
     // tabeller"), i stedet for at gætte ud fra DOM-tekst.
     table(name) { return ensure(name) },
+    stubFunction(navn, handler) { functionStubs.set(navn, handler) },
   }
 }

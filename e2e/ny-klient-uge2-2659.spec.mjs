@@ -50,20 +50,18 @@ async function logEtSaet(atlet, mock, klient, antalFoer, hvor) {
 }
 
 // Stub af edge-funktionen draft-next-week: preview laver udkast af seneste uge, commit skriver ugen.
+// Ordre 2681: stubben ligger i mockens egen server (mock.stubFunction), ikke i page.route; Playwright-WebKit rammer ikke
+// page.route for krydsoprindelses-kald, og samme vej bruges i Chromium.
 function stubDraft(mock, klient) {
-  return async route => {
-    const req = route.request()
-    const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' }
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h })
-    const body = JSON.parse(req.postData() || '{}')
+  return async body => {
     const uger = mock.table('weeks').filter(w => w.athlete_id === klient.id).sort((a, b) => b.week_number - a.week_number)
     const kilde = uger[0]
     const dato = new Date(Date.parse(kilde.start_date + 'T00:00:00Z') + 7 * 86400000).toISOString().slice(0, 10)
     const pas = mock.table('sessions').filter(s => s.week_id === kilde.id).map(s => ({ ...s, exercises: mock.table('exercises').filter(e => e.session_id === s.id) }))
     if (body.mode === 'preview') {
-      return route.fulfill({ status: 200, headers: h, body: JSON.stringify({
+      return {
         draft: { start_date: dato, source_week_id: kilde.id, target_week_number: kilde.week_number + 1, p_payload: { week: kilde.week_number + 1, sessions: pas } },
-        source_week: kilde, changes: [], warnings: [], progression: { can_commit: true } }) })
+        source_week: kilde, changes: [], warnings: [], progression: { can_commit: true } }
     }
     if (body.mode === 'commit') {
       const nr = kilde.week_number + 1
@@ -74,9 +72,9 @@ function stubDraft(mock, klient) {
         mock.table('sessions').push({ id: sid, week_id: ny.id, title: s.title, session_order: s.session_order, weekday: s.weekday, athlete_rating: null, athlete_comment: null })
         s.exercises.forEach((e, j) => mock.table('exercises').push({ ...e, id: uuid(700 + nr * 10 + i * 3 + j), session_id: sid }))
       })
-      return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ week_number: nr }) })
+      return { week_number: nr }
     }
-    return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ ok: true }) })
+    return { ok: true }
   }
 }
 
@@ -244,7 +242,7 @@ async function main() {
     await coach.screenshot({ path: join(OUT_DIR, '2659-coach-dag8.png') })
 
     // 7. Forsoeg 2: Generér næste uge fra uge 2 til uge 3 (stub af edge-funktionen).
-    await coach.route('**/functions/v1/draft-next-week', stubDraft(mock, klient))
+    mock.stubFunction('draft-next-week', stubDraft(mock, klient))
     await trin(coach, 'forsoeg2-generer-naeste-uge', 1, async () => {
       await coach.goto(APP_URL)
       await coach.getByRole('button', { name: /Åbn programmet for Testklient/ }).first().click({ timeout: 15000 })
