@@ -16,7 +16,7 @@ try {
     const page = await ctx.newPage()
     await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
     try {
-      await page.goto(APP_URL)
+      await page.goto(APP_URL + (tema === 'light' ? '?tema=lys' : '?tema=moerk'))
       await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email)
       await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
       await page.getByRole('button', { name: 'Log ind' }).click()
