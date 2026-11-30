@@ -83,8 +83,14 @@ export function weekByWeek({ data, athlete, today, now = new Date() } = {}) {
   }
   const goals = [finite(Number(proteinTarget)) && Number(proteinTarget) > 0 ? `${formatNumber(Number(proteinTarget))} g protein` : null,
     finite(Number(kcalTarget)) && Number(kcalTarget) > 0 ? `${formatNumber(Number(kcalTarget))} kcal` : null].filter(Boolean)
+  // 2686: uger før klientens første planlagte uge fandtes klienten ikke; de springes over.
+  const first = data.weeks?.rows?.map(w => calendarDay(w?.start_date)).filter(Boolean).sort()[0] ?? null
+  const keep = weeks.map(w => !first || w.end >= first)
+  const shown = weeks.filter((_, i) => keep[i])
+  const shownSeries = series.map(row => ({ ...row, values: row.values.filter((_, i) => keep[i]) }))
+  const shownRows = rows.map(([label, values]) => [label, values.filter((_, i) => keep[i])])
   return {
-    weeks, rows, series, couplings, focus: coachWeekFocus(series, weeks),
+    weeks: shown, rows: shownRows, series: shownSeries, couplings, focus: coachWeekFocus(shownSeries, shown),
     note: `Stiplet linje: mod nuværende mål${goals.length ? `: ${goals.join(' og ')}` : ''}. Grå streg: ingen data.`,
   }
 }

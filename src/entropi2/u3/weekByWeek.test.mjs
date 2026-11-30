@@ -56,3 +56,16 @@ test('arbejdsrummet viser ingen af de to folde uden klient eller med u3 falsk, o
   assert.equal(client.calls.length, 0)
   assert.ok(addCalendarDays(today, 0))
 })
+
+test('2686: uger før klientens første uge springes over, og klienter med lang historik er uændrede', async () => {
+  const run = async start => weekByWeek({ data: await readBlocks(fakeU3Client({ ...tables, weeks: [{ id: 'w1', week_number: 1, start_date: start, block_name: 'Styrke', athlete_id: athlete.id, sessions: [] }] }), athlete.id, today, { withMeals: true }), athlete, today })
+  const fresh = await run('2026-10-26')
+  assert.deepEqual(fresh.weeks.map(w => w.label), ['uge 44', 'uge 45'])
+  assert.ok(fresh.rows.every(([, values]) => values.length === 2) && fresh.series.every(s => s.values.length === 2))
+  const started = await run('2026-11-09')
+  assert.deepEqual(started.weeks, [])
+  assert.equal(started.focus.key, 'nodata')
+  assert.doesNotThrow(() => render(h(WeekByWeekTable, { model: started })))
+  const old = await run('2026-06-01')
+  assert.equal(old.weeks.length, 4)
+})

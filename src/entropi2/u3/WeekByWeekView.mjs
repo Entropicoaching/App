@@ -26,15 +26,15 @@ export function WeekByWeekTable({ model }) {
   if (!model) return null
   return h('div', { 'data-u3-week-by-week': true, style: { padding: 16, border: '1px solid #414139', borderRadius: 16, background: '#1c1c18', textAlign: 'left', minWidth: 0 } },
     h(FocusBox, { focus: model.focus }),
-    h('p', { style: { ...small, margin: '0 0 4px', textAlign: 'right' } }, `${model.weeks[0].label} til ${model.weeks.at(-1).label}`),
-    ...model.series.map(row => h('div', { key: row.key, 'data-u3-week-metric': row.key, style: metric },
+    model.weeks.length > 0 && h('p', { style: { ...small, margin: '0 0 4px', textAlign: 'right' } }, `${model.weeks[0].label} til ${model.weeks.at(-1).label}`),
+    ...(model.weeks.length ? model.series : []).map(row => h('div', { key: row.key, 'data-u3-week-metric': row.key, style: metric },
       h('div', { style: { minWidth: 0 } },
         h('span', { style: { ...small, display: 'block' } }, row.label),
         h('strong', { style: { fontSize: 18 } }, latest(row))),
       // Mængder som søjler fra 0, niveauer (e1RM, vægt, readiness) som kurve.
       h(row.relative ? Sparkline : Bars, { values: row.values, target: row.target, good: goodFor(row),
         label: `${row.label} for ${model.weeks.map(w => w.label).join(', ')}` }) ?? h('span', { style: small }, row.relative ? 'for få uger' : 'ingen data'))),
-    h('details', { 'data-u3-week-numbers': true },
+    model.weeks.length > 0 && h('details', { 'data-u3-week-numbers': true },
       h('summary', { style: { minHeight: 44, cursor: 'pointer', display: 'flex', alignItems: 'center' } }, 'Se tallene'),
       ...model.couplings.map((text, i) => h('p', { key: i, 'data-u3-coach-coupling': true, style: { ...small, fontSize: 14, lineHeight: 1.5 } }, text)),
       h('p', { style: { ...small, lineHeight: 1.5 } }, model.note),
