@@ -63,7 +63,7 @@ export function teamAthleteLines(model, athleteId) {
     athlete.signalCount > 0 && h('p', { key: 'sig' },
       `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
     athlete.trainingDays !== null && h('p', { key: 'tr' },
-      `Træningslog ${model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/28 dage registreret.`),
+      `Træningslog ${athlete.trainingFrom ?? model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
     athlete.nutritionDays !== null && h('p', { key: 'ko' },
       `Kost ${model.nutritionFrom} – ${model.asOf}: ${athlete.nutritionDays}/7 dage registreret.`),
   ].filter(Boolean)
@@ -89,7 +89,7 @@ export function CoachTeamRegistrations(options = {}) {
           athlete.signalCount > 0 && h('p', null,
             `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
           athlete.trainingDays !== null && h('p', null,
-            `Træningslog ${model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/28 dage registreret.`),
+            `Træningslog ${athlete.trainingFrom ?? model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
           athlete.nutritionDays !== null && h('p', null,
             `Kost ${model.nutritionFrom} – ${model.asOf}: ${athlete.nutritionDays}/7 dage registreret.`))))))
 }

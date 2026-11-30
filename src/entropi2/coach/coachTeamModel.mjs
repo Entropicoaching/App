@@ -29,15 +29,20 @@ export function coachTeamModel(options = {}) {
   const athletes = context.athletes.flatMap(athlete => {
     const rows = context.logs.complete ? context.logs.rows.filter(row =>
       row.athlete_id === athlete.id && row.skipped !== true && !row._optimistic) : []
-    const trainingDays = context.logs.complete ? new Set(rows.map(row => activityDay(row.logged_at))
-      .filter(date => date && date >= from && date <= day)).size : null
+    // 2686: dage før klientens start (første planlagte uge eller første log) tæller ikke med i N.
+    const loggedDays = rows.map(row => activityDay(row.logged_at)).filter(date => date && date <= day)
+    const planned = context.calendarReady ? (context.plans?.[athlete.id] ?? []).map(w => w?.start_date).filter(isDay) : []
+    const starts = planned.length ? [...planned, ...loggedDays].sort() : []
+    const begin = starts[0] && starts[0] > from ? starts[0] : null
+    const trainingDays = context.logs.complete ? new Set(loggedDays.filter(date => date >= from)).size : null
     const reportRow = report.rows.find(row => row.athlete.id === athlete.id)
     const nutritionDays = reportRow?.nutrition?.logged ?? null
     // A successful empty read is still no reason to add an empty team section.
     if (!(trainingDays > 0 || nutritionDays > 0)) return []
     const derived = coachTrackingModel(props, context, athlete, reportRow)
     return [{ athleteId: athlete.id, name: athlete.name,
-      signalCount: derived.signals.length, trainingDays, nutritionDays }]
+      signalCount: derived.signals.length, trainingDays, nutritionDays,
+      ...(begin && trainingDays !== null ? { trainingFrom: begin, trainingWindow: Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${begin}T00:00:00Z`)) / 86400000) + 1 } : {}) }]
   })
   athletes.sort((a, b) => b.signalCount - a.signalCount || compare(a.athleteId, b.athleteId))
   return athletes.length ? { asOf: day, trainingFrom: from,

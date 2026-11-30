@@ -22,7 +22,7 @@ test('Dashboard-shaped data without coachAnalysis produce real counts and the ex
   const p = withoutCallbacks(productionFixture()), before = structuredClone(p)
   assert.equal('coachAnalysis' in p, false)
   assert.deepEqual(model(freeze(p)), { asOf: day, trainingFrom: '2026-10-07', nutritionFrom: '2026-10-28',
-    athletes: [{ athleteId, name: 'Syntetisk atlet', signalCount: 1, trainingDays: 1, nutritionDays: 7 }] })
+    athletes: [{ athleteId, name: 'Syntetisk atlet', signalCount: 1, trainingDays: 1, nutritionDays: 7, trainingFrom: '2026-11-02', trainingWindow: 2 }] })
   assert.deepEqual(p, before)
 })
 
@@ -125,4 +125,12 @@ test('user_id aliases, open-profile logs, private analysis and cycle fields are 
   for (const key of ['athleteLogs', 'coachAnalysis', 'cycle']) Object.defineProperty(p, key, {
     get() { throw Error('private or profile source read') } })
   assert.equal(model(p), null)
+})
+
+test('2686: træningsloggen tæller kun dage fra klientens start, højst 28', () => {
+  const p = productionFixture(), a = () => model(p).athletes[0]
+  p.calendarWeeks = { [athleteId]: [{ id: 'w1', athlete_id: athleteId, week_number: 1, start_date: addCalendarDays(day, -5) }] }
+  assert.equal(a().trainingFrom, addCalendarDays(day, -5)); assert.equal(a().trainingWindow, 6)
+  p.calendarWeeks = { [athleteId]: [{ id: 'w1', athlete_id: athleteId, week_number: 1, start_date: addCalendarDays(day, -90) }] }
+  assert.equal(a().trainingWindow, undefined); assert.equal(a().trainingFrom, undefined)
 })

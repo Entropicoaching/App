@@ -20,8 +20,8 @@ test('real React: current Dashboard data mount one closed fold after attention, 
   assert.ok(html.indexOf('Dine atleter') < html.indexOf('data-coach-fold="hold"'))
   assert.doesNotMatch(section.split('<summary')[0], / open(?:=|>| )/)
   assert.equal((section.match(/>Holdoverblik</g) ?? []).length, 1)
-  for (const text of ['Syntetisk atlet', '1 registreringssignal', '1/28 dage registreret',
-    '7/7 dage registreret', '2026-10-07', '2026-10-28']) {
+  for (const text of ['Syntetisk atlet', '1 registreringssignal', '1/2 dage registreret',
+    '7/7 dage registreret', '2026-11-02', '2026-10-28']) {
     assert.ok(raekker(html).includes(text), text)
   }
   assert.ok(!section.includes('Syntetisk atlet'), 'Holdoverblik gentager ikke atletens navn')
@@ -44,7 +44,7 @@ test('real React: only available domains render; sparse records never claim zero
   const p = productionFixture(); delete p.coachNutrition
   p.coachActionsStatus.activity.rows = [{ athlete_id: athleteId, logged_at: p.today }]
   const section = raekker(render(p))
-  assert.match(section, /1\/28 dage registreret/)
+  assert.match(section, /1\/2 dage registreret/)
   assert.doesNotMatch(section, /Kost 2026|0 flag|0 registreringssignal|ukendt/i)
   p.coachActionsStatus.activity.state = 'partial'
   assert.equal(hold(render(p)), '')
