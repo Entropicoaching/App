@@ -133,4 +133,6 @@ test('2686: træningsloggen tæller kun dage fra klientens start, højst 28', ()
   assert.equal(a().trainingFrom, addCalendarDays(day, -5)); assert.equal(a().trainingWindow, 6)
   p.calendarWeeks = { [athleteId]: [{ id: 'w1', athlete_id: athleteId, week_number: 1, start_date: addCalendarDays(day, -90) }] }
   assert.equal(a().trainingWindow, undefined); assert.equal(a().trainingFrom, undefined)
+  p.calendarWeeks = { [athleteId]: [{ id: 'w1', athlete_id: athleteId, week_number: 1, start_date: addCalendarDays(day, 4) }] }
+  assert.equal(a().trainingWindow, undefined)
 })

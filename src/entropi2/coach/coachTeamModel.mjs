@@ -33,7 +33,7 @@ export function coachTeamModel(options = {}) {
     const loggedDays = rows.map(row => activityDay(row.logged_at)).filter(date => date && date <= day)
     const planned = context.calendarReady ? (context.plans?.[athlete.id] ?? []).map(w => w?.start_date).filter(isDay) : []
     const starts = planned.length ? [...planned, ...loggedDays].sort() : []
-    const begin = starts[0] && starts[0] > from ? starts[0] : null
+    const begin = starts[0] && starts[0] > from && starts[0] <= day ? starts[0] : null
     const trainingDays = context.logs.complete ? new Set(loggedDays.filter(date => date >= from)).size : null
     const reportRow = report.rows.find(row => row.athlete.id === athlete.id)
     const nutritionDays = reportRow?.nutrition?.logged ?? null
