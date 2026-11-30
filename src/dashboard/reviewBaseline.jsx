@@ -74,15 +74,15 @@ export default function VideoReviewModal({ coachRyd = false,
                       <circle cx={pathPreview.end.x} cy={pathPreview.end.y} r="4" fill="#edeae2" vectorEffect="non-scaling-stroke" />
                     </svg>
                   ) : (
-                    <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', lineHeight: 1.5, textAlign: 'center' }}>Ingen gyldig, gemt stangbane på denne analyse.</div>
+                    <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.5, textAlign: 'center' }}>Ingen gyldig, gemt stangbane på denne analyse.</div>
                   )}
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem' }}>
-                    <span style={{ color: status.color, border: `1px solid ${status.color}55`, padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase' }}>{status.label}</span>
-                    <span style={{ color: Number(analysis.low_conf_pct) > 15 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Lav tracking-confidence {Number(analysis.low_conf_pct || 0).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>
-                    {analysis.position_quality_pct != null && <span style={{ color: Number(analysis.position_quality_pct) > 25 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Positionsafvigelse {Number(analysis.position_quality_pct).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>}
+                    <span style={{ color: status.color, border: `1px solid ${status.color}55`, padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase' }}>{status.label}</span>
+                    <span style={{ color: Number(analysis.low_conf_pct) > 15 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>Lav tracking-confidence {Number(analysis.low_conf_pct || 0).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>
+                    {analysis.position_quality_pct != null && <span style={{ color: Number(analysis.position_quality_pct) > 25 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>Positionsafvigelse {Number(analysis.position_quality_pct).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>}
                   </div>
 
                   {baselineImpact && (() => {
@@ -98,7 +98,7 @@ export default function VideoReviewModal({ coachRyd = false,
                       <div style={{ borderLeft: `2px solid ${impactColor}`, background: `${impactColor}0a`, padding: '0.6rem 0.7rem', marginBottom: '0.85rem' }}>
                         <div style={{ ...s.fieldLabel, color: impactColor }}>Baseline-effekt</div>
                         <div style={{ color: '#edeae2', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.7rem', marginTop: '0.2rem' }}>{baselineImpact.title}</div>
-                        <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.22rem' }}>{baselineImpact.detail}</div>
+                        <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.22rem' }}>{baselineImpact.detail}</div>
                       </div>
                     )
                   })()}
@@ -108,13 +108,13 @@ export default function VideoReviewModal({ coachRyd = false,
                       const metric = videoCoachMetric(analysis, def.key)
                       if (!metric) return null
                       const baseline = videoCoachBaseline(videoBaselines, analysis, def.key)
-                      return <div key={def.key}><div style={s.fieldLabel}>{def.label}</div><div style={{ color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.68rem' }}>{videoCoachMetricText(metric)}</div>{videoCoachBaselineText(baseline, metric) && <div style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', marginTop: '0.18rem', lineHeight: 1.35 }}>{videoCoachBaselineText(baseline, metric)}</div>}</div>
+                      return <div key={def.key}><div style={s.fieldLabel}>{def.label}</div><div style={{ color: '#edeae2', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>{videoCoachMetricText(metric)}</div>{videoCoachBaselineText(baseline, metric) && <div style={{ color: '#7a9f78', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.18rem', lineHeight: 1.35 }}>{videoCoachBaselineText(baseline, metric)}</div>}</div>
                     })}
                   </div>
 
-                  {findings.length > 0 && <div style={{ borderTop: '1px solid rgba(237,234,226,0.07)', paddingTop: '0.75rem' }}><div style={s.fieldLabel}>Fund</div><div style={{ display: 'grid', gap: '0.4rem', marginTop: '0.4rem' }}>{findings.map((finding, index) => <div key={finding.id || index} style={{ color: finding.kind === 'focus' ? '#d79a83' : finding.kind === 'works' ? '#8caf88' : '#b8b4a8', fontSize: '0.66rem', lineHeight: 1.45 }}>{finding.summary}</div>)}</div></div>}
-                  {baselineSnapshot.length > 0 && <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.75rem' }}>Personlig baseline blev brugt på {baselineSnapshot.length} tydelig{baselineSnapshot.length === 1 ? 't' : 'e'} signal{baselineSnapshot.length === 1 ? '' : 'er'}.</div>}
-                  {plateCalibrationText && <div style={{ color: '#c8923a', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.35rem' }}>{plateCalibrationText}</div>}
+                  {findings.length > 0 && <div style={{ borderTop: '1px solid rgba(237,234,226,0.07)', paddingTop: '0.75rem' }}><div style={s.fieldLabel}>Fund</div><div style={{ display: 'grid', gap: '0.4rem', marginTop: '0.4rem' }}>{findings.map((finding, index) => <div key={finding.id || index} style={{ color: finding.kind === 'focus' ? '#d79a83' : finding.kind === 'works' ? '#8caf88' : '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.45 }}>{finding.summary}</div>)}</div></div>}
+                  {baselineSnapshot.length > 0 && <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.75rem' }}>Personlig baseline blev brugt på {baselineSnapshot.length} tydelig{baselineSnapshot.length === 1 ? 't' : 'e'} signal{baselineSnapshot.length === 1 ? '' : 'er'}.</div>}
+                  {plateCalibrationText && <div style={{ color: '#c8923a', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.35rem' }}>{plateCalibrationText}</div>}
                 </div>
               </div>
         )
@@ -136,16 +136,16 @@ export default function VideoReviewModal({ coachRyd = false,
                   {feedbackEvidence.priority && (
                     <div style={{ marginTop: '0.4rem' }}>
                       <div style={{ color: '#edeae2', fontSize: '0.7rem', lineHeight: 1.45 }}>{feedbackEvidence.priority.title}</div>
-                      {feedbackEvidence.priority.why && <div style={{ color: '#b8b4a8', fontSize: '0.64rem', lineHeight: 1.5, marginTop: '0.2rem' }}>{feedbackEvidence.priority.why}</div>}
-                      <div style={{ color: '#c9b47f', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.45, marginTop: '0.3rem' }}>{feedbackEvidence.priority.evidence}</div>
+                      {feedbackEvidence.priority.why && <div style={{ color: '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.5, marginTop: '0.2rem' }}>{feedbackEvidence.priority.why}</div>}
+                      <div style={{ color: '#c9b47f', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.3rem' }}>{feedbackEvidence.priority.evidence}</div>
                     </div>
                   )}
                   {feedbackEvidence.strength && (
                     <div style={{ marginTop: feedbackEvidence.priority ? '0.55rem' : '0.4rem', paddingTop: feedbackEvidence.priority ? '0.5rem' : 0, borderTop: feedbackEvidence.priority ? '1px solid rgba(237,234,226,0.07)' : 'none' }}>
-                      <div style={{ color: '#8caf88', fontSize: '0.64rem', lineHeight: 1.45 }}>{feedbackEvidence.strength.title} · {feedbackEvidence.strength.evidence}</div>
+                      <div style={{ color: '#8caf88', fontSize: '0.6875rem', lineHeight: 1.45 }}>{feedbackEvidence.strength.title} · {feedbackEvidence.strength.evidence}</div>
                     </div>
                   )}
-                  <div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', lineHeight: 1.45, marginTop: '0.45rem' }}>Coach-only · automatisk udgangspunkt, som kan redigeres før deling</div>
+                  <div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.45rem' }}>Coach-only · automatisk udgangspunkt, som kan redigeres før deling</div>
                 </div>
               )
         )
@@ -160,48 +160,48 @@ export default function VideoReviewModal({ coachRyd = false,
                         <textarea rows="2" maxLength="600" value={videoAnalysisFeedbackDraft[key]} disabled={updating}
                           placeholder={key === 'works' ? 'Hvad gik godt? Det skal atleten blive ved med.' : key === 'focus' ? 'Hvad er det ene, atleten skal have fokus på?' : 'Ét cue til næste sæt. Hvad skal atleten gøre?'}
                           onChange={event => { setVideoAnalysisFeedbackDraft(current => ({ ...current, [key]: event.target.value })); setVideoAnalysisFeedbackDirty(true); setVideoAnalysisCloseWarning(false) }}
-                          style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '58px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.68rem', lineHeight: 1.45 }} />
+                          style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '58px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.6875rem', lineHeight: 1.45 }} />
                       </label>
                     ))}
                     <fieldset disabled={updating} style={{ margin: 0, border: '1px solid rgba(200,146,58,0.2)', background: 'rgba(200,146,58,0.035)', padding: '0.7rem' }}>
                       <legend style={{ ...s.fieldLabel, color: '#c8923a', padding: '0 0.25rem' }}>Personlig baseline · valgfri</legend>
-                      <div style={{ color: '#9f9b91', fontSize: '0.6rem', lineHeight: 1.45, marginBottom: '0.5rem' }}>
+                      <div style={{ color: '#9f9b91', fontSize: '0.6875rem', lineHeight: 1.45, marginBottom: '0.5rem' }}>
                         Vælg højst ét kvalitetssikret fund. Intet deles automatisk.
                       </div>
-                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', color: '#b8b4a8', fontSize: '0.64rem', lineHeight: 1.4, cursor: 'pointer' }}>
+                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', color: '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.4, cursor: 'pointer' }}>
                         <input type="radio" name={`personal-baseline-${analysis.id}`} checked={!videoAnalysisBaselineFindingId}
                           onChange={() => { setVideoAnalysisBaselineFindingId(''); setVideoAnalysisFeedbackDirty(true); setVideoAnalysisCloseWarning(false) }} />
                         Ingen personlig sammenligning
                       </label>
                       {personalBaselineOptions.map(option => (
-                        <label key={option.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', color: '#edeae2', fontSize: '0.64rem', lineHeight: 1.45, cursor: 'pointer', marginTop: '0.5rem' }}>
+                        <label key={option.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', color: '#edeae2', fontSize: '0.6875rem', lineHeight: 1.45, cursor: 'pointer', marginTop: '0.5rem' }}>
                           <input type="radio" name={`personal-baseline-${analysis.id}`} checked={videoAnalysisBaselineFindingId === option.id}
                             onChange={() => { setVideoAnalysisBaselineFindingId(option.id); setVideoAnalysisFeedbackDirty(true); setVideoAnalysisCloseWarning(false) }} />
                           <span>
                             <span style={{ display: 'block' }}>{option.text}</span>
-                            <span style={{ display: 'block', color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', marginTop: '0.18rem' }}>
+                            <span style={{ display: 'block', color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.18rem' }}>
                               {VIDEOCOACH_METRICS.find(metric => metric.key === option.evidence_ref.metric_key)?.label || 'Målepunkt'} · samme målemetode · n={option.evidence_ref.n_analyses}
                             </span>
                           </span>
                         </label>
                       ))}
                       {personalBaselineOptions.length === 0 && (
-                        <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.45rem' }}>
+                        <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.45rem' }}>
                           Intet fund opfylder endnu identitets-, metode- og confidencekravene (mindst 3 analyser).
                         </div>
                       )}
                     </fieldset>
                     <div style={{ borderLeft: `2px solid ${feedbackQualityColor}`, background: `${feedbackQualityColor}0b`, padding: '0.6rem 0.7rem' }}>
                       <div style={{ ...s.fieldLabel, color: feedbackQualityColor }}>{feedbackQuality.title}</div>
-                      <div style={{ color: '#b8b4a8', fontSize: '0.62rem', lineHeight: 1.45, marginTop: '0.22rem' }}>{feedbackQuality.detail}</div>
-                      {feedbackQuality.blockers.length > 1 && <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{feedbackQuality.blockers.slice(1).join(' · ')}</div>}
+                      <div style={{ color: '#b8b4a8', fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.22rem' }}>{feedbackQuality.detail}</div>
+                      {feedbackQuality.blockers.length > 1 && <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{feedbackQuality.blockers.slice(1).join(' · ')}</div>}
                     </div>
-                    {videoAnalysisCloseWarning && <div style={{ border: '1px solid rgba(200,146,58,0.28)', background: 'rgba(200,146,58,0.065)', color: '#c9b58f', padding: '0.55rem 0.65rem', fontSize: '0.62rem', lineHeight: 1.45 }}>Du har ændringer, der ikke er gemt. Tryk Gem feedback eller Fortryd ændringer, før du lukker.</div>}
+                    {videoAnalysisCloseWarning && <div style={{ border: '1px solid rgba(200,146,58,0.28)', background: 'rgba(200,146,58,0.065)', color: '#c9b58f', padding: '0.55rem 0.65rem', fontSize: '0.6875rem', lineHeight: 1.45 }}>Du har ændringer, der ikke er gemt. Tryk Gem feedback eller Fortryd ændringer, før du lukker.</div>}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
+                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
                       <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
-                        <button disabled={!videoAnalysisFeedbackDirty || updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnPrimary, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: !videoAnalysisFeedbackDirty || updating ? 0.5 : 1 }}>
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.6875rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
+                        <button disabled={!videoAnalysisFeedbackDirty || updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnPrimary, padding: '0.36rem 0.65rem', fontSize: '0.6875rem', opacity: !videoAnalysisFeedbackDirty || updating ? 0.5 : 1 }}>
                           {updating ? 'Gemmer…' : videoAnalysisFeedbackDirty ? 'Gem feedback' : 'Feedback gemt ✓'}
                         </button>
                       </span>
@@ -212,26 +212,26 @@ export default function VideoReviewModal({ coachRyd = false,
                     {sharedPersonalBaseline && (
                       <div style={{ borderLeft: '2px solid #c8923a', paddingLeft: '0.6rem' }}>
                         <div style={{ ...s.fieldLabel, color: '#c8923a', marginBottom: '0.22rem' }}>Personlig udvikling</div>
-                        <div style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45 }}>{sharedPersonalBaseline.text}</div>
-                        <div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', marginTop: '0.2rem' }}>Samme løft og variation · n={sharedPersonalBaseline.evidence_ref.n_analyses}</div>
+                        <div style={{ color: '#c9b47f', fontSize: '0.6875rem', lineHeight: 1.45 }}>{sharedPersonalBaseline.text}</div>
+                        <div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.2rem' }}>Samme løft og variation · n={sharedPersonalBaseline.evidence_ref.n_analyses}</div>
                       </div>
                     )}
                     {athleteFeedbackSections.map(section => (
                       <div key={section.label}>
                         <div style={{ ...s.fieldLabel, marginBottom: '0.22rem' }}>{section.label}</div>
-                        {section.items.map((item, index) => <div key={index} style={{ color: section.color, fontSize: '0.68rem', lineHeight: 1.45 }}>{item.text}</div>)}
+                        {section.items.map((item, index) => <div key={index} style={{ color: section.color, fontSize: '0.6875rem', lineHeight: 1.45 }}>{item.text}</div>)}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45, marginTop: '0.35rem' }}>Der er ingen tekstfeedback. Atleten ser kun stangbanen, når du deler.</div>
+                  <div style={{ color: '#7a7770', fontSize: '0.6875rem', lineHeight: 1.45, marginTop: '0.35rem' }}>Der er ingen tekstfeedback. Atleten ser kun stangbanen, når du deler.</div>
                 )}
               </div>
 
         )
         const actions = (
               <div style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(237,234,226,0.08)' }}>
-                <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.45, marginBottom: '0.7rem' }}>Reviewet viser den gemte måling. Originalvideoen lagres ikke i appen endnu.</div>
+                <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.45, marginBottom: '0.7rem' }}>Reviewet viser den gemte måling. Originalvideoen lagres ikke i appen endnu.</div>
                 <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {feedbackEditable && <button disabled={updating || !feedbackQuality.canShare} onClick={() => saveApproveShareVideoAnalysis(analysis)} style={{ ...s.btnPrimary, opacity: updating || !feedbackQuality.canShare ? 0.5 : 1 }}>Gem, godkend og del feedback</button>}
                   {analysis.status === 'draft' && <><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Udelad måling'}</button><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'coach_approved')} style={{ ...s.btnPrimary, background: '#4f7d50', opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Godkend til baseline'}</button></>}
@@ -256,10 +256,10 @@ export default function VideoReviewModal({ coachRyd = false,
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? '1.15rem' : '1.4rem', color: '#edeae2', marginTop: isMobile ? 0 : '0.25rem' }}>
                     {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
                   </div>
-                  <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.3rem' }}>
+                  <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.3rem' }}>
                     {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')} · {analysis.load_kg != null ? `${analysis.load_kg} kg` : 'kg ikke angivet'} · {analysis.reps_count || 0} reps{analysis.rpe != null ? ` · RPE ${analysis.rpe}` : ''}
                   </div>
-                  {analysis.source_mode === 'athlete_submission' && <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem', marginTop: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>Sendt af atleten</div>}
+                  {analysis.source_mode === 'athlete_submission' && <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginTop: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>Sendt af atleten</div>}
                 </div>
                 {!isMobile && <button onClick={closeVideoAnalysisReview} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', flexShrink: 0 }}>Luk</button>}
               </div>
