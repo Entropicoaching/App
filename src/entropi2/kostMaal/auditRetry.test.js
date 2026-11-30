@@ -21,9 +21,11 @@ globalThis.__syntheticWeightHooks = {
   },
 }
 const adapter = new URL('../kostMaalKobling.mjs?audit-retry', import.meta.url).href
+// ORDRE 2600: hooken bor nu i kostVaegtLaesning.mjs (eksporteret videre fra kostMaalKobling.mjs); samme syntetiske hooks dér.
+const vaegt = new URL('../kostVaegtLaesning.mjs', import.meta.url).href
 const hookSource = 'export const { createElement, useState, useEffect } = globalThis.__syntheticWeightHooks'
 const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === 'react') return { url: context.parentURL === adapter
+  if (specifier === 'react') return { url: context.parentURL === adapter || context.parentURL === vaegt
     ? 'data:text/javascript,' + encodeURIComponent(hookSource)
     : new URL('../kostplan/coach/portal.fixture.mjs', import.meta.url).href, shortCircuit: true }
   return next(specifier, context)

@@ -29,11 +29,36 @@ const FANER = {
       til: "const mountKost = (host, props, latest, weight) => { let stop = false, cleanup; import('./entropi2/Entropi2Kost.mjs').then(m => { if (!stop) cleanup = m.mountKost(host, props, latest, weight) }); return () => { stop = true; cleanup?.() } }",
     },
   ],
+  // ORDRE 2600: coachens tre tungeste faner (Oversigt, Log, Kost & mål) bag deres faner. Dashboard.jsx har låste
+  // prøver, der læser kildeteksten, så filen er uændret; omskrivningen sker kun i bygget. Fanerne forhentes 5 s efter
+  // load (lazyDel) og viser "Indlæser…", hvis de åbnes før. Vægtlæsningens hook kaldes ved hver visning og hentes
+  // derfor fra sin egen lille fil (kostVaegtLaesning.mjs), ikke fra kostfanens modul.
+  'src/Dashboard.jsx': [
+    { navn: 'OversigtTab', sti: './dashboard/OversigtTab.jsx', label: 'Oversigt', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'LogTab', sti: './dashboard/LogTab.jsx', label: 'Log', reserve: 'Indlæser…', vedTryk: true },
+    {
+      fra: "import { entropi2Enabled, loadEntropi2Styles, CoachScreen, ConversationEntry, useEntropi2ReadContext, entropi2CalendarRead, entropi2ReadGate, entropi2MessageSummary, entropi2VideoQueueError, useEntropi2CoachNutrition, CoachKostMaal, useEntropi2KostVaegt, useEntropi2Dag, COACH_NOTE_SIGNAL_ENABLED } from './entropi2/coachEntry.mjs'",
+      // Hver del hentes direkte (som coachEntry.mjs gør), så kostfanens modul ikke kommer med i coachens første chunk.
+      til: [
+        "import { entropi2Enabled } from './entropi2/flag.mjs'",
+        "import { loadEntropi2Styles } from './entropi2/styles.mjs'",
+        "import CoachScreen from './entropi2/coach/CoachScreen.mjs'",
+        "import ConversationEntry from './entropi2/conversation/ConversationEntry.mjs'",
+        "import { useEntropi2ReadContext, entropi2CalendarRead, entropi2ReadGate } from './entropi2/coachReadContext.mjs'",
+        "import { entropi2MessageSummary, entropi2VideoQueueError } from './entropi2/coachMessageSummary.mjs'",
+        "import { useEntropi2CoachNutrition } from './entropi2/coachNutritionRead.mjs'",
+        "import { useEntropi2KostVaegt } from './entropi2/kostVaegtLaesning.mjs'",
+        "import { useEntropi2Dag } from './entropi2/dayClock.mjs'",
+        "import { COACH_NOTE_SIGNAL_ENABLED } from './coachNoteSignal.js'",
+        "const CoachKostMaal = lazyDel(() => import('./entropi2/kostMaalKobling.mjs'), 'Kost & mål', { reserve: 'Indlæser…', vedTryk: true })",
+      ].join(String.fromCharCode(10)),
+    },
+  ],
 }
 
 export function omskrivFaner(kode, liste, fil = 'fil') {
   let ud = kode
-  for (const { navn, sti, label, forhent = true, fra, til } of liste) {
+  for (const { navn, sti, label, forhent = true, reserve, vedTryk, fra, til } of liste) {
     const linje = fra ?? `import ${navn} from '${sti}'`
     const i = ud.indexOf(linje)
     const efter = ud.charCodeAt(i + linje.length)
@@ -41,7 +66,8 @@ export function omskrivFaner(kode, liste, fil = 'fil') {
     if (i === -1 || ud.indexOf(linje, i + 1) !== -1 || (efter !== 10 && efter !== 13) || (i > 0 && ud.charCodeAt(i - 1) !== 10)) {
       throw new Error(`lazy-faner: importlinjen "${linje}" findes ikke præcis én gang i ${fil}. Ret scripts/vite-lazy-faner.mjs.`)
     }
-    const ny = til ?? `const ${navn} = lazyDel(() => import('${sti}'), ${JSON.stringify(label)}${forhent ? '' : ', { forhent: false }'})`
+    const valg = [forhent ? '' : 'forhent: false', reserve ? `reserve: ${JSON.stringify(reserve)}` : '', vedTryk ? 'vedTryk: true' : ''].filter(Boolean)
+    const ny = til ?? `const ${navn} = lazyDel(() => import('${sti}'), ${JSON.stringify(label)}${valg.length ? `, { ${valg.join(', ')} }` : ''})`
     ud = ud.slice(0, i) + ny + ud.slice(i + linje.length)
   }
   return `import { lazyDel } from './lazyDel.jsx'\n${ud}`

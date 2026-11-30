@@ -12,7 +12,9 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const ROOT = join(import.meta.dirname, '..')
-const TAL = { samletGzipJs: 947365, dashboardGzip: 208727, athleteViewGzip: 99696 }
+// ORDRE 2600: coachens Oversigt, Log og Kost & mål er egne chunks; Dashboard 208727 -> 155646, samlet +0,7 % (fanerne
+// ligger nu i egne filer, der kun hentes ved brug eller forhentes).
+const TAL = { samletGzipJs: 954044, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 test('samlet gzip-JS og skærmenes chunks er højst 5 % over maalingen fra 2566r', { timeout: 240000 }, () => {
