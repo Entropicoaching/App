@@ -113,5 +113,7 @@ export function coachWeekFocus(series, weeks) {
     if (ready.at(-1) <= avg - 5) return { key: 'readiness', value: `Readiness ${formatNumber(Math.round(ready.at(-1)))}`,
       text: `i ${label} mod ${formatNumber(Math.round(avg))} ugerne før. Tjek søvn og belastning.` }
   }
+  // Ny klient: ingen af de fire uger har data, så der er intet at følge planen mod.
+  if (!series.some(s => s.values?.some(finite))) return { key: 'nodata', value: null, text: 'Ingen afsluttede uger med data endnu. Tallene kommer, når den første uge er gået.' }
   return { key: 'steady', value: null, text: 'Ugerne følger planen. Intet kræver en ændring lige nu.' }
 }

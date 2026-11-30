@@ -78,6 +78,7 @@ test('coachens fokus i "Uge for uge" følger kost, protein, e1RM og readiness', 
   assert.equal(coachWeekFocus(set('protein', [160, 160, 160, 120]), weeks).key, 'protein')
   assert.equal(coachWeekFocus(set('squat', [170, 168, 169, 170]), weeks).value, 'Squat står stille')
   assert.equal(coachWeekFocus(set('readiness', [76, 75, 77, 65]), weeks).key, 'readiness')
+  assert.equal(coachWeekFocus(base.map(s => ({ ...s, values: [null, null, null, null] })), weeks).key, 'nodata')
   const steady = coachWeekFocus(base, weeks)
   assert.equal(steady.key, 'steady')
   for (const f of [steady, coachWeekFocus(set('squat', [170, 168, 169, 170]), weeks)]) assert.doesNotMatch(f.text + f.value, /[↑↓→]|fordi|skyldes|derfor/)
