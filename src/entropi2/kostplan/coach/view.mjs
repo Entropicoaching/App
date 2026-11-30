@@ -3,6 +3,7 @@ import { recipeChoices } from './connections.mjs'
 import { suggestionReason } from '../generator/reasons.mjs'
 import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { micronutrientsView } from './micronutrients.mjs'
+import { PlanAdvice } from '../atlet/KostplanAtlet.mjs'
 
 const format = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 const macroText = value => value
@@ -50,6 +51,7 @@ export function coachPlanView(h, snapshot, actions) {
   !(s.localDraftOnly && s.publishedVersion === s.version) && h('p', null, s.localDraftOnly ? s.canPublish || s.activationError ? 'Lokal kladde' : 'Lokal kladde · ikke delt med atleten' : active ? 'Atleten har en aktiv dagsplan. Dine rettelser bliver først synlige efter ny aktivering.'
     : s.history.state === 'ready' ? 'Ingen aktiv dagsplan for denne dato. Atleten kan bruge kcal-trackeren.'
       : 'Status for atletens aktive dagsplan er endnu ikke tilgængelig.'),
+  s.activePlan?.date === s.date && h(PlanAdvice, { text: s.activePlan.portionGuidance }),
   h('label', { style: { display: 'grid', gap: '0.25rem' } }, 'Planens råd (valgfrit)',
     h('textarea', { name: 'portionGuidance', style: control, rows: 5, maxLength: 4000,
       value: s.portionGuidance ?? '', disabled: locked,

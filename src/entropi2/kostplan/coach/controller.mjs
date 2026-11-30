@@ -292,7 +292,8 @@ export function createCoachPlan(options = {}) {
           if (adapter !== activationAdapter) throw Error('Activation scope changed')
           await clearPending()
           publish({ busy: null, activationPending: false, publishedVersion: version,
-            activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true },
+            activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true,
+              portionGuidance: portionGuidance(plan.portionGuidance) ?? null },
             message: 'Planen er aktiveret for atleten.' })
           return true
         } catch {
