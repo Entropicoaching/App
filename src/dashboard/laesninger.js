@@ -106,12 +106,26 @@ export function lavLaesninger({
     return { setter, athleteId, retry: () => retry(athleteId),
       current: () => !e2Replaced(generation) && (!currentProgramAthleteRef || currentProgramAthleteRef.current === athleteId) }
   }
+  // ORDRE 2612: de fem indbakkelæsninger, der kun kræver coachens id, startes ved mount sammen med
+  // atletlæsningen i stedet for først når atletlisten er hentet og vist. Den første indbakkeopdatering
+  // genbruger dem (ingen dobbelt læsning); er de ældre end 30 s, læses de igen som før.
+  function startIndbakkeGrundlag() {
+    if (!e2Gen) return
+    const laesninger = [fetchTodayActivity(), fetchVideoReviewQueue(), fetchTrainingSignals(), fetchAutomationAlerts(), fetchCoachBriefingSeen()]
+    laesninger.forEach(laesning => Promise.resolve(laesning).catch(() => {})) // aldrig uhaandteret afvisning; allSettled ser stadig fejlen
+    e2Gen.grundlag = { startet: Date.now(), laesninger }
+  }
+  function tagIndbakkeGrundlag() {
+    const grundlag = e2Gen?.grundlag
+    if (e2Gen) e2Gen.grundlag = null
+    return grundlag && Date.now() - grundlag.startet < 30000 ? [...grundlag.laesninger] : null
+  }
   async function refreshCoachInbox() {
     return inboxRefreshRunnerRef.current(async () => {
       setInboxRefreshing(true)
       try {
         const athleteIds = videoCoachAthletesRef.current.map(athlete => athlete.id)
-        const requests = [fetchTodayActivity(), fetchVideoReviewQueue(), fetchTrainingSignals(), fetchAutomationAlerts(), fetchCoachBriefingSeen()]
+        const requests = tagIndbakkeGrundlag() || [fetchTodayActivity(), fetchVideoReviewQueue(), fetchTrainingSignals(), fetchAutomationAlerts(), fetchCoachBriefingSeen()]
         if (athleteIds.length) {
           requests.push(fetchLatestMessages(athleteIds))
           if (dataEnoughEnabled()) requests.push(fetchCalendarWeeks(athleteIds), fetchCalendarProgress(athleteIds))
@@ -821,7 +835,7 @@ export function lavLaesninger({
   }
 
   return {
-    refreshCoachInbox, fetchLastBackup, fetchAthletes, isoMonday, fetchAthleteActivityLogs, fetchAthleteWeekSummaries,
+    refreshCoachInbox, startIndbakkeGrundlag, fetchLastBackup, fetchAthletes, isoMonday, fetchAthleteActivityLogs, fetchAthleteWeekSummaries,
     fetchCalendarWeeks, fetchCalendarProgress, fetchProfilesLastSeen, fetchTodayActivity, fetchVideoReviewQueue, fetchTrainingSignals,
     fetchAutomationAlerts, fetchCoachBriefingSeen, fetchWeeks, fetchExerciseLibrary, fetchLatestMessages, fetchMessages,
     fetchAthleteLogs, fetchVideoCoachHistory, fetchAthleteWeightLogs, fetchAthleteReadiness, fetchAthletePRs, fetchMeetResults,

@@ -397,7 +397,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
 
   /* eslint-disable react-hooks/refs -- fabrikkerne får ref-objekterne med, men læser .current kun i hændelses- og effekt-callbacks, præcis som før ordre 377 */
   const {
-    refreshCoachInbox, fetchLastBackup, fetchAthletes, fetchAthleteWeekSummaries, fetchCalendarWeeks, fetchCalendarProgress,
+    refreshCoachInbox, startIndbakkeGrundlag, fetchLastBackup, fetchAthletes, fetchAthleteWeekSummaries, fetchCalendarWeeks, fetchCalendarProgress,
     fetchVideoReviewQueue, fetchWeeks, fetchExerciseLibrary, fetchLatestMessages, fetchMessages, fetchAthleteLogs,
     fetchVideoCoachHistory, fetchAthleteWeightLogs, fetchAthleteReadiness, fetchAthletePRs, fetchMeetResults, fetchMeetPlan,
     fetchWarmupTemplates,
@@ -607,7 +607,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
     fetchAthletes, fetchAthleteWeightLogs, fetchCalendarProgress, fetchCalendarWeeks, fetchExerciseLibrary, fetchLastBackup,
     fetchMeetPlan, fetchMeetResults, fetchMessages, fetchVideoCoachHistory, fetchWarmupTemplates, fetchWeeks,
     isMobile, loadError, loading, markMessagesRead: e2 ? () => {} : markMessagesRead, openAwaitingAnalysisVideo, openVideoAnalysisReview,
-    refreshCoachInbox, selectedAthlete, snoozeMigratedRef, videoAnalysisReview, videoReviewOpenedRef, videoReviewRequest,
+    refreshCoachInbox, startIndbakkeGrundlag, selectedAthlete, snoozeMigratedRef, videoAnalysisReview, videoReviewOpenedRef, videoReviewRequest,
     view, weeksLogsLoadedForRef, ...(e2 ? { entropi2: true } : {}),
   })
 

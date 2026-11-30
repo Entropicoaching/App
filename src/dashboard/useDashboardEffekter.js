@@ -11,11 +11,11 @@ export function useDashboardEffekter({
   fetchAthletes, fetchAthleteWeightLogs, fetchCalendarProgress, fetchCalendarWeeks, fetchExerciseLibrary, fetchLastBackup,
   fetchMeetPlan, fetchMeetResults, fetchMessages, fetchVideoCoachHistory, fetchWarmupTemplates, fetchWeeks,
   isMobile, loadError, loading, markMessagesRead, openAwaitingAnalysisVideo, openVideoAnalysisReview,
-  refreshCoachInbox, selectedAthlete, snoozeMigratedRef, videoAnalysisReview, videoReviewOpenedRef, videoReviewRequest,
+  refreshCoachInbox, startIndbakkeGrundlag = () => {}, selectedAthlete, snoozeMigratedRef, videoAnalysisReview, videoReviewOpenedRef, videoReviewRequest,
   view, weeksLogsLoadedForRef, entropi2 = false,
 }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- kører bevidst kun ved mount af Dashboard; session.user.id er fast for instansens levetid
-  useEffect(() => { fetchAthletes(); fetchExerciseLibrary(); fetchLastBackup() }, [])
+  useEffect(() => { startIndbakkeGrundlag(); fetchAthletes(); fetchExerciseLibrary(); fetchLastBackup() }, [])
   // Engangs-migrering: flyt evt. gamle localStorage-snoozes ind i DB, så de ikke tabes
   // når snooze nu synces via athletes.snooze_until. Kører én gang når atleter er hentet.
   useEffect(() => {

@@ -54,6 +54,7 @@ export const supabase = {
       fixture.calls.push({ table: 'rpc', op: 'rpc', name })
       return Promise.resolve({ data: name === 'claim_athlete_profile_v3' ? '00000000-0000-4000-8000-000000000001' : null, error: null })
     }
+    if (name === 'entropi_training_signals_v1') return Promise.resolve({ data: [], error: null })
     if (name === 'get_my_shared_video_analyses_v3') return Promise.resolve({ data: [], error: null })
     throw Error('Unexpected RPC in synthetic training test: ' + name)
   },
