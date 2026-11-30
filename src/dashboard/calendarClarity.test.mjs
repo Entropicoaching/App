@@ -286,7 +286,7 @@ test('only boolean ON changes the calendar; OFF ignores the new read props', () 
     assert.equal(nodes(tree, n => n.props['data-calendar-board']).length, 0)
     assert.equal(blockButtons(tree).length, 0)
     assert.equal(nodes(tree, n => n.props.className === 'entropi2-calendar-profile' || n.type === 'style').length, 0)
-    assert.equal(nodes(tree, n => n.props['aria-current'] === 'date')[0].props.style.fontSize, '0.42rem')
+    assert.equal(nodes(tree, n => n.props['aria-current'] === 'date')[0].props.style.fontSize, '0.6875rem')
   }
 })
 

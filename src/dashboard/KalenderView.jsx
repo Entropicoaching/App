@@ -45,7 +45,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
           const profileStyle = modern ? { background: 'transparent', border: 0, borderRadius: 0, margin: 0,
             font: 'inherit', color: 'inherit', textAlign: 'left', boxSizing: 'border-box', minHeight: 44 } : {}
           const boardLegend = (
-            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#4a4844', marginTop: '0.75rem', letterSpacing: '0.05em', lineHeight: 1.7 }}>
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', marginTop: '0.75rem', letterSpacing: '0.05em', lineHeight: 1.7 }}>
               "Klar · N uger" = N fyldte uger tilbage fra og med den uge atleten træner nu. "Sidste uge — planlæg næste" = kun den nuværende uge er fyldt. Brug "Udsæt" hvis du allerede har styr på det og ikke vil mindes om det i nogle dage. Prikken = sidst loggede træning.
             </div>
           )
@@ -123,11 +123,11 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
               <div style={{ ...s.card, marginBottom: '1.5rem', borderColor: 'rgba(200,146,58,0.28)', background: 'linear-gradient(135deg, rgba(200,146,58,0.065), rgba(28,28,24,0.5))' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
                   <div style={{ ...s.cardLabel, color: '#c8923a', marginBottom: 0 }}>Planoverblik</div>
-                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', color: planningNeeds.length ? '#c8923a' : '#6cba6c', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: planningNeeds.length ? '#c8923a' : '#6cba6c', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                     {planningNeeds.length ? `${planningNeeds.length} næste beslutning${planningNeeds.length === 1 ? '' : 'er'}` : 'Alle planer har luft'}
                   </div>
                 </div>
-                <div style={{ color: '#98948a', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: featuredPlanEntries.length ? '0.75rem' : 0 }}>
+                <div style={{ color: '#98948a', fontSize: '0.6875rem', lineHeight: 1.45, marginBottom: featuredPlanEntries.length ? '0.75rem' : 0 }}>
                   Et sparringslag: det viser næste beslutningspunkt og begrundelsen — ikke en automatisk træningsforskrift.
                 </div>
 
@@ -138,18 +138,18 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <button onClick={() => openProfile(entry.athlete, 'program')} style={{ background: 'none', border: 0, padding: 0, color: '#edeae2', cursor: 'pointer', fontSize: '0.86rem', textAlign: 'left' }}>{entry.athlete.name}</button>
-                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', letterSpacing: '0.04em', color: tone.color, border: `1px solid ${tone.border}`, background: tone.background, padding: '0.16rem 0.32rem' }}>{entry.headline}</span>
+                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.04em', color: tone.color, border: `1px solid ${tone.border}`, background: tone.background, padding: '0.16rem 0.32rem' }}>{entry.headline}</span>
                         </div>
-                        <div style={{ marginTop: '0.25rem', fontSize: '0.65rem', color: '#7a7770', lineHeight: 1.4 }}>{entry.sparring}</div>
+                        <div style={{ marginTop: '0.25rem', fontSize: '0.6875rem', color: '#7a7770', lineHeight: 1.4 }}>{entry.sparring}</div>
                       </div>
-                      <button style={{ ...s.btnGhost, color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)', fontSize: '0.55rem', padding: '0.35rem 0.6rem' }} onClick={() => openPlanReview(entry)}>Åbn plan</button>
+                      <button style={{ ...s.btnGhost, color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)', fontSize: '0.6875rem', padding: '0.35rem 0.6rem' }} onClick={() => openPlanReview(entry)}>Åbn plan</button>
                     </div>
                   )
                 })}
 
                 {remainingPlanEntries.length > 0 && (
                   <details style={{ borderTop: '1px solid rgba(237,234,226,0.07)', marginTop: featuredPlanEntries.length ? 0 : '0.65rem', paddingTop: '0.45rem' }}>
-                    <summary style={{ minHeight: 36, display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', letterSpacing: '0.05em' }}>
+                    <summary style={{ minHeight: 36, display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.05em' }}>
                       Vis resterende {remainingPlanEntries.length} · {planCounts.covered || 0} dækket
                     </summary>
                     <div style={{ marginTop: '0.3rem' }}>
@@ -159,9 +159,9 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                           <div key={entry.athlete.id} style={{ padding: '0.55rem 0', borderTop: '1px solid rgba(237,234,226,0.05)', display: 'flex', justifyContent: 'space-between', gap: '0.6rem', alignItems: 'center' }}>
                             <div style={{ minWidth: 0 }}>
                               <div style={{ color: '#b8b4a8', fontSize: '0.75rem' }}>{entry.athlete.name}</div>
-                              <div style={{ marginTop: '0.12rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem', color: tone.color }}>{entry.headline}</div>
+                              <div style={{ marginTop: '0.12rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: tone.color }}>{entry.headline}</div>
                             </div>
-                            <button style={{ ...s.btnGhost, fontSize: '0.5rem', padding: '0.3rem 0.5rem' }} onClick={() => openPlanReview(entry)}>Åbn</button>
+                            <button style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.3rem 0.5rem' }} onClick={() => openPlanReview(entry)}>Åbn</button>
                           </div>
                         )
                       })}
@@ -183,13 +183,13 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                         <div key={b.a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.5rem 0', borderBottom: '1px solid rgba(237,234,226,0.04)', flexWrap: 'wrap' }}>
                           <div onClick={() => openProfile(b.a, 'program')} style={{ cursor: 'pointer', flex: 1, minWidth: '140px' }}>
                             <span style={{ fontSize: '0.85rem', color: '#edeae2' }}>{b.a.name}</span>
-                            <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.55rem', color: b.status === 'none' ? '#e05555' : '#c8923a', marginLeft: '0.6rem' }}>{reasonText(b)}</span>
+                            <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: b.status === 'none' ? '#e05555' : '#c8923a', marginLeft: '0.6rem' }}>{reasonText(b)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
-                            <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: '#4a4844' }}>Udsæt</span>
-                            <button onClick={() => snooze(3)} style={{ ...s.btnGhost, fontSize: '0.5rem', padding: '0.25rem 0.45rem' }}>3d</button>
-                            <button onClick={() => snooze(7)} style={{ ...s.btnGhost, fontSize: '0.5rem', padding: '0.25rem 0.45rem' }}>7d</button>
-                            <input type="date" onChange={e => e.target.value && snoozeAthlete(b.a.id, e.target.value)} style={{ ...s.fieldInput, fontSize: '0.55rem', padding: '0.2rem 0.3rem', width: '120px' }} />
+                            <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: '#4a4844' }}>Udsæt</span>
+                            <button onClick={() => snooze(3)} style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.25rem 0.45rem' }}>3d</button>
+                            <button onClick={() => snooze(7)} style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.25rem 0.45rem' }}>7d</button>
+                            <input type="date" onChange={e => e.target.value && snoozeAthlete(b.a.id, e.target.value)} style={{ ...s.fieldInput, fontSize: '0.6875rem', padding: '0.2rem 0.3rem', width: '120px' }} />
                           </div>
                         </div>
                       )
@@ -207,8 +207,8 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                       <div key={b.a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.4rem 0', borderBottom: '1px solid rgba(237,234,226,0.04)' }}>
                         <span style={{ fontSize: '0.82rem', color: '#7a7770' }}>{b.a.name}</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
-                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', color: '#4a4844' }}>udsat til {fmtDate(new Date(b.snoozedUntil))}</span>
-                          <button onClick={() => snoozeAthlete(b.a.id, null)} style={{ ...s.btnGhost, fontSize: '0.5rem', padding: '0.25rem 0.45rem' }}>Vis nu</button>
+                          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844' }}>udsat til {fmtDate(new Date(b.snoozedUntil))}</span>
+                          <button onClick={() => snoozeAthlete(b.a.id, null)} style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.25rem 0.45rem' }}>Vis nu</button>
                         </div>
                       </div>
                     ))}
@@ -224,7 +224,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
               {modern && <style>{`.entropi2-calendar-profile:focus-visible { outline: 2px solid #f1c675; outline-offset: -3px; }`}</style>}
               <div style={{ marginBottom: '1.5rem' }}>
                 <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.8rem', fontWeight: 400, color: '#edeae2', margin: 0 }}>Overblik</h1>
-                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.58rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#4a4844', marginTop: '0.25rem' }}>
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#4a4844', marginTop: '0.25rem' }}>
                   {board.length - needs.length} af {board.length} klar · har du husket at planlægge deres træning?
                 </div>
               </div>
@@ -285,7 +285,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                       <select
                         value=""
                         onChange={e => { const a = visibleAthletes.find(x => x.id === e.target.value); if (a) openCalBlockBuilder(a) }}
-                        style={{ ...s.fieldSelect, fontSize: modern ? 14 : '0.6rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem', width: 'auto', color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)' }}
+                        style={{ ...s.fieldSelect, fontSize: modern ? 14 : '0.6875rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem', width: 'auto', color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)' }}
                       >
                         <option value="">+ Opstil blokke for…</option>
                         {visibleAthletes.map(a => <option key={a.id} value={a.id} style={{ color: '#edeae2' }}>{a.name}</option>)}
@@ -293,12 +293,12 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                     </div>
 
                     {placed.length === 0 ? (
-                      <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', padding: '0.75rem 0' }}>
+                      <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', padding: '0.75rem 0' }}>
                         Ingen atleter med datoer endnu — sæt en startdato nedenfor, så lægger blokkene sig her.
                       </div>
                     ) : (
                       <>
-                      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 12 : '0.46rem', letterSpacing: modern ? 'normal' : '0.06em', color: modern ? '#c4c0b5' : '#4a4844', marginTop: '0.4rem', ...(modern ? { lineHeight: 1.5 } : {}) }}>
+                      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 12 : '0.6875rem', letterSpacing: modern ? 'normal' : '0.06em', color: modern ? '#c4c0b5' : '#4a4844', marginTop: '0.4rem', ...(modern ? { lineHeight: 1.5 } : {}) }}>
                         <time dateTime={todayDay}>I dag · {today0.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' })}</time>
                         {' · Denne uge er fremhævet. Tryk på en tom celle for at oprette en uge.'}
                       </div>
@@ -320,7 +320,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                             {/* Dato-header */}
                             <div style={{ display: 'flex', height: modern ? 32 : 22, borderBottom: '1px solid rgba(237,234,226,0.06)' }}>
                               {cols.map((d, i) => (
-                                <div key={i} aria-current={i === todayCol ? 'date' : undefined} title={i === todayCol ? 'Denne uge' : undefined} style={{ position: 'relative', width: COL_W, flexShrink: 0, textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 12 : '0.42rem', color: i === todayCol ? '#f1c675' : (modern ? '#c4c0b5' : '#4a4844'), background: i === todayCol ? 'rgba(200,146,58,0.18)' : 'transparent', fontWeight: i === todayCol ? 700 : 400, lineHeight: modern ? '32px' : '22px' }}>
+                                <div key={i} aria-current={i === todayCol ? 'date' : undefined} title={i === todayCol ? 'Denne uge' : undefined} style={{ position: 'relative', width: COL_W, flexShrink: 0, textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 12 : '0.6875rem', color: i === todayCol ? '#f1c675' : (modern ? '#c4c0b5' : '#4a4844'), background: i === todayCol ? 'rgba(200,146,58,0.18)' : 'transparent', fontWeight: i === todayCol ? 700 : 400, lineHeight: modern ? '32px' : '22px' }}>
                                   {d.getDate()}/{d.getMonth() + 1}
                                 </div>
                               ))}
@@ -377,9 +377,9 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                                         display: 'flex', alignItems: 'center', gap: '0.25rem', padding: '0 0.35rem',
                                       }}>
                                       <span style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
-                                      <span style={{ fontSize: modern ? 14 : '0.6rem', color: '#edeae2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ph.name || 'Uden blok'}</span>
-                                      {isDone && <span style={{ color, fontSize: '0.55rem', flexShrink: 0 }}>✓</span>}
-                                      {isActive && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.4rem', textTransform: 'uppercase', color, flexShrink: 0 }}>nu</span>}
+                                      <span style={{ fontSize: modern ? 14 : '0.6875rem', color: '#edeae2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ph.name || 'Uden blok'}</span>
+                                      {isDone && <span style={{ color, fontSize: '0.6875rem', flexShrink: 0 }}>✓</span>}
+                                      {isActive && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', textTransform: 'uppercase', color, flexShrink: 0 }}>nu</span>}
                                     </TimelineAction>
                                   )
                                 })}
@@ -396,21 +396,21 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                     {/* Dato-redigerings-panel */}
                     {timelineEdit && (
                       <div style={{ marginTop: '0.75rem', padding: '0.6rem 0.75rem', background: '#16160f', border: '1px solid rgba(200,146,58,0.3)', borderRadius: 3 }}>
-                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 14 : '0.5rem', letterSpacing: modern ? 'normal' : '0.08em', textTransform: modern ? 'none' : 'uppercase', color: '#c8923a', marginBottom: '0.4rem', ...(modern ? { overflowWrap: 'anywhere' } : {}) }}>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: modern ? 14 : '0.6875rem', letterSpacing: modern ? 'normal' : '0.08em', textTransform: modern ? 'none' : 'uppercase', color: '#c8923a', marginBottom: '0.4rem', ...(modern ? { overflowWrap: 'anywhere' } : {}) }}>
                           {modern ? <>Rediger blok: {timelineEdit.block} · {timelineEdit.name} · Uge {timelineEdit.weeks[0].week_number}–{timelineEdit.weeks[timelineEdit.weeks.length - 1].week_number}<br />Startdato: <time dateTime={timelineEdit.firstStartIso}>{timelineEdit.firstStartIso}</time></> : <>Startdato — {timelineEdit.name} · {timelineEdit.block}</>}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem' }}
+                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6875rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem' }}
                             onClick={() => { const d = new Date(timelineEdit.firstStartIso + 'T12:00:00'); const iso = isoOf(new Date(d.getTime() - 7 * dayMs)); setTimelineEdit(p => ({ ...p, firstStartIso: iso })); setBlockStartDate(timelineEdit.athleteId, timelineEdit.weeks, iso) }}>‹ 1 uge</button>
                           <input type="date" value={timelineEdit.firstStartIso}
                             {...(modern ? { 'aria-label': 'Blokkens startdato' } : {})}
                             onChange={e => { if (e.target.value) { setTimelineEdit(p => ({ ...p, firstStartIso: e.target.value })); setBlockStartDate(timelineEdit.athleteId, timelineEdit.weeks, e.target.value) } }}
                             style={{ ...s.fieldInput, fontSize: modern ? 14 : '0.7rem', ...(modern ? { minHeight: 44, boxSizing: 'border-box' } : {}), padding: '0.25rem 0.4rem', width: 'auto' }} />
-                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem' }}
+                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6875rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem' }}
                             onClick={() => { const d = new Date(timelineEdit.firstStartIso + 'T12:00:00'); const iso = isoOf(new Date(d.getTime() + 7 * dayMs)); setTimelineEdit(p => ({ ...p, firstStartIso: iso })); setBlockStartDate(timelineEdit.athleteId, timelineEdit.weeks, iso) }}>1 uge ›</button>
-                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem', marginLeft: 'auto' }} onClick={() => setTimelineEdit(null)}>Luk</button>
+                          <button style={{ ...s.btnGhost, fontSize: modern ? 14 : '0.6875rem', ...(modern ? { minHeight: 44 } : {}), padding: '0.3rem 0.5rem', marginLeft: 'auto' }} onClick={() => setTimelineEdit(null)}>Luk</button>
                         </div>
-                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', marginTop: '0.35rem', lineHeight: 1.6 }}>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#4a4844', marginTop: '0.35rem', lineHeight: 1.6 }}>
                           Sætter blokkens første uge til datoen og fordeler resten af ugerne fortløbende (7 dage pr. uge).
                         </div>
                       </div>
@@ -419,19 +419,19 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                     {/* Ikke planlagt-bakke */}
                     {tray.length > 0 && (
                       <div style={{ marginTop: '0.75rem' }}>
-                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#4a4844', marginBottom: '0.4rem' }}>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#4a4844', marginBottom: '0.4rem' }}>
                           Ikke planlagt på kalenderen ({tray.length})
                         </div>
                         {tray.map(r => (
                           <div key={r.a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', padding: '0.4rem 0', borderBottom: '1px solid rgba(237,234,226,0.04)', flexWrap: 'wrap' }}>
                             <div style={modern ? { minWidth: 0, maxWidth: '100%' } : undefined}>
                               <ProfileName {...profileProps} onClick={() => openProfile(r.a, 'program')} style={{ ...profileStyle, ...(modern ? { padding: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}), fontSize: '0.82rem', color: '#edeae2', cursor: 'pointer' }}>{r.a.name}</ProfileName>
-                              {r.wks.some(w => w.start_date) && <div role="alert" style={{ fontSize: '0.65rem', color: '#e99b86' }}>Startdato kunne ikke vises. Ret datoen.</div>}
+                              {r.wks.some(w => w.start_date) && <div role="alert" style={{ fontSize: '0.6875rem', color: '#e99b86' }}>Startdato kunne ikke vises. Ret datoen.</div>}
                             </div>
                             <div style={{ display: 'flex', gap: '0.4rem' }}>
-                              <button style={{ ...s.btnGhost, fontSize: '0.55rem', padding: '0.25rem 0.5rem' }}
+                              <button style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.25rem 0.5rem' }}
                                 onClick={() => r.phases[0] && openEdit(r, r.phases[0])}>Sæt startdato</button>
-                              <button style={{ ...s.btnGhost, fontSize: '0.55rem', padding: '0.25rem 0.5rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)' }}
+                              <button style={{ ...s.btnGhost, fontSize: '0.6875rem', padding: '0.25rem 0.5rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.4)' }}
                                 onClick={() => openCalBlockBuilder(r.a)}>+ blok</button>
                             </div>
                           </div>
@@ -452,7 +452,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                       const fmtD = d => d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' })
                       return (
                         <div style={{ marginTop: '0.75rem', padding: '1rem', background: '#16160f', border: '1px solid rgba(200,146,58,0.3)', borderRadius: 3 }}>
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#c8923a', marginBottom: '0.75rem' }}>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#c8923a', marginBottom: '0.75rem' }}>
                             Opstil blokke — {calBlockAthlete.name}{existing.length ? ` · fortsætter fra uge ${nextNum}` : ''}
                           </div>
                           <div style={{ marginBottom: '0.75rem' }}>
@@ -467,13 +467,13 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                                 return (
                                   <div key={block.id} title={`${block.name}: ${block.weeks} uge${block.weeks !== 1 ? 'r' : ''}`}
                                     style={{ width: `${pct}%`, flexShrink: 0, background: blockColor(block.name), display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                                    {block.weeks >= 2 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', color: '#141410', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 6px' }}>{block.name}</span>}
+                                    {block.weeks >= 2 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#141410', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 6px' }}>{block.name}</span>}
                                   </div>
                                 )
                               })}
                             </div>
                           )}
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.54rem', marginBottom: '0.85rem' }}>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', marginBottom: '0.85rem' }}>
                             <span style={{ color: '#7a7770' }}>Total: {totalWeeks} uger</span>
                             {endDate && <span style={{ color: '#7a7770' }}> · slutter {fmtD(endDate)}</span>}
                             {diffDays != null && (
@@ -500,7 +500,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
               <BoardContainer style={{ ...s.card }} {...(modern ? { 'data-calendar-board': true } : {})}>
                 {modern ? <summary style={{ minHeight: 44, cursor: 'pointer', color: '#edeae2', fontSize: 14, overflowWrap: 'anywhere' }}>Alle atleter ({board.length})</summary> : <div style={s.cardLabel}>Alle atleter</div>}
                 {board.length === 0 ? (
-                  <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', padding: '1rem 0' }}>Ingen atleter</div>
+                  <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', padding: '1rem 0' }}>Ingen atleter</div>
                 ) : board.map((b, i) => {
                   const chip = b.status === 'ferie' ? { t: '🌴 Ferie', c: '#5b9bb5' }
                     : b.isSnoozed ? { t: `⏾ Udsat`, c: '#7a7770' }
@@ -517,12 +517,12 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                     <ProfileRow key={b.a.id} {...profileProps} onClick={() => openProfile(b.a, 'program')}
                       style={{ ...profileStyle, ...(modern ? { width: '100%' } : {}), display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.7rem 0', borderBottom: i < board.length - 1 ? '1px solid rgba(237,234,226,0.05)' : 'none', cursor: 'pointer', flexWrap: 'wrap' }}>
                       <ProfileContent style={{ fontSize: '0.9rem', color: '#edeae2', minWidth: '130px', flexShrink: 0, ...(modern ? { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}) }}>{b.a.name}</ProfileContent>
-                      <ProfileContent style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.55rem', color: '#7a7770', flex: 1, minWidth: '160px' }}>{detail}</ProfileContent>
+                      <ProfileContent style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: '#7a7770', flex: 1, minWidth: '160px' }}>{detail}</ProfileContent>
                       <ProfileContent style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
                         <ProfileContent style={{ width: '6px', height: '6px', borderRadius: '50%', background: lastColor(b.daysSince) }} />
-                        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', color: lastColor(b.daysSince), minWidth: '64px' }}>{lastText(b.daysSince)}</span>
+                        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', color: lastColor(b.daysSince), minWidth: '64px' }}>{lastText(b.daysSince)}</span>
                       </ProfileContent>
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.06em', color: chip.c, border: `1px solid ${chip.c}55`, padding: '0.2rem 0.5rem', flexShrink: 0 }}>{chip.t}</span>
+                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6875rem', letterSpacing: '0.06em', color: chip.c, border: `1px solid ${chip.c}55`, padding: '0.2rem 0.5rem', flexShrink: 0 }}>{chip.t}</span>
                     </ProfileRow>
                   )
                 })}
