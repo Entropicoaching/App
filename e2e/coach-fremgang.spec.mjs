@@ -14,6 +14,10 @@ const OUT_DIR = process.env.E2E_OUT || join(new URL('.', import.meta.url).pathna
 mkdirSync(OUT_DIR, { recursive: true })
 const uuid = (a, n) => `${a}${String(n).padStart(7, '0')}-${a}${a}${a}${a}-4${a}${a}${a}-8${a}${a}${a}-${a}${a}${a}${a}${a}${a}${a}${a}${a}${a}${a}${a}`
 const DAY = 864e5
+// Ordre 2599: dato-afhaengig (7 vs 8 uger afhang af klokkeslaet). Alle dage regnes fra middag lokalt, og E2E_UR_DAGE flytter "i dag" frem.
+const UR_DAGE = Number(process.env.E2E_UR_DAGE || 0)
+const NU = (() => { const d = new Date(Date.now() + UR_DAGE * DAY); d.setHours(12, 0, 0, 0); return d.getTime() })()
+const dagIso = (dage, timer = 0) => new Date(NU - dage * DAY + timer * 36e5).toISOString()
 const B_ID = uuid('e', 1)
 
 const A = [ // [dage siden, navn, kg, reps]
@@ -29,8 +33,10 @@ const B = [
   ...[56, 42, 28, 14, 2].map((d, i) => [d, 'Squat topsæt', 120 + i * 5, 3]),
 ]
 
+const urFrem = async (ctx) => { if (UR_DAGE) { await ctx.clock.install({ time: new Date(Date.now() + UR_DAGE * DAY) }); await ctx.clock.resume() } }
+
 export function seedToAtleter() {
-  const seed = buildSeed()
+  const seed = buildSeed({ now: new Date(Date.now() + UR_DAGE * DAY) })
   const mk = (athleteId, prefix, saet, navne, comment) => {
     const wk = uuid(prefix, 1), se = uuid(prefix, 2)
     seed.tables.weeks.push({ id: wk, athlete_id: athleteId, week_number: 0, block_name: 'Base' })
@@ -42,13 +48,13 @@ export function seedToAtleter() {
     })
     seed.tables.exercise_logs.push(...saet.map(([dage, navn, kg, reps], i) => ({
       id: uuid(prefix === 'b' ? 'd' : '9', i + 1), exercise_id: idFor.get(navn), athlete_id: athleteId, set_number: 1, weight: kg, reps_completed: reps,
-      note: null, rpe_actual: null, rpe_planned: null, skipped: false, logged_at: new Date(Date.now() - dage * DAY + (i % 5) * 36e5).toISOString(),
+      note: null, rpe_actual: null, rpe_planned: null, skipped: false, logged_at: dagIso(dage, i % 5),
     })))
   }
   mk(ATHLETE_ID, 'b', A, [...new Set(A.map(s => s[1]))], null)
-  seed.tables.athletes.push({ id: B_ID, user_id: null, name: 'Atlet Stille', email: 'stille@e2e.test', status: 'active', hidden: false, snooze_until: null, competition_date: null, onboarding_completed_at: new Date().toISOString() })
+  seed.tables.athletes.push({ id: B_ID, user_id: null, name: 'Atlet Stille', email: 'stille@e2e.test', status: 'active', hidden: false, snooze_until: null, competition_date: null, onboarding_completed_at: dagIso(0) })
   mk(B_ID, 'a', B, [...new Set(B.map(s => s[1]))], 'Det stikker i skulderen ved bunden')
-  const pr = (id, aid, navn, w, r, dage) => ({ id, athlete_id: aid, exercise_name: navn, weight: w, reps: r, logged_at: new Date(Date.now() - dage * DAY).toISOString(), created_at: new Date(Date.now() - dage * DAY).toISOString() })
+  const pr = (id, aid, navn, w, r, dage) => ({ id, athlete_id: aid, exercise_name: navn, weight: w, reps: r, logged_at: dagIso(dage), created_at: dagIso(dage) })
   seed.tables.personal_records.push(
     pr(uuid('1', 1), ATHLETE_ID, 'Bænkpres topsæt', 110, 3, 4),
     pr(uuid('1', 2), ATHLETE_ID, 'Bænkpres - backoff', 112.5, 10, 20), // let saet: maa ikke vaere rekord
@@ -67,6 +73,7 @@ async function main() {
   try {
     // ---- Atlet A: det atleten selv ser (390)
     const aCtx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await urFrem(aCtx)
     const ap = await aCtx.newPage()
     ap.on('pageerror', err => console.error('[browser pageerror]', err))
     await ap.goto(APP_URL)
@@ -89,6 +96,7 @@ async function main() {
     // ---- Coach
     for (const [bredde, hoejde] of [[390, 844], [1280, 900]]) {
       const ctx = await browser.newContext({ viewport: { width: bredde, height: hoejde } })
+      await urFrem(ctx)
       const page = await ctx.newPage()
       page.on('pageerror', err => console.error('[browser pageerror]', err))
       const shot = (n) => page.screenshot({ path: join(OUT_DIR, `${FOER ? 'foer' : 'efter'}-${n}-${bredde}.png`), fullPage: true })
