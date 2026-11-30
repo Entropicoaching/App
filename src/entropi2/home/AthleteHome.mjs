@@ -291,6 +291,9 @@ export default function AthleteHome(props) {
     h(QuickLogs, { ...props, key: `${athlete?.id}:${model.today}`, today: model.today, getNow, kortDagsform: kostKlient,
       todayCard: u5TodayEnabled(props.u5Today) && !props.sessionReadOnly,
       trackingData, onRetry: () => setReadAttempt(n => n + 1) }),
+    // Marc 3. nov.: videocoachen skal kunne naas direkte fra startsiden. Ordre 2629: uden for den foldede "Mere i dag", saa det er ét tryk.
+    !props.sessionReadOnly && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20 }, 'data-film-set': '',
+      disabled: typeof onFilmSet !== 'function', onClick: () => latest.current.onFilmSet?.() }, 'Film et sæt til videocoach'),
     // Ordre 1541 (Marc 16. nov.: "pas på at det ikke føles for overvældende ... gem det i under kategorierne"):
     // træning og dagens logning står øverst; alt sekundært ligger samlet bag "Mere i dag".
     // Ordre 2370 (fund 11): foldet er Mere i dag næsten tomt, så ingen kortramme om det.
@@ -302,9 +305,6 @@ export default function AthleteHome(props) {
       // U8: påmindelse og coachsvar som push, kun når pakke D og nøglen findes. Ellers som i U7.
       u8Enabled('push', props.u8Push) && !props.sessionReadOnly && athlete?.id && h(PushCard, {
         key: `u8:${athlete.id}`, athleteId: athlete.id, client: props.u5Client, storage: props.storage, setTab: props.setTab }),
-      // Marc 3. nov.: videocoachen skal kunne naas direkte fra startsiden.
-      !props.sessionReadOnly && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20 }, 'data-film-set': '',
-        disabled: typeof onFilmSet !== 'function', onClick: () => latest.current.onFilmSet?.() }, 'Film et sæt til videocoach'),
       !props.sessionReadOnly && h(HomeCheckIn, { enabled, athleteId: athlete?.id, now, onHoliday: props.onHoliday, storage: props.storage }),
       week?.plan && h('details', { style: s.card, 'data-home-week-plan': '' },
         h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 44 } }, 'Se ugens plan'),
