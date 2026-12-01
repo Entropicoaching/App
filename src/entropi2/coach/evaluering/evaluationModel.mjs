@@ -80,8 +80,10 @@ function trainingModel(s, start, end) {
     })
     return { lift, value: best.length ? best.reduce((a, b) => Math.max(a, b)) : null }
   })
+  // A pass skipped in full is closed, not completed (same rule as u3/sessionCounts.mjs).
   const done = sessions.filter(session => session.exercises.every(ex =>
-    rows.filter(r => r.exercise_id === ex.id).length === ex.sets)).length
+    rows.filter(r => r.exercise_id === ex.id).length === ex.sets) &&
+    session.exercises.some(ex => rows.some(r => r.exercise_id === ex.id && r.skipped !== true))).length
   const notes = []
   for (const session of sessions) {
     if (text(session.athlete_comment)) notes.push({ key: `session-${session.id}`, day: null,
