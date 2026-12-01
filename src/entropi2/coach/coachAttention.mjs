@@ -49,6 +49,21 @@ export function painFromVoices(weeks, today) {
   return { week: n, date: hits[0].start_date, reason: (Number.isSafeInteger(n) ? `Smerte nævnt i uge ${n}` : 'Smerte nævnt i en pas-kommentar') + region }
 }
 
+// Ordre 2747 (Marc 17. nov.: beskeder er eneste kanal for skade): smerteord i atletens egne beskeder
+// de seneste 14 dage. Coachens beskeder tæller ikke. date er beskedens created_at, så en ny besked
+// samme dag efter en kvittering giver advarslen igen; teksten viser kun den danske dato.
+export function painFromMessages(messages, today) {
+  const day = calendarDay(today)
+  if (!day || !Array.isArray(messages)) return null
+  const from = addCalendarDays(day, -14)
+  const hits = messages.filter(m => m?.sender_role === 'athlete' && typeof m.content === 'string' && typeof m.created_at === 'string' && mentionsPain(m.content))
+    .map(m => ({ at: m.created_at, date: dayOf(m.created_at), parts: bodyPartsOf(m.content) })).filter(h => h.date && h.date >= from && h.date <= day)
+    .sort((a, b) => a.at.localeCompare(b.at))
+  if (!hits.length) return null
+  const last = hits.at(-1)
+  return { date: last.at, day: last.date, reason: `Smerte nævnt i en besked ${shortDate(last.date)}${regionText(last.parts)}` }
+}
+
 // (c) soreness_level mindst 4 på mindst 3 af de seneste 7 afsluttede dage.
 export function soreness(rows, today) {
   const day = calendarDay(today)
@@ -169,6 +184,15 @@ export function attentionCandidates({ athlete, day, attention, weeks, nutritionS
       const smerte = markFor(kind, found)
       if (!erKvitteret(kvitteringer, athlete.id, smerte)) { add('pain', RANK.pain, found); out.at(-1).smerte = smerte }
       break
+    }
+    // Ordre 2747: smerte i en besked. Én advarsel pr. atlet: vises der allerede smerte, følger beskeden
+    // med i samme kvittering (also), så noter og beskeder samme dag ikke giver to advarsler.
+    const fraBesked = painFromMessages(attention.messages, day)
+    const besked = fraBesked && markFor('messages', fraBesked)
+    if (besked && !erKvitteret(kvitteringer, athlete.id, besked)) {
+      const vist = out.find(c => c.u3 === 'pain')
+      if (vist) vist.smerte = { ...vist.smerte, also: [besked] }
+      else { add('pain', RANK.pain, fraBesked); out.at(-1).smerte = besked }
     }
     add('readiness', RANK.readinessDrop, readinessDrop(attention.readiness, day))
     if (daily) add('sleep', RANK.readinessDrop, sleepFromDaily(daily, day))
