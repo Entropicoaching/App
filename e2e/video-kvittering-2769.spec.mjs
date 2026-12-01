@@ -69,6 +69,9 @@ try {
   const tal = (await badge.textContent()).trim()
   console.log('coach: ulaest-tal paa Beskeder:', tal)
   assert.match(tal, /^[1-9]/, 'kvitteringen tæller som ulæst hos coachen')
+  // Tallet tæller kun atletbeskeder uden read_by_coach; seedet har ingen andre beskeder, så 1 er kvitteringen.
+  const ulaeste = mock.table('messages').filter(m => m.sender_role === 'athlete' && !m.read_by_coach)
+  assert.equal(tal, '1'); assert.deepEqual(ulaeste.map(m => m.id), [kvitteringer()[0].id])
   await page.getByRole('button', { name: /^Beskeder/ }).first().click()
   await page.waitForFunction(t => document.body.innerText.includes(t), 'Forstået, jeg prøver det', { timeout: 20000 })
   assert.ok(await ingenVandretScroll(page), 'coach: ingen vandret scroll')
