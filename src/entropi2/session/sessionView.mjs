@@ -219,6 +219,13 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         const resume = el('button', 'Fortsæt passet', { type: 'button' })
         resume.addEventListener('click', action(() => controller.resume())); body.append(resume)
       }
+      // Ordre 2729: et pas afsluttet før tid kan lukkes med ét tryk; de usete sæt skrives som sprunget over.
+      if (s.skip.showRest) {
+        const rest = el('button', `Spring resten over (${s.skip.restCount} sæt)`, { type: 'button', 'data-session-skip-rest': '' })
+        rest.disabled = !s.skip.canRest
+        rest.addEventListener('click', action(() => controller.skipRest(s.selection.stamp))); body.append(rest)
+      }
+      if (s.skip.message) body.append(el('p', s.skip.message, { role: 'status' }))
     }
     const timer = el('p', '', { role: 'timer', 'aria-label': 'Pause mellem sæt', 'aria-live': 'off' })
     body.append(timer)

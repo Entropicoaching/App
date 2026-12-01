@@ -163,6 +163,42 @@ export function createSessionController(latest, changed = () => {}) {
     changed()
     return !skipBusy(latest()) && write.phase !== 'error'
   }
+  // Ordre 2729 (Marc 30. nov.: "få hele appen og kosten op og kører"): fra opsummeringen kan
+  // atleten springe resten over. Samme rækker som "Spring øvelsen over", én øvelse ad gangen.
+  const restExercises = (p, session) => (session?.exercises || []).filter(ex => remaining(p, ex).length > 0)
+  const restKeys = (p, session) => restExercises(p, session).flatMap(ex => remaining(p, ex))
+  // Kun når mindst ét sæt er bekræftet og der er sæt tilbage.
+  const restOffered = (p, s) => !!s.session && s.open && s.summary && p.readOnly !== true &&
+    typeof p.onSkipExercise === 'function' && restKeys(p, s.session).length > 0 &&
+    s.logs.some(row => !row.skipped && s.session.exercises.some(ex =>
+      ex.id === row.exercise_id && row.set_number > 0 && row.set_number <= ex.sets))
+  function restAllowed(p, s) {
+    return restOffered(p, s) && !p.onHoliday && !p.programLoading &&
+      !p.exerciseLogsLoading && !p.exerciseLogsError && !p.pendingSessionAction &&
+      !skipBusy(p) && restKeys(p, s.session).every(key => ['idle', 'error'].includes(status(p, key))) &&
+      ![...writes.values()].some(w => w.phase === 'saving')
+  }
+  async function writeRest(stamp) {
+    const p = latest(), s = state()
+    if (dead || stamp !== s.selection?.stamp || !restAllowed(p, s)) return false
+    const keys = restKeys(p, s.session), exercises = restExercises(p, s.session)
+    const write = { stamp, keys, undo: false, phase: 'saving' }, startedIn = lifetime
+    skipWrite = write; skipConfirm = null; error = ''; changed()
+    const valid = () => !dead && lifetime === startedIn && skipWrite === write && resolve(latest()) &&
+      state().open && state().summary && state().selection?.stamp === stamp
+    try {
+      for (const ex of exercises) {
+        if (!valid()) break
+        const result = await latest().onSkipExercise(ex)
+        if (result === false) { write.phase = 'error'; break }
+      }
+      if (write.phase === 'saving') write.phase = valid() ? 'settled' : 'error'
+    } catch { write.phase = 'error' }
+    if (dead || lifetime !== startedIn || !resolve(latest()) || skipWrite !== write) return false
+    if (write.phase === 'error') error = 'Handlingen kunne ikke bekræftes. Kontrollér sættene og prøv igen.'
+    changed()
+    return !skipBusy(latest()) && write.phase !== 'error'
+  }
   function state() {
     const p = latest(), session = resolve(p), logs = confirmed(p)
     const day = !dead && programStamp(p) ? findDagensPas(p.allWeeks, p.currentWeek, logs) : null
@@ -183,6 +219,9 @@ export function createSessionController(latest, changed = () => {}) {
       canSet: skipAllowed(p, base) && typeof p.onSkipSet === 'function',
       canExercise: skipAllowed(p, base) && typeof p.onSkipExercise === 'function' && exerciseReady(p, base),
       count: next ? remaining(p, next.exercise).length : 0,
+      showRest: restOffered(p, { ...base, session, logs }),
+      canRest: !!session && restAllowed(p, { ...base, session, logs }),
+      restCount: session ? restKeys(p, session).length : 0,
       message: skipBlocked ? skipWrite.phase === 'saving' ? 'Behandler spring over. Vent på svar.'
         : skipWrite.keys.some(k => parked(p, k)) ? 'Spring over kunne ikke synkroniseres. Kontakt din coach.'
         : skipWrite.keys.some(k => queued(p, k)) ? 'Spring over venter på net. Ikke bekræftet gemt.'
@@ -223,6 +262,7 @@ export function createSessionController(latest, changed = () => {}) {
     skipSet: (expected, stamp) => writeSkip(expected, stamp, 'set'),
     skipExercise: (expected, stamp) => writeSkip(expected, stamp, 'exercise'),
     unskipSet: (expected, stamp) => writeSkip(expected, stamp, 'undo'),
+    skipRest: stamp => writeRest(stamp),
     finish() {
       if (!state().open) return false
       if (!finished) { finished = true; error = ''; changed() }
