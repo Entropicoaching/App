@@ -23,7 +23,7 @@ function build(specs) {
   p.calendarWeeks = Object.fromEntries(specs.map(s => [s.id, s.weeks ?? calm]))
   p.coachActionsStatus = { calendar: 'ready', activity: { state: 'ready', day, ids, rows: specs.map(s => logOn(s.id, s.logAgo ?? 0)) } }
   p.coachMorningData = { messages: { state: 'ready', day, ids, rows: [] },
-    videos: { state: 'ready', day, ids, rows: specs.filter(s => s.video).map(s => ({ id: `v-${s.id}`, athlete_id: s.id, status: 'draft', created_at: '2026-11-02T08:00:00Z' })) } }
+    videos: { state: 'ready', day, ids, rows: specs.filter(s => s.video).map(s => ({ id: `v-${s.id}`, athlete_id: s.id, status: 'draft', source_mode: 'athlete_submission', created_at: '2026-11-02T08:00:00Z' })) } }
   p.coachNutrition = { ...p.coachNutrition, athleteIds: ids, rows: [], targets: [] }
   p.u3Data = true
   p.u3Attention = { day, ids, complete: true, readiness: [],

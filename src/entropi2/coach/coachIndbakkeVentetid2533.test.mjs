@@ -8,7 +8,7 @@ import { CoachView, ventetidTekst } from './CoachScreen.mjs'
 
 const view = created => {
   const p = productionFixture()
-  p.coachMorningData.videos.rows = [{ id: 'v1', athlete_id: athleteId, status: 'draft', ...(created ? { created_at: created } : {}) }]
+  p.coachMorningData.videos.rows = [{ id: 'v1', athlete_id: athleteId, status: 'draft', source_mode: 'athlete_submission', ...(created ? { created_at: created } : {}) }]
   return render(h(CoachView, { ...p, tab: 'inbox' }))
 }
 

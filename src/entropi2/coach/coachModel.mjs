@@ -117,7 +117,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
         reason: `${n} ${antalOrd(n, 'ulæst', 'ulæste')} ${track === 'teknik' ? antalOrd(n, 'teknikbesked', 'teknikbeskeder') : antalOrd(n, 'besked', 'beskeder')}` })
     }
     if (videos.usable) for (const video of videos.rows) {
-      if (video.athlete_id !== athlete.id || !video.id || video.status !== 'draft') continue
+      if (video.athlete_id !== athlete.id || !video.id || video.status !== 'draft' || video.source_mode !== 'athlete_submission') continue
       const videoKey = `${athlete.id}:${video.id}`
       if (videoKeys.has(videoKey)) continue
       videoKeys.add(videoKey)

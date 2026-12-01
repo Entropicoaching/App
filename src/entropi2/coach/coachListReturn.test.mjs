@@ -151,7 +151,7 @@ test('Dashboard preserves the inbox portion through task 17 profile return and r
   globalThis.localStorage = { getItem: () => null }
   fixture.coachMorningData.videos.rows = Array.from({ length: 25 }, (_, i) => ({
     id: `synthetic-video-${i}`, athlete_id: fixture.athletes[0].id,
-    status: 'draft', created_at: `${day}T10:00:00Z`,
+    status: 'draft', source_mode: 'athlete_submission', created_at: `${day}T10:00:00Z`,
   }))
   const before = JSON.stringify(fixture)
   try {
