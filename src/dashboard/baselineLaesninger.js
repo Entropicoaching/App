@@ -9,6 +9,7 @@ import { supabase, withRetry } from '../supabase'
 import { filterOpenAutomationAlerts } from '../automationAlerts'
 import { saetSmerteSignaler, medSaetSmerte } from '../saetSmerte'
 import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
+import { hentVideoHistorikPrLoeft } from './videoHistorikPrLoeft.mjs'
 import { planlagteReps, taellerIKg, logTegn } from './afvigelse'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords'
@@ -419,11 +420,13 @@ export function lavLaesninger({
     setVideoAnalysisLoading(true)
     setVideoAnalysisError(null)
     const [historyResult, baselineResult] = await Promise.all([
-      supabase.from('video_analyses')
-        .select('id,client_analysis_id,source_mode,lift,variation,load_kg,rpe,reps_count,status,analyzed_at,created_at,low_conf_pct,position_quality_pct,quality_flags,metrics,athlete_feedback,findings,engine_version,tracker_version,analysis_state,video_path')
-        .eq('athlete_id', athleteId)
-        .order('analyzed_at', { ascending: false })
-        .limit(30),
+      hentVideoHistorikPrLoeft((lift, loft) => {
+        let query = supabase.from('video_analyses')
+          .select('id,client_analysis_id,source_mode,lift,variation,load_kg,rpe,reps_count,status,analyzed_at,created_at,low_conf_pct,position_quality_pct,quality_flags,metrics,athlete_feedback,findings,engine_version,tracker_version,analysis_state,video_path')
+          .eq('athlete_id', athleteId)
+        if (lift) query = query.eq('lift', lift)
+        return query.order('analyzed_at', { ascending: false }).limit(loft)
+      }),
       supabase.from('athlete_baselines_v3')
         .select('lift,variation,metric_key,metric_method,baseline_version,median,mad,n_analyses,n_reps,last_analyzed_at')
         .eq('athlete_id', athleteId)
