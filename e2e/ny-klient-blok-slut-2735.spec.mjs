@@ -100,6 +100,12 @@ async function main() {
     if (/0 af 0/.test(fremgang)) brud.push('Fremgang viser 0 af 0')
     if (!fremgang.includes("1/1 pa")) brud.push('Fremgang viser ikke 1/1 pas')
     await atlet.screenshot({ path: join(OUT_DIR, '2735-atlet-fremgang.png') })
+    // Ordre 2740: blokken er slut uden ny blok; Hjem (fanen) siger præcis én gang, at coachen lægger næste blok.
+    await atlet.getByRole('button', { name: /^Hjem$/ }).last().click({ timeout: 10000 }); await atlet.waitForTimeout(2000)
+    const hjemRaa = await atlet.locator('body').innerText()
+    console.log('HJEM-FANE tekst: ' + hjemRaa.slice(0, 900))
+    if ((hjemRaa.match(/Blokken er slut. Din coach lægger næste blok./g) || []).length !== 1) brud.push('Hjem viser ikke linjen om næste blok præcis én gang')
+    await atlet.screenshot({ path: join(OUT_DIR, '2740-atlet-hjem.png') })
     if (/NaN|undefined|null|\[object|Infinity/.test(hjem + program + fremgang)) brud.push('NaN/undefined i Hjem, Program eller Fremgang')
     if (await atlet.evaluate(() => document.documentElement.scrollWidth) > MOBILE.width + 1) brud.push('vandret scroll paa 390 px')
     if (fejl.length) brud.push(`browserfejl: ${fejl.join(' | ').slice(0, 300)}`)

@@ -44,3 +44,13 @@ test('1714: ugyldig eller umulig slutdato falder tilbage til den gamle ferieteks
   assert.match(render({ onHoliday: true, athlete: { ...base.athlete, vacation_until: '2026-12-31' } }), /ferie til 31\. dec\..*venter fra 1\. jan\./)
   assert.match(render({ onHoliday: true, athlete: { ...base.athlete, vacation_until: '2026-02-28' } }), /venter fra 1\. mar\./)
 })
+
+test('2740: blokken er slut uden ny blok siger ét budskab; midt i blokken siger det ikke', () => {
+  const uge = (id, start) => ({ id, week_number: 1, start_date: start, sessions: [{ id: `s${id}`, weekday: 0, exercises: [{ id: `e${id}`, sets: 1 }] }] })
+  const log = id => ({ exercise_id: `e${id}`, set_number: 1, athlete_id: 'synthetic-athlete' })
+  const w = uge('a', '2026-10-26')
+  const html = render({ allWeeks: [w], currentWeek: w, exerciseLogs: [log('a')] })
+  assert.equal(count(html, /Blokken er slut\. Din coach lægger næste blok\./g), 1)
+  const midt = uge('b', '2026-11-16')
+  assert.doesNotMatch(render({ allWeeks: [midt], currentWeek: midt, exerciseLogs: [log('b')] }), /Blokken er slut/)
+})
