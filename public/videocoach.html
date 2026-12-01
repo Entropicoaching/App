@@ -8997,6 +8997,27 @@ function vcAthleteTrackedBarPath(lift) {
   } catch { return null; }
 }
 
+// ORDRE 2756 (Marc 1. dec.: "jeg ønsker at bar tacker og analysen kommer med så det ikke er en nøgen video"):
+// har atleten sporet sættet, følger hele analysen (reps, metrics, findings, stangbane) med videoen i
+// samme række. Uden gyldig sporing, eller hvis noget fejler, returneres null, og videoen sendes som før.
+function vcAthleteTrackedAnalysis(liftDisplay, parsed, athleteNote) {
+  try {
+    const path = latestCleanPath();
+    const lift = vcV3Lift(liftDisplay);
+    if (!path || path.superseded || !lift || (path.analysis?.lift && path.analysis.lift !== lift)) return null;
+    const metrics = collectMetrics();
+    if (!metrics || !lastVals || !path.reps || !path.reps.length) return null;
+    const ath = document.getElementById('athleteSel')?.value || 'Gæst';
+    const data = vcLegacyAnalysisData({ ath, lift: liftDisplay, parsed, path });
+    data.athlete_note = athleteNote || null;
+    const payload = buildV3AnalysisPayload({ athleteId: null, athleteName: ath, lift: liftDisplay,
+      variation: document.getElementById('variationSel').value, parsed, path, vals: lastVals,
+      legacy: data, baselines: [], sourceMode: 'athlete_submission' });
+    if (!payload.lift || !payload.reps_count) return null;
+    return vcV3DatabaseRow(payload, data, false);
+  } catch { return null; }
+}
+
 function vcAthleteFileToSend() {
   const original = vcAthletePendingFile;
   if (!original) return null;
@@ -9073,6 +9094,7 @@ async function vcAthleteUploadAndGo() {
       // kalibrere skiven manuelt, uden at skulle spørge.
       plateCalibration: vcPlateCalibReason,
       barPath: vcAthleteTrackedBarPath(lift),
+      analysis: vcAthleteTrackedAnalysis(liftDisplay, parsed, athleteNote),
       onProgress: fremgang ? fremgang.onProgress : null,
     });
     fremgang?.stop();
@@ -10653,7 +10675,7 @@ function vcV3RequestUploadAndGo(options) {
 
 // ORDRE 2441v: onProgress({ loaded, total }) får appens upload-progress-beskeder, mens sendingen venter.
 function vcV3RequestUploadAndGoRaw({ requestId = vcV3Uuid(), clientAnalysisId, file, mimeType,
-  lift, variation, loadKg = null, rpe = null, athleteNote = null, plateCalibration = null, barPath = null, onProgress = null }) {
+  lift, variation, loadKg = null, rpe = null, athleteNote = null, plateCalibration = null, barPath = null, analysis = null, onProgress = null }) {
   if (!VC_V3_ATHLETE_BRIDGE || !VC_V3_HOST)
     return Promise.reject(new Error('VideoCoach er ikke forbundet til appen'));
   return new Promise((resolve, reject) => {
@@ -10666,7 +10688,7 @@ function vcV3RequestUploadAndGoRaw({ requestId = vcV3Uuid(), clientAnalysisId, f
     vcV3UploadPending.set(requestId, { resolve, reject, timer, onProgress });
     VC_V3_HOST.postMessage({ type: `${VC_V3_MESSAGE_PREFIX}:upload-and-go`,
       requestId, clientAnalysisId, file, mimeType, lift, variation,
-      loadKg, rpe, athleteNote, plateCalibration, barPath }, location.origin);
+      loadKg, rpe, athleteNote, plateCalibration, barPath, analysis }, location.origin);
   });
 }
 
@@ -10880,23 +10902,9 @@ if (VC_V3_BRIDGE_ENABLED) {
   announce(); setTimeout(announce, 800);
 }
 
-saveBtn.onclick = async () => {
-  // ORDRE 57 · commit 1: standardvejen har ingen sporede tal at samle op -
-  // den uploader videoen. "Vis mig nu"/Start ender også her (se
-  // runFullAnalysis/vcAthletePreviewThree), så ATHLETE-broen bruger ALDRIG
-  // resten af denne funktion længere.
-  if (VC_V3_ATHLETE_BRIDGE) { await vcAthleteUploadAndGo(); return; }
-  const metrics = collectMetrics();
-  if (!metrics || !lastVals) { alert('Kør ⚡ Analysér løft først'); return; }
-  const athleteSelect = document.getElementById('athleteSel');
-  const selectedAthlete = athleteSelect.selectedOptions[0];
-  const ath = athleteSelect.value || 'Gæst';
-  const athleteId = selectedAthlete && selectedAthlete.dataset.athleteId || null;
-  const lift = document.getElementById('liftSel').value;
-  if (!lift) { alert('Vælg øvelse først'); return; }
-  const path = strokes.filter(s => s.type === 'path' && s.vel).pop();
-  const parsed = parseLoad(document.getElementById('loadInput').value.trim());
-  const data = {
+// ORDRE 2756: samme tal som det gamle Gem-spor og atletens Send bruger, ét sted (kræver at collectMetrics() har sat lastVals).
+function vcLegacyAnalysisData({ ath, lift, parsed, path }) {
+  return {
     schema_v: 2,
     athlete_name: ath,
     lift,
@@ -10967,6 +10975,25 @@ saveBtn.onclick = async () => {
     ai_text: aiPanel.hidden ? null : aiText.textContent,
     analyzed_at: new Date().toISOString(),
   };
+}
+
+saveBtn.onclick = async () => {
+  // ORDRE 57 · commit 1: standardvejen har ingen sporede tal at samle op -
+  // den uploader videoen. "Vis mig nu"/Start ender også her (se
+  // runFullAnalysis/vcAthletePreviewThree), så ATHLETE-broen bruger ALDRIG
+  // resten af denne funktion længere.
+  if (VC_V3_ATHLETE_BRIDGE) { await vcAthleteUploadAndGo(); return; }
+  const metrics = collectMetrics();
+  if (!metrics || !lastVals) { alert('Kør ⚡ Analysér løft først'); return; }
+  const athleteSelect = document.getElementById('athleteSel');
+  const selectedAthlete = athleteSelect.selectedOptions[0];
+  const ath = athleteSelect.value || 'Gæst';
+  const athleteId = selectedAthlete && selectedAthlete.dataset.athleteId || null;
+  const lift = document.getElementById('liftSel').value;
+  if (!lift) { alert('Vælg øvelse først'); return; }
+  const path = strokes.filter(s => s.type === 'path' && s.vel).pop();
+  const parsed = parseLoad(document.getElementById('loadInput').value.trim());
+  const data = vcLegacyAnalysisData({ ath, lift, parsed, path });
   // ORDRE 43 · lille, dæmpet tal - kun synligt i knappens tooltip, ingen ny UI.
   if (data.extra.total_ms != null) {
     const s = ms => Math.round(ms / 1000);

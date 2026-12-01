@@ -2,6 +2,8 @@
 // spore den lokalt. Rene funktioner (ingen Supabase-kald), så stien og
 // rækken kan testes hermetisk mod insert-policyens betingelser.
 
+import { validateVideoCoachPayloadBounds } from './videoCoachSubmission.js'
+
 export const VIDEOCOACH_UPLOAD_BUCKET = 'videocoach-uploads'
 // U2: bucketen tillader 500 MB, men Supabase-planens grænse pr. fil er 50 MB
 // (app-planen 9. nov., afsnit 2). Grænsen tjekkes her, før overførslen starter,
@@ -212,4 +214,31 @@ export function buildAwaitingAnalysisRow({
       plate_calibration: plateCalibration || null,
     },
   }
+}
+
+// ORDRE 2756 (Marc 1. dec.: "jeg ønsker at bar tacker og analysen kommer med så det ikke er en nøgen video"):
+// har atleten sporet sættet lokalt, sender videosiden analysen med. Kun disse analysefelter overtages, aldrig
+// identitet, status, coach_note, bias_note eller session_context (dem bestemmer buildAwaitingAnalysisRow).
+const TRACKED_ANALYSIS_FIELDS = [
+  'reps_count', 'rep_details', 'reps', 'metrics', 'findings', 'bar_path', 'skeleton', 'capture_context',
+  'engine_version', 'tracker_version', 'skeleton_version', 'feedback_version', 'low_conf_pct',
+  'position_quality_pct', 'quality_flags', 'athlete_feedback', 'ai_draft', 'analyzed_at', 'load_note',
+  'rom_cm', 'loss_pct', 'stick_pct', 'dip_pct', 'drift_cm', 'extra', 'ai_text',
+]
+
+// Samme client_analysis_id og samme række som den afventende; en gyldig analyse gør den complete. Er analysen
+// ugyldig (for stor, forkert antal reps, tal uden for grænserne), beholdes den afventende række uændret, så
+// videoen aldrig fejler på grund af analysen.
+export function applyTrackedAnalysis(row, analysis) {
+  if (!analysis || typeof analysis !== 'object' || Array.isArray(analysis)) return row
+  const candidate = { ...row }
+  for (const field of TRACKED_ANALYSIS_FIELDS) {
+    if (analysis[field] === undefined || (field === 'bar_path' && analysis[field] == null)) continue
+    candidate[field] = analysis[field]
+  }
+  candidate.analysis_state = 'complete'
+  if (!Array.isArray(candidate.reps) || candidate.reps.some(value => !Number.isFinite(value)) ||
+      candidate.reps.length !== candidate.reps_count) return row
+  if (validateVideoCoachPayloadBounds(candidate)) return row
+  return candidate
 }
