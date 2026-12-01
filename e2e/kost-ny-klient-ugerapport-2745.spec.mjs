@@ -79,6 +79,10 @@ async function main() {
     krav(/Kostdage mod mål 4 af 7 kostdage med vurderbart mål/.test(ud.fremgang), 'Mine tal: ikke 4 af 7 proteindage: ' + ud.fremgang.slice(0, 300))
     krav(/4 af 7 vurderede dage ramt/.test(ud.coachLinje), 'coachens kostlinje: ikke 4 af 7: ' + ud.coachLinje)
     krav(/Kostdage logget: 6\/7/.test(ud.coachForside) && /Proteinmål nået mod kostplan: 3 af 6 loggede dage/.test(ud.coachForside), 'ugerapportens proteindage er ikke 3 af 6 over 26.11-1.12')
+    // Ordre 2748: vinduet star ved hvert proteindage-tal.
+    krav(/Proteinmål nået mod kostplan: 3 af 6 loggede dage \(seneste 7 dage\)/.test(ud.coachForside), 'ugerapporten nævner ikke vinduet seneste 7 dage')
+    krav(/seneste 14 dage/.test(ud.coachLinje), 'coachens kostlinje nævner ikke 14 dage')
+    krav(/De seneste 14 dage, uden i dag/.test(ud.fremgang), 'Mine tal nævner ikke 14 dage uden i dag')
     krav(JSON.stringify(mock.table('meal_logs').map(m => [m.date, m.kcal, m.protein])) === JSON.stringify(DAGE), 'logs aendret')
     krav(!fejl.length, `browserfejl: ${fejl.join(' | ').slice(0, 300)}`)
   } finally { await browser.close().catch(() => {}); await vite.stop().catch(() => {}); await mock.close().catch(() => {}) }
