@@ -170,6 +170,7 @@ export function lavBeskederOgVaegt({
         const Header = expanded ? 'div' : 'button'
         const preview = athleteVideoPathPreview(analysis.bar_path)
         const feedback = analysis.athlete_feedback || {}
+        const reply = Array.isArray(feedback.reply) ? feedback.reply.filter(item => item?.text).slice(0, 1) : []
         const works = Array.isArray(feedback.works) ? feedback.works.filter(item => item?.text).slice(0, 2) : []
         const focus = Array.isArray(feedback.focus) ? feedback.focus.filter(item => item?.text).slice(0, 2) : []
         const nextSet = Array.isArray(feedback.next_set) ? feedback.next_set.filter(item => item?.text).slice(0, 2) : []
@@ -208,10 +209,11 @@ export function lavBeskederOgVaegt({
                 <div style={{ display: 'grid', gap: '0.7rem' }}>
                   <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => openVideoFeedbackFollowUp(analysis, { setMessageInput, setMsgTrack, setTab }, ATHLETE_VIDEO_LIFTS[analysis.lift] || analysis.lift, athleteVideoVariationLabel(analysis.lift, analysis.variation))}>Spørg om denne feedback</button>
                   {personalBaseline && <div style={{ borderLeft: '2px solid #c8923a', background: 'rgba(200,146,58,0.04)', padding: '0.55rem 0.65rem' }}><div style={{ ...s.fieldLabel, color: '#c8923a' }}>Din udvikling</div><div style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{videoCoachPersonalBaselineAthleteText(personalBaseline)}</div><div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', lineHeight: 1.4, marginTop: '0.25rem' }}>Sammenlignet med {personalBaseline.evidence_ref.n_analyses} kvalitetssikrede analyser af samme løft og variation.</div></div>}
+                  {reply.length > 0 && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem' }}><div style={{ ...s.fieldLabel, color: '#67dff5' }}>Svar fra din coach</div>{reply.map((item, index) => <div key={index} style={{ color: '#edeae2', fontSize: '0.74rem', lineHeight: 1.5, marginTop: '0.25rem', whiteSpace: 'pre-wrap' }}>{item.text}</div>)}</div>}
                   {works.length > 0 && <div><div style={s.fieldLabel}>Det fungerer</div>{works.map((item, index) => <div key={index} style={{ color: '#9fbd9a', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {focus.length > 0 && <div><div style={s.fieldLabel}>Dit fokus</div>{focus.map((item, index) => <div key={index} style={{ color: '#d79a83', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {nextSet.length > 0 && <div><div style={s.fieldLabel}>Næste gang</div>{nextSet.map((item, index) => <div key={index} style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
-                  {!works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
+                  {!reply.length && !works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
                 </div>
               </div>
             )}

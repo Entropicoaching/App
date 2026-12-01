@@ -1,5 +1,5 @@
 import { canonicalFeedback } from './coachSaveNext.mjs'
-import { createSaveApproveShareHandler } from './videoSaveApproveShare.mjs'
+import { createSaveApproveShareHandler, createSendReplyHandler } from './videoSaveApproveShare.mjs'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // "Gennemgå måling": status (godkend/del/udelad), feedback gem/fortryd/luk,
 // åbn en afventende atlet-video til sporing og åbn review-modalen.
@@ -32,6 +32,12 @@ export function lavVideoReviewHandlinger({
     setVideoAnalysisFeedbackDraft, setVideoAnalysisBaselineFindingId,
     setVideoAnalysisFeedbackDirty, setVideoAnalysisCloseWarning,
     fetchVideoCoachHistory, fetchVideoReviewQueue, showFlash,
+  })
+  const sendVideoReply = createSendReplyHandler({
+    selectedAthlete, videoAnalysisUpdatingId, supabase, setVideoAnalysisUpdatingId,
+    setVideoAnalysisReviewError, setVideoAnalysisReview, setVideoAnalyses,
+    setVideoAnalysisFeedbackDraft, setVideoAnalysisFeedbackDirty, setVideoAnalysisCloseWarning,
+    fetchVideoCoachHistory, fetchVideoReviewQueue, showFlash, videoCoachFeedbackDraft,
   })
   const reviewVideoAnalysis = createVideoReviewStatusHandler({
   selectedAthlete, videoAnalysisUpdatingId, videoAnalysisFeedbackDirty,
@@ -191,6 +197,6 @@ export function lavVideoReviewHandlinger({
   }
 
   return {
-    saveApproveShareVideoAnalysis, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview,
+    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview,
   }
 }

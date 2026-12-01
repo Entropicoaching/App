@@ -51,7 +51,7 @@ ${note}` : receipt
   }
   const feedback = row.athlete_feedback || {}
   // Ordre 2575: har feedbacken flere afsnit, får hvert en overskrift; ét afsnit alene er uændret.
-  const used = [['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
+  const used = [['reply', 'Svar:'], ['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
     lines: (Array.isArray(feedback[key]) ? feedback[key] : []).filter(item => typeof item?.text === 'string').map(item => item.text) }))
     .filter(section => section.lines.length)
   return used.map(section => (used.length > 1 ? [section.title, ...section.lines] : section.lines).join('\n')).join('\n')
