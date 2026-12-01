@@ -28,7 +28,7 @@ test('U9 7: videosiden sender atletens sporing med, og appen lægger den i rækk
   const send = html.slice(html.indexOf('async function vcAthleteUploadAndGo'), html.indexOf('function vcAthleteCancelUpload'))
   assert.match(send, /barPath: vcAthleteTrackedBarPath\(lift\)/)
   const raw = html.slice(html.indexOf('function vcV3RequestUploadAndGoRaw'), html.indexOf('function vcV3RequestAbortUpload'))
-  assert.match(raw, /barPath = null/); assert.match(raw, /loadKg, rpe, athleteNote, plateCalibration, barPath \}/)
+  assert.match(raw, /barPath = null/); assert.match(raw, /loadKg, rpe, athleteNote, plateCalibration, barPath(, analysis)? \}/)
   const bro = read('./athlete/useVideoCoachBro.js')
   assert.equal((bro.match(/barPath: message\.barPath/g) || []).length, 2)
 })
