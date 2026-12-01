@@ -12,7 +12,7 @@ import { recordSilentFail, attachPendingSilentFails, clearPendingSilentFails, ma
   clearUploadInflight, takeStaleUploadInflight } from '../athleteSilentFailLog'
 import { flushVideoCoachDraftQueue, isRetryableVideoCoachError,
   queueVideoCoachDraft, saveVideoCoachDraft } from '../videoCoachSubmission'
-import { buildAwaitingAnalysisRow, buildVideoUploadPath, validateVideoUploadRequest,
+import { applyTrackedAnalysis, buildAwaitingAnalysisRow, buildVideoUploadPath, validateVideoUploadRequest,
   videoSendCoachLoginReason, videoSendRaekkeFejl, videoUploadAlreadyExistsError, videoUploadMaxBytes, videoUploadReserveFejl, videoUploadReserveMulig, VIDEOCOACH_UPLOAD_BUCKET } from '../videoCoachUpload'
 import { ATHLETE_VIDEOCOACH_PREFIX, ATHLETE_VIDEOCOACH_QUEUE_CHANGED,
   validateAthleteVideoCoachRow } from './videoCoachBro'
@@ -240,12 +240,12 @@ export function useVideoCoachBro({
             return
           }
         }
-        const row = buildAwaitingAnalysisRow({
+        const row = applyTrackedAnalysis(buildAwaitingAnalysisRow({
           athleteId: currentAthlete.id, athleteName: currentAthlete.name,
           clientAnalysisId: message.clientAnalysisId, lift: message.lift, variation: message.variation,
           loadKg: message.loadKg, rpe: message.rpe, athleteNote: message.athleteNote, videoPath: path,
           plateCalibration: message.plateCalibration, barPath: message.barPath,
-        })
+        }), message.analysis)
         // ORDRE 131 · commit 3: rid coachen med en videorække der reelt bliver
         // gemt - ventende stille-fejl-koder (G14/G15/G16) lægges kun ind her,
         // rydningen sker nedenfor FØRST når gemningen er bekræftet, så en

@@ -5,6 +5,9 @@
 //    og der gemmes ingen raekke.
 //  - ny (udkast 20261130_video_payload_bounds_awaiting.sql): raekken gemmes som awaiting_analysis, og coachen kan
 //    fuldfoere den med reps (UPDATE til complete). bias_note paa athlete_submission afvises stadig (2676).
+// ORDRE 2756: atleten sporer sættet i testen, så sendingen nu bærer analysen med og rækken er complete (også med den gamle regel,
+// fordi en fuldført række altid var lovlig). Den afventende række (usporet sæt) bevises i PGlite (videoCoachPayloadBounds2673.sql.test.mjs
+// og videoAnalyseMedVideo2756.test.mjs).
 // Kørsel: node e2e/video-payload-regel-2678.spec.mjs
 // (E2E_VITE_PORT, E2E_MOCK_PORT, VITE_SUPABASE_URL og E2E_LAGER_PORT kan sættes; OUT_2678 vælger mappen.)
 
@@ -21,7 +24,7 @@ const NOTE = 'god dybde i bunden'
 const REGEL_NAVN = 'video_analyses_v3_payload_bounds'
 const LAGER_PORT = Number(process.env.E2E_LAGER_PORT || 8995)
 
-function memoryBucket() {
+export function memoryBucket() {
   const store = new Map()
   return {
     store,
@@ -31,7 +34,7 @@ function memoryBucket() {
   }
 }
 
-function startLager(env) {
+export function startLager(env) {
   const server = createServer(async (req, res) => {
     const chunks = []
     for await (const c of req) chunks.push(c)
@@ -46,7 +49,7 @@ function startLager(env) {
 }
 
 // Hjem, "Mere i dag", "Film et sæt til videocoach", tegnet klip, start, skive, notat, stangbane, send.
-async function filmAndSend(page, clipPath) {
+export async function filmAndSend(page, clipPath) {
   await page.getByText('Mere i dag', { exact: true }).click({ timeout: 15000 })
   await page.getByText('Film et sæt til videocoach', { exact: true }).click()
   const frame = page.frameLocator('iframe[title="VideoCoach"]')
@@ -73,7 +76,7 @@ async function filmAndSend(page, clipPath) {
     status: await frame.locator('#athleteStatus').innerText().catch(() => '') }
 }
 
-async function coachSend(browser, clipPath, out, regel) {
+export async function coachSend(browser, clipPath, out, regel) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const errors = []
   page.on('pageerror', err => errors.push(err.message))
@@ -122,10 +125,10 @@ async function main() {
     const gammel = await coachSend(browser, clipPath, out, 'gammel')
     const gammelRaekker = await raekker()
     console.log('gammel', JSON.stringify({ state: gammel.state, status: gammel.status.replace(/\s+/g, ' ').slice(0, 200), raekker: gammelRaekker.length }))
-    assert.notEqual(gammel.state, 'sent', 'gammel regel: blev sendt')
-    assert.ok(gammel.sideTekst.includes('Ikke sendt') && gammel.sideTekst.includes('serveren kunne ikke oprette analysen'), `gammel regel: danske fejltekst mangler (${gammel.sideTekst.slice(-300)})`)
-    assert.ok(!gammel.sideTekst.includes(REGEL_NAVN) && !/payload|check constraint/i.test(gammel.sideTekst), 'gammel regel: reglens navn laa i teksten')
-    assert.equal(gammelRaekker.length, 0, 'gammel regel: der blev gemt en raekke')
+    assert.equal(gammel.state, 'sent', `gammel regel: ikke sendt (${gammel.status})`)
+    assert.equal(gammelRaekker.length, 1, 'gammel regel: forventede én raekke')
+    assert.equal(gammelRaekker[0].analysis_state, 'complete', 'gammel regel: sporet saet skal gemmes som complete')
+    assert.ok(gammelRaekker[0].reps_count >= 1 && gammelRaekker[0].rep_details.length === gammelRaekker[0].reps_count, 'gammel regel: reps og rep_details stemmer ikke')
     assert.deepEqual(gammel.errors, [], 'gammel regel: kastede fejl')
     await mock.close(); mock = null
 
@@ -138,21 +141,18 @@ async function main() {
     assert.equal(ny.state, 'sent', `ny regel: ikke sendt (${ny.status})`)
     assert.equal(nyRaekker.length, 1, 'ny regel: forventede én raekke')
     const row = nyRaekker[0]
-    assert.equal(row.analysis_state, 'awaiting_analysis')
+    assert.equal(row.analysis_state, 'complete')
+    assert.ok(row.reps_count >= 1 && row.rep_details.length === row.reps_count, 'ny regel: reps og rep_details stemmer ikke')
+    assert.ok(row.bar_path && row.bar_path.dx.length > 0, 'ny regel: stangbanen fulgte ikke med')
     assert.equal(row.session_context?.athlete_note, NOTE)
     assert.equal(lagerEnv.VIDEO.store.has(row.video_path), true, 'klippet ligger ikke i videolageret')
     assert.deepEqual(ny.errors, [], 'ny regel: kastede fejl')
-    const reps = [{ rep: 1 }, { rep: 2 }, { rep: 3 }]
-    // Uden reps afvises fuldfoerelsen, bias_note afvises (2676), med reps og rep_details gaar den igennem.
-    assert.equal((await patch(row.id, { analysis_state: 'complete' })).status, 400, 'complete uden reps blev ikke afvist')
-    const biasFejl = await patch(row.id, { analysis_state: 'complete', reps_count: 3, metrics: {}, findings: [], rep_details: reps, bias_note: 'roterer' })
+    // bias_note paa athlete_submission afvises stadig (2676), ogsaa paa en fuldfoert raekke.
+    const biasFejl = await patch(row.id, { bias_note: 'roterer' })
     assert.equal(biasFejl.status, 400, 'bias_note paa athlete_submission blev ikke afvist')
     assert.equal((await biasFejl.json()).code, '23514')
-    const ok = await patch(row.id, { analysis_state: 'complete', reps_count: 3, metrics: {}, findings: [], rep_details: reps, bias_note: null })
-    assert.equal(ok.status, 200, `fuldfoerelse med reps afvist: ${await ok.text()}`)
-    assert.equal((await raekker())[0].analysis_state, 'complete')
 
-    console.log('\nGRØN: gammel regel giver dansk fejltekst og ingen raekke; ny regel gemmer awaiting_analysis og coachen fuldfoerer med reps')
+    console.log('\nGRØN: et sporet saet sendes som complete med reps, rep_details og stangbane under begge regler; bias_note afvises stadig')
     process.exitCode = 0
   } catch (err) {
     console.error('\nFEJL:', err.message)
