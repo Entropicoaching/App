@@ -110,12 +110,13 @@ async function main() {
     // Coachen retter midt i ugen: (a) vaegt pas 2, (b) bytter oevelse pas 2, (c) vaegt paa oevelse i det loggede pas 1.
     await coach.goto(APP_URL); await coach.waitForTimeout(2500)
     await coach.getByRole('button', { name: /Åbn programmet for Testklient/ }).first().click({ timeout: 20000 }); await coach.waitForTimeout(1200)
+    await coach.getByRole('button', { name: /^Dag 2 Bænk/ }).or(coach.getByRole('button', { name: /^UGE 1/i })).first().waitFor({ timeout: 20000 })
     if (!(await coach.getByRole('button', { name: /^Dag 2 Bænk/ }).count())) { await coach.getByRole('button', { name: /^UGE 1/i }).first().click(); await coach.waitForTimeout(800) }
     const retVaegt = async (oevelse, kg) => {
       await coach.getByRole('button', { name: 'Rediger anbefalet vægt for ' + oevelse }).last().click({ timeout: 8000 })
       await coach.getByLabel('Anbefalet vægt (kg)').fill(String(kg)); await coach.getByRole('button', { name: 'Gem', exact: true }).last().click(); await coach.waitForTimeout(1000)
     }
-    await coach.getByRole('button', { name: /^Dag 2 Bænk/ }).first().click(); await coach.waitForTimeout(600)
+    await coach.getByRole('button', { name: /^Dag 2 Bænk/ }).first().click({ timeout: 20000 }); await coach.waitForTimeout(600)
     await retVaegt('Bænk', 90)
     await coach.getByRole('button', { name: 'Rediger Bænk' }).first().click(); await coach.getByLabel('Navn', { exact: true }).fill('Frontbøjning')
     // ORDRE 2738: soegelisten staar aaben, og ét tryk paa Gem skal gemme det skrevne navn.
