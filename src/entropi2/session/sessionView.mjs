@@ -156,6 +156,8 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       body.append(warm)
     }
     body.append(el('h1', summary ? 'Opsummering af passet' : s.next?.exercise.name || s.session.title || 'Dagens pas', { tabindex: '-1', 'data-heading': '' }))
+    const videoFocus = !summary && s.next && typeof p.videoFocusFor === 'function' ? p.videoFocusFor(s.next.exercise.name, clock.Date.now()) : null
+    if (videoFocus) body.append(el('p', `Coachens fokus: ${videoFocus}`, { class: 'muted', 'data-video-fokus': '' }))
     if (!summary) body.append(createSessionOverview(doc, { p, s, now: clock.Date.now(),
       active: () => active() && overviewStamp === overviewScope(latest(), controller.state()),
       returnToLog: () => {

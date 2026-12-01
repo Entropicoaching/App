@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import AthleteHome from './AthleteHome.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
+import { videoFocusForExercise } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
 import { readCoachWarmup } from '../session/opvarmning/coachWarmup.mjs'
 import { mountHomeSession } from './homeSessionBridge.mjs'
@@ -36,6 +37,8 @@ export default function HomeSession(props) {
   const coachWarmupFailed = warmupShown && warmupRead.failed === true
   latest.current = props.enabled === true ? { ...props, sessionRecordReceipts, lastSetsByName, rpeUsedLastTime, coachWarmupTemplates, coachWarmupFailed } : props
   // Ordre 2033f: atletens eget valg under Mig (huskes pr. atlet paa telefonen); kun visningen af pausetimeren.
+  // Ordre 2781: coachens videofokus ved øvelsens løft, læst fra de delte videoer Hjem allerede har.
+  if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
   useEffect(() => {
     if (props.enabled !== true || !athleteId || !rpeWriter) return

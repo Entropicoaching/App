@@ -1,3 +1,4 @@
+import { hovedloeftFamilie } from '../../exerciseProgress.js'
 // Ordre 1669: antal ulæste coachbeskeder til linjen på Hjem. Samme regel som fanens prik
 // (coach, ingen read_at), minus de beskeder, samtalen har meldt som set via unreadHost.
 const seenByConversation = new Map()
@@ -61,6 +62,24 @@ export function videoFeedbackText(row) {
     if (item) return item.text.trim()
   }
   return ''
+}
+
+// Ordre 2781: coachens fokus (kun focus) fra det nyeste delte videosvar, højst 21 dage gammelt, for samme løft som øvelsen i dagens pas.
+// Uafhængig af ulæst-status, så fokus står ved stangen også efter samtalen er læst.
+const LIFT_FAMILIE = { squat: 'squat', bench: 'baenk', deadlift: 'doedloeft', sumo: 'sumo' }
+const FOKUS_DAGE = 21
+export function videoFocusForExercise(athleteId, exerciseName, now) {
+  const family = hovedloeftFamilie(exerciseName)
+  if (!family || !Number.isFinite(now)) return null
+  const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
+  const fokus = r => {
+    const list = r?.athlete_feedback?.focus
+    return Array.isArray(list) ? list.find(i => typeof i?.text === 'string' && i.text.trim())?.text.trim() ?? '' : ''
+  }
+  const row = (sharedRows.get(athleteId) ?? [])
+    .filter(r => LIFT_FAMILIE[r.lift] === family && fokus(r) && at(r) > 0 && now - at(r) <= FOKUS_DAGE * 86400000)
+    .sort((a, b) => at(b) - at(a))[0]
+  return row ? fokus(row) : null
 }
 
 // Nyeste ulæste videosvar med tekst, hvis det er nyere end den nyeste ulæste coachbesked; ellers null.
