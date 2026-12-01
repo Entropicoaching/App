@@ -137,3 +137,32 @@ test('ordre 2764: lyden ligger i egen privat bucket med loft og kun lydtyper; ro
   await db.exec(read(DRAFT))
   assert.notEqual((await db.query(`select to_regclass('public.video_talesvar') as t`)).rows[0].t, null)
 })
+
+// ORDRE 2780: udkastet kan køres to gange, og rollback nægter, når der findes talesvar (Marc 3. nov. 17:50: ingen sletning).
+test('ordre 2780: udkastet kører to gange uden fejl; rollback nægter med rækker og virker uden', { timeout: 180000 }, async () => {
+  const { db, as, analyse, talesvar } = await setup()
+  const antal = async sql => Number((await db.query(sql)).rows[0].n)
+  const policies = () => antal(`select count(*) n from pg_policies where tablename = 'video_talesvar' or policyname like 'talesvar_%'`)
+  const foer = await policies()
+  assert.equal(foer, 9)
+  await db.exec(read(DRAFT)) // anden kørsel (setup kørte den første)
+  assert.equal(await policies(), foer)
+  assert.equal(await antal(`select count(*) n from storage.buckets where id = 'video-talesvar'`), 1)
+  const mine = await analyse(ATHLETES.mine, PEOPLE.athlete)
+  assert.equal((await talesvar(PEOPLE.coach, { analysisId: mine, athleteId: ATHLETES.mine })).ok, true)
+  // Med en række: rollback nægter, og intet er fjernet.
+  await assert.rejects(() => db.exec(read(ROLLBACK)), /Rollback nægtet/)
+  await db.exec('rollback') // som Supabases SQL-kørsel: fejlen afbryder hele scriptet, så begin; rulles tilbage
+  assert.equal(await antal(`select count(*) n from public.video_talesvar`), 1)
+  assert.equal(await policies(), foer)
+  assert.equal(await antal(`select count(*) n from pg_trigger where tgname = 'a_video_talesvar_kun_set'`), 1)
+  // Efter fejlen er databasen ikke i en åben transaktion, og coachen kan stadig læse sit talesvar.
+  assert.equal((await as(PEOPLE.coach, `select id from public.video_talesvar`)).rows.length, 1)
+  // Uden rækker kører rollback.
+  await db.exec(`delete from public.video_talesvar`)
+  await db.exec(read(ROLLBACK))
+  assert.equal((await db.query(`select to_regclass('public.video_talesvar') as t`)).rows[0].t, null)
+  assert.equal(await antal(`select count(*) n from pg_policies where policyname like 'talesvar_%'`), 0)
+  // Rollback er også sikker at køre, når tabellen allerede er væk.
+  await db.exec(read(ROLLBACK))
+})
