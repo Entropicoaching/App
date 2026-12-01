@@ -21,10 +21,13 @@ export function unreadCoachCount(messages, athleteId) {
 const sharedVideos = new Map()
 // Ordre 1677: en video, samtalen har meldt læst, forbliver læst, selv om en senere hentning endnu mangler athlete_seen_at.
 const readVideos = new Map()
+// Ordre 2767: rækkerne selv, så Hjem kan vise coachens fokus; hentningen henter dem allerede.
+const sharedRows = new Map()
 
 export function noteSharedVideos(athleteId, rows) {
   if (!athleteId || !Array.isArray(rows)) return
   const read = readVideos.get(athleteId)
+  sharedRows.set(athleteId, rows.filter(r => r?.id))
   sharedVideos.set(athleteId, new Map(rows.filter(r => r?.id).map(r => [r.id, !!r.athlete_seen_at || !!read?.has(r.id)])))
 }
 
@@ -47,4 +50,30 @@ export function unreadCoachLabel(messages, videos) {
   if (videos === 0) return messages === 1 ? 'Ny besked fra din coach' : `${messages} nye beskeder fra din coach`
   if (messages === 0) return videos === 1 ? 'Coachen har svaret på din video' : `Coachen har svaret på ${videos} af dine videoer`
   return `${messages + videos} nye svar fra din coach`
+}
+
+// Ordre 2767: coachens fokus (ellers første næste sæt, ellers det der virker) fra den delte videos athlete_feedback.
+export function videoFeedbackText(row) {
+  const fb = row?.athlete_feedback
+  if (!fb || typeof fb !== 'object') return ''
+  for (const key of ['focus', 'next_set', 'works']) {
+    const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim()) : null
+    if (item) return item.text.trim()
+  }
+  return ''
+}
+
+// Nyeste ulæste videosvar med tekst, hvis det er nyere end den nyeste ulæste coachbesked; ellers null.
+export function homeVideoAnswer(messages, athleteId) {
+  const known = sharedVideos.get(athleteId)
+  const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
+  const video = (sharedRows.get(athleteId) ?? []).filter(r => known?.get(r.id) === false && videoFeedbackText(r))
+    .sort((a, b) => at(b) - at(a))[0]
+  if (!video) return null
+  const seen = seenByConversation.get(athleteId)
+  const newestMessage = Math.max(0, ...(Array.isArray(messages) ? messages : [])
+    .filter(m => m?.sender_role === 'coach' && !m.read_at && !seen?.has(m.id))
+    .map(m => Date.parse(m.created_at) || 0))
+  if (newestMessage > at(video)) return null
+  return { id: video.id, text: videoFeedbackText(video), at: video.shared_at || video.analyzed_at || video.created_at }
 }

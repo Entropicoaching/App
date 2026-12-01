@@ -1,5 +1,5 @@
 import { messageText } from '../conversation/conversationModel.mjs'
-import { unreadCoachCount, unreadVideoCount, unreadCoachLabel } from './ulaestBesked.mjs'
+import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer } from './ulaestBesked.mjs'
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
@@ -187,6 +187,7 @@ export default function AthleteHome(props) {
     ? coachContent : 'Din coach har sendt feedback på din video')
   const quietHome = props.sessionReadOnly || props.coachOwnTraining === true
   const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id))
+  const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
   const namedExercises = target?.session.exercises.filter(e => typeof e.name === 'string' && e.name.trim()) ?? []
   const canStart = !props.sessionReadOnly && typeof onStartSession === 'function'
   const go = route => () => latest.current.setTab?.(route)
@@ -232,6 +233,12 @@ export default function AthleteHome(props) {
     unreadLabel && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
+    // Ordre 2767: coachens fokus fra det ulæste videosvar løftet op over dagens pas; ulæste beskeder nyere end svaret går forud.
+    videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach', 'data-video-svar': '' },
+      h('p', { style: s.eyebrow }, 'Fra din coach'),
+      h('h2', { style: s.heading }, 'Svar på din video'),
+      h('p', { style: { ...s.text, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, videoSvar.text),
+      link('beskeder', 'Se svaret')),
     // U9 (Marc 11. nov.): genvejen til dagens eller næste pas er det første, atleten møder; resten rykker ned.
     // Ordre 2035f: kortet er almindeligt (designretning A); den ene amber knap gør det til hovedkortet.
     h('section', { style: { ...s.card, marginBottom: 8 }, 'aria-label': 'Dit næste pas', 'aria-busy': programLoading, 'data-u9-pas': '' },
