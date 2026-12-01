@@ -2,13 +2,30 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { athleteAuthErrorMessage, normalizeAthleteLoginEmail, NO_CONNECTION_MESSAGE } from './athleteOnboarding'
 
+// Ordre 2752: invitationens link (?opret=1&mail=...) åbner Opret med mailen udfyldt. Læses kun ved start.
+function startFraLink() {
+  try {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('opret') !== '1') return { mode: 'login', email: '' }
+    return { mode: 'signup', email: normalizeAthleteLoginEmail(q.get('mail') || '') }
+  } catch {
+    return { mode: 'login', email: '' }
+  }
+}
+
+const skiftKnap = {
+  color: '#a8a59c', cursor: 'pointer', padding: '0.4rem 0.2rem', minHeight: '44px', boxSizing: 'border-box',
+  display: 'inline-flex', alignItems: 'center', background: 'none', border: 'none', font: 'inherit',
+}
+
 export default function Auth() {
-  const [email, setEmail] = useState('')
+  const [start] = useState(startFraLink)
+  const [email, setEmail] = useState(start.email)
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
-  const [mode, setMode] = useState('login') // 'login', 'signup' eller 'reset'
+  const [mode, setMode] = useState(start.mode) // 'login', 'signup' eller 'reset'
   const [unconfirmedEmail, setUnconfirmedEmail] = useState(null)
 
   async function handleSubmit(e) {
@@ -49,7 +66,7 @@ export default function Auth() {
     if (mode === 'login') {
       result = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
     } else {
-      result = await supabase.auth.signUp({ email: normalizedEmail, password })
+      result = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: window.location.origin } })
     }
 
     if (result.error) {
@@ -68,7 +85,7 @@ export default function Auth() {
     if (!unconfirmedEmail || loading) return
     setLoading(true)
     setError(null)
-    const { error } = await supabase.auth.resend({ type: 'signup', email: unconfirmedEmail })
+    const { error } = await supabase.auth.resend({ type: 'signup', email: unconfirmedEmail, options: { emailRedirectTo: window.location.origin } })
     if (error) setError(athleteAuthErrorMessage(error, 'reset'))
     else setNotice(`Der er sendt et nyt bekræftelseslink til ${unconfirmedEmail}.`)
     setLoading(false)
@@ -262,18 +279,20 @@ export default function Auth() {
           marginTop: '1.5rem',
           textAlign: 'center',
           fontSize: '0.8rem',
-          color: '#4a4844',
+          color: '#8a877f',
         }}>
           {mode === 'login' ? (
-            <>Ingen konto? <span
+            <>Ingen konto? <button
+              type="button"
               onClick={() => { setMode('signup'); setError(null); setNotice(null); setUnconfirmedEmail(null) }}
-              style={{ color: '#7a7770', cursor: 'pointer', padding: '0.4rem 0.2rem', minHeight: '44px', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center' }}
-            >Opret her</span></>
+              style={skiftKnap}
+            >Opret her</button></>
           ) : (
-            <>Har du en konto? <span
+            <>Har du en konto? <button
+              type="button"
               onClick={() => { setMode('login'); setError(null); setNotice(null); setUnconfirmedEmail(null) }}
-              style={{ color: '#7a7770', cursor: 'pointer', padding: '0.4rem 0.2rem', minHeight: '44px', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center' }}
-            >Log ind</span></>
+              style={skiftKnap}
+            >Log ind</button></>
           )}
         </div>
       </div>

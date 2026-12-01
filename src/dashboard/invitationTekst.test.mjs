@@ -26,7 +26,13 @@ test('tom eller blank mail giver ingen tekst og dermed ingen knap', () => {
 })
 
 test('adresse uden https faar https, og skraastreg til sidst fjernes', () => {
-  assert.match(invitationTekst({ email: 'a@b.dk', appAdresse: 'app.entropicoaching.dk/' }), /: https:\/\/app\.entropicoaching\.dk\n/)
+  assert.match(invitationTekst({ email: 'a@b.dk', appAdresse: 'app.entropicoaching.dk/' }), /: https:\/\/app\.entropicoaching\.dk\/\?opret=1&mail=a%40b\.dk\n/)
+})
+
+test('linket aabner Opret med mailen url-kodet, og uden adresse er der intet link (2752)', () => {
+  const t = invitationTekst({ email: ' Atlet.T+x@Example.DK ', appAdresse: 'https://app.entropicoaching.dk/' })
+  assert.match(t, /Åbn appen her: https:\/\/app\.entropicoaching\.dk\/\?opret=1&mail=atlet\.t%2Bx%40example\.dk\n/)
+  assert.doesNotMatch(invitationTekst({ email: 'a@b.dk', appAdresse: '' }), /opret=1/)
 })
 
 test('ingen tankestreger i teksten', () => {

@@ -364,6 +364,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       // 2059: tilmelding som i produktion: ny bruger, atlet-profil, og atletrækken med samme mail og user_id null kobles.
       const body = await readJson(req) || {}
       const email = String(body.email || '').toLowerCase()
+      authCalls.push({ path: 'signup', email, redirectTo: url.searchParams.get('redirect_to') }) // 2752
       if (!email || !body.password) return sendJson(res, 422, { error: 'validation_failed', msg: 'Email og adgangskode mangler' })
       if (usersByEmail.has(email)) return sendJson(res, 422, { error: 'user_already_exists', msg: 'User already registered' })
       const u = { id: randomUUID(), email, password: body.password, role: 'athlete' }
@@ -382,7 +383,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
     // 2749: glemt kode og send igen. Svarer neutralt som produktion, uanset om mailen findes; kaldene noteres til assertions.
     if (req.method === 'POST' && (url.pathname === '/auth/v1/recover' || url.pathname === '/auth/v1/resend')) {
       const body = await readJson(req) || {}
-      authCalls.push({ path: url.pathname.replace('/auth/v1/', ''), email: String(body.email || '').toLowerCase(), type: body.type })
+      authCalls.push({ path: url.pathname.replace('/auth/v1/', ''), email: String(body.email || '').toLowerCase(), type: body.type, redirectTo: url.searchParams.get('redirect_to') })
       return sendJson(res, 200, {})
     }
     if (req.method === 'PUT' && url.pathname === '/auth/v1/user') {

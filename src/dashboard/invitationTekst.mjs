@@ -9,9 +9,11 @@ export function invitationTekst({ email, appAdresse } = {}) {
   if (!mail) return null
   const adresse = String(appAdresse || '').trim().replace(/\/+$/, '')
   const link = !adresse ? '' : /^https?:\/\//.test(adresse) ? adresse : `https://${adresse}`
+  // Ordre 2752: linket åbner Opret med mailen udfyldt (Auth.jsx læser opret og mail ved start).
+  const opretLink = link ? `${link}/?opret=1&mail=${encodeURIComponent(mail)}` : ''
   return [
     'Velkommen til Entropi Coaching.',
-    link ? `Åbn appen her: ${link}` : 'Åbn Entropi-appen.',
+    opretLink ? `Åbn appen her: ${opretLink}` : 'Åbn Entropi-appen.',
     `Opret dig med netop denne mail: ${mail}`,
     'Så bliver din profil koblet automatisk, og din første uge kommer i appen.',
   ].join('\n')
