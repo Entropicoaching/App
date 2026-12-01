@@ -13,7 +13,7 @@ test('independent: year boundary, all-skipped session, no synthetic e1RM or RPE'
       logged_at: end, skipped: true, weight: 200, reps_completed: 1, rpe_actual: 10, rpe_source: 'athlete' }]),
     week: { start_date: start, block_name: 'Styrke', sessions: [{ id: 's', exercises: [{ id: 'e', name: 'Dødløft', sets: 1 }] }] },
   } })
-  assert.deepEqual([m.start, m.end, m.training.done, m.training.sets, m.training.skipped], [start, end, 1, 0, 1])
+  assert.deepEqual([m.start, m.end, m.training.done, m.training.sets, m.training.skipped], [start, end, 0, 0, 1])
   assert.equal(m.training.rpe, null)
   assert.ok(m.training.lifts.every(l => l.value === null))
 })

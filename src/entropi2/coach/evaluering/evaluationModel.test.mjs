@@ -149,3 +149,16 @@ test('invalid planned positions and row-ID collisions cannot fabricate completio
   const m = model(p => { p.training.rows[2].id = p.training.rows[0].id })
   assert.equal(m.training.state, 'partial'); assert.equal(m.training.sets, 0); assert.equal(m.training.done, 0)
 })
+
+test('a pass skipped in full is not counted as done, a partly logged pass is', () => {
+  const a = 'synthetic-athlete', start = '2026-12-28', end = '2027-01-03'
+  const row = (id, ex, n, skipped) => ({ id, athlete_id: a, exercise_id: ex, set_number: n, logged_at: start, skipped, weight: 60, reps_completed: 5 })
+  const sets = [1, 2, 3]
+  const rows = [...sets.map(n => row(`a${n}`, 'e1', n, false)), ...sets.map(n => row(`b${n}`, 'e2', n, true)),
+    row('c1', 'e3', 1, false), row('c2', 'e3', 2, true), row('c3', 'e3', 3, true)]
+  const ex = (id, name) => ({ id, name, sets: 3 })
+  const m = weekEvaluation({ athleteId: a, today: '2027-01-04', training: { athleteId: a, from: start, through: end, state: 'ready', complete: true, rows,
+    week: { start_date: start, block_name: 'Styrke', sessions: [{ id: 's1', exercises: [ex('e1', 'Squat')] },
+      { id: 's2', exercises: [ex('e2', 'Bænk')] }, { id: 's3', exercises: [ex('e3', 'Dødløft')] }, { id: 's4', exercises: [ex('e4', 'Row')] }] } } })
+  assert.deepEqual([m.training.planned, m.training.done], [4, 2])
+})
