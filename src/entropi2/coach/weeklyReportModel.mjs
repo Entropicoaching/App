@@ -73,9 +73,11 @@ function training(data, athlete) {
     ordinal(data.day) < ordinal(w.start_date) + 7)
   if (active.length !== 1) return unknown
   const week = active[0], planned = week.session_count
-  const result = { ...unknown, start: week.start_date,
-    planned: Number.isSafeInteger(planned) && planned >= 0 ? planned : null }
-  if (!data.logs.complete) return result
+  // Ordre 2725: en atlet på ferie (slutdato i dag eller senere) har ikke tabt ugen; rapporten viser ferie i stedet for "0 af N".
+  const until = athlete.status === 'ferie' && civil(athlete.vacation_until) && athlete.vacation_until >= data.day ? athlete.vacation_until : null
+  const result = { ...unknown, start: week.start_date, ...(until !== null && { holidayUntil: until }),
+    planned: until === null && Number.isSafeInteger(planned) && planned >= 0 ? planned : null }
+  if (!data.logs.complete || until !== null) return result
   const rows = data.logs.rows.filter(r => r.athlete_id === athlete.id && r.skipped !== true &&
     activityDay(r.logged_at) >= week.start_date && activityDay(r.logged_at) <= data.day)
   const sessionId = row => row.exercises?.sessions?.id

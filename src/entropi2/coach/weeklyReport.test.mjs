@@ -42,6 +42,15 @@ test('counts sessions once, skips omitted sets and averages latest session only'
   assert.deepEqual(r.nutrition, { logged: 2, proteinGoal: 60.6, reached: 1 })
   assert.deepEqual(p, before)
 })
+test('ordre 2725: atlet paa ferie faar ferie i stedet for "0 af N planlagt"; slut ferie taeller som før', () => {
+  const ferie = until => { const p = fixture(); p.athletes[0] = { ...p.athletes[0], status: 'ferie', vacation_until: until }; return p }
+  const r = row(ferie('2026-11-08')).training
+  assert.deepEqual([r.planned, r.completed, r.holidayUntil], [null, null, '2026-11-08'])
+  const html = renderToStaticMarkup(view(ferie('2026-11-08')))
+  assert.match(html, /På ferie til 8\/11/)
+  assert.doesNotMatch(html, /Pas logget/)
+  assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, rpe: 9, rpeCount: 1 })
+})
 test('actual overview renders report and inbox stays unchanged', () => {
   // Ordre 1692: atletens ugerapport står i rækken i Dine atleter (én fold uden navn), ikke i en navngivet liste.
   const p = fixture(), tree = view(p), html = renderToStaticMarkup(tree)

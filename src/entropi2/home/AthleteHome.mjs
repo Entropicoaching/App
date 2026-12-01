@@ -166,6 +166,7 @@ export default function AthleteHome(props) {
   const hasWeekData = snapshot && buildAthleteWeek(snapshot, { enabled: true }).status === 'ready'
   const target = model.target
   const holiday = model.kind === 'holiday' ? holidayEnd(athlete?.vacation_until) : null
+  const todayCardShown = u5TodayEnabled(props.u5Today) && !props.sessionReadOnly && model.kind !== 'holiday'
   const noProgram = model.kind === 'no-program'
   // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): kostpakke og intet program gør Kost til dagens ting.
   const kostKlient = visKost && erKostKlient(athlete, !noProgram)
@@ -282,14 +283,15 @@ export default function AthleteHome(props) {
       canLogWeight: typeof props.logWeight === 'function' && typeof props.setWeightInput === 'function', visKost, kostKlient,
       todayCard: u5TodayEnabled(props.u5Today) }),
     // U5: "I dag" øverst med det, der mangler, og let logning. Bag sit eget flag.
-    u5TodayEnabled(props.u5Today) && !props.sessionReadOnly && h(TodayCard, { ...props, key: `u5:${athlete?.id}:${model.today}`, today: model.today, trackingData, visKost, kortDagsform: kostKlient,
+    // Ordre 2725: under ferie står "I dag" med "Mangler" ikke; vægt og dagsform står i QuickLogs uden presning.
+    todayCardShown && h(TodayCard, { ...props, key: `u5:${athlete?.id}:${model.today}`, today: model.today, trackingData, visKost, kortDagsform: kostKlient,
       u5Training: model.kind === 'today' || model.kind === 'done' ? { kind: model.kind, logged: model.logged, total: model.total,
         exercises: target?.session.exercises } : null }),
     record && h(HomeRecordCard, { record }),
     // Ordre 1542 (Marc 16. nov.: "pas på at det ikke er gentagelser på siderne"): når "I dag" vises,
     // står vægt og dagsform kun dér; QuickLogs beholder den fulde dagsform, som "Udfyld dagsform" åbner.
     h(QuickLogs, { ...props, key: `${athlete?.id}:${model.today}`, today: model.today, getNow, kortDagsform: kostKlient,
-      todayCard: u5TodayEnabled(props.u5Today) && !props.sessionReadOnly,
+      todayCard: todayCardShown,
       trackingData, onRetry: () => setReadAttempt(n => n + 1) }),
     // Marc 3. nov.: videocoachen skal kunne naas direkte fra startsiden. Ordre 2629: uden for den foldede "Mere i dag", saa det er ét tryk.
     !props.sessionReadOnly && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20 }, 'data-film-set': '',
