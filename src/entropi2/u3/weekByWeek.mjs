@@ -109,7 +109,8 @@ export function coachWeekFocus(series, weeks) {
     value: `${formatNumber(Math.round(p))} g protein`, text: `mod målet på ${formatNumber(protein.target)} g i ${label}. Giv en konkret proteinkilde til hverdagen.` }
   const stalled = series.filter(s => s.lift).find(s => {
     const v = s.values.filter(finite)
-    return s.values.every(finite) && v.at(-1) <= v[0]
+    // Kun med alle 4 uger: en ny klient med én afsluttet uge har ingen stilstand at vise (2699).
+    return s.values.length >= WEEKS && s.values.every(finite) && v.at(-1) <= v[0]
   })
   if (stalled) return { key: 'e1rm', value: `${stalled.lift} står stille`, text: 'over 4 uger. Se på belastning og variation i næste blok.' }
   const ready = get('readiness')?.values ?? []
