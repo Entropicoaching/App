@@ -132,6 +132,23 @@ export function lavVideoReviewHandlinger({
     setVideoAnalysisCloseWarning(false)
   }
 
+  // Kortlivet signeret URL til en analyses video; lageret (R2) spørges først, når det er slået til.
+  async function hentVideoUrl(analysis) {
+    // ORDRE 1537v0: nye klip ligger i videolageret (R2), ældre i Supabase. Lageret spørges først, når det er slået til.
+    // Klienten hentes først, når lageret er slået til; uden variablen er alt som før.
+    const lagerKlient = import.meta.env?.VITE_VIDEOLAGER_URL ? await import('../videolager/klient.js') : null
+    const lager = lagerKlient ? lagerKlient.videolagerUrl() : ''
+    let url = lager ? await lagerKlient.hentFraVideolager({ base: lager, videoPath: analysis.video_path,
+      token: (await supabase.auth.getSession()).data?.session?.access_token }) : null
+    if (!url) {
+      const { data, error } = await supabase.storage.from(VIDEOCOACH_UPLOAD_BUCKET)
+        .createSignedUrl(analysis.video_path, 600)
+      if (error || !data?.signedUrl) throw error || new Error('Videoen kunne ikke åbnes')
+      url = data.signedUrl
+    }
+    return url
+  }
+
   // ORDRE 57 · commit 2: ét klik henter videoen via en kortlivet signeret URL
   // og åbner den i coach-VideoCoach med løft/variation forudfyldt - coachen
   // sporer den fulde sporing selv, uændret. Gemmet dernede opdaterer SAMME
@@ -144,18 +161,7 @@ export function lavVideoReviewHandlinger({
     setVideoAnalysisReviewLoadingId(analysis.id)
     setVideoAnalysisReviewError(null)
     try {
-      // ORDRE 1537v0: nye klip ligger i videolageret (R2), ældre i Supabase. Lageret spørges først, når det er slået til.
-      // Klienten hentes først, når lageret er slået til; uden variablen er alt som før.
-      const lagerKlient = import.meta.env?.VITE_VIDEOLAGER_URL ? await import('../videolager/klient.js') : null
-      const lager = lagerKlient ? lagerKlient.videolagerUrl() : ''
-      let url = lager ? await lagerKlient.hentFraVideolager({ base: lager, videoPath: analysis.video_path,
-        token: (await supabase.auth.getSession()).data?.session?.access_token }) : null
-      if (!url) {
-        const { data, error } = await supabase.storage.from(VIDEOCOACH_UPLOAD_BUCKET)
-          .createSignedUrl(analysis.video_path, 600)
-        if (error || !data?.signedUrl) throw error || new Error('Videoen kunne ikke åbnes')
-        url = data.signedUrl
-      }
+      const url = await hentVideoUrl(analysis)
       videoCoachPendingCompletionRef.current = {
         clientAnalysisId: analysis.client_analysis_id, athleteId,
         url, lift: analysis.lift, variation: analysis.variation,
@@ -197,6 +203,6 @@ export function lavVideoReviewHandlinger({
   }
 
   return {
-    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview,
+    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
   }
 }

@@ -83,7 +83,7 @@ const knownNumber = value => value !== null && value !== undefined && value !== 
 export default function AnalyseTab({ analyseMissingData = false, sendMissingDataMessage, analyseConclusionMessage = false, coachId, sendConclusionMessage, coachRyd = false, videoRetentionObjects,
   coachTabCleanup = false, a, aiExportCopied, aiExportText, aiExportWeeks, athleteLogs, athletePRHistory, athleteReadiness,
   athleteWeightLogs, exerciseLibrary, fetchVideoCoachHistory, generateAIReport, isMobile,
-  openAwaitingAnalysisVideo, openVideoAnalysisReview, openVideoCoachV3, reviewVideoAnalysis,
+  openAwaitingAnalysisVideo, hentVideoUrl, openVideoAnalysisReview, openVideoCoachV3, reviewVideoAnalysis,
   selectedAthlete, setAiExportCopied, setAiExportText, setAiExportWeeks, setShowAiExport,
   setVideoLiftFilter, showAiExport, videoAnalyses, videoAnalysisError, videoAnalysisLoading,
   videoAnalysisReviewError, videoAnalysisReviewLoadingId, videoAnalysisUpdatingId, videoBaselines,
@@ -215,6 +215,10 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
 
                   {analyseSamletEnabled(typeof window === 'undefined' ? '' : window.location.search) && (
                     <AnalyseSamletPrototype />
+                  )}
+
+                  {!videoAnalysisLoading && AnalyseSammenlign.FoerEfter && (
+                    <AnalyseSammenlign.FoerEfter analyses={videoAnalyses} hentVideoUrl={hentVideoUrl} athleteId={selectedAthlete?.id || a?.id} />
                   )}
 
                   {analyseSammenlignEnabled(typeof window === 'undefined' ? '' : window.location.search) && (
