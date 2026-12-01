@@ -3,7 +3,7 @@ import { feedbackText, videoLabel, videoSetLine, conversationDate, messageText }
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
-import { athleteQuestion, athleteAnswers } from './athleteConversation.mjs'
+import { athleteQuestion, athleteAnswers, athleteVideoAcknowledged } from './athleteConversation.mjs'
 import { athleteSharingView } from './athleteSharingView.mjs'
 
 const copenhagen = new Intl.DateTimeFormat('da-DK', {
@@ -296,6 +296,17 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const content = node('div', text)
       content.hidden = !expanded.has(item.key)
       if (item.kind === 'video') content.append(button(state.role === 'coach' ? 'Åbn videoreview' : 'Åbn videofeedback', () => controller.open(item.key)))
+      // Ordre 2769: under coachens delte videosvar kvitterer atleten med ét tryk; bagefter står der Sendt.
+      if (item.kind === 'video' && state.role === 'athlete' && row.status === 'shared') {
+        const done = athleteVideoAcknowledged(state.thread, row.id)
+        const receipt = button(done ? 'Sendt ✓' : 'Forstået, jeg prøver det', async () => {
+          if (disposed || receipt.disabled) return
+          await controller.acknowledgeVideo(item.key)
+        })
+        receipt.dataset.videoKvittering = done ? 'sendt' : 'klar'
+        receipt.disabled = Boolean(done || locked || state.draft.trim())
+        content.append(receipt)
+      }
       const characters = Array.from(text)
       const preview = node('p', characters.slice(0, 120).join('') + (characters.length > 120 ? '…' : ''))
       preview.hidden = expanded.has(item.key)

@@ -1,4 +1,4 @@
-import { athleteQuestion, athleteAnswerContent, athleteSetContent } from './athleteConversation.mjs'
+import { athleteQuestion, athleteAnswerContent, athleteSetContent, athleteVideoReceiptContent } from './athleteConversation.mjs'
 import { createQuickReplyUsage } from './quickReplyUsage.mjs'
 import { createOwnQuickReplies } from './ownQuickReplies.mjs'
 import { threadFor, timestampContent } from './conversationModel.mjs'
@@ -129,6 +129,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       })
     },
     shareSet(set, note) { return athleteSend(() => athleteSetContent(set, note)) },
+    acknowledgeVideo(key) { return athleteSend(() => athleteVideoReceiptContent(snapshot().thread, key)) },
     retry: transmit,
     // Do not discard an unknown outcome and silently allocate a new send identity.
     async seen(key) {

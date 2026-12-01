@@ -5,7 +5,7 @@ import { createMarkerReplySender } from '../videoMarkerReplies.mjs'
 import { VideoFeedbackPlayback } from './VideoFeedbackPlayback.jsx'
 import { videoFeedbackPlaybackEnabled } from './videoFeedbackPlayback.mjs'
 import { formatMessageTime } from '../messageTime.js'
-import { openVideoFeedbackFollowUp } from './videoFeedbackFollowUp.mjs'
+import { openVideoFeedbackFollowUp, videoKvitteringTekst, videoKvitteret } from './videoFeedbackFollowUp.mjs'
 
 // Kropsvaegt (hent/log), beskeder (hent, marker laest, send, tidsformat) og
 // coachens delte videofeedback som kort (renderSharedFeedbackCards, bruges paa
@@ -23,6 +23,10 @@ import { logFrontendError } from './ugeHjaelp'
 import { sendOnce } from '../sendOnce.mjs'
 import { ugeBesked } from './dinUge'
 import { parseInputNumber } from './kostNumbers.mjs'
+
+// Ordre 2769: hvilke videosvar atleten har kvitteret for, læst fra beskederne.
+// Fabrikken bygges hver render, så listen ligger her og følger seneste hentning.
+const kvitteredeBeskeder = new Map()
 
 export function lavBeskederOgVaegt({
   athlete, messageInput, msgTrack, onReadError, openSharedVideoId, setMessageInput, setMessages, setOpenSharedVideoId,
@@ -100,6 +104,7 @@ export function lavBeskederOgVaegt({
     )
     if (!ok) return
     const msgs = data || []
+    kvitteredeBeskeder.set(athleteId, msgs)
     setMessages(msgs)
     const unread = msgs.filter(m => m.sender_role === 'coach' && !m.read_at).length
     setUnreadMsgCount(unread)
@@ -157,6 +162,20 @@ export function lavBeskederOgVaegt({
     return ok
   }
 
+  // Ordre 2769: "Forstået, jeg prøver det" er en almindelig teknikbesked til coachen.
+  async function sendVideoKvittering(analysis, liftLabel) {
+    if (!athlete || videoKvitteret(kvitteredeBeskeder.get(athlete.id), analysis?.id)) return false
+    const content = videoKvitteringTekst(analysis, liftLabel)
+    const ok = await sendOnce(`${athlete.id}:kvittering:${analysis.id}`, () => runGuardedWrite(
+      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: 'teknik' }),
+      () => showFlash('Kvitteringen blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
+    ))
+    if (!ok) return false
+    kvitteredeBeskeder.set(athlete.id, [...(kvitteredeBeskeder.get(athlete.id) || []), { sender_role: 'athlete', content }])
+    await fetchAthleteMessages(athlete.id)
+    return true
+  }
+
   function formatMsgTime(ts) {
     return formatMessageTime(ts)
   }
@@ -208,6 +227,9 @@ export function lavBeskederOgVaegt({
                   </div>
                 )}
                 <div style={{ display: 'grid', gap: '0.7rem' }}>
+                  {videoKvitteret(kvitteredeBeskeder.get(athlete?.id), analysis.id)
+                    ? <button type="button" disabled data-video-kvittering="sendt" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal', opacity: 0.7 }}>Sendt ✓ Coachen ved, at du prøver det</button>
+                    : <button type="button" data-video-kvittering="klar" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal', borderColor: '#67dff5', color: '#67dff5' }} onClick={() => sendVideoKvittering(analysis, ATHLETE_VIDEO_LIFTS[analysis.lift] || analysis.lift)}>Forstået, jeg prøver det</button>}
                   <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => openVideoFeedbackFollowUp(analysis, { setMessageInput, setMsgTrack, setTab }, ATHLETE_VIDEO_LIFTS[analysis.lift] || analysis.lift, athleteVideoVariationLabel(analysis.lift, analysis.variation))}>Spørg om denne feedback</button>
                   {personalBaseline && <div style={{ borderLeft: '2px solid #c8923a', background: 'rgba(200,146,58,0.04)', padding: '0.55rem 0.65rem' }}><div style={{ ...s.fieldLabel, color: '#c8923a' }}>Din udvikling</div><div style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{videoCoachPersonalBaselineAthleteText(personalBaseline)}</div><div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', lineHeight: 1.4, marginTop: '0.25rem' }}>Sammenlignet med {personalBaseline.evidence_ref.n_analyses} kvalitetssikrede analyser af samme løft og variation.</div></div>}
                   {talesvar && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem', display: 'grid', gap: '0.45rem' }}>
