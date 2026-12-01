@@ -18,9 +18,10 @@ export function erKvitteret(kvitteringer, athleteId, mark) {
   return !nyere && !hoejere
 }
 
+// Ordre 2747: mark.also er de marker, der vises i samme advarsel (en besked samme dag); de kvitteres med.
 export const medKvittering = (kvitteringer, athleteId, mark) => ({ ...kvitteringer,
   [athleteId]: { ...(plain(kvitteringer?.[athleteId]) ? kvitteringer[athleteId] : {}),
-    [mark.kind]: { date: mark.date ?? null, level: mark.level ?? null } } })
+    ...Object.fromEntries([mark, ...(Array.isArray(mark.also) ? mark.also : [])].map(m => [m.kind, { date: m.date ?? null, level: m.level ?? null }])) } })
 
 export function indlaesKvitteringer(coachId, supplied) {
   if (typeof coachId !== 'string' || !coachId) return {}
