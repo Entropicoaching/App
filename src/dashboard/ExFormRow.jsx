@@ -45,8 +45,8 @@ export default function ExFormRow({
             onChange={e => { setExerciseForm(p => ({ ...p, name: e.target.value })); setExerciseSearchOpen(true) }}
             onFocus={() => setExerciseSearchOpen(true)}
           />
-          {exerciseForm.name.trim() && !exactMatch && !exerciseSearchOpen && (
-            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#c8923a', marginTop: '0.2rem', letterSpacing: '0.06em' }}>
+          {exerciseForm.name.trim() && !exactMatch && (
+            <div style={{ visibility: exerciseSearchOpen ? 'hidden' : 'visible', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#c8923a', marginTop: '0.2rem', letterSpacing: '0.06em' }}>
               Ikke i bibliotek — tilføj via dropdown
             </div>
           )}
