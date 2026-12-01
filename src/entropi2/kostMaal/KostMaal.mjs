@@ -3,7 +3,7 @@ import { createElement as h, useRef, useState } from 'react'
 import { energySuggestion } from './energySuggestion.mjs'
 import { vaegtRaekker, vaegtMaalLinje } from '../kostplan/atlet/vaegtMaalModel.mjs'
 import { nutritionBasis, nutritionWeek, nutritionGoalWeek, nutritionLatestMeals, nutritionLastLog } from './nutritionWeek.mjs'
-import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDraft, proteinSuggestion, vaegtklasseLinje, maalLinje } from './model.mjs'
+import { DEFAULT_ENABLED, kostMaalModel, displayNumber, positive, validTargetDraft, proteinSuggestion, vaegtklasseLinje, maalLinje, planMaalIDag } from './model.mjs'
 
 const button = { minHeight: 44, padding: '10px 16px', font: 'inherit', border: '1px solid #777267', borderRadius: 8, color: 'inherit', background: '#282820', cursor: 'pointer' }
 const input = { boxSizing: 'border-box', width: '100%', minWidth: 0, minHeight: 44, padding: 10, font: 'inherit', color: 'inherit', background: '#141410', border: '1px solid #777267', borderRadius: 6 }
@@ -20,7 +20,7 @@ export default function KostMaal(props = {}) {
 }
 
 function EnabledKostMaal(props) {
-  const { enabled = DEFAULT_ENABLED, athlete, weightLogs, today, planVersion,
+  const { enabled = DEFAULT_ENABLED, athlete, weightLogs, today, planVersion, planDays,
     editing, editData = {}, startEdit, setEditData, setEditing, saveEdit, saving = false } = props
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -29,6 +29,8 @@ function EnabledKostMaal(props) {
   const weightReady = props.weightState == null || props.weightState === 'ready'
   const model = kostMaalModel({ athlete, weightLogs: weightReady ? weightLogs : [], today })
   const suggestion = proteinSuggestion(model)
+  const planMaal = planMaalIDag(planDays, today)
+  const visKcal = planMaal?.kcal ?? model.kcal, visProtein = planMaal?.protein ?? model.protein
   // Samme linje som atleten ser, kun med planens mål og nok vejninger; ellers ingen linje.
   const vaegtMaal = weightReady && planVersion && model.day
     ? vaegtMaalLinje({ rows: vaegtRaekker(weightLogs, athlete?.id), date: model.day, version: planVersion }) : null
@@ -67,9 +69,9 @@ function EnabledKostMaal(props) {
   return h('section', { 'data-entropi2-kost-maal': true, 'aria-label': 'Kostmål og vægtgrundlag',
     style: { boxSizing: 'border-box', width: '100%', minWidth: 0, padding: 16, color: '#edeae2', background: '#1c1c18', borderRadius: 12, lineHeight: 1.5, overflowWrap: 'anywhere' } },
     h('h2', null, 'Kostmål'),
-    (model.kcal !== null || model.protein !== null) && h('dl', null,
-      model.kcal !== null && value('Energi', `${displayNumber(model.kcal)} kcal`),
-      model.protein !== null && value('Protein', `${displayNumber(model.protein)} g`)),
+    (visKcal !== null || visProtein !== null) && h('dl', null,
+      visKcal !== null && value('Energi', `${displayNumber(visKcal)} kcal`),
+      visProtein !== null && value('Protein', `${displayNumber(visProtein)} g`)),
     maal && h('p', { 'data-atlet-maal': true }, maal),
     basis.state !== 'ready' && h('p', { role: basis.state === 'error' ? 'alert' : 'status' }, basis.text),
     lastLog && h('p', { 'data-seneste-kostlog': lastLog.day ?? 'ingen' }, lastLog.text),
