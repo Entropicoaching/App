@@ -107,10 +107,10 @@ async function main() {
     if (logs.filter(r => !r.skipped).length !== 3 || sprunget.length !== 3 || sprunget.some(r => r.weight !== 0 || r.reps_completed !== 0 || r.rpe_actual != null || r.exercise_id !== 'e-2712-2')) brud.push('forventede 3 loggede sæt i pas 1 og 3 sprungne sæt (skipped, 0 kg, 0 reps, ingen RPE) i pas 2, fandt ' + JSON.stringify(logs.map(r => [r.set_number, r.skipped, r.weight, r.reps_completed])))
     await atlet.getByRole('button', { name: 'Luk pas', exact: true }).first().click().catch(() => {}); await atlet.waitForTimeout(800)
     const hjemSprunget = await txt(atlet)
-    // KENDT AFVIGELSE (ordre 2712, ikke rettet: legacy-kontrakten i homeWeekOverview.test.mjs tæller sprungne sæt som adresserede, se plan/2712/FORSLAG-weekSummary.patch): Hjem viser 2 af 3, coachen 1 af 3.
+    // Et helt sprunget pas er ikke klaret: Hjem og coachen viser samme tal (ordre 2715).
     const ugelinje = (hjemSprunget.match(/Ugen: \d af \d pas/) || ['ingen ugelinje'])[0]
-    if (ugelinje === 'ingen ugelinje') brud.push('Hjem har ingen ugelinje efter det sprungne pas')
-    console.log('NOTE Hjem ugelinje efter sprunget pas: ' + ugelinje + (ugelinje === 'Ugen: 1 af 3 pas' ? '' : ' (coachen: 1 af 3 planlagte)'))
+    if (ugelinje !== 'ingen ugelinje' && ugelinje !== 'Ugen: 1 af 3 pas') brud.push('Hjem viser "' + ugelinje + '" efter det sprungne pas, forventede "Ugen: 1 af 3 pas"')
+    console.log('Hjem ugelinje efter sprunget pas: ' + ugelinje)
     if (!/Dag 3 Dødløft/.test(hjemSprunget)) brud.push('Hjem går ikke videre til pas 3 efter det sprungne pas')
     await atlet.screenshot({ path: join(OUT_DIR, '2712-atlet-efter-spring.png') })
     await coach.goto(APP_URL); await coach.waitForTimeout(2500); await coach.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true })); await coach.waitForTimeout(1200)

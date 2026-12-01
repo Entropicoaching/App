@@ -8,6 +8,7 @@ export function weekSummary({ enabled, currentWeek, exerciseLogs, athlete, now,
     now, pendingSyncKeys, parkedSets })
   if (result.dataMissing || !result.today || result.today < result.start || result.today > result.end ||
       !result.sessions.length || result.sessions.some(s => s.dataMissing || !s.planned)) return null
-  const done = result.sessions.filter(s => s.status === 'klaret').length
+  // ORDRE 2712: et helt sprunget pas er adresseret, men ikke klaret; det tæller ikke i ugelinjen (som coachens "Pas logget").
+  const done = result.sessions.filter(s => s.status === 'klaret' && s.confirmed > 0).length
   return `Ugen: ${done} af ${result.sessions.length} pas`
 }
