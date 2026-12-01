@@ -190,7 +190,7 @@ test('noteOfflineSetFailure tæller afviste forsøg, melder ny fejlkode én gang
 test('login uden net siger "Ingen forbindelse", ikke "tjek oplysningerne"', () => {
   assert.equal(athleteAuthErrorMessage({ name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 }), NO_CONNECTION_MESSAGE)
   assert.equal(athleteAuthErrorMessage({ message: 'Load failed' }), NO_CONNECTION_MESSAGE)
-  assert.equal(athleteAuthErrorMessage({ message: 'Invalid login credentials', status: 400 }), 'Email eller adgangskode er forkert.')
+  assert.equal(athleteAuthErrorMessage({ message: 'Invalid login credentials', status: 400 }), 'Email eller adgangskode er forkert. Ingen konto endnu? Tryk Opret her.')
 })
 
 // ORDRE 414 (O4 i docs/kritik-403)
