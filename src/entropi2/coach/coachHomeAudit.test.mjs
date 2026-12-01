@@ -89,9 +89,9 @@ test('home audit: only confirmed empty reads permit an all-clear conclusion', ()
 test('home audit: unknown report values are silent; known zero and known planned count remain', () => {
   const p = productionFixture(); delete p.coachNutrition; p.coachActionsStatus.activity.state = 'error'
   assert.match(text(report(p)), /Pas planlagt: 3/)
-  assert.doesNotMatch(text(report(p)), /Pas logget|RPE-snit|Kostdage|Proteinmål|ukendt/i)
+  assert.doesNotMatch(text(report(p)), /Pas påbegyndt|RPE-snit|Kostdage|Proteinmål|ukendt/i)
   p.coachActionsStatus.activity.state = 'ready'; p.coachActionsStatus.activity.rows = []
-  assert.match(text(report(p)), /Pas logget: 0 af 3 planlagte/)
+  assert.match(text(report(p)), /Pas påbegyndt: 0 af 3 planlagte/)
   p.calendarWeeks[athleteId][0].start_date = null
   assert.equal(report(p), null)
   assert.equal(fold(CoachView(p), 'ugerapport'), undefined)
@@ -101,7 +101,7 @@ test('home audit: documented logged sessions without a denominator do not imply 
   const p = productionFixture(); p.calendarWeeks[athleteId][0].session_count = null
   p.coachActionsStatus.activity.rows[0].rpe_actual = null
   const value = text(report(p))
-  assert.match(value, /Pas logget: 1/)
+  assert.match(value, /Pas påbegyndt: 1/)
   assert.doesNotMatch(value, /af ukendt|planlagte|RPE-snit|ukendt/i)
 })
 

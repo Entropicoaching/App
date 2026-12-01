@@ -119,7 +119,7 @@ async function main() {
     // Et pas med usete saet er ikke klaret: Hjem taeller 0 af 3 og siger "2 af 4 saet klaret" ved passet.
     if (!/Ugen: 0 af 3 pas/.test(hjem) || !/2 af 4 sæt klaret/.test(hjem)) brud.push('Hjem viser ikke "Ugen: 0 af 3 pas" og "2 af 4 sæt klaret"')
     // KENDT FORSKEL (ikke rettet, se plan/2727/TJEK.md): coachens raekke taeller et pas som logget ved ét logget saet (weeklyReportModel.mjs:84).
-    if (!/Pas logget: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens raekke aendret fra kendt vaerdi "Pas logget: 1 af 3 planlagte"')
+    if (!/Pas påbegyndt: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens raekke aendret fra kendt vaerdi "Pas påbegyndt: 1 af 3 planlagte"')
     if (/NaN|undefined|null|\[object|0 af 0/.test(efterAfslut + hjem + coachTekst)) brud.push('brud i teksten')
     if (await atlet.evaluate(() => document.documentElement.scrollWidth) > MOBILE.width + 1) brud.push('vandret scroll paa 390 px')
     if (fejl.length) brud.push('browserfejl: ' + fejl.join(' | ').slice(0, 300))

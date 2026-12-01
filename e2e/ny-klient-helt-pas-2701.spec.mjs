@@ -1,5 +1,5 @@
 // ORDRE 2701: ny klient logger hele første pas (3 sæt med RPE) på tryk, og coachens forside skifter status (mock, 390x844, lys).
-// UGE_I_DAG=1: programugen starter i dag (rækken viser "Pas logget: N af 1 planlagt"); uden: ugen starter næste mandag (rækken viser "starter om N dage" og "Seneste pas i dag").
+// UGE_I_DAG=1: programugen starter i dag (rækken viser "Pas påbegyndt: N af 1 planlagt"); uden: ugen starter næste mandag (rækken viser "starter om N dage" og "Seneste pas i dag").
 // Egen koersel: UGE_I_DAG=1 E2E_VITE_PORT=5296 E2E_MOCK_PORT=8996 VITE_SUPABASE_URL=http://127.0.0.1:8996 node e2e/ny-klient-helt-pas-2701.spec.mjs
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
@@ -87,7 +87,7 @@ async function main() {
     if (/Ikke tilknyttet/.test(foer)) brudFoer.push('"Ikke tilknyttet" står stadig efter atletens login')
     if (/Ingen log i/.test(foer)) brudFoer.push('"Ingen log i N dage" for en klient uden tidligere log')
     if (!/Intet pas logget/.test(foer)) brudFoer.push('forsiden viser ikke "Intet pas logget" før første pas')
-    if (iDag && !/Pas logget: 0 af 1 planlagt/.test(foer)) brudFoer.push('forsiden viser ikke "Pas logget: 0 af 1 planlagt"')
+    if (iDag && !/Pas påbegyndt: 0 af 1 planlagt/.test(foer)) brudFoer.push('forsiden viser ikke "Pas påbegyndt: 0 af 1 planlagt"')
     await coach.screenshot({ path: join(OUT_DIR, '2701-coach-foer.png') })
     const spring = atlet.getByRole('button', { name: /Spring guiden over/ }); if (await spring.count()) await spring.first().click()
     await atlet.getByRole('button', { name: /Start (dagens|næste) pas/ }).first().click({ timeout: 15000 }); atletTryk++
@@ -106,7 +106,7 @@ async function main() {
     const efter = await forsideTekst()
     if (/Intet pas logget/.test(efter)) brudFoer.push('forsiden viser stadig "Intet pas logget" efter første pas')
     if (!/Seneste pas i dag/.test(efter)) brudFoer.push('forsiden viser ikke "Seneste pas i dag"')
-    if (iDag && !/Pas logget: 1 af 1 planlagt/.test(efter)) brudFoer.push('forsiden viser ikke "Pas logget: 1 af 1 planlagt"')
+    if (iDag && !/Pas påbegyndt: 1 af 1 planlagt/.test(efter)) brudFoer.push('forsiden viser ikke "Pas påbegyndt: 1 af 1 planlagt"')
     if (/Ingen log i/.test(efter)) brudFoer.push('"Ingen log i N dage" efter første pas')
     await coach.screenshot({ path: join(OUT_DIR, '2701-coach-efter.png') })
     const brud = [...brudFoer]

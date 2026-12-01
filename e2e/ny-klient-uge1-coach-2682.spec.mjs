@@ -127,7 +127,7 @@ async function main() {
         const traening = tk.match(/Træningslog [\d-]+ – [\d-]+: (\d+)\/(\d+) dage registreret/)
         console.log(`TRAENINGSLOG ${tema}:`, traening ? traening[0] : 'ingen linje')
         if (traening && Number(traening[2]) > 6) stop(1, `${tema}-dage-for-start`, `træningsloggen tæller ${traening[2]} dage, klienten startede for 6 dage siden`)
-        if (!/Pas logget: 1 af 2 planlagte/.test(tk)) stop(1, `${tema}-forside-pas`, 'forsiden viser ikke "Pas logget: 1 af 2 planlagte"')
+        if (!/Pas påbegyndt: 1 af 2 planlagte/.test(tk)) stop(1, `${tema}-forside-pas`, 'forsiden viser ikke "Pas påbegyndt: 1 af 2 planlagte"')
         if (BRUD.test(tk)) stop(1, `${tema}-ugerapport`, `brud i teksten: ${(tk.match(BRUD) || [])[0]}`)
         await coach.screenshot({ path: join(OUT_DIR, `2682-${tema}-forside.png`), fullPage: true })
       })

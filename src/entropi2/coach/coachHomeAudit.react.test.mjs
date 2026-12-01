@@ -39,7 +39,7 @@ test('real React home audit: undated task occurs once and never claims an immine
 test('real React home audit: confirmed zero stays zero and all auxiliary folds stay closed', () => {
   const p = productionFixture(); p.coachActionsStatus.activity.rows = []; p.coachNutrition.rows = []
   const html = render(h(CoachView, p))
-  assert.match(html, /Pas logget: 0 af 3 planlagte/)
+  assert.match(html, /Pas påbegyndt: 0 af 3 planlagte/)
   assert.match(html, /Kostdage logget: 0\/7/)
   assert.doesNotMatch(html, /<details[^>]*\bopen/)
 })

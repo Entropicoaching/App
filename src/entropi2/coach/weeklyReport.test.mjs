@@ -48,7 +48,7 @@ test('ordre 2725: atlet paa ferie faar ferie i stedet for "0 af N planlagt"; slu
   assert.deepEqual([r.planned, r.completed, r.holidayUntil], [null, null, '2026-11-08'])
   const html = renderToStaticMarkup(view(ferie('2026-11-08')))
   assert.match(html, /På ferie til 8\/11/)
-  assert.doesNotMatch(html, /Pas logget/)
+  assert.doesNotMatch(html, /Pas påbegyndt/)
   assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, rpe: 9, rpeCount: 1 })
 })
 test('actual overview renders report and inbox stays unchanged', () => {
@@ -56,7 +56,7 @@ test('actual overview renders report and inbox stays unchanged', () => {
   const p = fixture(), tree = view(p), html = renderToStaticMarkup(tree)
   assert.match(html, /<time dateTime="2026-11-02"/)
   assert.equal(html.split('data-u11-flere').length - 1, 1)
-  for (const expected of ['02.11.2026', 'Pas logget: 2 af 3 planlagte', 'RPE-snit: 9,0', 'Kostdage logget: 2/7', 'Proteinmål nået: 1 af 2'])
+  for (const expected of ['02.11.2026', 'Pas påbegyndt: 2 af 3 planlagte', 'RPE-snit: 9,0', 'Kostdage logget: 2/7', 'Proteinmål nået: 1 af 2'])
     assert.ok(htmlTekst(tree).includes(expected), expected)
   assert.equal(nodes(CoachView({ ...p, enabled: true, today, tab: 'inbox' })).filter(n => n.props?.['data-coach-weekly-report']).length, 0)
 })
@@ -103,7 +103,7 @@ test('invalid plan count and missing RPE are explicit unknowns', () => {
   p.coachActionsStatus.activity.rows.forEach(r => { r.rpe_actual = '' })
   assert.equal(row(p).training.planned, null); assert.equal(row(p).training.rpe, null)
   assert.doesNotMatch(htmlTekst(view(p)), /RPE-snit/)
-  assert.match(htmlTekst(view(p)), /Pas logget: 2/)
+  assert.match(htmlTekst(view(p)), /Pas påbegyndt: 2/)
   assert.doesNotMatch(htmlTekst(view(p)), /af ukendt/)
 })
 test('nutrition rejects stale, malformed, foreign and duplicate data', () => {

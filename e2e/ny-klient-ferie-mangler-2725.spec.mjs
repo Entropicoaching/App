@@ -52,7 +52,7 @@ async function main() {
     tjek(!/0 af \d+/.test(maal.atletHjem), 'atletens Hjem viser "0 af N" under ferie')
     tjek(!/NaN|undefined|\[object|null/.test(maal.atletHjem + maal.coach), 'NaN/undefined/null i teksten')
     tjek(/Ferie til 8\/12/.test(maal.coach), 'coachens forside viser ikke "Ferie til 8/12"')
-    tjek(!/Pas logget: 0 af/.test(maal.coach), 'coachens ugerapport siger "Pas logget: 0 af N planlagt" under ferie')
+    tjek(!/Pas påbegyndt: 0 af/.test(maal.coach), 'coachens ugerapport siger "Pas påbegyndt: 0 af N planlagt" under ferie')
     tjek(/På ferie til 8\/12/.test(maal.coach), 'coachens ugerapport viser ikke "På ferie til 8/12"')
   } finally {
     console.log(JSON.stringify(maal, null, 1)); console.log('BRUD', JSON.stringify(brud)); if (brud.length) process.exitCode = 1; else console.log('ny-klient-ferie-mangler-2725: OK')

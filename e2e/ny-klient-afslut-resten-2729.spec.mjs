@@ -123,7 +123,7 @@ async function main() {
     const coachTekst = await dump('coach', coach)
     await coach.screenshot({ path: join(OUT_DIR, '2729-coach.png') })
     // Coachens raekke er uaendret (ordre 2730 tager den).
-    if (!/Pas logget: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens raekke aendret fra "Pas logget: 1 af 3 planlagte"')
+    if (!/Pas påbegyndt: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens raekke aendret fra "Pas påbegyndt: 1 af 3 planlagte"')
     let program = '', fremgang = ''
     for (const fane of ['Program', 'Fremgang']) {
       await atlet.getByRole('button', { name: fane, exact: true }).last().click(); await atlet.waitForTimeout(1500)

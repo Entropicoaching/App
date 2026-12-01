@@ -1,5 +1,5 @@
 // ORDRE 2712: ny klient logger pas 1 helt og springer alle sæt i pas 2 over med Spring over; hvad ser atleten og coachen (mock, 390x844, lys).
-// UGE_I_DAG=1: programugen starter i dag (rækken viser "Pas logget: N af 1 planlagt"); uden: ugen starter næste mandag (rækken viser "starter om N dage" og "Seneste pas i dag").
+// UGE_I_DAG=1: programugen starter i dag (rækken viser "Pas påbegyndt: N af 1 planlagt"); uden: ugen starter næste mandag (rækken viser "starter om N dage" og "Seneste pas i dag").
 // Egen koersel: UGE_I_DAG=1 E2E_VITE_PORT=5296 E2E_MOCK_PORT=8996 VITE_SUPABASE_URL=http://127.0.0.1:8996 node e2e/ny-klient-sprunget-pas-2712.spec.mjs
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
@@ -115,12 +115,12 @@ async function main() {
     await atlet.screenshot({ path: join(OUT_DIR, '2712-atlet-efter-spring.png') })
     await coach.goto(APP_URL); await coach.waitForTimeout(2500); await coach.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true })); await coach.waitForTimeout(1200)
     const coachTekst = await txt(coach)
-    if (!/Pas logget: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens forside viser ikke "Pas logget: 1 af 3 planlagte"')
+    if (!/Pas påbegyndt: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens forside viser ikke "Pas påbegyndt: 1 af 3 planlagte"')
     if (/NaN|undefined|null|\[object|0 af 0/.test(hjemEtPas + hjemSprunget + coachTekst)) brud.push('brud i teksten')
     if (await atlet.evaluate(() => document.documentElement.scrollWidth) > MOBILE.width + 1) brud.push('vandret scroll paa 390 px')
     if (fejl.length) brud.push('browserfejl: ' + fejl.join(' | ').slice(0, 300))
     await coach.screenshot({ path: join(OUT_DIR, '2712-coach-forside.png') })
-    if (brud.length) { console.error('BRUD:', brud.join('; ')); process.exitCode = 1 } else console.log('ny-klient-sprunget-pas-2712: OK (pas 1 logget, pas 2 sprunget helt: 3 sprungne raekker, Hjem gaar videre til pas 3, coachen Pas logget 1 af 3 planlagte)')
+    if (brud.length) { console.error('BRUD:', brud.join('; ')); process.exitCode = 1 } else console.log('ny-klient-sprunget-pas-2712: OK (pas 1 logget, pas 2 sprunget helt: 3 sprungne raekker, Hjem gaar videre til pas 3, coachen Pas påbegyndt 1 af 3 planlagte)')
   } finally {
     console.log('FEJL', JSON.stringify(fejl))
     await browser.close().catch(() => {}); await vite.stop().catch(() => {}); await mock.close().catch(() => {})

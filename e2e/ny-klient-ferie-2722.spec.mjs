@@ -82,8 +82,8 @@ async function main() {
     tjek(/Du er på ferie til 8\. dec\./.test(maal.atletHjem) && /venter fra 9\. dec\./.test(maal.atletHjem), 'atletens Hjem viser ikke ferie til 8. dec. og tilbage 9. dec.')
     tjek(!/0 af \d+/.test(maal.atletHjem), 'atletens Hjem viser "0 af N" under ferie')
     tjek(!/Ikke tilknyttet|Ingen log i/.test(maal.coachForsideUdfoldet), 'coachens forside kalder ferie-atleten noget andet end ferie')
-    // Forbehold: coachens rækkeoversigt viser fortsat "Pas logget: 0 af 1 planlagt" og Kost-tælling under ferien, ved siden af mærket Ferie til 8/12; ikke bevist brud, derfor ikke asserteret.
-    console.log('OBSERVERET coach under ferie:', (/Pas logget: [^.]*?planlagte?/.exec(maal.coachForsideUdfoldet) || ['ingen pas-linje'])[0])
+    // Forbehold: coachens rækkeoversigt viser fortsat "Pas påbegyndt: 0 af 1 planlagt" og Kost-tælling under ferien, ved siden af mærket Ferie til 8/12; ikke bevist brud, derfor ikke asserteret.
+    console.log('OBSERVERET coach under ferie:', (/Pas påbegyndt: [^.]*?planlagte?/.exec(maal.coachForsideUdfoldet) || ['ingen pas-linje'])[0])
     // Dagen efter: ingen ferie nogen steder, atleten er tilbage på dagens pas.
     tjek(!/Ferie til|Ferie(?! tæller)/.test(maal.coachForsideEfter.replace(/Skjulte og ferie tæller ikke./, '')), 'coachens forside viser stadig ferie dagen efter slutdatoen')
     tjek(!/ferie/i.test(maal.atletHjemEfter), 'atletens Hjem viser stadig ferie dagen efter slutdatoen')

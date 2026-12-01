@@ -10,7 +10,7 @@ export function weeklyReportLines({ training: t, nutrition: n }) {
     t.start && h('p', null, 'Programuge fra ', h('time', { dateTime: t.start }, displayDate(t.start))),
     t.holidayUntil && h('p', null, `På ferie til ${Number(t.holidayUntil.slice(8))}/${Number(t.holidayUntil.slice(5, 7))}, ugen tæller ikke som tabt`),
     t.completed !== null ? h('p', null, t.planned !== null
-      ? `Pas logget: ${t.completed} af ${t.planned} ${antalOrd(t.planned, 'planlagt', 'planlagte')}` : `Pas logget: ${t.completed}`) :
+      ? `Pas påbegyndt: ${t.completed} af ${t.planned} ${antalOrd(t.planned, 'planlagt', 'planlagte')}` : `Pas påbegyndt: ${t.completed}`) :
       t.planned !== null && h('p', null, `Pas planlagt: ${t.planned}`),
     t.rpe !== null && h('p', null,
       `Seneste pas · RPE-snit: ${t.rpe.toFixed(1).replace('.', ',')} (${t.rpeCount} sæt med RPE)`),
