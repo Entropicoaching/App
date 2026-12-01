@@ -29,6 +29,12 @@ export function maalLinje(goal) {
   const tekst = profileModel({ goal }).goal
   return tekst ? `Mål: ${tekst}` : null
 }
+// Ordre 2739: den aktive godkendte plan for i dag er målet, når den findes (samme dagsreferencer som kostlinjen); profilens tal kun uden plan.
+export function planMaalIDag(planDays, today) {
+  const day = Array.isArray(planDays) ? planDays.find(d => d?.state === 'approved' && d.date === today) : null
+  const kcal = positive(day?.targets?.kcal), protein = positive(day?.targets?.protein)
+  return kcal === null && protein === null ? null : { kcal: kcal === null ? null : Math.round(kcal), protein: protein === null ? null : Math.round(protein) }
+}
 // Ordre 2570: atletens vægtklasse mod seneste vejning. Ingen klasse eller vejning giver ingen linje.
 export function vaegtklasseLinje(weightClass, latest) {
   const klasse = positive(weightClass), vejet = positive(latest?.weight)

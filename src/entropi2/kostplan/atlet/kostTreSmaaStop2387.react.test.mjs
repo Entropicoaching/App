@@ -49,13 +49,12 @@ test('2387 stop 2: samme retter som planen giver knappen som før', async t => {
   assert.equal(r.iGaar().textContent, 'Alt fra i går (2)')
 })
 
-test('2387 stop 3: headeren viser Marcs faste mål og dagens plan under, ikke planens kcal som mål', async t => {
+test('2739 stop 3: headeren viser den aktive plan som eneste mål, ikke profilens tal ved siden af', async t => {
   const r = await mount(t, { rows: andre })
   const tekst = r.card().textContent
-  assert.match(tekst, /I dag 0 af 2\.600 kcal/)
-  assert.match(tekst, /Mål 2\.600 kcal/)
-  assert.match(tekst, /Dagens plan 500 kcal/)
-  assert.doesNotMatch(tekst, /af 500 kcal/)
+  assert.match(tekst, /I dag 0 af 500 kcal/)
+  assert.doesNotMatch(tekst, /2.600 kcal/)
+  assert.doesNotMatch(tekst, /Dagens plan 500 kcal/)
 })
 
 test('2387 stop 4: Tilbage i dag viser hele kcal', async () => {

@@ -14,17 +14,14 @@ export function statusLinje(snapshot, pending = []) {
   // 2392: ventende planmåltider (kunGemte) tælles ikke med, så summen aldrig går over målet, mens rækkerne gemmes.
   const extra = key => pending.filter(item => !item.kunGemte).reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')
-  // 2387: målet i linjen er det faste mål (profilen); dagens plan står under (maalLinje), ikke som mål.
-  const kcalMaal = positive(snapshot.profileTargets?.kcal) ?? positive(snapshot.targets?.kcal), proteinMaal = positive(snapshot.profileTargets?.protein) ?? positive(snapshot.targets?.protein)
+  // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
+  const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
   const tekst = `I dag ${fmt(kcal)}${kcalMaal ? ` af ${fmt(kcalMaal)}` : ''} kcal · ${fmt(protein)}${proteinMaal ? ` af ${fmt(proteinMaal)}` : ''} g protein`
   return pending.length ? `${tekst} (gemmer)` : tekst
 }
 
-// 2387: "Mål 2.800 kcal · Dagens plan 2.761 kcal" under tallene, kun når dagens plan har et andet kcal end det faste mål.
-export function maalLinje(snapshot) {
-  const maal = positive(snapshot?.profileTargets?.kcal), plan = positive(snapshot?.targets?.kcal)
-  return maal && plan && Math.round(maal) !== Math.round(plan) ? `Mål ${fmt(maal)} kcal · Dagens plan ${fmt(plan)} kcal` : null
-}
+// 2739: ét mål. Dagens plan er målet i statuslinjen, så der står ikke længere et andet profilmål under tallene.
+export function maalLinje() { return null }
 
 // 2369: én kort linje med varer og gram under et åbent planmåltid; samme gram som Vis detaljer (dayModel efter skalering).
 // 2392: højst 6 varer vises alle; over 6 vises de 5 første og "+ N mere". Ingen varer giver ingen linje.
