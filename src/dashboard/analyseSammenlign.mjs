@@ -99,3 +99,56 @@ export function renderComparison(h, state, dispatch) {
     h('label', null, 'Hastighed for begge ', h('select', { style, value: state.rate, onChange: e => dispatch({ type: 'rate', value: Number(e.target.value) }) },
       ...[0.25, 0.5, 1].map(rate => h('option', { value: rate, key: rate }, `${rate} x`)))))
 }
+
+// Før/efter med atletens rigtige videoer (ren valglogik, ingen import).
+export const FOER_EFTER_LIFTS = Object.freeze([['squat', 'Squat'], ['bench', 'Bænkpres'], ['deadlift', 'Dødløft']])
+export const FOER_EFTER_METRICS = Object.freeze([
+  { key: 'rom_cm', label: 'ROM', unit: 'cm' },
+  { key: 'bar_drift_cm', label: 'Vandret drift', unit: 'cm' },
+  { key: 'velocity_loss_pct', label: 'Farttab', unit: '%' },
+  { key: 'path_efficiency_pct', label: 'Baneeffektivitet', unit: '%' },
+])
+const when = row => row.analyzed_at || row.created_at || ''
+
+// Kun analyserede videoer med en fil: ikke afventende, ikke ugyldige.
+export function foerEfterVideos(analyses, lift) {
+  return (Array.isArray(analyses) ? analyses : [])
+    .filter(row => row && row.lift === lift && row.video_path && row.status !== 'invalid' && row.analysis_state !== 'awaiting_analysis')
+    .sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)
+}
+export function foerEfterStart(analyses, lift) {
+  const rows = foerEfterVideos(analyses, lift)
+  return { lift, left: rows[0]?.id ?? '', right: rows.length > 1 ? rows.at(-1).id : '' }
+}
+// Par: to forskellige valgte videoer, venstre er den ældste. Ellers tom liste (0 eller 1 video, samme valgt).
+export function foerEfterPar(analyses, state) {
+  const rows = foerEfterVideos(analyses, state.lift)
+  const a = rows.find(row => row.id === state.left), b = rows.find(row => row.id === state.right)
+  if (!a || !b || a.id === b.id) return []
+  return when(a) <= when(b) ? [a, b] : [b, a]
+}
+export function foerEfterTomTekst(analyses, lift) {
+  const n = foerEfterVideos(analyses, lift).length
+  if (n === 0) return 'Ingen analyserede videoer af dette løft endnu.'
+  if (n === 1) return 'Kun én analyseret video af dette løft. Der skal to til en sammenligning.'
+  return 'Vælg to forskellige videoer.'
+}
+export function foerEfterDato(row) {
+  const iso = String(when(row)).slice(0, 10)
+  const [y, m, d] = iso.split('-')
+  return y && m && d ? `${d}.${m}.${y}` : 'Ukendt dato'
+}
+export function foerEfterTal(row) {
+  return FOER_EFTER_METRICS.map(({ key, label, unit }) => {
+    const value = Number(row?.metrics?.[key]?.value)
+    return { key, label, text: row?.metrics?.[key]?.value != null && Number.isFinite(value) ? `${decimaler(value)} ${unit}` : 'Ikke målt' }
+  })
+}
+export function foerEfterLast(row) {
+  const kg = Number(row?.load_kg)
+  return row?.load_kg != null && Number.isFinite(kg) ? `${decimaler(kg, Number.isInteger(kg) ? 0 : 1)} kg` : 'Last ikke angivet'
+}
+// Rigtig før/efter vises, når atleten har mindst én analyseret video; demoen ligger bag sit eget flag.
+export function foerEfterVisRigtig(analyses) {
+  return FOER_EFTER_LIFTS.some(([lift]) => foerEfterVideos(analyses, lift).length > 0)
+}

@@ -505,7 +505,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
   })
 
   const {
-    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview,
+    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
   } = lavVideoReviewHandlinger({
     fetchVideoCoachHistory, fetchVideoReviewQueue, openVideoCoachV3, selectedAthlete, setVideoAnalyses, setVideoAnalysisBaselineFindingId,
     setVideoAnalysisCloseWarning, setVideoAnalysisError, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, setVideoAnalysisReview, setVideoAnalysisReviewError,
@@ -909,7 +909,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
                   a, aiExportCopied, aiExportText, aiExportWeeks,
                   athleteLogs, athletePRHistory, athleteReadiness,
                   athleteWeightLogs, exerciseLibrary, fetchVideoCoachHistory,
-                  generateAIReport, isMobile, openAwaitingAnalysisVideo,
+                  generateAIReport, isMobile, openAwaitingAnalysisVideo, hentVideoUrl,
                   openVideoAnalysisReview, openVideoCoachV3, reviewVideoAnalysis,
                   selectedAthlete, setAiExportCopied, setAiExportText,
                   setAiExportWeeks, setShowAiExport, setVideoLiftFilter,
