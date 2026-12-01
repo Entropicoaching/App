@@ -35,7 +35,7 @@ test('missing, empty and skipped-only snapshots return null', () => {
 test('skips close positions but do not inflate confirmed sets, matching existing models', () => {
   const input = props([row(), row('a', 2, { skipped: true }), row('b', 1, { skipped: true })])
   const overview = weekOverview(adaptPublicContract(input, now), now)
-  assert.equal(overview.sessions, 'Pas gennemført: 2 af 2 planlagt.')
+  assert.equal(overview.sessions, 'Pas gennemført: 1 af 2 planlagt.')
   assert.equal(overview.sets, 'Sæt bekræftet: 1. Sprunget over: 2.')
   assert.equal(weekProgressSentence(input, now), 'Denne uge: 2 afsluttede pas og 1 bekræftet sæt.')
 })

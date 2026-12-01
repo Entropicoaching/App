@@ -37,6 +37,12 @@ test('partial and full weeks count positions across several sessions', () => {
   assert.equal(overview({ exerciseLogs: logs }).sets, 'Sæt bekræftet: 3. Sprunget over: 0.')
 })
 
+test('a fully skipped pass is not counted as completed', () => {
+  const o = overview({ exerciseLogs: [local('sq', 1, { skipped: true }), local('sq', 2, { skipped: true })] })
+  assert.equal(o.sessions, 'Pas gennemført: 0 af 2 planlagt.')
+  assert.equal(o.sets, 'Sæt bekræftet: 0. Sprunget over: 2.')
+})
+
 test('skipped completes a planned position but is separate from confirmed sets', () => {
   const o = overview({ exerciseLogs: [local('sq', 1), local('sq', 2, { skipped: true })] })
   assert.equal(o.sessions, 'Pas gennemført: 1 af 2 planlagt.')

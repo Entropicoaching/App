@@ -48,7 +48,7 @@ function counts(contract, start, now) {
   })
   let done = 0, confirmed = 0, skipped = 0
   for (const session of plannedSessions) {
-    let addressed = 0, total = 0
+    let addressed = 0, total = 0, sessionConfirmed = 0
     for (const ex of session.exercises) {
       total += ex.sets
       const positions = logs.filter(r => r.exercise_id === ex.id &&
@@ -56,8 +56,10 @@ function counts(contract, start, now) {
       addressed += positions.length
       skipped += positions.filter(r => r.skipped).length
       confirmed += positions.filter(r => !r.skipped).length
+      sessionConfirmed += positions.filter(r => !r.skipped).length
     }
-    if (addressed === total) done++
+    // A pass that was skipped in full is closed, not completed.
+    if (addressed === total && sessionConfirmed > 0) done++
   }
   return { planned, done, confirmed, skipped }
 }

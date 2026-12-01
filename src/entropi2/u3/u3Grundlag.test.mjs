@@ -62,7 +62,7 @@ test('sessionCounts giver samme tal som weekOverview.counts for den aktuelle uge
   const overview = analysisModel({ entropi2: true, now, currentWeek, exerciseLogs: logs, fremgangLogs: [] }, now).weekOverview
   const mine = sessionCounts(currentWeek, logs, { today: '2026-11-04', now })
   assert.deepEqual({ planned: mine.planned, done: mine.done, confirmed: mine.confirmed, skipped: mine.skipped }, overview.counts)
-  assert.deepEqual(overview.counts, { planned: 3, done: 2, confirmed: 3, skipped: 1 })
+  assert.deepEqual(overview.counts, { planned: 3, done: 1, confirmed: 3, skipped: 1 })
 
   const previousWeek = { start_date: '2026-10-26', sessions: [{ id: 'p1', exercises: [ex('psq', 1)] }, { id: 'p2', exercises: [ex('pbp', 1)] }] }
   const previous = sessionCounts(previousWeek, [log('psq', 1, '2026-10-27')], { today: '2026-11-04', now })
