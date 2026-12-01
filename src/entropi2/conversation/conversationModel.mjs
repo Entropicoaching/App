@@ -10,6 +10,10 @@ export const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,1
 // Use the producer's ID contract; tolerate CRLF and trailing whitespace in old data.
 export function messageText(row, { hideStandaloneVideoId = false } = {}) {
   const content = row?.content
+  // Ordre 2769: atletens kvittering for et videosvar viser ikke sin Video-id-linje; den gemte tekst er uændret.
+  const receipt = row?.sender_role === 'athlete' && typeof content === 'string' && content.startsWith('Forstået, jeg prøver det')
+    ? /\r?\nVideo-id: ([A-Za-z0-9_-]{1,120})\s*$/.exec(content) : null
+  if (receipt) return content.slice(0, receipt.index)
   if (row?.sender_role !== 'coach' || row.category !== 'teknik' || typeof content !== 'string') return content
   // Home opts in to hiding a standalone reference; other surfaces retain their
   // existing first-line behavior, including the legacy Home when Entropi 2 is OFF.
