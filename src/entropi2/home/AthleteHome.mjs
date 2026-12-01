@@ -36,6 +36,9 @@ const holidayEnd = iso => {
   return back ? { until: danishDate(iso), back: danishDate(back) } : null
 }
 const danishDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]}` : String(iso) }
+// Ordre 2740: alle ugers dato er passeret og ingen pas venter; blokken er slut uden ny blok, og atleten får det at vide én gang.
+const blokSlut = (allWeeks, today) => Array.isArray(allWeeks) && allWeeks.length > 0 && typeof today === 'string' &&
+  allWeeks.every(w => /^\d{4}-\d{2}-\d{2}$/.test(String(w?.start_date)) && addCalendarDays(w.start_date, 6) < today)
 const labels = { holiday: 'Du er på ferie', missing: 'Programmet er ikke tilgængeligt', 'no-program': 'Din coach er ved at lægge dit program',
   'no-next': 'Intet kommende pas planlagt', done: 'Dagens pas er klaret' }
 
@@ -260,6 +263,7 @@ export default function AthleteHome(props) {
           : model.kind === 'holiday' ? holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.'
           : props.offlineSnapshotAt != null ? 'Opdatér programmet, når du har net, før du registrerer et pas.'
           : model.kind === 'done' ? 'Næste pas står under Program.'
+          : model.kind === 'no-next' && blokSlut(props.allWeeks, model.today) ? 'Blokken er slut. Din coach lægger næste blok.'
             : 'Se programmet eller kontakt din coach.'),
       (retryWeek || (!programLoading && (programError || props.offlineSnapshotAt != null))) && h('button', {
         type: 'button', style: s.primary, disabled: programLoading || typeof props.onRetryProgram !== 'function', onClick: retryProgram,
