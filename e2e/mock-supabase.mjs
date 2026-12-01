@@ -233,6 +233,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
   const usersByEmail = new Map(users.map(u => [u.email.toLowerCase(), u]))
   const usersById = new Map(users.map(u => [u.id, u]))
   const tokensToUser = new Map() // access_token -> userId
+  const authCalls = [] // 2749: recover, resend og update-user
 
   // In-memory objektlager: "<bucket>/<path>" -> { buffer, contentType }. Ægte
   // bytes (ikke bare en kvittering), så coachens signerede hentning (ordre
@@ -347,6 +348,8 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
         if (!u || u.password !== body.password) {
           return sendJson(res, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials', msg: 'Invalid login credentials' })
         }
+        // 2749: bruger uden bekraeftet mail afvises som i produktion.
+        if (u.unconfirmed) return sendJson(res, 400, { error: 'email_not_confirmed', msg: 'Email not confirmed' })
         return sendJson(res, 200, issueSession(u))
       }
       if (grant === 'refresh_token') {
@@ -375,6 +378,21 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       res.writeHead(204)
       res.end()
       return
+    }
+    // 2749: glemt kode og send igen. Svarer neutralt som produktion, uanset om mailen findes; kaldene noteres til assertions.
+    if (req.method === 'POST' && (url.pathname === '/auth/v1/recover' || url.pathname === '/auth/v1/resend')) {
+      const body = await readJson(req) || {}
+      authCalls.push({ path: url.pathname.replace('/auth/v1/', ''), email: String(body.email || '').toLowerCase(), type: body.type })
+      return sendJson(res, 200, {})
+    }
+    if (req.method === 'PUT' && url.pathname === '/auth/v1/user') {
+      const jwt = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '')
+      const u = usersById.get(tokensToUser.get(jwt))
+      if (!u) return sendJson(res, 401, { error: 'unauthorized', msg: 'Ingen session' })
+      const body = await readJson(req) || {}
+      authCalls.push({ path: 'update-user', email: u.email })
+      if (body.password) u.password = body.password
+      return sendJson(res, 200, fakeUser(u))
     }
     if (req.method === 'GET' && url.pathname === '/auth/v1/user') {
       const jwt = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '')
@@ -715,6 +733,9 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
     // in-memory-tabeller, som ordren beder om ("Assertions mod mockens
     // tabeller"), i stedet for at gætte ud fra DOM-tekst.
     table(name) { return ensure(name) },
+    authCalls,
+    // 2749: syntetisk recovery-token til /#type=recovery&access_token=...
+    issueToken(email) { const u = usersByEmail.get(String(email).toLowerCase()); return issueSession(u).access_token },
     stubFunction(navn, handler) { functionStubs.set(navn, handler) },
   }
 }
