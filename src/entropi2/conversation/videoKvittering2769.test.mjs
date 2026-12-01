@@ -143,3 +143,11 @@ test('coachen ser ingen kvitteringsknap, og et videoudkast uden svar kan ikke kv
   f.dispose()
   assert.throws(() => athleteVideoReceiptContent([{ key: 'v', kind: 'video', value: { id: 'v1', status: 'draft' } }], 'v'))
 })
+
+test('visningen skjuler kun kvitteringens Video-id-linje; andre atletbeskeder er uændrede', async () => {
+  const { messageText } = await import('./conversationModel.mjs')
+  const content = videoKvitteringTekst(video({ focus: [{ text: 'Bryst op' }] }))
+  assert.equal(messageText({ sender_role: 'athlete', category: 'besked', content }), 'Forstået, jeg prøver det. Squat: Bryst op')
+  assert.equal(messageText({ sender_role: 'athlete', category: 'besked', content: 'Hej\nVideo-id: video-1' }), 'Hej\nVideo-id: video-1')
+  assert.equal(messageText({ sender_role: 'athlete', category: 'besked', content: 'Forstået, jeg prøver det\nVideo-id: ikke gyldig' }), 'Forstået, jeg prøver det\nVideo-id: ikke gyldig')
+})
