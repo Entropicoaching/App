@@ -49,3 +49,56 @@ test('ingen log giver Ingen kostlog endnu, én gang', () => {
   assert.equal(count(s, 'Ingen kostlog endnu'), 1)
   assert.doesNotMatch(s, /Seneste kostlog/)
 })
+
+// Ordre 2695: ny klient, der sidst loggede før 7-dagesvinduet.
+const { readCoachNutrition } = await import('../coachNutritionRead.mjs')
+// Lille falsk klient: vinduet (gte/lte/range) og det ekstra kald (eq/lt/order/limit) logges hver for sig.
+function client(windowRows, older, fail = false) {
+  const calls = []
+  const from = table => {
+    const q = { table, ops: [] }
+    const chain = new Proxy({}, { get: (_, op) => op === 'then' ? undefined : (...args) => {
+      q.ops.push([op, ...args])
+      if (op === 'range') { calls.push(q); return Promise.resolve({ data: args[0] === 0 ? (table === 'meal_logs' ? windowRows : []) : [], error: null }) }
+      if (op === 'limit') { calls.push(q); return Promise.resolve(fail ? { data: null, error: { message: 'nede' } } : { data: older ? [{ date: older }] : [], error: null }) }
+      return chain
+    } })
+    return chain
+  }
+  return { client: { from }, calls }
+}
+const ctx = { coachId: 'synthetic-coach', day: today, athleteIds: ['synthetic-t'] }
+const view = batch => out({ ...fixture([], false), coachNutrition: batch })
+
+test('2695: aldrig logget giver Ingen kostlog endnu', async () => {
+  const db = client([], null), batch = await readCoachNutrition(db.client, ctx)
+  assert.equal(batch.lastBefore, undefined)
+  assert.equal(db.calls.filter(c => c.ops.some(([op]) => op === 'limit')).length, 1)
+  assert.equal(count(view(batch), 'Ingen kostlog endnu'), 1)
+  assert.equal(kostlogTekst(null, today, null), 'Ingen kostlog endnu')
+})
+
+test('2695: sidste log for 8 dage siden giver datoen', async () => {
+  const db = client([], '2026-10-25'), batch = await readCoachNutrition(db.client, ctx)
+  assert.deepEqual(batch.lastBefore, { 'synthetic-t': '2026-10-25' })
+  const extra = db.calls.find(c => c.ops.some(([op]) => op === 'limit'))
+  assert.deepEqual(extra.ops, [['select', 'date'], ['eq', 'athlete_id', 'synthetic-t'], ['lt', 'date', '2026-10-27'],
+    ['order', 'date', { ascending: false }], ['limit', 1]])
+  const s = view(batch)
+  assert.equal(count(s, 'Ingen kostlog de seneste 7 dage (sidst 25/10)'), 1)
+  assert.doesNotMatch(s, /Ingen kostlog endnu|Seneste kostlog/)
+  assert.equal(kostlogTekst(null, today, '2026-10-25'), 'Ingen kostlog de seneste 7 dage (sidst 25/10)')
+})
+
+test('2695: fejl i det ekstra kald giver samme tekst som i dag', async () => {
+  const db = client([], '2026-10-25', true), batch = await readCoachNutrition(db.client, ctx)
+  assert.equal(batch.state, 'ready'); assert.equal(batch.complete, true); assert.equal(batch.lastBefore, undefined)
+  assert.equal(count(view(batch), 'Ingen kostlog endnu'), 1)
+})
+
+test('2695: med log i vinduet sker intet ekstra kald', async () => {
+  const db = client([row(0, '2026-11-01')], '2026-10-25'), batch = await readCoachNutrition(db.client, ctx)
+  assert.equal(db.calls.filter(c => c.ops.some(([op]) => op === 'limit')).length, 0)
+  assert.equal(batch.lastBefore, undefined)
+  assert.ok(view(batch).includes('Seneste kostlog: i går'))
+})

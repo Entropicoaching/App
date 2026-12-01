@@ -9,7 +9,9 @@ import { coachNutritionLines } from './coach/coachNutrition.mjs'
 const athleteId = 'synthetic-day-athlete', otherId = 'synthetic-other-athlete', day = '2026-11-05'
 const context = (ids = [athleteId, otherId]) => ({ coachId: 'synthetic-coach', day, athleteIds: [...ids] })
 const flush = () => new Promise(resolve => setImmediate(resolve))
-const pages = (db, table) => db.calls.filter(call => call.table === table)
+// Ordre 2695: en atlet uden rækker i vinduet giver ét ekstra meal_logs-kald uden range (seneste dato før vinduet).
+// Sidetællingen og filtrene gælder kun de sidede kald.
+const pages = (db, table) => db.calls.filter(call => call.table === table && call.range)
 function guards(batch, scope = context()) {
   const props = { enabled: true, athlete: { id: scope.athleteIds[0] }, today: scope.day,
     session: { user: { id: scope.coachId } }, readContext: scope, coachNutrition: batch,
@@ -21,7 +23,7 @@ function guards(batch, scope = context()) {
   assert.equal(batch.rows, undefined); assert.equal(batch.targets, undefined)
 }
 function everyFilter(db, scope) {
-  for (const call of db.calls) {
+  for (const call of db.calls.filter(call => call.range)) {
     assert.deepEqual(call.filters, call.table === 'meal_logs'
       ? [['athlete_id', 'in', scope.athleteIds], ['date', 'gte', '2026-10-30'], ['date', 'lte', day]]
       : [['id', 'in', scope.athleteIds]])
@@ -84,7 +86,8 @@ test('empty roster is complete without queries; empty meals and targets retain o
   const empty = await readCoachNutrition(db.client, context([]))
   assert.equal(db.calls.length, 0); assert.equal(empty.state, 'ready'); assert.deepEqual(empty.rows, [])
   const result = await readCoachNutrition(db.client, context())
-  assert.equal(db.calls.length, 2); assert.equal(result.state, 'ready')
+  // 2695: to sidede kald plus ét ekstra kald pr. atlet uden rækker i vinduet.
+  assert.equal(db.calls.length, 4); assert.equal(result.state, 'ready')
   assert.deepEqual(result.rows, []); assert.deepEqual(result.targets, [])
 })
 

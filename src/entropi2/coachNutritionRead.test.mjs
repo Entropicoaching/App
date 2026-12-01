@@ -133,7 +133,8 @@ test('owner, athlete, day, unfinished weight and incomplete receipt guards survi
   const noWeight = kostMaalNutritionRead({ ...props, weightStatus: { athleteId, state: 'error' } })
   assert.equal(noWeight.mealLogs.length, 1); assert.equal('weightLogs' in noWeight, false)
   assert.equal(selectCoachNutrition({ context: readContext, batch }, true, { ...readContext }), undefined)
-  assert.equal(db.calls.length, 4)
+  // 2695: plus ét ekstra kald for den atlet, der ingen rækker har i vinduet.
+  assert.equal(db.calls.length, 5)
 })
 
 test('both tables exhaust below, at and above the former cap without truncation', async () => {

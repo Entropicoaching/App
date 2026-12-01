@@ -74,10 +74,29 @@ async function readNutrition(client, context, current) {
     const goals = await readTable(client, current, false, athleteIds, base.from, base.through)
     if (goals.state !== 'ready') return incomplete(goals.state)
     if (!current()) return incomplete('partial')
-    return { ...base, state: 'ready', complete: true,
+    const lastBefore = await readLastBefore(client, current, athleteIds, meals.rows, base.from)
+    if (!current()) return incomplete('partial')
+    return { ...base, state: 'ready', complete: true, ...(lastBefore ? { lastBefore } : {}),
       rows: meals.rows.map(row => ({ ...row, id: typeof row.id === 'number' ? String(row.id) : row.id })),
       targets: goals.rows.map(row => ({ athlete_id: row.id, kcal_target: row.kcal_target, protein_target: row.protein_target })) }
   } catch { return incomplete('error') }
+}
+
+// Ordre 2695: kun for en atlet uden rækker i 7-dagesvinduet ét ekstra kald efter seneste log-dato før vinduet,
+// så coachen kan se "sidst d/m" i stedet for "endnu". Har vinduet rækker, sker intet kald. Fejl giver intet svar.
+async function readLastBefore(client, current, athleteIds, rows, from) {
+  const logged = new Set(rows.map(row => row.athlete_id)), found = {}
+  for (const athleteId of athleteIds) {
+    if (logged.has(athleteId)) continue
+    try {
+      const result = await client.from('meal_logs').select('date').eq('athlete_id', athleteId)
+        .lt('date', from).order('date', { ascending: false }).limit(1)
+      if (!current()) return null
+      const date = Array.isArray(result?.data) && !result.error ? result.data[0]?.date : undefined
+      if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < from) found[athleteId] = date
+    } catch { if (!current()) return null }
+  }
+  return Object.keys(found).length ? found : null
 }
 
 // Kostplanen pr. atlet (ordre 1588). Kun læsning, coachens egen klient (RLS afgrænser).

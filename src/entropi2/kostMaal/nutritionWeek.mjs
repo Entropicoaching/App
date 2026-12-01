@@ -66,7 +66,10 @@ export function nutritionBasis(props = {}) {
 }
 
 // Seneste dag med log ud fra samme kvittering som nutritionBasis; vises også under 3 loggede dage og uden kostmål.
-export function kostlogTekst(last, today) {
+// Ordre 2695: uden log i vinduet, men med en ældre log (before), står datoen som "sidst d/m".
+export function kostlogTekst(last, today, before = null) {
+  if (!civilDay(last) && civilDay(before) && civilDay(today) && ordinal(today) - ordinal(before) > 6)
+    return `Ingen kostlog de seneste 7 dage (sidst ${Number(before.slice(8, 10))}/${Number(before.slice(5, 7))})`
   if (!civilDay(last) || !civilDay(today)) return 'Ingen kostlog endnu'
   const n = ordinal(today) - ordinal(last)
   if (n <= 0) return 'Seneste kostlog: i dag'
@@ -76,7 +79,8 @@ export function kostlogTekst(last, today) {
 export function nutritionLastLog(props = {}, basis = nutritionBasis(props)) {
   if (basis.state !== 'ready') return null
   const last = [...basis.days.keys()].sort().at(-1) ?? null
-  return { day: last, text: kostlogTekst(last, props.today) }
+  const before = last ? null : props.coachNutrition?.lastBefore?.[props.athlete?.id] ?? null
+  return { day: last, text: kostlogTekst(last, props.today, before) }
 }
 
 export function nutritionWeek(props = {}, basis = nutritionBasis(props)) {
