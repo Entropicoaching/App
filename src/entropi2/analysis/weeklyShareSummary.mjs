@@ -83,7 +83,8 @@ export function weeklyShareSummary(props = {}, now) {
   const loaded = !!plan && Array.isArray(props.exerciseLogs) && !props.exerciseLogsLoading && !props.exerciseLogsError
   const rows = loaded ? confirmedRows(props.exerciseLogs, plan, today, now) : []
   const done = plan?.sessions.filter(session => session.every(ex =>
-    rows.filter(r => r.exercise_id === ex.id).length === ex.sets)).length
+    rows.filter(r => r.exercise_id === ex.id).length === ex.sets) &&
+    session.some(ex => rows.some(r => r.exercise_id === ex.id && !r.skipped))).length
   const measured = rows.filter(r => !r.skipped).map(r => ({ row: r,
     weight: parseInputNumber(r.weight), reps: parseInputNumber(r.reps_completed) }))
     .filter(r => r.weight !== null && Number.isSafeInteger(r.reps) && r.reps > 0)

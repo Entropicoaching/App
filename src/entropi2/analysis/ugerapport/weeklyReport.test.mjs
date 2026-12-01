@@ -70,7 +70,7 @@ test('local undo owns historical current exercise; retries, skips and pending ne
   const unavailable = snapshot({ exerciseLogsLoading: true, fremgangLogs: [history] })
   assert.equal(unavailable.lifts[0].value, null)
   const skipped = snapshot({ exerciseLogs: [log({ skipped: true })] })
-  assert.equal(skipped.sessions, 'Pas gennemført: 1 af 2 planlagt.'); assert.equal(skipped.lifts[0].value, null)
+  assert.equal(skipped.sessions, 'Pas gennemført: 0 af 2 planlagt.'); assert.equal(skipped.lifts[0].value, null)
 })
 
 test('existing main-lift eligibility rejects variants, light sets, deload and invalid values', () => {
