@@ -23,7 +23,7 @@ import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } 
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
-  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
   setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
@@ -187,6 +187,13 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                         </div>
                       )
                     })()}
+                    {typeof openTalesvar === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2764: valg nummer to efter skrift. Coachen spiller, fryser, tegner og taler oven på atletens egen video.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
+                        <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
                     {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
                       key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
                       coachId={coachId} athleteName={selectedAthlete.name} updating={updating} quick={videoReviewTemplates === 'hurtig'}
