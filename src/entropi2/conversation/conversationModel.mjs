@@ -54,6 +54,10 @@ ${note}` : receipt
   const used = [['reply', 'Svar:'], ['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
     lines: (Array.isArray(feedback[key]) ? feedback[key] : []).filter(item => typeof item?.text === 'string').map(item => item.text) }))
     .filter(section => section.lines.length)
+  // Ordre 2764: coachens gennemgang med tale og tegning afspilles fra "Åbn videofeedback"; fokus står i teksten.
+  const talesvar = feedback.talesvar && typeof feedback.talesvar === 'object' && feedback.talesvar.id ? feedback.talesvar : null
+  if (talesvar) used.unshift({ title: 'Gennemgang:', lines: ['Coachen har talt og tegnet over din video.',
+    ...(typeof talesvar.focus === 'string' && talesvar.focus.trim() ? [`Fokus: ${talesvar.focus.trim()}`] : [])] })
   return used.map(section => (used.length > 1 ? [section.title, ...section.lines] : section.lines).join('\n')).join('\n')
     || 'Videofeedback uden tekst.'
 }

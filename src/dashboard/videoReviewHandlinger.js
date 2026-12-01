@@ -174,6 +174,32 @@ export function lavVideoReviewHandlinger({
     }
   }
 
+  // Ordre 2764: tale og tegning oven på atletens video. Modulet hentes først ved tryk (de låste loadere kender ikke nye imports).
+  async function openTalesvar(analysis) {
+    const athleteId = analysis?.athlete_id || selectedAthlete?.id
+    if (!analysis?.id || !athleteId) return
+    try {
+      // Gennemgangens række har ikke video_path med; hent den kun her.
+      let videoPath = analysis.video_path
+      if (!videoPath) {
+        const res = await supabase.from('video_analyses').select('video_path').eq('id', analysis.id).eq('athlete_id', athleteId).single()
+        if (res.error) throw res.error
+        videoPath = res.data?.video_path
+      }
+      if (!videoPath) throw new Error('Der er ingen video på denne måling')
+      analysis = { ...analysis, video_path: videoPath }
+      const talesvar = await import('../videoTalesvarOverlay.mjs')
+      const videoUrl = await talesvar.hentVideoUrl({ supabase, videoPath, bucket: VIDEOCOACH_UPLOAD_BUCKET })
+      await talesvar.aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabase, showFlash,
+        onSendt: row => {
+          if (row?.id) setVideoAnalysisReview(current => current?.id === row.id ? { ...current, ...row } : current)
+          fetchVideoCoachHistory?.(); fetchVideoReviewQueue?.()
+        } })
+    } catch (error) {
+      showFlash(error?.message || 'Videoen kunne ikke åbnes', 'error')
+    }
+  }
+
   async function openVideoAnalysisReview(analysis) {
     if (!selectedAthlete?.id || !analysis?.id || videoAnalysisReviewLoadingId) return
     setVideoAnalysisReviewLoadingId(analysis.id)
@@ -203,6 +229,6 @@ export function lavVideoReviewHandlinger({
   }
 
   return {
-    saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
+    saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
   }
 }
