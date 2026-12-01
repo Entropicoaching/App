@@ -139,3 +139,18 @@ test('context never touches private cycle fields, raw notes or caller-owned data
   assert.equal(JSON.stringify(d), before)
   assert.doesNotMatch(JSON.stringify(m), /synthetic private|cycle|synthetic-coach|synthetic-athlete|synthetic-plan/)
 })
+
+test('"for lidt til et ugesnit" står kun én gang i restitutionen, samlet for de tynde mål', () => {
+  const d = letterFixture()
+  d.recoveryDays = d.daily.slice(0, 2).map(row => ({ day: row.day, source: 'athlete_manual', energy: 3, motivation: 3, stress: 2, sorenessLevel: 2 }))
+  const text = context(d, 'recovery').text
+  assert.equal((text.match(/for lidt til et ugesnit/g) || []).length, 1)
+  assert.match(text, /energi 2\/7, stress 2\/7, ømhed 2\/7 dage, for lidt til et ugesnit/)
+})
+
+test('tynd søvn og tynd restitution giver kun ét "for lidt til et ugesnit" i hele udkastet', () => {
+  const d = letterFixture(); d.daily = d.daily.slice(0, 3)
+  d.recoveryDays = d.daily.slice(0, 2).map(row => ({ day: row.day, source: 'athlete_manual', energy: 3, stress: 2, sorenessLevel: 2 }))
+  const all = [context(d, 'sleep').text, context(d, 'recovery').text].join(' ')
+  assert.equal((all.match(/for lidt til et ugesnit/g) || []).length, 1)
+})

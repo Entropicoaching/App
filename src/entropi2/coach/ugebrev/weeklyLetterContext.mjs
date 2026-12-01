@@ -9,7 +9,7 @@ const day = value => typeof value === 'string' && calendarDay(value) === value
 
 // Observations, never a recovery score or a claim about causes. Native
 // readiness_logs soreness_level is 1–5, unlike coachuge's soreness (0–10).
-function recoveryContext(data, from, asOf) {
+function recoveryContext(data, from, asOf, sleepThin = false) {
   const rows = data.recoveryDays
   if (!Array.isArray(rows) || rows.length > 7 || !rows.every(row => row
     && row.source === 'athlete_manual' && day(row.day) && row.day >= from && row.day <= asOf)
@@ -23,9 +23,14 @@ function recoveryContext(data, from, asOf) {
     return [{ key, title, sampleCount: known.length, value }]
   })
   if (!metrics.length) return null
-  const observations = metrics.map(m => m.value === null
-    ? `${m.title}: ${m.sampleCount}/7 dage, for lidt til et ugesnit`
-    : `${m.title}: ${number(m.value)}/5 i gennemsnit på ${m.sampleCount}/7 dage`)
+  const observations = metrics.filter(m => m.value !== null)
+    .map(m => `${m.title}: ${number(m.value)}/5 i gennemsnit på ${m.sampleCount}/7 dage`)
+  // "For lidt til et ugesnit" siges én gang, samlet for de mål der mangler data.
+  const thin = metrics.filter(m => m.value === null)
+  // Har søvnlinjen allerede sagt det, siger restitutionen det ikke igen.
+  const tail = sleepThin ? 'tilsvarende få' : 'for lidt til et ugesnit'
+  if (thin.length === 1) observations.push(`${thin[0].title}: ${thin[0].sampleCount}/7 dage, ${tail}`)
+  else if (thin.length) observations.push(`${thin.map(m => `${m.title} ${m.sampleCount}/7`).join(', ')} dage, ${tail}`)
   return { id: 'recovery', title: 'Restitution', from, to: asOf,
     source: 'readiness_logs: atletens egne registreringer', minimumSampleCount: 4,
     metrics, text: `Om din restitution har du registreret ${observations.join('; ')} (${from} – ${asOf}). Det er observationer, ikke en samlet vurdering af din restitution.` }
@@ -80,7 +85,7 @@ export function weeklyLetterContext(data, evaluation) {
         ? `Du har registreret søvn på ${count}/7 dage (${from} – ${asOf}); det er for lidt til et ugesnit.`
         : `Din registrerede søvn var i gennemsnit ${number(value)} ${antalOrd(value, 'time', 'timer')} på ${count}/7 dage (${from} – ${asOf}). Dage uden registrering er ukendte.` })
   }
-  const recovery = recoveryContext(data, from, asOf), nutrition = nutritionContext(data)
+  const recovery = recoveryContext(data, from, asOf, contexts.length > 0 && contexts[0].value === null), nutrition = nutritionContext(data)
   if (recovery) contexts.push(recovery)
   if (nutrition) contexts.push(nutrition)
   return contexts
