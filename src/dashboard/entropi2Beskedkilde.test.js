@@ -128,7 +128,7 @@ async function race(handlers, name, args, lateA, answerB, followUps = 0) {
   await handlers[name](...args)
   releaseA(); await first.catch(() => {})
 }
-const video = { id: 'syn-v1', athlete_id: a.id, status: 'draft', created_at: new Date().toISOString() }
+const video = { id: 'syn-v1', athlete_id: a.id, status: 'draft', source_mode: 'athlete_submission', created_at: new Date().toISOString() }
 
 test('R6: videokøens fejl kommer fra samme videokilde; en afløst fejl blander sig ikke', async () => {
   for (const lateA of [{ data: null, error: { message: 'syntetisk' } }, Error('syntetisk kast')]) {
