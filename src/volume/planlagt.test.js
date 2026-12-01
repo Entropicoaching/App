@@ -290,3 +290,15 @@ test('opsummerGab: aldrig mere end tre sætninger', () => {
   const saetninger = opsummerGab(uger, ['kneeExtensors', 'lats'], MUSKELGRUPPER)
   assert.ok(saetninger.length <= 3)
 })
+
+test('opsummerGab: en uge der ikke er slut dømmes ikke som under planen', () => {
+  const uger = [ugeMedTal('2026-W49', { kneeExtensors: { planlagt: 6, gennemfoert: 0 } })]
+  assert.deepEqual(opsummerGab(uger, ['kneeExtensors'], MUSKELGRUPPER, '2026-12-02'), [])
+  // afsluttede uger er uændrede, den igangværende tæller ikke med
+  const flere = [ugeMedTal('2026-W48', { kneeExtensors: { planlagt: 10, gennemfoert: 5 } }), ...uger]
+  assert.deepEqual(opsummerGab(flere, ['kneeExtensors'], MUSKELGRUPPER, '2026-12-02'),
+    opsummerGab(flere.slice(0, 1), ['kneeExtensors'], MUSKELGRUPPER, '2026-12-02'))
+  assert.equal(opsummerGab(flere, ['kneeExtensors'], MUSKELGRUPPER, '2026-12-02')[0], 'Knæ-strækkere lå under planen 1 af 1 uger.')
+  // først når ugen er slut (mandagen efter), tæller den
+  assert.equal(opsummerGab(flere, ['kneeExtensors'], MUSKELGRUPPER, '2026-12-07')[0], 'Knæ-strækkere lå under planen 2 af 2 uger.')
+})

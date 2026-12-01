@@ -205,9 +205,10 @@ function samletGabIUge(uge, grupper) {
  *   Kronologisk (ældste først) — samme facon som beregnPlanlagtPrUge's `uger`.
  * @param {string[]} grupper Muskelgruppe-nøgler at se på (samme datasæt som grafens rækker).
  * @param {Record<string, string>} muskelgrupper MUSKELGRUPPER-kortet (nøgle → dansk label).
+ * @param {string} [idag] Dagens dato (ÅÅÅÅ-MM-DD); uger der ikke er slut tæller ikke med.
  * @returns {string[]}
  */
-export function opsummerGab(uger, grupper, muskelgrupper) {
+export function opsummerGab(uger, grupper, muskelgrupper, idag = new Date().toLocaleDateString('en-CA')) {
   if (dataEnoughEnabled()) {
     const today = new Date().toLocaleDateString('en-CA')
     const closed = (uger || []).filter(w => dataAllowed('D35', { weeks: [w], today, comparable: true }))
@@ -222,7 +223,11 @@ export function opsummerGab(uger, grupper, muskelgrupper) {
     return result
   }
   if (!uger?.length || !grupper?.length) return []
-  uger = uger.filter(Boolean)
+  // En uge der ikke er slut (denne uge og senere) dømmes ikke som "under planen":
+  // dagene efter i dag er ikke nået endnu.
+  const nu = ugenoegle(idag)
+  uger = uger.filter(u => u && !(nu && u.uge >= nu))
+  if (!uger.length) return []
   muskelgrupper = muskelgrupper || {}
   const saetninger = []
 
