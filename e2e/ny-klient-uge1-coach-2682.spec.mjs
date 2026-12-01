@@ -65,6 +65,8 @@ async function main() {
         })
         const klient = mock.table('athletes').find(a => a.email === MAIL)
         if (!klient) throw new Error('klienten blev ikke oprettet')
+        // 2692: klienten har meldt sig til (tilknyttet login), som i produktion efter invitationen.
+        klient.user_id = uuid(900)
         // Uge 1 (startet 6 dage siden): to pas, det foerste logget, tre dagsformer, to vaegte, tre kostdage.
         mock.table('weeks').push({ id: uuid(100), athlete_id: klient.id, week_number: 1, block_name: 'Base', start_date: dato(5), coach_note: 'Syntetisk note' })
         mock.table('sessions').push({ id: uuid(101), week_id: uuid(100), title: 'Dag 1 Squat', session_order: 1, weekday: 0, athlete_rating: null, athlete_comment: null })
@@ -124,6 +126,8 @@ async function main() {
         if (!/Ingen afsluttede uger med data endnu/.test(tk)) stop(1, `${tema}-uge-for-uge`, 'Uge for uge mangler beskeden om, at der ingen afsluttede uger er endnu')
         // 2686: ingen uger eller dage fra tiden foer klientens start (uge 1 startede 7. dec.).
         if (/uge 4[6-9] til uge 49|uge 46/.test(tk)) stop(1, `${tema}-uge-for-uge-start`, 'Uge for uge tæller uger før klientens start')
+        console.log(`TILKNYTTET ${tema}: Ikke tilknyttet ${/Ikke tilknyttet/.test(tk)}; ${(tk.match(/Ingen log i \d+ dage?/g) || ['ingen Ingen-log-linje']).join(' | ')}`)
+        if (/Ikke tilknyttet/.test(tk)) stop(1, `${tema}-tilknyttet`, 'forsiden siger Ikke tilknyttet trods tilknyttet login')
         const traening = tk.match(/Træningslog [\d-]+ – [\d-]+: (\d+)\/(\d+) dage registreret/)
         console.log(`TRAENINGSLOG ${tema}:`, traening ? traening[0] : 'ingen linje')
         if (traening && Number(traening[2]) > 6) stop(1, `${tema}-dage-for-start`, `træningsloggen tæller ${traening[2]} dage, klienten startede for 6 dage siden`)
