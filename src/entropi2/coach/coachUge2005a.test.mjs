@@ -24,7 +24,7 @@ function mandag() {
     coachActionsStatus: { calendar: 'ready', activity: { state: 'ready', day, ids, rows: [] } },
     coachMorningData: {
       messages: { state: 'ready', day, ids, rows: [] },
-      videos: { state: 'ready', day, ids: null, rows: [{ id: 'v1', athlete_id: 'b', status: 'draft', created_at: `${day}T08:00:00Z` }] } },
+      videos: { state: 'ready', day, ids: null, rows: [{ id: 'v1', athlete_id: 'b', status: 'draft', source_mode: 'athlete_submission', created_at: `${day}T08:00:00Z` }] } },
     latestByTrack: { a: { besked: { athlete_id: 'a', content: 'Hej coach', created_at: `${day}T07:00:00Z` } } },
     unreadByTrack: { a: { besked: 1 } },
     openProfile() {}, openCoachPriorityItem() {}, setView() {}, setSelectedAthlete() {} }

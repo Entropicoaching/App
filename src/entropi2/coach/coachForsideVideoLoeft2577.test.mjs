@@ -8,7 +8,7 @@ import { CoachView, videoLoeftTekst } from './CoachScreen.mjs'
 
 const view = (video, tab) => {
   const p = productionFixture()
-  p.coachMorningData.videos.rows = [{ id: 'v1', athlete_id: athleteId, status: 'draft', created_at: '2026-11-02T08:00:00Z', ...video }]
+  p.coachMorningData.videos.rows = [{ id: 'v1', athlete_id: athleteId, status: 'draft', source_mode: 'athlete_submission', created_at: '2026-11-02T08:00:00Z', ...video }]
   return render(h(CoachView, { ...p, ...(tab ? { tab } : {}) }))
 }
 
