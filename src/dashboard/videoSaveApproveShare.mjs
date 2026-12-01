@@ -81,3 +81,79 @@ export function createSaveApproveShareHandler({ enabled = DEFAULT_VIDEOCOACH_FOR
     }
   }
 }
+
+// Ordre 2757: coachens skriftlige svar paa en video er grundformen. Et kort fritekstsvar gemmes som
+// athlete_feedback.reply og deles i samme UPDATE (status shared), uden krav om fokus og cue. Eksisterende
+// works/focus/next_set bevares. Ingen databaseaendring: athlete_feedback er jsonb. (Ligger her, fordi
+// de laaste harnesser kun kender denne modulliste.)
+export const VIDEO_REPLY_MAX = 600
+
+export function videoReplyText(feedback) {
+  const reply = feedback && typeof feedback === 'object' ? feedback.reply : null
+  return Array.isArray(reply) ? reply.map(item => typeof item?.text === 'string' ? item.text.trim() : '').filter(Boolean).join('\n') : ''
+}
+
+export function videoReplyPayload(existing, text) {
+  const value = String(text ?? '').trim()
+  if (!value) throw new Error('Skriv et svar til atleten først')
+  if (value.length > VIDEO_REPLY_MAX) throw new Error(`Svaret må højst være ${VIDEO_REPLY_MAX} tegn`)
+  const source = existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
+  return { ...source, reply: [{ text: value, evidence_refs: ['coach_review'] }] }
+}
+
+const pendingReply = new WeakMap()
+export function createSendReplyHandler({ selectedAthlete, videoAnalysisUpdatingId, supabase,
+  setVideoAnalysisUpdatingId, setVideoAnalysisReviewError, setVideoAnalysisReview, setVideoAnalyses,
+  setVideoAnalysisFeedbackDraft, setVideoAnalysisFeedbackDirty, setVideoAnalysisCloseWarning,
+  fetchVideoCoachHistory, fetchVideoReviewQueue, showFlash, videoCoachFeedbackDraft }) {
+  return async (analysis, text) => {
+    const athleteId = selectedAthlete?.id
+    if (!athleteId || !analysis?.id || videoAnalysisUpdatingId ||
+        !['draft', 'coach_approved'].includes(analysis.status) ||
+        (analysis.athlete_id && analysis.athlete_id !== athleteId)) return false
+    let locks = pendingReply.get(supabase)
+    if (!locks) { locks = new Set(); pendingReply.set(supabase, locks) }
+    const key = `${athleteId}:${analysis.id}`
+    if (locks.has(key)) return false
+    locks.add(key)
+    setVideoAnalysisUpdatingId(analysis.id)
+    setVideoAnalysisReviewError(null)
+    try {
+      const feedback = videoReplyPayload(analysis.athlete_feedback, text)
+      let query = supabase.from('video_analyses')
+        .update({ athlete_feedback: feedback, status: 'shared' })
+        .eq('id', analysis.id).eq('athlete_id', athleteId).eq('status', analysis.status)
+      if (analysis.client_analysis_id) query = query.eq('client_analysis_id', analysis.client_analysis_id)
+      query = analysis.athlete_feedback == null ? query.is('athlete_feedback', null)
+        : query.filter('athlete_feedback', 'eq', JSON.stringify(analysis.athlete_feedback))
+      const { data, error } = await query.select('id,athlete_id,client_analysis_id,status,athlete_feedback,feedback_version').single()
+      if (error) throw error
+      if (!data || data.id !== analysis.id || data.athlete_id !== athleteId || data.status !== 'shared' ||
+          (analysis.client_analysis_id && data.client_analysis_id !== analysis.client_analysis_id) ||
+          JSON.stringify(canonical(data.athlete_feedback)) !== JSON.stringify(canonical(feedback)))
+        throw new Error('Databasen bekræftede ikke svaret')
+      const merge = current => current?.id === analysis.id ? { ...current, ...data } : current
+      setVideoAnalyses(current => current.map(merge))
+      setVideoAnalysisReview(merge)
+      setVideoAnalysisFeedbackDraft(videoCoachFeedbackDraft(data.athlete_feedback))
+      setVideoAnalysisFeedbackDirty(false)
+      setVideoAnalysisCloseWarning(false)
+      showFlash('Svar sendt til atleten', 'success')
+      try {
+        await fetchVideoCoachHistory(athleteId)
+        await fetchVideoReviewQueue()
+      } catch {
+        setVideoAnalysisReviewError('Svaret er sendt. Listen kunne ikke opdateres. Opdatér listen igen.')
+      }
+      return true
+    } catch (error) {
+      setVideoAnalysisReviewError(error.message || 'Svaret kunne ikke sendes')
+      showFlash('Svaret kunne ikke sendes. Din tekst er bevaret.', 'error')
+      return false
+    } finally {
+      locks.delete(key)
+      setVideoAnalysisUpdatingId(null)
+    }
+  }
+}
+

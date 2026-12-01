@@ -23,7 +23,7 @@ import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } 
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
-  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
   setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
@@ -53,6 +53,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const sharedPersonalBaseline = videoCoachPersonalBaselineForAnalysis(
           athleteFeedback, analysis, selectedAthlete?.id)
         const athleteFeedbackSections = [
+          ['Svar til atleten', athleteFeedback.reply, '#67dff5'],
           ['Det fungerer', athleteFeedback.works, '#8caf88'],
           ['Atletens fokus', athleteFeedback.focus, '#d79a83'],
           ['Næste gang', athleteFeedback.next_set, '#c9b47f'],
@@ -166,6 +167,26 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
                 {feedbackEditable ? (
                   <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.55rem' }}>
+                    {typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id && (() => {
+                      // Ordre 2757: skriftligt svar er grundformen. Teksten lever i kladden (reply), gemmes og deles i eet tryk.
+                      const reply = String(videoAnalysisFeedbackDraft.reply || '')
+                      const replyBlocked = updating || !reply.trim() || videoAnalysisFeedbackDirty
+                      return (
+                        <div style={{ display: 'grid', gap: '0.4rem', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                          <label style={{ display: 'grid', gap: '0.3rem' }}>
+                            <span style={{ ...s.fieldLabel, color: '#67dff5' }}>Svar til atleten</span>
+                            <textarea rows="3" maxLength="600" value={reply} disabled={updating}
+                              placeholder="Skriv kort, hvad atleten skal vide om det her sæt."
+                              onChange={event => setVideoAnalysisFeedbackDraft(current => ({ ...current, reply: event.target.value }))}
+                              style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '76px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem', lineHeight: 1.45 }} />
+                          </label>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                            <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>{videoAnalysisFeedbackDirty ? 'Gem eller fortryd dine andre ændringer først' : 'Gemmes og deles med det samme'}</span>
+                            <button type="button" disabled={replyBlocked} onClick={() => sendVideoReply(analysis, reply)} style={{ ...s.btnPrimary, minHeight: 44, opacity: replyBlocked ? 0.5 : 1 }}>{updating ? 'Sender…' : 'Send svar'}</button>
+                          </div>
+                        </div>
+                      )
+                    })()}
                     {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
                       key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
                       coachId={coachId} athleteName={selectedAthlete.name} updating={updating} quick={videoReviewTemplates === 'hurtig'}
