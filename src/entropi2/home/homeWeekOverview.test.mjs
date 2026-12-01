@@ -14,19 +14,19 @@ const props = extra => ({ enabled: true, athlete, allWeeks: [week], currentWeek:
 test('usable current week survives unrelated undated, invalid and Tuesday plans', () => {
   for (const start_date of [undefined, null, '', 'invalid', '2026-11-10', '2026-02-30']) {
     const input = props({ allWeeks: [null, { ...week, id: 'other', start_date }, week] })
-    assert.equal(homeWeekOverview(input).line, 'Ugen: 2 af 2 pas')
+    assert.equal(homeWeekOverview(input).line, 'Ugen: 1 af 2 pas')
     assert.equal(homeWeekOverview(input).plan.week, week)
   }
 })
 
-test('legacy completion semantics include skipped slots; unconfirmed slots stay incomplete', () => {
-  assert.equal(homeWeekOverview(props()).line, 'Ugen: 2 af 2 pas')
+test('a fully skipped session is not completed; a session needs one confirmed set; unconfirmed slots stay incomplete', () => {
+  assert.equal(homeWeekOverview(props()).line, 'Ugen: 1 af 2 pas')
   assert.equal(homeWeekOverview(props({ exerciseLogs: [] })).line, 'Ugen: 0 af 2 pas')
   for (const extra of [
     { pendingSyncKeys: ['e0_1'] }, { parkedSets: [{ exerciseId: 'e0', setNumber: 1 }] },
     { exerciseLogs: [log(0, { _optimistic: true }), log(1, { skipped: true })] },
     { exerciseLogs: [log(0, { athlete_id: 'other' }), log(1, { skipped: true })] },
-  ]) assert.equal(homeWeekOverview(props(extra)).line, 'Ugen: 1 af 2 pas')
+  ]) assert.equal(homeWeekOverview(props(extra)).line, 'Ugen: 0 af 2 pas')
   assert.equal(homeWeekOverview(props({ exerciseLogs: [log(0), log(0, { skipped: true })] })).line, null)
 })
 
@@ -68,7 +68,7 @@ test('OFF reads no data and frozen input remains unchanged', () => {
   }
   const input = freeze(props())
   const before = JSON.stringify(input)
-  assert.equal(homeWeekOverview(input).line, 'Ugen: 2 af 2 pas')
+  assert.equal(homeWeekOverview(input).line, 'Ugen: 1 af 2 pas')
   assert.equal(JSON.stringify(input), before)
 })
 

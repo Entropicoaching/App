@@ -18,7 +18,7 @@ const render = extra => renderToStaticMarkup(createElement(AthleteHome, props(ex
 test('one legacy line, today and film before the closed native week disclosure', () => {
   const html = render()
   assert.equal((html.match(/data-week-sessions/g) || []).length, 1)
-  assert.match(html, /data-week-sessions=""[^>]*>Ugen: 2 af 2 pas/)
+  assert.match(html, /data-week-sessions=""[^>]*>Ugen: 1 af 2 pas/)
   assert.ok(html.indexOf('Dit næste pas') < html.indexOf('data-film-set'))
   assert.ok(html.indexOf('data-film-set') < html.indexOf('data-home-week-plan'))
   assert.doesNotMatch(html, /Fra din coach/)
@@ -37,7 +37,7 @@ test('one legacy line, today and film before the closed native week disclosure',
 test('unrelated undated or Tuesday plan retains the weekly sentence and disclosure', () => {
   for (const start_date of [undefined, '2026-11-10']) {
     const html = render({ allWeeks: [week, { ...week, id: 'other', start_date }] })
-    assert.match(html, /Ugen: 2 af 2 pas/)
+    assert.match(html, /Ugen: 1 af 2 pas/)
     assert.match(html, /Se ugens plan/)
   }
 })

@@ -34,12 +34,20 @@ function fixture(options = {}) {
 }
 
 test('home renders one weekly sentence directly beneath the session card, with public slot semantics', () => {
-  assert.equal(weekSummary(props()), 'Ugen: 2 af 4 pas')
+  assert.equal(weekSummary(props()), 'Ugen: 1 af 4 pas')
   const html = renderToStaticMarkup(createElement(AthleteHome, props()))
-  assert.match(html, /Se mit program<\/button><\/section><p[^>]*data-week-sessions=""[^>]*>Ugen: 2 af 4 pas<\/p>/)
+  assert.match(html, /Se mit program<\/button><\/section><p[^>]*data-week-sessions=""[^>]*>Ugen: 1 af 4 pas<\/p>/)
   assert.equal((html.match(/Ugen:/g) || []).length, 1)
   assert.equal(weekSummary(props({ exerciseLogs: [] })), 'Ugen: 0 af 4 pas')
   assert.equal(weekSummary(props({ exerciseLogs: [0,1,2,3].map(i => log(i)) })), 'Ugen: 4 af 4 pas')
+})
+
+test('ORDRE 2712: et helt sprunget pas tæller ikke som klaret, et pas med ét bekræftet og ét sprunget sæt gør', () => {
+  const toSaet = { ...week, sessions: [{ ...week.sessions[0], exercises: [{ id: 'e0', name: 'Syntetisk øvelse', sets: 2 }] }, ...week.sessions.slice(1)] }
+  const l = (n, extra = {}) => log(0, { set_number: n, ...extra })
+  assert.equal(weekSummary(props({ currentWeek: toSaet, exerciseLogs: [l(1, { skipped: true }), l(2, { skipped: true })] })), 'Ugen: 0 af 4 pas')
+  assert.equal(weekSummary(props({ currentWeek: toSaet, exerciseLogs: [l(1), l(2, { skipped: true })] })), 'Ugen: 1 af 4 pas')
+  assert.equal(weekSummary(props({ exerciseLogs: [0, 1, 2, 3].map(i => log(i, { skipped: true })) })), 'Ugen: 0 af 4 pas')
 })
 
 test('queued, parked, optimistic and foreign records never count as completed sessions', () => {
@@ -47,7 +55,7 @@ test('queued, parked, optimistic and foreign records never count as completed se
     { pendingSyncKeys: ['e0_1'] }, { parkedSets: [{ exerciseId: 'e0', setNumber: 1 }] },
     { exerciseLogs: [log(0, { _optimistic: true }), log(1, { skipped: true })] },
     { exerciseLogs: [log(0, { athlete_id: 'synthetic-other' }), log(1, { skipped: true })] },
-  ]) assert.equal(weekSummary(props(extra)), 'Ugen: 1 af 4 pas')
+  ]) assert.equal(weekSummary(props(extra)), 'Ugen: 0 af 4 pas')
 })
 
 test('missing, conflicting, stale, foreign, empty or offline week has no invented count', () => {
@@ -63,7 +71,7 @@ test('missing, conflicting, stale, foreign, empty or offline week has no invente
 })
 
 test('Copenhagen midnight ends the loaded week even if a next-week card is shown', () => {
-  assert.equal(weekSummary(props({ now: new Date('2026-11-08T22:59:59Z') })), 'Ugen: 2 af 4 pas')
+  assert.equal(weekSummary(props({ now: new Date('2026-11-08T22:59:59Z') })), 'Ugen: 1 af 4 pas')
   assert.equal(weekSummary(props({ now: new Date('2026-11-08T23:00:00Z') })), null)
 })
 
