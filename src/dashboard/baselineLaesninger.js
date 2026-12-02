@@ -272,7 +272,7 @@ export function lavLaesninger({
     const { data, error } = await supabase.from('video_analyses')
       .select('id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path')
       .eq('status', 'draft')
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: true })
       .limit(50)
     if (error) {
       setVideoReviewQueueError(error.message || 'VideoCoach-køen kunne ikke hentes')
