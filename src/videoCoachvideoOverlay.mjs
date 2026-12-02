@@ -3,7 +3,7 @@
 import { FARVE, el, knap, mmss } from './videoTalesvarOverlay.mjs'
 import {
   COACHVIDEO_BITRATE, COACHVIDEO_AUDIO_BITRATE, COACHVIDEO_BUCKET, COACHVIDEO_FOKUS_MAX, COACHVIDEO_MAX_MS, COACHVIDEO_TABLE,
-  coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype,
+  coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype, varighedMsFraSek,
 } from './videoCoachvideo.mjs'
 
 function lavRamme(titel, onLuk) {
@@ -75,12 +75,23 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     // Størrelse og type kan afvises straks; længden kendes først, når klippet er læst ind.
     const straks = tjekValgtFil(f, NaN)
     if (!straks.ok) return afvis(straks.fejl)
-    probe.onloadedmetadata = () => {
-      const sek = probe.duration
+    let afgjort = false
+    const faerdig = sek => {
+      if (afgjort) return
+      afgjort = true
       const tjek = tjekValgtFil(f, sek)
       URL.revokeObjectURL(u)
       if (!tjek.ok) return afvis(tjek.fejl)
-      klar(f, Number.isFinite(sek) ? Math.round(sek * 1000) : 1000, 'Valgt')
+      const ms = varighedMsFraSek(sek)
+      if (ms === null) return afvis('Videoens længde kunne ikke læses. Vælg en anden eller optag her.')
+      klar(f, ms, 'Valgt')
+    }
+    probe.onloadedmetadata = () => {
+      if (Number.isFinite(probe.duration)) return faerdig(probe.duration)
+      // Uden varighed (Infinity): et spring til slutningen får afspilleren til at regne den ud.
+      probe.ondurationchange = () => { if (Number.isFinite(probe.duration)) { probe.ondurationchange = null; faerdig(probe.duration) } }
+      probe.onseeked = () => { probe.onseeked = null; faerdig(probe.duration) }
+      try { probe.currentTime = 1e101 } catch { faerdig(NaN) }
     }
     probe.onerror = () => afvis('Videoen kunne ikke læses. Vælg en anden.')
     probe.src = u

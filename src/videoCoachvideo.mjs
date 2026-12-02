@@ -64,8 +64,15 @@ export function tjekValgtFil(file, durationSec) {
   return { ok: true, fejl: '' }
 }
 
+// Varigheden fra en kamerarulle-fil i hele millisekunder, eller null, når den ikke kan findes (Infinity, NaN, 0).
+export function varighedMsFraSek(sek) {
+  const s = Number(sek)
+  return Number.isFinite(s) && s > 0 ? Math.round(s * 1000) : null
+}
+
 export function tjekOptagelse({ bytes, durationMs }) {
   if (Number(bytes) > COACHVIDEO_MAX_BYTES) return { ok: false, fejl: 'Videoen blev for stor. Optag en kortere.' }
+  if (!Number.isFinite(Number(durationMs))) return { ok: false, fejl: 'Videoens længde kunne ikke læses. Vælg en anden eller optag her.' }
   if (!(Number(durationMs) >= 1000)) return { ok: false, fejl: 'Videoen er under 1 sekund.' }
   return { ok: true, fejl: '' }
 }
