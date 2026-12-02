@@ -76,27 +76,38 @@ export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = gl
     for (const f of r.former) tegnForm(ctx, f, w, h)
     onFremdrift(Math.min(1, ms / Math.max(1, talesvar.durationMs)))
   }
-  await ac.resume?.()
-  recorder.start(1000)
-  await new Promise((ok, fejl) => {
-    const slut = () => { clearInterval(tik); ok() }
-    const tik = setInterval(() => {
-      const st = tilstandVed(talesvar, Math.min(talesvar.durationMs, audio.currentTime * 1000))
-      if (st.spiller && video.paused) video.play().catch(() => {})
-      if (!st.spiller && !video.paused) video.pause()
-      tegn()
-      if (audio.currentTime * 1000 >= talesvar.durationMs) slut()
-    }, 1000 / EKSPORT_FPS)
-    audio.addEventListener('ended', slut)
-    audio.addEventListener('error', () => { clearInterval(tik); fejl(new Error('Lyden kunne ikke afspilles')) })
-    audio.play().catch(e => { clearInterval(tik); fejl(e) })
-  })
-  tegn()
-  audio.pause(); video.pause()
-  recorder.stop()
-  await faerdig
-  strom.getTracks().forEach(t => t.stop())
-  ac.close?.().catch?.(() => {})
+  const ryd = () => {
+    try { if (recorder.state !== 'inactive') recorder.stop() } catch { /* allerede stoppet */ }
+    audio.pause(); video.pause()
+    strom.getTracks().forEach(t => t.stop())
+    ac.close?.().catch?.(() => {})
+  }
+  try {
+    await ac.resume?.()
+    recorder.start(1000)
+    await new Promise((ok, fejl) => {
+      const slut = () => { clearInterval(tik); clearTimeout(loft); ok() }
+      const stop = e => { clearInterval(tik); clearTimeout(loft); fejl(e) }
+      const loft = setTimeout(() => stop(new Error('Lyden gik i stå')), talesvar.durationMs + 5000)
+      const tik = setInterval(() => {
+        const st = tilstandVed(talesvar, Math.min(talesvar.durationMs, audio.currentTime * 1000))
+        if (st.spiller && video.paused) video.play().catch(() => {})
+        if (!st.spiller && !video.paused) video.pause()
+        tegn()
+        if (audio.currentTime * 1000 >= talesvar.durationMs) slut()
+      }, 1000 / EKSPORT_FPS)
+      audio.addEventListener('ended', slut)
+      audio.addEventListener('error', () => stop(new Error('Lyden kunne ikke afspilles')))
+      audio.play().catch(stop)
+    })
+    tegn()
+    ryd()
+    await faerdig
+  } catch (error) {
+    ryd()
+    video.removeAttribute('src')
+    throw error
+  }
   const blob = new Blob(dele, { type: mime.split(';')[0] })
   video.removeAttribute('src')
   return { blob, mime: blob.type, endelse: videoEndelse(mime) }
