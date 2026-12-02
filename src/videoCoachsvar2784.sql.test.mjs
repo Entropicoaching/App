@@ -8,9 +8,9 @@ import { buildAwaitingAnalysisRow } from './videoCoachUpload.js'
 
 const MIGRATION = 'supabase/migrations/20260815123142_videocoach_athlete_draft_idempotency.sql'
 const AWAITING = 'supabase/sql/udkast/20261130_video_payload_bounds_awaiting.sql'
-const TALE = 'supabase/sql/udkast/20261201200000_video_talesvar_DRAFT.sql'
-const DRAFT = 'supabase/sql/udkast/20261202100000_video_coachsvar_DRAFT.sql'
-const ROLLBACK = 'supabase/sql/udkast/20261202100000_video_coachsvar_DRAFT_ROLLBACK.sql'
+const TALE = 'supabase/sql/udkast/20261202200000_video_svar_samlet_DRAFT.sql'
+const DRAFT = TALE
+const ROLLBACK = 'supabase/sql/udkast/20261202200000_video_svar_samlet_DRAFT_ROLLBACK.sql'
 const oldRule = () => read(MIGRATION).match(/do \$payload_constraint\$[\s\S]*?\$payload_constraint\$;/)[0]
 
 const schema = `
@@ -46,7 +46,6 @@ async function setup() {
   await db.exec(schema)
   await db.exec(oldRule())
   await db.exec(read(AWAITING))
-  await db.exec(read(TALE))
   await db.exec(read(DRAFT))
   const as = async (person, sql, params = []) => {
     await db.exec('begin')
@@ -127,13 +126,12 @@ test('ordre 2784: bucketen er privat, 15 MB, kun video; lager følger atletens m
   assert.equal((await as(PEOPLE.otherCoach, sel)).rows.length, 0)
 })
 
-test('ordre 2784: udkastet kører to gange; rollback nægter med rækker, virker uden, og rører ikke talesvar', { timeout: 180000 }, async () => {
+test('ordre 2784: udkastet kører to gange; rollback nægter med rækker, virker uden, og fjerner begge svarformer i samlet fil (2785)', { timeout: 180000 }, async () => {
   const { db, as, analyse, coachsvar } = await setup()
   const antal = async sql => Number((await db.query(sql)).rows[0].n)
   const policies = () => antal(`select count(*) n from pg_policies where tablename = 'video_coachsvar' or policyname like 'coachsvar_%'`)
   const foer = await policies()
   assert.equal(foer, 9)
-  const taleFoer = await antal(`select count(*) n from pg_policies where tablename = 'video_talesvar' or policyname like 'talesvar_%'`)
   await db.exec(read(DRAFT))
   assert.equal(await policies(), foer)
   assert.equal(await antal(`select count(*) n from storage.buckets where id = 'video-coachsvar'`), 1)
@@ -149,7 +147,7 @@ test('ordre 2784: udkastet kører to gange; rollback nægter med rækker, virker
   await db.exec(read(ROLLBACK))
   assert.equal((await db.query(`select to_regclass('public.video_coachsvar') as t`)).rows[0].t, null)
   assert.equal(await antal(`select count(*) n from pg_policies where policyname like 'coachsvar_%'`), 0)
-  assert.equal(await antal(`select count(*) n from pg_policies where tablename = 'video_talesvar' or policyname like 'talesvar_%'`), taleFoer)
+  assert.equal(await antal(`select count(*) n from pg_policies where tablename = 'video_talesvar' or policyname like 'talesvar_%'`), 0)
   await db.exec(read(ROLLBACK))
   await db.exec(read(DRAFT))
   assert.notEqual((await db.query(`select to_regclass('public.video_coachsvar') as t`)).rows[0].t, null)
