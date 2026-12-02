@@ -76,9 +76,10 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     const straks = tjekValgtFil(f, NaN)
     if (!straks.ok) return afvis(straks.fejl)
     let afgjort = false
+    let venter
     const faerdig = sek => {
       if (afgjort) return
-      afgjort = true
+      afgjort = true; clearTimeout(venter)
       const tjek = tjekValgtFil(f, sek)
       URL.revokeObjectURL(u)
       if (!tjek.ok) return afvis(tjek.fejl)
@@ -91,6 +92,8 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
       // Uden varighed (Infinity): et spring til slutningen får afspilleren til at regne den ud.
       probe.ondurationchange = () => { if (Number.isFinite(probe.duration)) { probe.ondurationchange = null; faerdig(probe.duration) } }
       probe.onseeked = () => { probe.onseeked = null; faerdig(probe.duration) }
+      status.style.color = FARVE.cyan; status.textContent = 'Læser videoen…'
+      venter = setTimeout(() => faerdig(probe.duration), 4000)
       try { probe.currentTime = 1e101 } catch { faerdig(NaN) }
     }
     probe.onerror = () => afvis('Videoen kunne ikke læses. Vælg en anden.')
