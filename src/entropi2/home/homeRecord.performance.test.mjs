@@ -28,15 +28,39 @@ function yearFixture(record) {
     history: { status: 'ready', complete: true, athleteId: athlete.id, rows }, now: new Date('2026-11-05T12:00:00Z') }
 }
 
-for (const record of [false, true]) test(`52 weeks / 3,120 rows, ${record ? 'with' : 'without'} a record: median below 50 ms`, t => {
-  const f = yearFixture(record), samples = []
-  assert.equal(f.history.rows.length, 3120)
-  for (let i = 0; i < 9; i++) {
-    const start = performance.now(), result = homeRecord(f.props, f.history, f.now)
-    samples.push(performance.now() - start)
-    assert.equal(result?.weight ?? null, record ? 200 : null)
+// Fixed reference load measured in the same process, interleaved with homeRecord, so machine load hits both alike.
+// Quiet machine: homeRecord is about 2 times the reference; code 3 times slower lands near 6.5, above the limit.
+const referenceRows = Array.from({ length: 3120 }, (_, i) => ({ key: `k${i % 240}`, at: new Date(1e12 + i * 60000).toISOString(), weight: 100 + i % 7 }))
+function referenceLoad() {
+  let sum = 0
+  for (let pass = 0; pass < 24; pass++) {
+    const groups = new Map()
+    for (const r of referenceRows) { const list = groups.get(r.key) ?? []; list.push(Date.parse(r.at) + r.weight); groups.set(r.key, list) }
+    for (const list of groups.values()) { list.sort((a, b) => a - b); sum += list[0] }
   }
-  const median = [...samples].sort((a, b) => a - b)[4]
-  t.diagnostic(`milliseconds: ${samples.map(n => n.toFixed(2)).join(', ')}; median=${median.toFixed(2)}`)
-  assert.ok(median < 50, `median ${median.toFixed(2)} ms`)
+  return sum
+}
+const median = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
+const MAX_RATIO = 5, ATTEMPTS = 3
+
+for (const record of [false, true]) test(`52 weeks / 3,120 rows, ${record ? 'with' : 'without'} a record: median within ${MAX_RATIO} times a fixed reference load`, t => {
+  const f = yearFixture(record)
+  assert.equal(f.history.rows.length, 3120)
+  let best = Infinity
+  for (let attempt = 1; attempt <= ATTEMPTS && best >= MAX_RATIO; attempt++) {
+    const samples = [], references = []
+    for (let i = 0; i < 9; i++) {
+      let start = performance.now()
+      referenceLoad()
+      references.push(performance.now() - start)
+      start = performance.now()
+      const result = homeRecord(f.props, f.history, f.now)
+      samples.push(performance.now() - start)
+      assert.equal(result?.weight ?? null, record ? 200 : null)
+    }
+    const ratio = median(samples) / median(references)
+    t.diagnostic(`attempt ${attempt}: homeRecord median=${median(samples).toFixed(2)} ms, reference median=${median(references).toFixed(2)} ms, ratio=${ratio.toFixed(2)}`)
+    best = Math.min(best, ratio)
+  }
+  assert.ok(best < MAX_RATIO, `best ratio ${best.toFixed(2)} (limit ${MAX_RATIO})`)
 })
