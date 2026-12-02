@@ -5,7 +5,7 @@ import { createMarkerReplySender } from '../videoMarkerReplies.mjs'
 import { VideoFeedbackPlayback } from './VideoFeedbackPlayback.jsx'
 import { videoFeedbackPlaybackEnabled } from './videoFeedbackPlayback.mjs'
 import { formatMessageTime } from '../messageTime.js'
-import { openVideoFeedbackFollowUp } from './videoFeedbackFollowUp.mjs'
+import { openVideoFeedbackFollowUp, videoKvitteringTekst, videoKvitteret } from './videoFeedbackFollowUp.mjs'
 
 // Kropsvaegt (hent/log), beskeder (hent, marker laest, send, tidsformat) og
 // coachens delte videofeedback som kort (renderSharedFeedbackCards, bruges paa
@@ -23,6 +23,10 @@ import { logFrontendError } from './ugeHjaelp'
 import { sendOnce } from '../sendOnce.mjs'
 import { ugeBesked } from './dinUge'
 import { parseInputNumber } from './kostNumbers.mjs'
+
+// Ordre 2769: hvilke videosvar atleten har kvitteret for, læst fra beskederne.
+// Fabrikken bygges hver render, så listen ligger her og følger seneste hentning.
+const kvitteredeBeskeder = new Map()
 
 export function lavBeskederOgVaegt({
   athlete, messageInput, msgTrack, onReadError, openSharedVideoId, setMessageInput, setMessages, setOpenSharedVideoId,
@@ -100,6 +104,7 @@ export function lavBeskederOgVaegt({
     )
     if (!ok) return
     const msgs = data || []
+    kvitteredeBeskeder.set(athleteId, msgs)
     setMessages(msgs)
     const unread = msgs.filter(m => m.sender_role === 'coach' && !m.read_at).length
     setUnreadMsgCount(unread)
@@ -157,6 +162,20 @@ export function lavBeskederOgVaegt({
     return ok
   }
 
+  // Ordre 2769: "Forstået, jeg prøver det" er en almindelig teknikbesked til coachen.
+  async function sendVideoKvittering(analysis, liftLabel) {
+    if (!athlete || videoKvitteret(kvitteredeBeskeder.get(athlete.id), analysis?.id)) return false
+    const content = videoKvitteringTekst(analysis, liftLabel)
+    const ok = await sendOnce(`${athlete.id}:kvittering:${analysis.id}`, () => runGuardedWrite(
+      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: 'teknik' }),
+      () => showFlash('Kvitteringen blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
+    ))
+    if (!ok) return false
+    kvitteredeBeskeder.set(athlete.id, [...(kvitteredeBeskeder.get(athlete.id) || []), { sender_role: 'athlete', content }])
+    await fetchAthleteMessages(athlete.id)
+    return true
+  }
+
   function formatMsgTime(ts) {
     return formatMessageTime(ts)
   }
@@ -171,6 +190,8 @@ export function lavBeskederOgVaegt({
         const preview = athleteVideoPathPreview(analysis.bar_path)
         const feedback = analysis.athlete_feedback || {}
         const reply = Array.isArray(feedback.reply) ? feedback.reply.filter(item => item?.text).slice(0, 1) : []
+        const coachvideo = feedback.coachvideo && typeof feedback.coachvideo === 'object' && feedback.coachvideo.id ? feedback.coachvideo : null
+        const talesvar = feedback.talesvar && typeof feedback.talesvar === 'object' && feedback.talesvar.id ? feedback.talesvar : null
         const works = Array.isArray(feedback.works) ? feedback.works.filter(item => item?.text).slice(0, 2) : []
         const focus = Array.isArray(feedback.focus) ? feedback.focus.filter(item => item?.text).slice(0, 2) : []
         const nextSet = Array.isArray(feedback.next_set) ? feedback.next_set.filter(item => item?.text).slice(0, 2) : []
@@ -178,7 +199,7 @@ export function lavBeskederOgVaegt({
           athlete?.id)
         return (
           <div key={analysis.id} style={{ border: '1px solid rgba(237,234,226,0.08)', background: 'rgba(20,20,16,0.55)' }}>
-            <Header onClick={expanded ? undefined : () => { const opening = !open; setOpenSharedVideoId(opening ? analysis.id : null); if (opening) markVideoSeen(analysis.id) }} style={{ width: '100%', border: 0, background: 'transparent', color: '#edeae2', cursor: 'pointer', padding: '0.75rem', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.7rem' }}>
+            <Header onClick={expanded ? undefined : () => { const opening = !open; setOpenSharedVideoId(opening ? analysis.id : null); if (opening) markVideoSeen(analysis.id) }} style={{ width: '100%', boxSizing: 'border-box', border: 0, background: 'transparent', color: '#edeae2', cursor: 'pointer', padding: '0.75rem', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.7rem' }}>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: '0.78rem' }}>
                   {!analysis.athlete_seen_at && <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#c8923a', marginRight: 6, verticalAlign: 'middle' }} />}
@@ -207,13 +228,26 @@ export function lavBeskederOgVaegt({
                   </div>
                 )}
                 <div style={{ display: 'grid', gap: '0.7rem' }}>
+                  {videoKvitteret(kvitteredeBeskeder.get(athlete?.id), analysis.id)
+                    ? <button type="button" disabled data-video-kvittering="sendt" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal', opacity: 0.7 }}>Sendt ✓ Coachen ved, at du prøver det</button>
+                    : <button type="button" data-video-kvittering="klar" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal', borderColor: '#67dff5', color: '#67dff5' }} onClick={() => sendVideoKvittering(analysis, ATHLETE_VIDEO_LIFTS[analysis.lift] || analysis.lift)}>Forstået, jeg prøver det</button>}
                   <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => openVideoFeedbackFollowUp(analysis, { setMessageInput, setMsgTrack, setTab }, ATHLETE_VIDEO_LIFTS[analysis.lift] || analysis.lift, athleteVideoVariationLabel(analysis.lift, analysis.variation))}>Spørg om denne feedback</button>
                   {personalBaseline && <div style={{ borderLeft: '2px solid #c8923a', background: 'rgba(200,146,58,0.04)', padding: '0.55rem 0.65rem' }}><div style={{ ...s.fieldLabel, color: '#c8923a' }}>Din udvikling</div><div style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{videoCoachPersonalBaselineAthleteText(personalBaseline)}</div><div style={{ color: '#77746d', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.44rem', lineHeight: 1.4, marginTop: '0.25rem' }}>Sammenlignet med {personalBaseline.evidence_ref.n_analyses} kvalitetssikrede analyser af samme løft og variation.</div></div>}
+                  {talesvar && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem', display: 'grid', gap: '0.45rem' }}>
+                    <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Coachens gennemgang af dit sæt</div>
+                    {talesvar.focus && <div style={{ color: '#edeae2', fontSize: '0.78rem', lineHeight: 1.45 }}>Fokus: {talesvar.focus}</div>}
+                    <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => import('../videoTalesvarOverlay.mjs').then(m => m.aabnAtletTalesvar({ analysis, supabase: database })).catch(error => showFlash?.(error?.message || 'Gennemgangen kunne ikke åbnes', 'error'))}>Afspil coachens gennemgang ({Math.floor(Math.round((Number(talesvar.duration_ms) || 0) / 1000) / 60)}:{String(Math.round((Number(talesvar.duration_ms) || 0) / 1000) % 60).padStart(2, '0')})</button>
+                  </div>}
+                  {coachvideo && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem', display: 'grid', gap: '0.45rem' }}>
+                    <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Coachens videosvar til dit sæt</div>
+                    {coachvideo.focus && <div style={{ color: '#edeae2', fontSize: '0.78rem', lineHeight: 1.45 }}>Fokus: {coachvideo.focus}</div>}
+                    <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => import('../videoCoachvideoOverlay.mjs').then(m => m.aabnAtletCoachVideo({ analysis, supabase: database })).catch(error => showFlash?.(error?.message || 'Videosvaret kunne ikke åbnes', 'error'))}>Se coachens videosvar ({Math.floor(Math.round((Number(coachvideo.duration_ms) || 0) / 1000) / 60)}:{String(Math.round((Number(coachvideo.duration_ms) || 0) / 1000) % 60).padStart(2, '0')})</button>
+                  </div>}
                   {reply.length > 0 && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem' }}><div style={{ ...s.fieldLabel, color: '#67dff5' }}>Svar fra din coach</div>{reply.map((item, index) => <div key={index} style={{ color: '#edeae2', fontSize: '0.74rem', lineHeight: 1.5, marginTop: '0.25rem', whiteSpace: 'pre-wrap' }}>{item.text}</div>)}</div>}
                   {works.length > 0 && <div><div style={s.fieldLabel}>Det fungerer</div>{works.map((item, index) => <div key={index} style={{ color: '#9fbd9a', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {focus.length > 0 && <div><div style={s.fieldLabel}>Dit fokus</div>{focus.map((item, index) => <div key={index} style={{ color: '#d79a83', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {nextSet.length > 0 && <div><div style={s.fieldLabel}>Næste gang</div>{nextSet.map((item, index) => <div key={index} style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
-                  {!reply.length && !works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
+                  {!reply.length && !talesvar && !coachvideo && !works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
                 </div>
               </div>
             )}

@@ -1,3 +1,4 @@
+import { coachFokus } from '../entropi2/home/ulaestBesked.mjs'
 // Kun en kladde. Ingen afsendelse eller skrivning til maalinger.
 export function openVideoFeedbackFollowUp(analysis, actions, liftLabel, variationLabel) {
   const parts = []
@@ -23,4 +24,28 @@ export function openVideoFeedbackFollowUp(analysis, actions, liftLabel, variatio
   actions.setMessageInput(previous => previous.includes(question) ? previous : previous ? `${previous}\n${question}` : question)
   actions.setMsgTrack('teknik')
   actions.setTab('beskeder')
+}
+
+// Ordre 2769: atleten kvitterer for coachens videosvar med ét tryk. En almindelig
+// besked (ingen ny tabel); sidste linje bærer analysis.id som timestampContent, så
+// samme svar aldrig kvitteres to gange, heller ikke efter genindlæsning.
+export const VIDEO_KVITTERING = 'Forstået, jeg prøver det'
+const kvitteringId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value)
+export function videoKvitteringFokus(analysis) {
+  const feedback = analysis?.athlete_feedback || {}
+  return coachFokus(feedback, { naesteSaet: true }).replace(/\s+/g, ' ')
+}
+export function videoKvitteringTekst(analysis, liftLabel) {
+  if (!kvitteringId(analysis?.id)) throw Error('Videoen mangler et gyldigt id.')
+  const loeft = typeof liftLabel === 'string' && liftLabel.trim() ? liftLabel.trim()
+    : typeof analysis.lift === 'string' && analysis.lift.trim() ? analysis.lift.trim() : ''
+  const fokus = Array.from(videoKvitteringFokus(analysis))
+  const kort = fokus.length > 140 ? `${fokus.slice(0, 140).join('')}…` : fokus.join('')
+  const linje = [loeft && `${loeft[0].toLocaleUpperCase('da-DK')}${loeft.slice(1)}`, kort].filter(Boolean).join(': ')
+  return `${VIDEO_KVITTERING}${linje ? `. ${linje}` : ''}\nVideo-id: ${analysis.id}`
+}
+export function videoKvitteret(messages, analysisId) {
+  if (!Array.isArray(messages) || !kvitteringId(analysisId)) return false
+  return messages.some(row => row?.sender_role === 'athlete' && typeof row.content === 'string'
+    && row.content.startsWith(VIDEO_KVITTERING) && row.content.trimEnd().endsWith(`\nVideo-id: ${analysisId}`))
 }

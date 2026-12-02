@@ -10,6 +10,10 @@ export const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,1
 // Use the producer's ID contract; tolerate CRLF and trailing whitespace in old data.
 export function messageText(row, { hideStandaloneVideoId = false } = {}) {
   const content = row?.content
+  // Ordre 2769: atletens kvittering for et videosvar viser ikke sin Video-id-linje; den gemte tekst er uændret.
+  const receipt = row?.sender_role === 'athlete' && typeof content === 'string' && content.startsWith('Forstået, jeg prøver det')
+    ? /\r?\nVideo-id: ([A-Za-z0-9_-]{1,120})\s*$/.exec(content) : null
+  if (receipt) return content.slice(0, receipt.index)
   if (row?.sender_role !== 'coach' || row.category !== 'teknik' || typeof content !== 'string') return content
   // Home opts in to hiding a standalone reference; other surfaces retain their
   // existing first-line behavior, including the legacy Home when Entropi 2 is OFF.
@@ -54,6 +58,14 @@ ${note}` : receipt
   const used = [['reply', 'Svar:'], ['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
     lines: (Array.isArray(feedback[key]) ? feedback[key] : []).filter(item => typeof item?.text === 'string').map(item => item.text) }))
     .filter(section => section.lines.length)
+  // Ordre 2764: coachens gennemgang med tale og tegning afspilles fra "Åbn videofeedback"; fokus står i teksten.
+  const talesvar = feedback.talesvar && typeof feedback.talesvar === 'object' && feedback.talesvar.id ? feedback.talesvar : null
+  if (talesvar) used.unshift({ title: 'Gennemgang:', lines: ['Coachen har talt og tegnet over din video.',
+    ...(typeof talesvar.focus === 'string' && talesvar.focus.trim() ? [`Fokus: ${talesvar.focus.trim()}`] : [])] })
+  // Ordre 2784: kort videosvar fra coachen; afspilles fra samme sted som talesvaret.
+  const coachvideo = feedback.coachvideo && typeof feedback.coachvideo === 'object' && feedback.coachvideo.id ? feedback.coachvideo : null
+  if (coachvideo) used.unshift({ title: 'Videosvar:', lines: ['Coachen har sendt dig en kort video.',
+    ...(typeof coachvideo.focus === 'string' && coachvideo.focus.trim() ? [`Fokus: ${coachvideo.focus.trim()}`] : [])] })
   return used.map(section => (used.length > 1 ? [section.title, ...section.lines] : section.lines).join('\n')).join('\n')
     || 'Videofeedback uden tekst.'
 }

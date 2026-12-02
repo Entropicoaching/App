@@ -29,3 +29,16 @@ test('fokus ved stangen: rent reply bruges, focus vinder over reply', () => {
   noteSharedVideos(id, [row('v1', { reply: [{ text: '' }] })])
   assert.equal(videoFocusForExercise(id, 'Squat', now), null)
 })
+
+// Ordre 2808: på den samlede gren er fokusordenen coachvideo, talesvar, focus, next_set, works og til sidst reply.
+test('fokusorden: coachvideo og talesvar med tekst vinder over reply, focus vinder over reply', async () => {
+  const { coachFokus } = await import('./ulaestBesked.mjs')
+  const reply = [{ text: 'Svar' }]
+  assert.equal(coachFokus({ reply, coachvideo: { focus: 'Video', at: '2026-12-01T10:00:00Z' } }), 'Video')
+  assert.equal(coachFokus({ reply, talesvar: { focus: 'Tale', at: '2026-12-01T10:00:00Z' } }), 'Tale')
+  assert.equal(coachFokus({ reply, focus: [{ text: 'Fokus' }] }), 'Fokus')
+  assert.equal(coachFokus({ reply, next_set: [{ text: 'Næste' }] }), 'Svar')
+  assert.equal(coachFokus({ reply, next_set: [{ text: 'Næste' }] }, { naesteSaet: true }), 'Næste')
+  assert.equal(coachFokus({ reply }), 'Svar')
+  assert.equal(videoFeedbackText({ athlete_feedback: { reply, coachvideo: { at: '2026-12-01T10:00:00Z' } } }), 'Svar')
+})

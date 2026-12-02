@@ -23,7 +23,7 @@ import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } 
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
-  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
   setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
@@ -187,6 +187,20 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                         </div>
                       )
                     })()}
+                    {typeof openTalesvar === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2764: valg nummer to efter skrift. Coachen spiller, fryser, tegner og taler oven på atletens egen video.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
+                        <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
+                    {typeof openCoachVideo === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2784: valg nummer tre. Kort video af coachen selv, højst 60 s, lille fil.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.coachvideo?.id ? 'Kort videosvar er sendt' : 'Eller send en kort video af dig selv (højst 60 s)'}</span>
+                        <button type="button" disabled={updating} onClick={() => openCoachVideo(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Kort video</button>
+                      </div>
+                    )}
                     {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
                       key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
                       coachId={coachId} athleteName={selectedAthlete.name} updating={updating} quick={videoReviewTemplates === 'hurtig'}
@@ -272,6 +286,23 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                   </div>
                 ) : (
                   <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45, marginTop: '0.35rem' }}>Der er ingen tekstfeedback. Atleten ser kun stangbanen, når du deler.</div>
+                )}
+                {/* Ordre 2792: tale og kort video kan komme oven på et skriftligt svar, også når svaret er delt (samme rækker som i kladden). */}
+                {analysis.status === 'shared' && analysis.athlete_id === selectedAthlete?.id && (typeof openTalesvar === 'function' || typeof openCoachVideo === 'function') && (
+                  <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.8rem' }}>
+                    {typeof openTalesvar === 'function' && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
+                        <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
+                    {typeof openCoachVideo === 'function' && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.coachvideo?.id ? 'Kort videosvar er sendt' : 'Eller send en kort video af dig selv (højst 60 s)'}</span>
+                        <button type="button" disabled={updating} onClick={() => openCoachVideo(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Kort video</button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 

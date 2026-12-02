@@ -32,6 +32,13 @@ export function noteSharedVideos(athleteId, rows) {
   sharedVideos.set(athleteId, new Map(rows.filter(r => r?.id).map(r => [r.id, !!r.athlete_seen_at || !!read?.has(r.id)])))
 }
 
+// Ordre 2804: ældre svar ud over de seks viste, kun til coachens fokus ved stangen; ulæst-tælleren rører dem ikke.
+const focusRows = new Map()
+export function noteFocusVideos(athleteId, rows) {
+  if (!athleteId || !Array.isArray(rows)) return
+  focusRows.set(athleteId, rows.filter(r => r?.id))
+}
+
 export function noteReadVideos(athleteId, ids) {
   if (!athleteId || !Array.isArray(ids)) return
   const read = readVideos.get(athleteId) ?? new Set()
@@ -61,10 +68,31 @@ export function videoFeedbackText(row) {
     const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim()) : null
     if (item) return item.text.trim()
   }
+  // Ordre 2802: coachens korte video og talesvar skriver kun deres egen markør; så kendes teksten fra coachFokus,
+  // og uden fokus siger linjen, hvad coachen har sendt.
+  const fokus = coachFokus(fb)
+  if (fokus) return fokus
+  if (fb.coachvideo && typeof fb.coachvideo === 'object') return 'Coachen har sendt dig en kort video'
+  if (fb.talesvar && typeof fb.talesvar === 'object') return 'Coachen har talt over din video'
   return ''
 }
 
-// Ordre 2781: coachens fokus (focus, ellers coachens rene skriftlige svar reply, ordre 2807) fra det nyeste delte videosvar, højst 21 dage gammelt, for samme løft som øvelsen i dagens pas.
+// Ordre 2794: ét sted vælger coachens fokus for et videosvar (kvitteringen og dagens pas). Coachens nyeste svar vinder
+// (markørens at); ved samme tidspunkt, eller uden tidspunkt, coachvideo, så tale, så skrift. Skrift: fokus, eventuelt første næste sæt, til sidst reply.
+export function coachFokus(feedback, { naesteSaet = false } = {}) {
+  const fb = feedback && typeof feedback === 'object' ? feedback : {}
+  const markoer = ['coachvideo', 'talesvar'].map((key, rang) => {
+    const m = fb[key]
+    const text = m && typeof m === 'object' && typeof m.focus === 'string' ? m.focus.trim() : ''
+    return text ? { text, at: Date.parse(m.at) || 0, rang } : null
+  }).filter(Boolean).sort((a, b) => b.at - a.at || a.rang - b.rang)
+  if (markoer.length) return markoer[0].text
+  const forste = list => (Array.isArray(list) ? list : []).map(i => typeof i?.text === 'string' ? i.text.trim() : '').find(Boolean) || ''
+  // Ordre 2808: coachens rene skriftlige svar (reply) er sidste udvej efter focus og næste sæt.
+  return forste(fb.focus) || (naesteSaet ? forste(fb.next_set) : '') || forste(fb.reply)
+}
+
+// Ordre 2781: coachens fokus (kun focus) fra det nyeste delte videosvar, højst 21 dage gammelt, for samme løft som øvelsen i dagens pas.
 // Uafhængig af ulæst-status, så fokus står ved stangen også efter samtalen er læst.
 const LIFT_FAMILIE = { squat: 'squat', bench: 'baenk', deadlift: 'doedloeft', sumo: 'sumo' }
 const FOKUS_DAGE = 21
@@ -72,15 +100,9 @@ export function videoFocusForExercise(athleteId, exerciseName, now) {
   const family = hovedloeftFamilie(exerciseName)
   if (!family || !Number.isFinite(now)) return null
   const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
-  const fokus = r => {
-    for (const key of ['focus', 'reply']) {
-      const list = r?.athlete_feedback?.[key]
-      const item = Array.isArray(list) ? list.find(i => typeof i?.text === 'string' && i.text.trim()) : null
-      if (item) return item.text.trim()
-    }
-    return ''
-  }
-  const row = (sharedRows.get(athleteId) ?? [])
+  const fokus = r => coachFokus(r?.athlete_feedback)
+  const shown = sharedRows.get(athleteId) ?? [], ids = new Set(shown.map(r => r.id))
+  const row = [...shown, ...(focusRows.get(athleteId) ?? []).filter(r => !ids.has(r.id))]
     .filter(r => LIFT_FAMILIE[r.lift] === family && fokus(r) && at(r) > 0 && now - at(r) <= FOKUS_DAGE * 86400000)
     .sort((a, b) => at(b) - at(a))[0]
   return row ? fokus(row) : null

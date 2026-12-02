@@ -16,7 +16,7 @@ const unrelated = 'data:text/javascript,' + encodeURIComponent(`
   export * from ${JSON.stringify(fake)};
   export default () => { throw Error('Unrelated UI forbidden') };
   export const createMarkerReplySender = () => { throw Error('Unrelated write forbidden') };
-  export const openVideoFeedbackFollowUp = () => { throw Error('Unrelated navigation forbidden') };
+  export const openVideoFeedbackFollowUp = () => { throw Error('Unrelated navigation forbidden') }; export const videoKvitteringTekst = () => { throw Error('Unrelated receipt forbidden') }; export const videoKvitteret = () => false;
 `)
 const hooks = registerHooks({
   resolve(specifier, context, next) {

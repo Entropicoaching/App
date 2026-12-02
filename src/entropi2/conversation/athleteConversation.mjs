@@ -1,4 +1,5 @@
 import { messageText } from './conversationModel.mjs'
+import { videoKvitteringTekst, videoKvitteret } from '../../athlete/videoFeedbackFollowUp.mjs'
 // Suggestions are deliberately small; the athlete chooses what is true.
 export function athleteQuestion(thread = []) {
   const messages = thread.filter(item => item.kind === 'message')
@@ -25,4 +26,19 @@ export function athleteSetContent(set, note) {
     || typeof note !== 'string' || !note.trim() || note.trim().length > 240)
     throw Error('Beskriv sættet på højst 160 tegn og skriv en note på højst 240 tegn.')
   return `Fra passet · ${set.trim()}\n${note.trim()}`
+}
+
+// Ordre 2769: atleten kvitterer for coachens delte videosvar med ét tryk (samme tekst som Beskeder).
+export function athleteVideoReceipt(thread = [], key) {
+  const item = thread.find(row => row.key === key)
+  return item?.kind === 'video' && item.value.status === 'shared' ? item : null
+}
+export function athleteVideoAcknowledged(thread = [], analysisId) {
+  return videoKvitteret(thread.filter(item => item.kind === 'message').map(item => item.value), analysisId)
+}
+export function athleteVideoReceiptContent(thread, key) {
+  const item = athleteVideoReceipt(thread, key)
+  if (!item) throw Error('Videosvaret findes ikke længere. Opdatér samtalen.')
+  if (athleteVideoAcknowledged(thread, item.value.id)) throw Error('Du har allerede kvitteret for dette videosvar.')
+  return videoKvitteringTekst(item.value)
 }
