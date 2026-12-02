@@ -536,7 +536,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
         .sort((a, b) => String(b.analyzed_at || '').localeCompare(String(a.analyzed_at || '')))
       return shared.slice(offset, offset + limit)
     },
-    // ORDRE 2820: atletens egen delte video med analyse (udkastet 20261202_video_atlet_afspilning_2820.sql).
+    // ORDRE 2820: atletens egen delte video med analyse (migrationen 20261202210000_video_atlet_afspilning_2820.sql).
     get_my_video_playback_v1: (args, ctx) => {
       const athlete = db.athletes?.find(a => a.user_id === ctx.userId)
       if (!athlete) return []

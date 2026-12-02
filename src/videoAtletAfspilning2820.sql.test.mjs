@@ -1,12 +1,12 @@
 // ORDRE 2820: atleten henter sin egen delte video med stangbane og analyse. Beviset kører udkastet
-// supabase/sql/udkast/20261202_video_atlet_afspilning_2820.sql i PGlite: atleten får sin egen delte række,
+// supabase/migrations/20261202210000_video_atlet_afspilning_2820.sql i PGlite: atleten får sin egen delte række,
 // en anden atlet og coachen får intet gennem funktionerne, kladder vises ikke, og udkastet kan køres to gange.
 // Kun syntetiske personer fra proeveDb.mjs; ingen nøgler, intet net.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRehearsalDb, read, PEOPLE, ATHLETES } from '../scripts/generalproeve/proeveDb.mjs'
 
-const FIX = 'supabase/sql/udkast/20261202_video_atlet_afspilning_2820.sql'
+const FIX = 'supabase/migrations/20261202210000_video_atlet_afspilning_2820.sql'
 const ROLLBACK = 'supabase/sql/udkast/20261202_video_atlet_afspilning_2820_rollback.sql'
 
 const schema = `

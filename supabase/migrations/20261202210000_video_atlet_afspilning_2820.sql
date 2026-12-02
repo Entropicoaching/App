@@ -1,4 +1,4 @@
--- ORDRE 2820 UDKAST (ikke kørt). Marc 1. dec.: "jeg ønsker at bar tacker og analysen kommer med så det ikke er en nøgen video".
+-- ORDRE 2820 (Dhurva koerte den live 2. dec. 2026; ligger her som koert migration). Rollback: supabase/sql/udkast/20261202_video_atlet_afspilning_2820_rollback.sql.
 -- Atleten ser sin egen delte video med stangbane og analyse. To læse-funktioner, ingen ny tabel, ingen ny kolonne,
 -- ingen ændring af politikker på video_analyses. Kan køres to gange (create or replace). Rollback i *_rollback.sql.
 --
