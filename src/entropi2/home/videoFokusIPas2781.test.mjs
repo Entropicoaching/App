@@ -55,3 +55,18 @@ test('2794: coachens nyeste svar vinder, ved samme tidspunkt coachvideo, så tal
   assert.equal(coachFokus({ next_set: [{ text: 'Næste' }] }), '')
   assert.equal(coachFokus({ next_set: [{ text: 'Næste' }] }, { naesteSaet: true }), 'Næste')
 })
+
+// Ordre 2804: ti svar, hvor det ældste (et andet løft end de nyere) er det eneste fokus for bænk; seks vises, resten bruges kun til fokus.
+test('ældre svar ud over de seks viste giver stadig fokus, og ulæst-tælleren tæller kun de viste', async () => {
+  const { noteFocusVideos, unreadVideoCount } = await import('./ulaestBesked.mjs')
+  const aid = 'synthetic-a2804'
+  const unseen = (rid, lift, focus, shared_at) => ({ ...row(rid, lift, focus, shared_at), athlete_id: aid, athlete_seen_at: null })
+  const rows = [...Array.from({ length: 9 }, (_, i) => unseen(`s${i}`, 'squat', i === 0 ? 'Knæene ud' : null, `2026-12-01T1${i}:00:00Z`)),
+    unseen('b-old', 'bench', 'Hold brystet oppe', '2026-11-20T10:00:00Z')]
+  noteSharedVideos(aid, rows.slice(0, 6))
+  assert.equal(videoFocusForExercise(aid, 'Bænkpres', now), null)
+  noteFocusVideos(aid, rows)
+  assert.equal(videoFocusForExercise(aid, 'Bænkpres', now), 'Hold brystet oppe')
+  assert.equal(videoFocusForExercise(aid, 'Squat', now), 'Knæene ud')
+  assert.equal(unreadVideoCount(aid), 6)
+})
