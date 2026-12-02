@@ -8,8 +8,8 @@ import { buildAwaitingAnalysisRow } from './videoCoachUpload.js'
 
 const MIGRATION = 'supabase/migrations/20260815123142_videocoach_athlete_draft_idempotency.sql'
 const AWAITING = 'supabase/sql/udkast/20261130_video_payload_bounds_awaiting.sql'
-const DRAFT = 'supabase/sql/udkast/20261201200000_video_talesvar_DRAFT.sql'
-const ROLLBACK = 'supabase/sql/udkast/20261201200000_video_talesvar_DRAFT_ROLLBACK.sql'
+const DRAFT = 'supabase/sql/udkast/20261202200000_video_svar_samlet_DRAFT.sql'
+const ROLLBACK = 'supabase/sql/udkast/20261202200000_video_svar_samlet_DRAFT_ROLLBACK.sql'
 const oldRule = () => read(MIGRATION).match(/do \$payload_constraint\$[\s\S]*?\$payload_constraint\$;/)[0]
 
 const schema = `
