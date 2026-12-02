@@ -88,7 +88,6 @@ async function koer(skema) {
     const reps = raekke.reps_count
     assert.ok(await page.getByText(new RegExp(`${reps} reps?`)).first().isVisible(), 'coachen ser analysen (reps)')
     assert.equal(await page.getByText('Afventer sporing').count(), 0)
-    assert.ok(await page.locator('video').count() >= 1 || true)
     // Skriftligt svar først.
     await felt.fill(SKRIFT)
     await page.getByRole('button', { name: 'Send svar' }).click(); tryk++
