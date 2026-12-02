@@ -1,3 +1,4 @@
+import { coachFokus } from '../entropi2/home/ulaestBesked.mjs'
 // Kun en kladde. Ingen afsendelse eller skrivning til maalinger.
 export function openVideoFeedbackFollowUp(analysis, actions, liftLabel, variationLabel) {
   const parts = []
@@ -30,12 +31,9 @@ export function openVideoFeedbackFollowUp(analysis, actions, liftLabel, variatio
 // samme svar aldrig kvitteres to gange, heller ikke efter genindlæsning.
 export const VIDEO_KVITTERING = 'Forstået, jeg prøver det'
 const kvitteringId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value)
-const foersteTekst = list => (Array.isArray(list) ? list : []).map(item => typeof item?.text === 'string' ? item.text.trim() : '').find(Boolean) || ''
 export function videoKvitteringFokus(analysis) {
   const feedback = analysis?.athlete_feedback || {}
-  const tale = feedback.talesvar && typeof feedback.talesvar === 'object' && typeof feedback.talesvar.focus === 'string' ? feedback.talesvar.focus.trim() : ''
-  const video = feedback.coachvideo && typeof feedback.coachvideo === 'object' && typeof feedback.coachvideo.focus === 'string' ? feedback.coachvideo.focus.trim() : ''
-  return (tale || video || foersteTekst(feedback.focus) || foersteTekst(feedback.next_set)).replace(/\s+/g, ' ')
+  return coachFokus(feedback, { naesteSaet: true }).replace(/\s+/g, ' ')
 }
 export function videoKvitteringTekst(analysis, liftLabel) {
   if (!kvitteringId(analysis?.id)) throw Error('Videoen mangler et gyldigt id.')

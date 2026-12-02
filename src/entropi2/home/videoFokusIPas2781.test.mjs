@@ -41,3 +41,17 @@ test('2792: fokus fra kort video eller tale går foran den automatiske kladde, v
   noteSharedVideos(id, [row('a', 'squat', 'x', '2026-12-01T10:00:00Z', fb({ talesvar: { id: 't', focus: '  ' } }))])
   assert.equal(videoFocusForExercise(id, 'Squat', now), 'Automatisk kladde')
 })
+
+test('2794: coachens nyeste svar vinder, ved samme tidspunkt coachvideo, så tale, så skrift', async () => {
+  const { coachFokus } = await import('./ulaestBesked.mjs')
+  const skrift = [{ text: 'Skrift' }]
+  const v = (at, focus = 'Video') => ({ focus, at })
+  assert.equal(coachFokus({ focus: skrift, talesvar: v('2026-12-01T10:00:00Z', 'Tale'), coachvideo: v('2026-12-01T09:00:00Z') }), 'Tale')
+  assert.equal(coachFokus({ focus: skrift, talesvar: v('2026-12-01T10:00:00Z', 'Tale'), coachvideo: v('2026-12-01T11:00:00Z') }), 'Video')
+  assert.equal(coachFokus({ focus: skrift, talesvar: v('2026-12-01T10:00:00Z', 'Tale'), coachvideo: v('2026-12-01T10:00:00Z') }), 'Video')
+  assert.equal(coachFokus({ focus: skrift, talesvar: { focus: 'Tale' }, coachvideo: { focus: 'Video' } }), 'Video')
+  assert.equal(coachFokus({ focus: skrift, talesvar: { focus: 'Tale' } }), 'Tale')
+  assert.equal(coachFokus({ focus: skrift, talesvar: { focus: ' ' } }), 'Skrift')
+  assert.equal(coachFokus({ next_set: [{ text: 'Næste' }] }), '')
+  assert.equal(coachFokus({ next_set: [{ text: 'Næste' }] }, { naesteSaet: true }), 'Næste')
+})

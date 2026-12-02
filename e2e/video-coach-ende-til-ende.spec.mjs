@@ -112,6 +112,18 @@ async function koer(skema) {
     assert.ok(await ingenVandretScroll(page), 'coach tale: ingen vandret scroll')
     await dlg.getByRole('button', { name: 'Stop', exact: true }).click(); tryk++
     await page.waitForFunction(() => /Optaget \d+:\d\d, \d+ kB/.test(document.querySelector('[data-talesvar]')?.innerText || ''), null, { timeout: 15000 })
+    // Ordre 2794: coachens egen Gem som video (2789) efter forhåndsvisning, uden at tælle med i trykkene til afsendelse.
+    await dlg.getByRole('button', { name: 'Se forhåndsvisning', exact: true }).click()
+    const cgem = dlg.getByRole('button', { name: 'Gem som video', exact: true })
+    await cgem.waitFor({ state: 'visible', timeout: 20000 })
+    const [cdl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), cgem.click()])
+      .catch(async e => { throw new Error(`${e.message} | knap: ${await cgem.innerText().catch(() => '?')} | status: ${await dlg.locator('div').last().innerText().catch(() => '?')}`) })
+    const csti = join(tmpdir(), `e2e-2794-${skema}-${process.pid}-${cdl.suggestedFilename()}`)
+    await cdl.saveAs(csti)
+    const cbytes = statSync(csti).size; rmSync(csti, { force: true })
+    assert.ok(cbytes > 100 * 1024, `coachens Gem som video er over 100 kB (${cbytes} byte)`)
+    assert.match(cdl.suggestedFilename(), /^coachens-gennemgang\.(mp4|webm)$/)
+    tal.coach.gem_kb = Math.round(cbytes / 1024)
     await dlg.getByRole('button', { name: 'Send til atleten', exact: true }).click(); tryk++
     await dlg.waitFor({ state: 'detached', timeout: 15000 })
     assert.equal(mock.table('video_talesvar').length, 1)
@@ -223,7 +235,7 @@ async function koer(skema) {
 }
 try {
   for (const skema of ['dark', 'light']) await koer(skema)
-  console.log('video-coach-ende-til-ende-2792: OK')
+  console.log('video-coach-ende-til-ende-2792 (+2794 coach Gem som video): OK')
 } catch (e) { console.error(e); process.exitCode = 1 } finally {
   await browser.close().catch(() => {}); await vite.stop().catch(() => {})
   await new Promise(r => { lager.closeAllConnections?.(); lager.close(r) })

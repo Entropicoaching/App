@@ -52,7 +52,11 @@ export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = gl
   const mime = vaelgVideotype(t => env.MediaRecorder.isTypeSupported(t))
   const doc = env.document
   const video = doc.createElement('video')
-  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.crossOrigin = 'anonymous'; video.src = videoUrl
+  // Ordre 2794: afspilleren har allerede hentet samme adresse uden CORS; browserens cache giver så et svar uden CORS-header, og
+  // canvas bliver forurenet. Klippet hentes derfor friskt (kun hentning) og lægges som lokal blob.
+  const klip = await env.fetch(videoUrl, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Videoen kunne ikke hentes'); return r.blob() })
+  const lokalUrl = env.URL.createObjectURL(klip)
+  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = lokalUrl
   await new Promise((ok, fejl) => { video.onloadedmetadata = ok; video.onerror = () => fejl(new Error('Videoen kunne ikke åbnes')) })
   const { w, h } = eksportMaal(video.videoWidth, video.videoHeight)
   const canvas = doc.createElement('canvas'); canvas.width = w; canvas.height = h
@@ -105,11 +109,11 @@ export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = gl
     await faerdig
   } catch (error) {
     ryd()
-    video.removeAttribute('src')
+    video.removeAttribute('src'); env.URL.revokeObjectURL(lokalUrl)
     throw error
   }
   const blob = new Blob(dele, { type: mime.split(';')[0] })
-  video.removeAttribute('src')
+  video.removeAttribute('src'); env.URL.revokeObjectURL(lokalUrl)
   return { blob, mime: blob.type, endelse: videoEndelse(mime) }
 }
 

@@ -64,6 +64,20 @@ export function videoFeedbackText(row) {
   return ''
 }
 
+// Ordre 2794: ét sted vælger coachens fokus for et videosvar (kvitteringen og dagens pas). Coachens nyeste svar vinder
+// (markørens at); ved samme tidspunkt, eller uden tidspunkt, coachvideo, så tale, så skrift. Skrift: fokus, eventuelt første næste sæt.
+export function coachFokus(feedback, { naesteSaet = false } = {}) {
+  const fb = feedback && typeof feedback === 'object' ? feedback : {}
+  const markoer = ['coachvideo', 'talesvar'].map((key, rang) => {
+    const m = fb[key]
+    const text = m && typeof m === 'object' && typeof m.focus === 'string' ? m.focus.trim() : ''
+    return text ? { text, at: Date.parse(m.at) || 0, rang } : null
+  }).filter(Boolean).sort((a, b) => b.at - a.at || a.rang - b.rang)
+  if (markoer.length) return markoer[0].text
+  const forste = list => (Array.isArray(list) ? list : []).map(i => typeof i?.text === 'string' ? i.text.trim() : '').find(Boolean) || ''
+  return forste(fb.focus) || (naesteSaet ? forste(fb.next_set) : '')
+}
+
 // Ordre 2781: coachens fokus (kun focus) fra det nyeste delte videosvar, højst 21 dage gammelt, for samme løft som øvelsen i dagens pas.
 // Uafhængig af ulæst-status, så fokus står ved stangen også efter samtalen er læst.
 const LIFT_FAMILIE = { squat: 'squat', bench: 'baenk', deadlift: 'doedloeft', sumo: 'sumo' }
@@ -72,13 +86,7 @@ export function videoFocusForExercise(athleteId, exerciseName, now) {
   const family = hovedloeftFamilie(exerciseName)
   if (!family || !Number.isFinite(now)) return null
   const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
-  // Ordre 2792: fokus, coachen selv har skrevet til en kort video eller en gennemgang med tale, går foran den automatiske kladde.
-  const fokus = r => {
-    const fb = r?.athlete_feedback
-    for (const key of ['coachvideo', 'talesvar']) if (typeof fb?.[key]?.focus === 'string' && fb[key].focus.trim()) return fb[key].focus.trim()
-    const list = fb?.focus
-    return Array.isArray(list) ? list.find(i => typeof i?.text === 'string' && i.text.trim())?.text.trim() ?? '' : ''
-  }
+  const fokus = r => coachFokus(r?.athlete_feedback)
   const row = (sharedRows.get(athleteId) ?? [])
     .filter(r => LIFT_FAMILIE[r.lift] === family && fokus(r) && at(r) > 0 && now - at(r) <= FOKUS_DAGE * 86400000)
     .sort((a, b) => at(b) - at(a))[0]

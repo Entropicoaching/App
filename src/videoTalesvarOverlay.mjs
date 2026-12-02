@@ -275,7 +275,7 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
       const ins = await supabase.from(TALESVAR_TABLE).insert(row).select('id').single()
       if (ins.error) throw ins.error
       const gammel = analysis.athlete_feedback && typeof analysis.athlete_feedback === 'object' ? analysis.athlete_feedback : {}
-      const feedback = { ...gammel, talesvar: { id, duration_ms: row.duration_ms, focus: fokusTekst || null } }
+      const feedback = { ...gammel, talesvar: { id, duration_ms: row.duration_ms, focus: fokusTekst || null, at: new Date().toISOString() } }
       const upd = await supabase.from('video_analyses').update({ athlete_feedback: feedback, status: 'shared' })
         .eq('id', analysis.id).eq('athlete_id', athleteId).select('id,athlete_id,status,athlete_feedback').single()
       if (upd.error) throw upd.error
