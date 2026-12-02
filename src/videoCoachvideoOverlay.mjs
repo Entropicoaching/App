@@ -114,7 +114,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     recorder.onstop = () => {
       if (lukket) return
       const ms = Math.min(COACHVIDEO_MAX_MS, Math.round(performance.now() - startet))
-      const type = grundVideotype(recorder.mimeType || mimeType) || 'video/webm'
+      const type = grundVideotype(recorder.mimeType || mimeType || chunks[0]?.type)
       const b = new Blob(chunks, { type })
       ryd()
       startKnap.disabled = false; stopKnap.disabled = true; rullen.disabled = false
@@ -140,7 +140,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     if (!blob || !supabase) return
     send.disabled = true; status.style.color = FARVE.cyan; status.textContent = 'Sender…'
     const id = globalThis.crypto?.randomUUID?.()
-    const mime = grundVideotype(blob.type) || 'video/webm'
+    const mime = grundVideotype(blob.type)
     const sti = coachvideoSti({ athleteId, analysisId: analysis.id, id, mime })
     const fokusTekst = fokus.value.trim().slice(0, COACHVIDEO_FOKUS_MAX)
     try {

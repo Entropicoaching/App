@@ -11,8 +11,8 @@ export const COACHVIDEO_FOKUS_MAX = 140
 export const COACHVIDEO_BUCKET = 'video-coachsvar'
 export const COACHVIDEO_TABLE = 'video_coachsvar'
 
-// Rækkefølge: VP8/Opus i webm (Chrome, Android), H.264/AAC i mp4 (iPhone Safari).
-const MIME_KANDIDATER = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+// Rækkefølge: H.264/AAC i mp4 først (afspilles pålideligt på atletens iPhone), webm sidst (Chrome, Android uden mp4).
+const MIME_KANDIDATER = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
 export const COACHVIDEO_TYPER = ['video/webm', 'video/mp4']
 
 export function vaelgVideotype(isTypeSupported) {

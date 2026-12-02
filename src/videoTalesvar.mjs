@@ -12,8 +12,8 @@ export const TALESVAR_BITRATE = 32000
 export const TALESVAR_BUCKET = 'video-talesvar'
 export const TALESVAR_TABLE = 'video_talesvar'
 
-// Rækkefølge: Opus i webm (Chrome, Android), Opus i ogg (Firefox), AAC i mp4 (iPhone Safari).
-const MIME_KANDIDATER = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4']
+// Rækkefølge: AAC i mp4 først (afspilles pålideligt på atletens iPhone), så Opus i webm (Chrome, Android), ogg (Firefox) sidst.
+const MIME_KANDIDATER = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus']
 export const TALESVAR_LYDTYPER = ['audio/webm', 'audio/ogg', 'audio/mp4']
 
 export function vaelgLydtype(isTypeSupported) {

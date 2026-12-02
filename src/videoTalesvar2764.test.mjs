@@ -6,7 +6,9 @@ import {
   TALESVAR_MAX_EVENTS, TALESVAR_MAX_MS,
 } from './videoTalesvar.mjs'
 
-test('ordre 2764: lydtype vælges Opus før AAC, iPhone får mp4', () => {
+test('ordre 2764: lydtype vælges mp4 før webm (2797)', () => {
+  assert.equal(vaelgLydtype(() => true), 'audio/mp4;codecs=mp4a.40.2')
+  assert.equal(vaelgLydtype(t => t === 'audio/mp4'), 'audio/mp4')
   assert.equal(vaelgLydtype(t => t.startsWith('audio/webm')), 'audio/webm;codecs=opus')
   assert.equal(vaelgLydtype(t => t.startsWith('audio/mp4')), 'audio/mp4;codecs=mp4a.40.2')
   assert.equal(vaelgLydtype(() => false), '')

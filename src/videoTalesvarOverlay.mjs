@@ -223,7 +223,7 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
     recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
     recorder.onstop = () => {
       if (lukket || !resultat) return
-      blob = new Blob(chunks, { type: grundLydtype(recorder.mimeType || mimeType) || 'audio/webm' })
+      blob = new Blob(chunks, { type: grundLydtype(recorder.mimeType || mimeType || chunks[0]?.type) })
       stream?.getTracks().forEach(t => t.stop())
       vis.disabled = false; send.disabled = blob.size > TALESVAR_MAX_BYTES
       status.textContent = `Optaget ${mmss(resultat.durationMs)}, ${Math.round(blob.size / 1024)} kB. Se forhåndsvisning eller send.`
@@ -263,7 +263,7 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
     if (!blob || !resultat || !supabase) return
     send.disabled = true; status.textContent = 'Sender…'
     const id = globalThis.crypto?.randomUUID?.()
-    const mime = grundLydtype(blob.type) || 'audio/webm'
+    const mime = grundLydtype(blob.type)
     const sti = talesvarSti({ athleteId, analysisId: analysis.id, id, mime })
     const fokusTekst = fokus.value.trim().slice(0, TALESVAR_FOKUS_MAX)
     try {

@@ -6,7 +6,9 @@ import {
   COACHVIDEO_MAX_BYTES, COACHVIDEO_MAX_MS,
 } from './videoCoachvideo.mjs'
 
-test('ordre 2784: videotype vælges webm før mp4, iPhone får mp4', () => {
+test('ordre 2784: videotype vælges mp4 før webm (2797), webm kun uden mp4', () => {
+  assert.equal(vaelgVideotype(() => true), 'video/mp4;codecs=avc1.42E01E,mp4a.40.2')
+  assert.equal(vaelgVideotype(t => t === 'video/mp4'), 'video/mp4')
   assert.equal(vaelgVideotype(t => t.startsWith('video/webm')), 'video/webm;codecs=vp8,opus')
   assert.equal(vaelgVideotype(t => t.startsWith('video/mp4')), 'video/mp4;codecs=avc1.42E01E,mp4a.40.2')
   assert.equal(vaelgVideotype(() => false), '')
