@@ -55,6 +55,16 @@ async function supabaseJson(path, token, env, fetchFn) {
   try { return await response.json() } catch { return null }
 }
 
+async function supabaseRpc(name, body, token, env, fetchFn) {
+  const response = await fetchFn(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) return null
+  try { return await response.json() } catch { return null }
+}
+
 async function issueUrl(env, origin, method, key, { contentType, size } = {}, now) {
   const exp = Math.floor(now / 1000) + VIDEOLAGER_URL_SECONDS
   const headers = method === 'PUT' ? { 'content-type': contentType } : {}
@@ -113,7 +123,10 @@ async function handleDownloadUrl(request, env, ctx) {
   // ORDRE 1953: coachens ugevideo til atleten. Samme regel: RLS viser kun rækken for atleten selv og hendes coach.
   // Før migrationen findes tabellen ikke; så er svaret det samme som i dag.
   const ugevideo = rows.length ? [] : await supabaseJson(`/rest/v1/coach_week_videos?select=id&video_path=eq.${encodeURIComponent(key)}&limit=1`, ctx.token, env, ctx.fetchFn)
-  if (!rows.length && !ugevideo?.length) return ctx.json(404, { error: 'Videoen findes ikke' })
+  // ORDRE 2820: atleten ser ikke rækken direkte (ingen SELECT-politik), men må hente sit eget delte klip.
+  // Funktionen findes først efter migrationen; før den svarer Supabase 404, og svaret er det samme som i dag.
+  const egen = rows.length || ugevideo?.length ? false : await supabaseRpc('may_play_my_video_v1', { p_video_path: key }, ctx.token, env, ctx.fetchFn) === true
+  if (!rows.length && !ugevideo?.length && !egen) return ctx.json(404, { error: 'Videoen findes ikke' })
   // Ældre klip ligger i Supabase: appen spørger der, når lageret ikke har klippet.
   if (!(await env.VIDEO.head(key))) return ctx.json(404, { error: 'Videoen ligger ikke i videolageret', not_in_lager: true })
   return ctx.json(200, await issueUrl(env, ctx.origin, 'GET', key, {}, ctx.now))
