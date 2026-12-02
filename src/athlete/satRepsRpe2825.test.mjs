@@ -26,3 +26,9 @@ test('Næste og forudfyldte reps følger planen, ikke sidste gang (12 reps sidst
   assert.match(k, /8-10 reps · RPE 7-8/)
   assert.match(program(), /3 sæt · × 8-10 · RPE 7-8/)
 })
+
+test('fri reps (frit) beholder sidste gangs tal som forudfyldning, interval gør ikke', async () => {
+  const { forudfyldReps } = await import('./satRepsRpeDom2825.mjs')
+  assert.equal(await forudfyldReps('frit'), '9')
+  assert.equal(await forudfyldReps('8-10'), '8')
+})

@@ -142,7 +142,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
     // ORDRE 419 (I1): coachens anbefalede vægt først, så sidste gang, så appens forslag.
     const weightDefault = defaultSetWeight('', { coachWeight: ex.recommended_weight, lastWeight: last?.weight, recommendedWeight: suggestion?.weight })
     const repsDefaultValue = repsIsEditable
-      ? (fixedRepsEntry(ex.reps) ?? defaultSetReps('', { planReps: repsPrescription.type === 'range' ? repsPrescription.min : null }))
+      ? (fixedRepsEntry(ex.reps) ?? defaultSetReps('', { lastReps: repsPrescription.type === 'range' ? null : last?.reps, planReps: repsPrescription.type === 'range' ? repsPrescription.min : null }))
       : ''
     const lastAuto = autoFilledRef.current[key]
     const touched = touchedRef.current.has(key)
