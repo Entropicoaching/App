@@ -4,6 +4,7 @@ import {
   TALESVAR_BITRATE, TALESVAR_BUCKET, TALESVAR_FOKUS_MAX, TALESVAR_MAX_BYTES, TALESVAR_MAX_MS, TALESVAR_TABLE,
   grundLydtype, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
+import { delEllerGem, eksporterTalesvar, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
 const knapStil = `min-height:44px;padding:0 0.8rem;border:1px solid rgba(237,234,226,0.16);background:${FARVE.panel};color:${FARVE.tekst};font:600 0.78rem 'IBM Plex Sans',sans-serif;cursor:pointer`
@@ -110,6 +111,24 @@ export async function hentVideoUrl({ supabase, videoPath, bucket = 'videocoach-u
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(videoPath, 600)
   if (error || !data?.signedUrl) throw error || new Error('Videoen kunne ikke hentes')
   return data.signedUrl
+}
+
+// Ordre 2789: "Gem som video" lokalt. Knappen findes ikke, hvis browseren ikke kan optage.
+function lavGemKnap({ videoUrl, audioUrl, talesvar, status }) {
+  if (!kanEksportere()) return null
+  const k = knap('Gem som video', async () => {
+    k.disabled = true; const gammel = k.textContent; k.textContent = 'Gemmer…'
+    try {
+      const ud = await eksporterTalesvar({ videoUrl, audioUrl, talesvar, onFremdrift: p => { k.textContent = `Gemmer ${Math.round(p * 100)} %` } })
+      if (!ud.blob.size) throw new Error('Videoen blev tom')
+      const r = await delEllerGem(ud.blob, ud.endelse)
+      if (status) { status.style.color = FARVE.mat; status.textContent = r === 'afbrudt' ? 'Ikke gemt.' : 'Videoen er gemt på din telefon. Intet er sendt til serveren.' }
+    } catch (error) {
+      if (status) { status.textContent = `Kunne ikke gemme som video: ${error?.message || 'ukendt fejl'}`; status.style.color = FARVE.rod }
+    } finally { k.disabled = false; k.textContent = gammel }
+  }, 'min-width:120px')
+  k.setAttribute('data-gem-video', '2789')
+  return k
 }
 
 // ---------- Coachen ----------
@@ -227,12 +246,15 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
     startKnap.disabled = false; stopKnap.disabled = true
   }
 
+  let gemKnap = null
   function forhaand() {
     if (!blob || !resultat) return
     afspiller?.stop()
     resultat = { ...resultat, fokus: fokus.value.trim().slice(0, TALESVAR_FOKUS_MAX) }
     canvas.style.pointerEvents = 'none'
-    afspiller = lavAfspiller({ video, canvas, audioUrl: URL.createObjectURL(blob), talesvar: resultat, onSlut: () => { canvas.style.pointerEvents = 'auto'; status.textContent = 'Forhåndsvisning færdig.' } })
+    const lydUrl = URL.createObjectURL(blob)
+    if (!gemKnap) { gemKnap = lavGemKnap({ videoUrl, audioUrl: lydUrl, talesvar: resultat, status }); if (gemKnap) send.before(gemKnap) }
+    afspiller = lavAfspiller({ video, canvas, audioUrl: lydUrl, talesvar: resultat, onSlut: () => { canvas.style.pointerEvents = 'auto'; status.textContent = 'Forhåndsvisning færdig.' } })
     afspiller.vis(0); afspiller.spil().catch(() => {})
     status.textContent = 'Forhåndsvisning: sådan ser atleten det.'
   }
@@ -297,7 +319,9 @@ export async function aabnAtletTalesvar({ analysis, supabase, videoBucket = 'vid
   afspiller.audio.addEventListener('play', () => { spil.textContent = 'Pause' })
   afspiller.audio.addEventListener('pause', () => { if (!afspiller.audio.ended) spil.textContent = 'Afspil' })
   afspiller.audio.addEventListener('timeupdate', () => { tid.textContent = `${mmss(afspiller.audio.currentTime * 1000)} / ${mmss(row.duration_ms)}` })
-  rod.append(el('div', { style: 'display:flex;align-items:center;gap:0.7rem;padding:0.6rem 0.75rem' }, spil, tid))
+  const gemStatus = el('div', { style: `color:${FARVE.mat};font-size:0.75rem;padding:0 0.75rem` })
+  const gem = lavGemKnap({ videoUrl, audioUrl: lyd.data.signedUrl, talesvar, status: gemStatus })
+  rod.append(el('div', { style: 'display:flex;align-items:center;gap:0.7rem;padding:0.6rem 0.75rem;flex-wrap:wrap' }, spil, gem, tid), gemStatus)
   if (row.focus) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
     el('div', { style: `color:${FARVE.cyan};font-size:0.72rem` }, 'Dit fokus til næste sæt'),
     el('div', { style: 'font-size:0.95rem;margin-top:0.2rem' }, row.focus)))
