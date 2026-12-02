@@ -22,9 +22,7 @@ export function log2Defaults(ex, last, suggestion) {
   const fixed = fixedRepsEntry(ex.reps)
   let reps = fixed == null ? null : inputInteger(fixed)
   if (prescription.type === 'range') {
-    const previous = inputInteger(last?.reps)
-    reps = previous != null && previous >= prescription.min && previous <= prescription.max
-      ? previous : prescription.min
+    reps = prescription.min // ordre 2825: planen er sandheden, sidste gang står som egen linje
   } else if (prescription.type === 'free') reps = inputInteger(last?.reps)
   return { weight: weight == null ? '' : String(weight), reps: reps == null ? '' : String(reps) }
 }
