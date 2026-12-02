@@ -61,6 +61,12 @@ export function videoFeedbackText(row) {
     const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim()) : null
     if (item) return item.text.trim()
   }
+  // Ordre 2802: coachens korte video og talesvar skriver kun deres egen markør; så kendes teksten fra coachFokus,
+  // og uden fokus siger linjen, hvad coachen har sendt.
+  const fokus = coachFokus(fb)
+  if (fokus) return fokus
+  if (fb.coachvideo && typeof fb.coachvideo === 'object') return 'Coachen har sendt dig en kort video'
+  if (fb.talesvar && typeof fb.talesvar === 'object') return 'Coachen har talt over din video'
   return ''
 }
 
