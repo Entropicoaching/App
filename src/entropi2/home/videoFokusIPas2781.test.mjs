@@ -31,3 +31,13 @@ test('for gammelt: over 21 dage vises ikke, præcis 21 dage vises', () => {
   noteSharedVideos(id, [row('a', 'bench', 'Lige med', '2026-11-11T12:00:00Z')])
   assert.equal(videoFocusForExercise(id, 'Bænkpres', now), 'Lige med')
 })
+
+test('2792: fokus fra kort video eller tale går foran den automatiske kladde, video foran tale', () => {
+  const fb = (extra) => ({ athlete_feedback: { focus: [{ text: 'Automatisk kladde' }], ...extra } })
+  noteSharedVideos(id, [row('a', 'squat', 'x', '2026-12-01T10:00:00Z', fb({ talesvar: { id: 't', focus: ' Brystet op ' } }))])
+  assert.equal(videoFocusForExercise(id, 'Squat', now), 'Brystet op')
+  noteSharedVideos(id, [row('a', 'squat', 'x', '2026-12-01T10:00:00Z', fb({ talesvar: { id: 't', focus: 'Brystet op' }, coachvideo: { id: 'c', focus: 'Knæene ud' } }))])
+  assert.equal(videoFocusForExercise(id, 'Squat', now), 'Knæene ud')
+  noteSharedVideos(id, [row('a', 'squat', 'x', '2026-12-01T10:00:00Z', fb({ talesvar: { id: 't', focus: '  ' } }))])
+  assert.equal(videoFocusForExercise(id, 'Squat', now), 'Automatisk kladde')
+})

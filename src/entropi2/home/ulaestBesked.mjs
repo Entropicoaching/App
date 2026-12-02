@@ -72,8 +72,11 @@ export function videoFocusForExercise(athleteId, exerciseName, now) {
   const family = hovedloeftFamilie(exerciseName)
   if (!family || !Number.isFinite(now)) return null
   const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
+  // Ordre 2792: fokus, coachen selv har skrevet til en kort video eller en gennemgang med tale, går foran den automatiske kladde.
   const fokus = r => {
-    const list = r?.athlete_feedback?.focus
+    const fb = r?.athlete_feedback
+    for (const key of ['coachvideo', 'talesvar']) if (typeof fb?.[key]?.focus === 'string' && fb[key].focus.trim()) return fb[key].focus.trim()
+    const list = fb?.focus
     return Array.isArray(list) ? list.find(i => typeof i?.text === 'string' && i.text.trim())?.text.trim() ?? '' : ''
   }
   const row = (sharedRows.get(athleteId) ?? [])
