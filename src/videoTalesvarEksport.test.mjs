@@ -1,7 +1,7 @@
 // ORDRE 2789: "Gem som video" bygger rammer i rigtig rækkefølge, stopper ved slut og rører ikke netværket.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { delEllerGem, eksportMaal, kanEksportere, rammeFor, rammeTider, vaelgVideotype, videoEndelse } from './videoTalesvarEksport.mjs'
+import { delEllerGem, eksportMaal, forberedLyd, kanEksportere, rammeFor, rammeTider, vaelgVideotype, videoEndelse } from './videoTalesvarEksport.mjs'
 
 const talesvar = {
   durationMs: 4000,
@@ -80,4 +80,36 @@ test('ordre 2789: deling bruger fil via share, ellers download, og kalder aldrig
     assert.equal(await delEllerGem(blob, 'mp4', env3), 'afbrudt')
   } finally { globalThis.fetch = gammelFetch }
   assert.equal(fetchKald, 0)
+})
+
+// Ordre 2798: Safari tillader AudioContext.resume og audio.play kun i samme tik som brugertrykket.
+function falskSafari() {
+  const s = { tryk: true, resumeOk: 0, resumeNej: 0, playOk: 0, playNej: 0, contexts: 0 }
+  class AC { constructor() { s.contexts++ } resume() { if (s.tryk) { s.resumeOk++; return Promise.resolve() } s.resumeNej++; return Promise.reject(new Error('NotAllowed')) } }
+  class Lyd { play() { if (s.tryk) { s.playOk++; return Promise.resolve() } s.playNej++; return Promise.reject(new Error('NotAllowed')) } pause() { s.paused = true } }
+  return { s, env: { AudioContext: AC, Audio: Lyd } }
+}
+
+test('ordre 2798: lyd oplåses synkront i trykket, før første await', async () => {
+  const { s, env } = falskSafari()
+  const f = forberedLyd({ audioUrl: 'blob:lyd', env })
+  s.tryk = false // trykkets tik er slut: alt senere afvises
+  await Promise.resolve()
+  assert.ok(f.ac && f.audio)
+  assert.equal(f.audio.src, 'blob:lyd')
+  assert.equal(f.audio.crossOrigin, 'anonymous')
+  assert.deepEqual([s.resumeOk, s.playOk, s.resumeNej, s.playNej, s.contexts], [1, 1, 0, 0, 1])
+  assert.equal(s.paused, true, 'tavs afspilning sættes straks på pause')
+})
+
+test('ordre 2798: uden AudioContext eller ved fejl gives intet, så eksporten bruger den gamle vej', () => {
+  assert.equal(forberedLyd({ audioUrl: 'x', env: {} }), null)
+  assert.equal(forberedLyd({ audioUrl: 'x', env: { Audio: class {}, AudioContext: class { constructor() { throw new Error('nej') } } } }), null)
+})
+
+test('ordre 2798: afvist resume eller play i trykket vælter ikke oplåsningen', async () => {
+  const { s, env } = falskSafari(); s.tryk = false
+  const f = forberedLyd({ audioUrl: 'x', env })
+  await new Promise(r => setTimeout(r, 0))
+  assert.ok(f, 'giver stadig ac og audio; eksporten forsøger igen')
 })

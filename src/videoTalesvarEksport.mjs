@@ -45,9 +45,23 @@ export function kanEksportere(env = globalThis) {
   return Boolean(MR && typeof MR.isTypeSupported === 'function' && vaelgVideotype(t => MR.isTypeSupported(t)) && typeof cvs?.captureStream === 'function')
 }
 
+// Ordre 2798: Safari (iPhone) kræver brugertrykket til AudioContext, resume() og audio.play(). Kaldes synkront i klik-handleren,
+// før første await, og gives til eksporten. Fejler det, returneres null, og eksporten bruger den gamle vej.
+export function forberedLyd({ audioUrl, env = globalThis } = {}) {
+  try {
+    const AC = env.AudioContext || env.webkitAudioContext
+    if (!AC || !env.Audio) return null
+    const audio = new env.Audio(); audio.crossOrigin = 'anonymous'; audio.src = audioUrl
+    const ac = new AC()
+    try { ac.resume?.()?.catch?.(() => {}) } catch { /* gammel vej klarer det */ }
+    try { audio.play?.()?.catch?.(() => {}); audio.pause?.(); audio.currentTime = 0 } catch { /* tavs oplåsning mislykkedes */ }
+    return { ac, audio }
+  } catch { return null }
+}
+
 // Afspiller talesvaret i realtid (lyden er uret), tegner video og streger i ét canvas og optager det.
 // Kilderne er de samme som afspillerens; intet sendes nogen steder.
-export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = globalThis, onFremdrift = () => {} }) {
+export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = globalThis, onFremdrift = () => {}, forberedt = null }) {
   if (!kanEksportere(env)) throw new Error('Din browser kan ikke gemme som video')
   const mime = vaelgVideotype(t => env.MediaRecorder.isTypeSupported(t))
   const doc = env.document
@@ -61,8 +75,8 @@ export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = gl
   const { w, h } = eksportMaal(video.videoWidth, video.videoHeight)
   const canvas = doc.createElement('canvas'); canvas.width = w; canvas.height = h
   const ctx = canvas.getContext('2d')
-  const audio = new env.Audio(); audio.crossOrigin = 'anonymous'; audio.src = audioUrl
-  const ac = new (env.AudioContext || env.webkitAudioContext)()
+  let audio = forberedt?.audio, ac = forberedt?.ac
+  if (!audio || !ac) { audio = new env.Audio(); audio.crossOrigin = 'anonymous'; audio.src = audioUrl; ac = new (env.AudioContext || env.webkitAudioContext)() }
   const maal = ac.createMediaStreamDestination()
   ac.createMediaElementSource(audio).connect(maal)
   const strom = canvas.captureStream(EKSPORT_FPS)

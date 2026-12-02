@@ -4,7 +4,7 @@ import {
   TALESVAR_BITRATE, TALESVAR_BUCKET, TALESVAR_FOKUS_MAX, TALESVAR_MAX_BYTES, TALESVAR_MAX_MS, TALESVAR_TABLE,
   grundLydtype, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
-import { delEllerGem, eksporterTalesvar, kanEksportere } from './videoTalesvarEksport.mjs'
+import { delEllerGem, eksporterTalesvar, forberedLyd, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
 const knapStil = `min-height:44px;padding:0 0.8rem;border:1px solid rgba(237,234,226,0.16);background:${FARVE.panel};color:${FARVE.tekst};font:600 0.78rem 'IBM Plex Sans',sans-serif;cursor:pointer`
@@ -117,9 +117,11 @@ export async function hentVideoUrl({ supabase, videoPath, bucket = 'videocoach-u
 function lavGemKnap({ videoUrl, audioUrl, talesvar, status }) {
   if (!kanEksportere()) return null
   const k = knap('Gem som video', async () => {
+    // Ordre 2798: lyd oplåses synkront i selve trykket (iPhone), før første await.
+    const forberedt = forberedLyd({ audioUrl })
     k.disabled = true; const gammel = k.textContent; k.textContent = 'Gemmer…'
     try {
-      const ud = await eksporterTalesvar({ videoUrl, audioUrl, talesvar, onFremdrift: p => { k.textContent = `Gemmer ${Math.round(p * 100)} %` } })
+      const ud = await eksporterTalesvar({ videoUrl, audioUrl, talesvar, forberedt, onFremdrift: p => { k.textContent = `Gemmer ${Math.round(p * 100)} %` } })
       if (!ud.blob.size) throw new Error('Videoen blev tom')
       const r = await delEllerGem(ud.blob, ud.endelse)
       if (status) { status.style.color = FARVE.mat; status.textContent = r === 'afbrudt' ? 'Ikke gemt.' : 'Videoen er gemt på din telefon. Intet er sendt til serveren.' }
