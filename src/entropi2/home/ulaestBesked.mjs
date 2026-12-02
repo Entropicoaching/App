@@ -78,7 +78,7 @@ export function videoFeedbackText(row) {
 }
 
 // Ordre 2794: ét sted vælger coachens fokus for et videosvar (kvitteringen og dagens pas). Coachens nyeste svar vinder
-// (markørens at); ved samme tidspunkt, eller uden tidspunkt, coachvideo, så tale, så skrift. Skrift: fokus, eventuelt første næste sæt.
+// (markørens at); ved samme tidspunkt, eller uden tidspunkt, coachvideo, så tale, så skrift. Skrift: fokus, eventuelt første næste sæt, til sidst reply.
 export function coachFokus(feedback, { naesteSaet = false } = {}) {
   const fb = feedback && typeof feedback === 'object' ? feedback : {}
   const markoer = ['coachvideo', 'talesvar'].map((key, rang) => {
@@ -88,7 +88,8 @@ export function coachFokus(feedback, { naesteSaet = false } = {}) {
   }).filter(Boolean).sort((a, b) => b.at - a.at || a.rang - b.rang)
   if (markoer.length) return markoer[0].text
   const forste = list => (Array.isArray(list) ? list : []).map(i => typeof i?.text === 'string' ? i.text.trim() : '').find(Boolean) || ''
-  return forste(fb.focus) || (naesteSaet ? forste(fb.next_set) : '')
+  // Ordre 2808: coachens rene skriftlige svar (reply) er sidste udvej efter focus og næste sæt.
+  return forste(fb.focus) || (naesteSaet ? forste(fb.next_set) : '') || forste(fb.reply)
 }
 
 // Ordre 2781: coachens fokus (kun focus) fra det nyeste delte videosvar, højst 21 dage gammelt, for samme løft som øvelsen i dagens pas.
