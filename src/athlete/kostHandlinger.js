@@ -170,8 +170,11 @@ export function lavKostHandlinger({
   }
 
   async function deleteTemplate(id) {
-    await supabase.from('meal_templates').delete().eq('id', id)
-    setMealTemplates(prev => prev.filter(t => t.id !== id))
+    const ok = await runGuardedWrite(
+      () => supabase.from('meal_templates').delete().eq('id', id),
+      () => showFlash('Skabelonen blev ikke slettet. Tjek din forbindelse og prøv igen.', 'error'),
+    )
+    if (ok) setMealTemplates(prev => prev.filter(t => t.id !== id))
   }
 
   async function fetchCustomFoods(athleteId) {

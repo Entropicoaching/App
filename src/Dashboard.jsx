@@ -1015,7 +1015,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
                 <StaevneTab {...{
                   ...(e2 ? { coachTabCleanup: true } : {}),
                   a, athletePRs, deleteMeetResult, meetPlan, meetPlanForm, meetResults,
-                  openMeetResult, saveMeetPlan, savingMeetPlan, setMeetPlan, setMeetPlanForm,
+                  openMeetResult, saveMeetPlan, savingMeetPlan, setMeetPlan, setMeetPlanForm, showFlash,
                 }} />
               )
             })()}

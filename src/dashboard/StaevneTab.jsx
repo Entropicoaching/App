@@ -32,7 +32,7 @@ function CoachReadStatus({ value, athleteId, enabled, label }) {
 
 export default function StaevneTab({
   coachTabCleanup = false, a, athletePRs, deleteMeetResult, meetPlan, meetPlanForm, meetResults,
-  openMeetResult, saveMeetPlan, savingMeetPlan, setMeetPlan, setMeetPlanForm,
+  openMeetResult, saveMeetPlan, savingMeetPlan, setMeetPlan, setMeetPlanForm, showFlash = () => {},
 }) {
               const planReady = coachTabState(meetPlanForm, a.id, coachTabCleanup) === 'ready'
               const historySource = coachTabState(meetResults, a.id, coachTabCleanup) !== 'ready' ? meetResults : athletePRs
@@ -107,7 +107,8 @@ export default function StaevneTab({
 
                   {meetPlan && (
                     <button style={{ ...s.btnDanger, marginLeft: '0.75rem' }} onClick={async () => {
-                      await supabase.from('meet_plans').delete().eq('athlete_id', a.id)
+                      const { error } = await supabase.from('meet_plans').delete().eq('athlete_id', a.id)
+                      if (error) { showFlash('Planen blev ikke slettet. Tjek forbindelsen og prøv igen.', 'error'); return }
                       setMeetPlan(null)
                       setMeetPlanForm({ meet_type: 'sbd', squat1: '', squat2: '', squat3: '', bench1: '', bench2: '', bench3: '', dead1: '', dead2: '', dead3: '', notes: '', ...(coachTabCleanup ? { coachRead: meetPlanForm.coachRead } : {}) })
                     }}>
