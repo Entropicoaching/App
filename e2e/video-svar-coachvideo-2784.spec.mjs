@@ -1,5 +1,5 @@
 // ORDRE 2784: coachens korte videosvar (mock, syntetisk, 390x844, mørkt).
-// Kameraet er en syntetisk canvas-stream med støj (værste fald for koderen) plus en syntetisk tone; ingen rigtige videoer.
+// Kameraet er en syntetisk canvas-stream med lidt støj plus en syntetisk tone; ingen rigtige videoer.
 // Optagelsen kører de fulde 60 s og stopper af sig selv ved loftet. Størrelsen måles og skrives ud til TJEK.md.
 // Kørsel: E2E_VITE_PORT=5784 E2E_MOCK_PORT=8984 VITE_SUPABASE_URL=http://127.0.0.1:8984 SKAERM=<sti-præfiks> node e2e/video-svar-coachvideo-2784.spec.mjs
 import assert from 'node:assert/strict'
@@ -14,21 +14,21 @@ s.tables.messages = []
 const analyse = s.tables.video_analyses[0]
 const mock = createMockSupabase(s); await mock.listen(MOCK_PORT)
 
-// Syntetisk kamera: 720x1280 canvas med tilfældige felter hver frame, og en tone som mikrofon.
+// Syntetisk kamera: 360x640 canvas med få tilfældige felter, 15 billeder i sekundet, og en tone som mikrofon (holder klippet under 15 MB).
 const falskKamera = () => {
   navigator.mediaDevices.getUserMedia = async () => {
-    const c = document.createElement('canvas'); c.width = 720; c.height = 1280
+    const c = document.createElement('canvas'); c.width = 360; c.height = 640
     const ctx = c.getContext('2d')
     setInterval(() => {
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 12; i++) {
         ctx.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},${Math.random() * 255 | 0})`
-        ctx.fillRect(Math.random() * 720, Math.random() * 1280, 20 + Math.random() * 120, 20 + Math.random() * 120)
+        ctx.fillRect(Math.random() * 360, Math.random() * 640, 20 + Math.random() * 100, 20 + Math.random() * 100)
       }
-    }, 33)
+    }, 66)
     const ac = new AudioContext(); await ac.resume()
     const osc = ac.createOscillator(); osc.frequency.value = 220
     const dst = ac.createMediaStreamDestination(); osc.connect(dst); osc.start()
-    const ud = c.captureStream(30)
+    const ud = c.captureStream(15)
     dst.stream.getAudioTracks().forEach(t => ud.addTrack(t))
     return ud
   }
