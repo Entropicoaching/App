@@ -26,6 +26,7 @@ import { u8Enabled } from '../u8/flag.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
 import { kostKlient as erKostKlient } from '../../athlete/kostValg.mjs'
 import { laesNyKostugeSikkert, NY_KOSTUGE_TEKST } from '../kostplan/atlet/nyKostuge.mjs'
+import { exerciseViewGroups } from '../../exerciseSetView.js'
 
 const clock = () => new Date()
 const firstName = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
@@ -57,6 +58,15 @@ function exerciseLine(e) {
   const intensity = typeof e.intensity === 'string' ? e.intensity.trim() : ''
   const line = [e.name, sets, weight].filter(Boolean).join(' · ')
   return intensity && !line.includes(intensity) ? `${line} · ${intensity}` : line
+}
+
+// Ordre 2831: top + back-off i samme løft står som ét punkt med samme planlinje som Dagens pas ("Plan: 1x3 @8 + 3x5 RPE 7");
+// øvrige punkter er uændret. Vægten følger med, når rækkerne har én.
+function groupLine(group) {
+  if (group.rows.length < 2) return exerciseLine(group.rows[0].ex)
+  const plan = 'Plan: ' + group.rows.map(r => [`${r.ex.sets}x${r.ex.reps}`, r.ex.intensity].filter(Boolean).join(' ')).join(' + ')
+  const weights = group.rows.map(r => r.ex.recommended_weight).filter(w => Number.isFinite(w) && w > 0)
+  return [group.name, plan, weights.map(w => `${w.toLocaleString('da-DK')} kg`).join(' / ')].filter(Boolean).join(' · ')
 }
 
 export function HomeRecordCard({ record }) {
@@ -258,7 +268,7 @@ export default function AthleteHome(props) {
         (namedExercises.length > 0 || target.session.exercises.some(e => e.note)) && h('details', {
           key: `${target.week.id}:${target.session.id}`, 'data-home-session-details': '' },
           h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer' } }, 'Se øvelser og coachnoter'),
-          namedExercises.length > 0 && h('ul', { style: { ...s.text, listStylePosition: 'inside', paddingInlineStart: 0 } }, ...namedExercises.map(e => h('li', { key: e.id }, exerciseLine(e)))),
+          namedExercises.length > 0 && h('ul', { style: { ...s.text, listStylePosition: 'inside', paddingInlineStart: 0 } }, ...exerciseViewGroups(namedExercises).map(g => h('li', { key: g.rows[0].ex.id }, groupLine(g)))),
           ...target.session.exercises.filter(e => e.note).map(e => h('p', { key: e.id, style: s.text }, `Coach · ${e.name || 'Øvelse'}: ${e.note}`))))
         : kostKlient ? h('div', null,
           h(KostKlientTekst, { key: `ny:${athlete?.id}:${model.today}`, athleteId: athlete?.id, today: model.today, client: props.u5Client,
