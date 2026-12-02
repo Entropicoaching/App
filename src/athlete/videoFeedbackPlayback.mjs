@@ -4,7 +4,17 @@ import { markerRepliesEnabled, mountMarkerReplyForm, repliesForMarker } from '..
 // VC-EPIK2 local playback contract. No backend fields or persistence writes.
 export const DEFAULT_VIDEO_FEEDBACK_PLAYBACK = false
 export const PLAYBACK_FLAG = 'vc-epik2-playback'
+// ORDRE 2820: atletens server-afspilning (atletVideoTracker.mjs, ?vat2820=1 eller vc-atlet-tracker) bruger samme indgang
+// i kortene; VideoFeedbackPlayback.jsx vælger den da i stedet for filvælgerne. Ingen import her (lukket prøve-loader).
+export const DEFAULT_ATLET_VIDEO_TRACKER = false
+export function atletTrackerFlag(storage, search = typeof window === 'undefined' ? '' : window.location.search) {
+  if (DEFAULT_ATLET_VIDEO_TRACKER) return true
+  const release = new URLSearchParams(search).getAll('vat2820')
+  if (release.length === 1 && release[0] === '1') return true
+  try { return (storage === undefined ? globalThis.localStorage : storage)?.getItem('vc-atlet-tracker') === '1' } catch { return false }
+}
 export function videoFeedbackPlaybackEnabled(storage, search = typeof window === 'undefined' ? '' : window.location.search) {
+  if (atletTrackerFlag(storage, search)) return true
   const release = new URLSearchParams(search).getAll('rel1030')
   if ((release.length === 1 && release[0] === '1')) return true
   try { return (storage === undefined ? globalThis.localStorage : storage)?.getItem(PLAYBACK_FLAG) === '1' } catch { return false }
