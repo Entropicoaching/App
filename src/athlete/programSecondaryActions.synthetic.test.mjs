@@ -87,7 +87,7 @@ test('both bulk actions keep their exact confirmation boundary and 44px targets'
     openSession: () => assert.fail('Bulk action opened the pass') })
   for (const [label, message, result] of [
     ['Spring resten over', 'Spring de resterende sæt over? De markeres som ikke gennemført, så træningen lukkes.', 'skip'],
-    ['Auto-udfyld', 'Udfyld manglende sæt med sidst loggede vægt og reps? Brug kun hvis du faktisk lavede sættene.', 'fill'],
+    ['Auto-udfyld', 'Udfyld manglende sæt med den anbefalede vægt (ellers sidst loggede) og sidste reps? Brug kun hvis du faktisk lavede sættene.', 'fill'],
   ]) {
     const button = named(firstFold(tree), `${label} · ${context}`)
     assert.equal(button.props.style.minHeight, 44)

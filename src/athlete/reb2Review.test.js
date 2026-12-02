@@ -34,7 +34,7 @@ const render = p => mount(Program, p).render()
 const freeze = t => t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-25T12:00:00Z') })
 
 test('REB2: baseline pin and scoped default-OFF App/AthleteView wiring', () => {
-  assert.equal(hash(source('prog2Baseline.txt')), 'ac4cfa59645e9391236b64a7a76eb39bdcdd451ed2c45a0d7b25699087a57f81')
+  assert.equal(hash(source('prog2Baseline.txt')), '1cc7560969ba621bd95d77b5ea4bbdf9f234bb5a5408530fb815d4e2240c981b')
   // Pin only PROG2's contract; unrelated props and features may evolve.
   const defaultOff = (code, name) => {
     const params = code.match(new RegExp('function\\s+' + name + '\\s*\\(\\s*\\{([^}]+)\\}'))
