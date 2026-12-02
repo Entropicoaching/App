@@ -23,7 +23,7 @@ test('modprøve: nul og ugyldige historiktal, ændret interval og coachvægt', (
   assert.deepEqual(log2Defaults({ reps: '5', recommended_weight: 0 }, { weight: 80, reps: 9 }), { weight: '0', reps: '5' })
   assert.deepEqual(log2Defaults({ reps: '4-6' }, { weight: 'NaN', reps: 4.5 }, { weight: '62,5' }), { weight: '62.5', reps: '4' })
   assert.equal(log2Defaults({ reps: '4-6' }, { weight: 80, reps: 7 }).reps, '4')
-  assert.equal(log2Defaults({ reps: '4-6' }, { weight: 80, reps: 6 }).reps, '6')
+  assert.equal(log2Defaults({ reps: '4-6' }, { weight: 80, reps: 6 }).reps, '4')
 })
 test('modprøve: manuel vægt bevares når tomme reps får historik', () => {
   const current = { weight: '72,5', reps: '', note: 'min note', rpe: '9' }

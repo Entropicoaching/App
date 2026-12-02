@@ -142,7 +142,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
     // ORDRE 419 (I1): coachens anbefalede vægt først, så sidste gang, så appens forslag.
     const weightDefault = defaultSetWeight('', { coachWeight: ex.recommended_weight, lastWeight: last?.weight, recommendedWeight: suggestion?.weight })
     const repsDefaultValue = repsIsEditable
-      ? (fixedRepsEntry(ex.reps) ?? defaultSetReps('', { lastReps: last?.reps, planReps: repsPrescription.type === 'range' ? repsPrescription.min : null }))
+      ? (fixedRepsEntry(ex.reps) ?? defaultSetReps('', { lastReps: repsPrescription.type === 'range' ? null : last?.reps, planReps: repsPrescription.type === 'range' ? repsPrescription.min : null }))
       : ''
     const lastAuto = autoFilledRef.current[key]
     const touched = touchedRef.current.has(key)
@@ -314,13 +314,17 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
   // Ordre 1451: én tælling pr. kort. Er øvelsen delt i flere rækker (top + backoff), står
   // antallet kun i "Sæt 1/4" øverst; rækken viser reps og intensitet, ikke sin egen "2 sæt".
   const flereRaekker = (viewRow?.totalSets || 0) > (Number(ex.sets) || 0)
+  // Ordre 2825: samles flere rækker (top + backoff) i ét kort, står hver rækkes egen ordination, ikke en blandet sum.
+  const planGruppe = viewGroups.find(g => g.rows.some(r => r.ex.id === ex.id))
+  const planLinje = planGruppe && planGruppe.rows.length > 1
+    ? 'Plan: ' + planGruppe.rows.map(r => [`${r.ex.sets}x${r.ex.reps}`, r.ex.intensity].filter(Boolean).join(' ')).join(' + ') : null
   const priorSetNumbers = Array.from({ length: setNumber - 1 }, (_, i) => i + 1)
   const nextSetNumber = setNumber + 1
   // ORDRE 339 · blok 1 (F3) — klarede sæt foldet ud (tryk, eller et sæt står
   // åbent til redigering); ellers én linje, der også bærer "fortryd".
   const priorSetsOpen = showPriorSetsFor === ex.id || editingSet != null
   const undoInline = priorSetNumbers.length > 0 && !priorSetsOpen && lastLoggedSet && lastLoggedSet.exerciseId === ex.id
-  const nextSetReps = fixedRepsEntry(ex.reps) ?? (repsIsEditable ? (last?.reps ?? (repsPrescription.type === 'range' ? repsPrescription.min : null)) : ex.reps)
+  const nextSetReps = fixedRepsEntry(ex.reps) ?? (repsIsEditable ? (repsPrescription.type === 'range' ? repsPrescription.min : (last?.reps ?? null)) : ex.reps)
   const nextSetWeight = anbefaletVaegt(ex, suggestion, last)
 
   // APP-OV7: den valgte B-præsentation er loggens eneste layout.
@@ -395,6 +399,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
       <div style={st.ordination}>
         {[ex.sets && !flereRaekker && `${ex.sets} sæt`, ex.reps && `× ${ex.reps}${/^[\d\s\-–]+$/.test(String(ex.reps)) ? ' reps' : ''}`, ex.intensity && ex.intensity].filter(Boolean).join(' · ')}
       </div>
+      {planLinje && <div data-testid="plan-linje" style={st.ordination}>{planLinje}</div>}
       {(sidsteCelle || raadCelle) && (
         <div style={sidsteCelle && raadCelle ? st.info : st.infoEn}>
           {sidsteCelle}

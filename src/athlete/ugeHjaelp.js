@@ -5,8 +5,10 @@ import { supabase } from '../supabase'
 
 function parsePlannedRpe(intensity) {
   if (!intensity) return null
-  const m = intensity.match(/RPE\s*(\d+(?:[.,]\d+)?)/i)
-  return m ? parseFloat(m[1].replace(',', '.')) : null
+  const m = intensity.match(/RPE\s*(\d+(?:[.,]\d+)?)/i) || intensity.match(/@\s*(\d+(?:[.,]\d+)?)(?!\s*[\d%])/)
+  const v = m ? parseFloat(m[1].replace(',', '.')) : null
+  // Ordre 2825: "@8" er RPE 8 (som "RPE 8"); "@80 %" er en procent og giver ingen RPE.
+  return v != null && v <= 10 ? v : null
 }
 
 // Best-effort log til frontend_errors (samme tabel som ErrorBoundary.jsx bruger)
