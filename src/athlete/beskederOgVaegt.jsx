@@ -190,6 +190,7 @@ export function lavBeskederOgVaegt({
         const preview = athleteVideoPathPreview(analysis.bar_path)
         const feedback = analysis.athlete_feedback || {}
         const reply = Array.isArray(feedback.reply) ? feedback.reply.filter(item => item?.text).slice(0, 1) : []
+        const coachvideo = feedback.coachvideo && typeof feedback.coachvideo === 'object' && feedback.coachvideo.id ? feedback.coachvideo : null
         const talesvar = feedback.talesvar && typeof feedback.talesvar === 'object' && feedback.talesvar.id ? feedback.talesvar : null
         const works = Array.isArray(feedback.works) ? feedback.works.filter(item => item?.text).slice(0, 2) : []
         const focus = Array.isArray(feedback.focus) ? feedback.focus.filter(item => item?.text).slice(0, 2) : []
@@ -237,11 +238,16 @@ export function lavBeskederOgVaegt({
                     {talesvar.focus && <div style={{ color: '#edeae2', fontSize: '0.78rem', lineHeight: 1.45 }}>Fokus: {talesvar.focus}</div>}
                     <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => import('../videoTalesvarOverlay.mjs').then(m => m.aabnAtletTalesvar({ analysis, supabase: database })).catch(error => showFlash?.(error?.message || 'Gennemgangen kunne ikke åbnes', 'error'))}>Afspil coachens gennemgang ({Math.floor(Math.round((Number(talesvar.duration_ms) || 0) / 1000) / 60)}:{String(Math.round((Number(talesvar.duration_ms) || 0) / 1000) % 60).padStart(2, '0')})</button>
                   </div>}
+                  {coachvideo && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem', display: 'grid', gap: '0.45rem' }}>
+                    <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Coachens videosvar til dit sæt</div>
+                    {coachvideo.focus && <div style={{ color: '#edeae2', fontSize: '0.78rem', lineHeight: 1.45 }}>Fokus: {coachvideo.focus}</div>}
+                    <button type="button" style={{ ...s.btnGhost, minHeight: 44, whiteSpace: 'normal' }} onClick={() => import('../videoCoachvideoOverlay.mjs').then(m => m.aabnAtletCoachVideo({ analysis, supabase: database })).catch(error => showFlash?.(error?.message || 'Videosvaret kunne ikke åbnes', 'error'))}>Se coachens videosvar ({Math.floor(Math.round((Number(coachvideo.duration_ms) || 0) / 1000) / 60)}:{String(Math.round((Number(coachvideo.duration_ms) || 0) / 1000) % 60).padStart(2, '0')})</button>
+                  </div>}
                   {reply.length > 0 && <div style={{ borderLeft: '2px solid #67dff5', paddingLeft: '0.6rem' }}><div style={{ ...s.fieldLabel, color: '#67dff5' }}>Svar fra din coach</div>{reply.map((item, index) => <div key={index} style={{ color: '#edeae2', fontSize: '0.74rem', lineHeight: 1.5, marginTop: '0.25rem', whiteSpace: 'pre-wrap' }}>{item.text}</div>)}</div>}
                   {works.length > 0 && <div><div style={s.fieldLabel}>Det fungerer</div>{works.map((item, index) => <div key={index} style={{ color: '#9fbd9a', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {focus.length > 0 && <div><div style={s.fieldLabel}>Dit fokus</div>{focus.map((item, index) => <div key={index} style={{ color: '#d79a83', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
                   {nextSet.length > 0 && <div><div style={s.fieldLabel}>Næste gang</div>{nextSet.map((item, index) => <div key={index} style={{ color: '#c9b47f', fontSize: '0.68rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{item.text}</div>)}</div>}
-                  {!reply.length && !talesvar && !works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
+                  {!reply.length && !talesvar && !coachvideo && !works.length && !focus.length && !nextSet.length && <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Din coach har delt stangbanen uden en tekstkommentar.</div>}
                 </div>
               </div>
             )}
