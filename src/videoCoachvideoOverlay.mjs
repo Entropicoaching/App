@@ -5,6 +5,7 @@ import {
   COACHVIDEO_BITRATE, COACHVIDEO_AUDIO_BITRATE, COACHVIDEO_BUCKET, COACHVIDEO_FOKUS_MAX, COACHVIDEO_MAX_MS, COACHVIDEO_TABLE,
   coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype, varighedMsFraSek,
 } from './videoCoachvideo.mjs'
+import { COACHVIDEO_LOFT_BESKED, lavByteLoft, vedVideoFejl, videoFejlTekst } from './videoFejl2800.mjs'
 import { skalTrykkesNed, tjekRulleFil, trykRulleFilNed } from './videoCoachRulle2799.mjs'
 
 function lavRamme(titel, onLuk) {
@@ -14,7 +15,9 @@ function lavRamme(titel, onLuk) {
     el('div', { style: 'font-weight:600;font-size:0.9rem;min-width:0' }, titel),
     knap('Luk', () => onLuk(), 'min-width:64px'))
   const video = el('video', { playsinline: '', preload: 'auto', style: 'display:block;width:100%;max-height:52vh;object-fit:contain;background:#000' })
-  rod.append(top, video)
+  const fejl = el('div', { role: 'alert', hidden: '', style: `padding:0.5rem 0.75rem;color:${FARVE.rod};font-size:0.82rem` })
+  vedVideoFejl(video, fejl)
+  rod.append(top, video, fejl)
   return { rod, video }
 }
 
@@ -22,7 +25,7 @@ function lavRamme(titel, onLuk) {
 export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFlash = () => {}, onSendt = () => {}, mediaDevices, MediaRecorderImpl } = {}) {
   const md = mediaDevices || navigator.mediaDevices
   const MR = MediaRecorderImpl || globalThis.MediaRecorder
-  let stream = null, recorder = null, chunks = [], blob = null, varighedMs = 0, lukket = false, stopTimer = 0, tikTimer = 0, startet = 0, url = ''
+  let stream = null, recorder = null, chunks = [], blob = null, varighedMs = 0, lukket = false, stopTimer = 0, tikTimer = 0, startet = 0, url = '', loftNaaet = false
 
   const ryd = () => { clearTimeout(stopTimer); clearInterval(tikTimer); stream?.getTracks().forEach(t => t.stop()); stream = null }
   const luk = () => {
@@ -125,9 +128,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     }
     probe.onerror = () => {
       const c = probe.error ? probe.error.code : 0
-      afvis(c === 4
-        ? 'Formatet understøttes ikke på denne enhed (typisk HEVC). Optag i "Mest kompatibel"/H.264 (iPhone: Indstillinger > Kamera > Formater) og prøv igen.'
-        : `Videoen kunne ikke læses (fejlkode ${c || '?'}). Prøv at vælge den igen.`)
+      afvis(videoFejlTekst(c))
     }
     probe.src = u
   })
@@ -142,7 +143,9 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     chunks = []
     try { recorder = new MR(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: COACHVIDEO_BITRATE, audioBitsPerSecond: COACHVIDEO_AUDIO_BITRATE }) }
     catch { ryd(); status.style.color = FARVE.rod; status.textContent = 'Telefonen kan ikke optage video her. Vælg en video fra kamerarullen.'; return }
-    recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
+    loftNaaet = false
+    const loft = lavByteLoft({ onLoft: () => { loftNaaet = true; stop() } })
+    recorder.ondataavailable = e => { if (e.data?.size) { chunks.push(e.data); loft.laeg(e.data.size) } }
     recorder.onstop = () => {
       if (lukket) return
       const ms = Math.min(COACHVIDEO_MAX_MS, Math.round(performance.now() - startet))
@@ -151,6 +154,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
       ryd()
       startKnap.disabled = false; stopKnap.disabled = true; rullen.disabled = false
       klar(b, ms, 'Optaget')
+      if (loftNaaet) { loftNaaet = false; status.textContent = `${COACHVIDEO_LOFT_BESKED}. ${status.textContent}` }
     }
     video.controls = false; video.muted = true; video.src = ''; video.srcObject = stream; video.play().catch(() => {})
     startet = performance.now()

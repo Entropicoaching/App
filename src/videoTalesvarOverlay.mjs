@@ -4,6 +4,7 @@ import {
   TALESVAR_BITRATE, TALESVAR_BUCKET, TALESVAR_FOKUS_MAX, TALESVAR_MAX_BYTES, TALESVAR_MAX_MS, TALESVAR_TABLE,
   grundLydtype, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
+import { vedVideoFejl } from './videoFejl2800.mjs'
 import { delEllerGem, eksporterTalesvar, forberedLyd, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
@@ -40,7 +41,9 @@ function lavRamme(titel, onLuk) {
   video.muted = true
   const canvas = el('canvas', { style: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none' })
   scene.append(video, canvas)
-  rod.append(top, scene)
+  const fejl = el('div', { role: 'alert', hidden: '', style: `padding:0.5rem 0.75rem;color:${FARVE.rod};font-size:0.82rem` })
+  vedVideoFejl(video, fejl)
+  rod.append(top, scene, fejl)
   return { rod, scene, video, canvas }
 }
 
