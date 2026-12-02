@@ -16,17 +16,35 @@ import { parseInputNumber, inputInteger } from './inputValues.js'
 // allerede VISTE som hint — nu bliver det selve feltets værdi).
 //
 // ORDRE 419 (I1 i docs/ATLETENS-UGE.md): coachens anbefalede vægt på øvelsen
-// (`coachWeight`) vinder over sidste gang. "Sidste gang" er seneste pas med
+// (`coachWeight`) vinder over alt andet. "Sidste gang" er seneste pas med
 // øvelsen, tit et andet og lettere pas i ugen, så feltet stod på fx 92.5,
-// mens kortet sagde "Anbefalet: 100kg"; atleten skulle trykke sig op hver
-// gang, og et Godkendt uden at se efter gemte det forkerte tal.
-// `recommendedWeight` er nu kun appens eget forslag (suggestNextWeight).
+// mens kortet sagde "Anbefalet: 100kg".
+// ORDRE 2823 (Marc 2. dec.): rækkefølgen er coach, appens forslag
+// (`recommendedWeight`, suggestNextWeight), sidste gang. Før stod sidste gang
+// foran forslaget i feltet, men Program og "Næste" viste forslaget, så
+// atleten så to tal for samme øvelse. Alle steder bruger nu anbefaletVaegt.
 export function defaultSetWeight(current, { coachWeight, lastWeight, recommendedWeight } = {}) {
   if (current) return current
-  if (coachWeight != null) return String(coachWeight)
-  if (lastWeight != null) return String(lastWeight)
-  if (recommendedWeight != null) return String(recommendedWeight)
-  return ''
+  const vaegt = anbefaletVaegtFra(coachWeight, recommendedWeight, lastWeight)
+  return vaegt == null ? '' : String(vaegt)
+}
+
+function anbefaletVaegtFra(coachWeight, suggestionWeight, lastWeight) {
+  if (coachWeight != null) return coachWeight
+  if (suggestionWeight != null) return suggestionWeight
+  if (lastWeight != null) return lastWeight
+  return null
+}
+
+// Den ene anbefalede vægt til en øvelse: coachens, ellers appens forslag
+// (smerte-stop har ingen vægt), ellers sidste gang. Tal eller null.
+export function anbefaletVaegt(ex, suggestion, last) {
+  const vaegt = anbefaletVaegtFra(
+    parseInputNumber(ex?.recommended_weight),
+    suggestion?.stop ? null : parseInputNumber(suggestion?.weight),
+    parseInputNumber(last?.weight),
+  )
+  return vaegt ?? null
 }
 
 // Samme princip for reps — kun relevant når feltet er redigerbart (interval/

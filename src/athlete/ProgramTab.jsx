@@ -728,7 +728,7 @@ export default function ProgramTab({
                   {!readOnly && isCurrentWeek && !readinessLog && (
                     <button type="button" onClick={openReadiness} style={{ ...programTapTarget, display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', textAlign: 'left', padding: '0.7rem 1rem', marginBottom: '1.25rem', background: 'rgba(200,146,58,0.05)', border: '1px solid rgba(200,146,58,0.13)', cursor: 'pointer' }}>
                       <span style={{ color: '#c8923a', fontSize: '0.9rem', flexShrink: 0 }}>◐</span>
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', color: '#c8923a', letterSpacing: '0.06em', lineHeight: 1.5, ...(programAppearanceOn ? programLayout.label : {}) }}>Log dagens parathed for en tilpasset anbefaling →</span>
+                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', color: '#c8923a', letterSpacing: '0.06em', lineHeight: 1.5, ...(programAppearanceOn ? programLayout.label : {}) }}>Log dagens parathed →</span>
                     </button>
                   )}
 
@@ -847,7 +847,7 @@ export default function ProgramTab({
                           style={{ ...programTapTarget, ...programGhost, fontSize: '0.62rem', padding: '0.35rem 0.7rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.35)', opacity: pendingSessionAction?.startsWith(`${session.id}:`) ? 0.6 : 1, ...(programAppearanceOn ? programLayout.label : {}) }}
                           disabled={pendingSessionAction?.startsWith(`${session.id}:`)}
                           {...a11y({ type: 'button', 'aria-label': `Auto-udfyld · ${sessionContext}` })}
-                          onClick={e => { e.stopPropagation(); askConfirm('Udfyld manglende sæt med sidst loggede vægt og reps? Brug kun hvis du faktisk lavede sættene.', () => autoCompleteSession(session)) }}
+                          onClick={e => { e.stopPropagation(); askConfirm('Udfyld manglende sæt med den anbefalede vægt (ellers sidst loggede) og sidste reps? Brug kun hvis du faktisk lavede sættene.', () => autoCompleteSession(session, suggestNextWeight)) }}
                         >{pendingSessionAction === `${session.id}:autofill` ? '...' : 'Auto-udfyld'}</button>
                       </>
                     )

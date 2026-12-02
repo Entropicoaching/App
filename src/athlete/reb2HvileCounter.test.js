@@ -18,7 +18,7 @@ const hash = s => createHash('sha256').update(s).digest('hex')
 test('fresh: Program preserves rest, explicit flags and existing session handlers', () => {
   assertSourceProperties('program-rest', source('ProgramTab.jsx'))
   for (const [n, pin] of [
-    ['prog2Baseline.txt', 'ac4cfa59645e9391236b64a7a76eb39bdcdd451ed2c45a0d7b25699087a57f81'],
+    ['prog2Baseline.txt', '1cc7560969ba621bd95d77b5ea4bbdf9f234bb5a5408530fb815d4e2240c981b'],
     ['prog3Baseline.jsx', 'd186954fae25288a57bb15136492f164c20f732350d6386e8b686d6987b689d4'],
     ['prog5Baseline.jsx', 'd3e34c0d58284ddb5d683a95b7c134d92be2628dc62c1788536fc494f0a04c15'],
   ]) assert.equal(hash(source(n)), pin)

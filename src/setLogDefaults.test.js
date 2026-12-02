@@ -1,14 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultSetWeight, defaultSetReps, stepWeight, stepReps, stepRepsInInputs, autoFillSetInput } from './setLogDefaults.js'
+import { defaultSetWeight, anbefaletVaegt, defaultSetReps, stepWeight, stepReps, stepRepsInInputs, autoFillSetInput } from './setLogDefaults.js'
 import { nextAthleteSetInput } from './athleteTrainingInputs.js'
 
 test('defaultSetWeight: en allerede tastet vægt vinder over alt andet', () => {
   assert.equal(defaultSetWeight('82.5', { lastWeight: 100, recommendedWeight: 90 }), '82.5')
 })
 
-test('defaultSetWeight: falder tilbage til sidste gang på øvelsen', () => {
-  assert.equal(defaultSetWeight('', { lastWeight: 97.5, recommendedWeight: 90 }), '97.5')
+// Ordre 2823: appens forslag står foran sidste gang, så feltet viser samme tal
+// som "Forslag" i Program og "Næste" i Dagens pas (før: sidste gang først).
+test('defaultSetWeight: appens forslag vinder over sidste gang, som kortet viser', () => {
+  assert.equal(defaultSetWeight('', { lastWeight: 97.5, recommendedWeight: 90 }), '90')
+})
+
+test('defaultSetWeight: uden forslag falder den tilbage til sidste gang på øvelsen', () => {
+  assert.equal(defaultSetWeight('', { lastWeight: 97.5 }), '97.5')
 })
 
 test('defaultSetWeight: ingen historik → planens anbefalede vægt', () => {
@@ -18,7 +24,8 @@ test('defaultSetWeight: ingen historik → planens anbefalede vægt', () => {
 test('defaultSetWeight: coachens anbefalede vægt vinder over sidste gang (ordre 419, I1)', () => {
   assert.equal(defaultSetWeight('', { coachWeight: 100, lastWeight: 92.5, recommendedWeight: 97.5 }), '100')
   assert.equal(defaultSetWeight('', { coachWeight: 0, lastWeight: 92.5 }), '0')
-  assert.equal(defaultSetWeight('', { coachWeight: null, lastWeight: 92.5, recommendedWeight: 97.5 }), '92.5')
+  // Ordre 2823: uden coachvægt er det appens forslag, ikke sidste gang.
+  assert.equal(defaultSetWeight('', { coachWeight: null, lastWeight: 92.5, recommendedWeight: 97.5 }), '97.5')
   assert.equal(defaultSetWeight('75', { coachWeight: 100, lastWeight: 92.5 }), '75', 'en tastet vægt vinder stadig')
 })
 
@@ -135,4 +142,17 @@ test('autoFillSetInput: bevarer note og RPE når forudfyldningen byttes', () => 
 
 test('autoFillSetInput: hverken plan eller historik → rører ikke noget', () => {
   assert.equal(autoFillSetInput({ current: undefined, lastAuto: undefined, touched: false, weightDefault: '', repsDefault: '' }), null)
+})
+
+test('anbefaletVaegt: coach, så appens forslag, så sidste gang, så intet', () => {
+  const sidste = { weight: 92.5 }
+  assert.equal(anbefaletVaegt({ recommended_weight: 100 }, { weight: 97.5 }, sidste), 100)
+  assert.equal(anbefaletVaegt({ recommended_weight: null }, { weight: 97.5 }, sidste), 97.5)
+  assert.equal(anbefaletVaegt({ recommended_weight: null }, null, sidste), 92.5)
+  assert.equal(anbefaletVaegt({}, null, null), null)
+  assert.equal(anbefaletVaegt({ recommended_weight: '100' }, null, sidste), 100)
+})
+
+test('anbefaletVaegt: smerte-stop har ingen vægt og falder til sidste gang', () => {
+  assert.equal(anbefaletVaegt({}, { stop: true }, { weight: 80 }), 80)
 })

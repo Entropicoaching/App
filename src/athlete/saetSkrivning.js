@@ -9,6 +9,7 @@ import { parseInputNumber, inputInteger, optionalInput } from '../inputValues.js
 // som en fabrik, samme moenster som kostHandlinger.js.
 import { supabase as database, queueWrite } from '../supabase.js'
 import { nextAthleteSetInput } from '../athleteTrainingInputs.js'
+import { anbefaletVaegt } from '../setLogDefaults.js'
 import { runGuardedWrite } from '../athleteWriteGuard.js'
 import { recordSilentFail } from '../athleteSilentFailLog.js'
 import { applySetEdit } from '../editLoggedSet.js'
@@ -835,7 +836,9 @@ export function lavSaetSkrivning({
     }
   }
 
-  async function autoCompleteSession(session) {
+  // Ordre 2823: vægten er den samme anbefalede som i Program og Dagens pas
+  // (coach, appens forslag, sidste log). Forslaget sendes med fra Program.
+  async function autoCompleteSession(session, suggestNextWeight = null) {
     const exerciseIds = (session.exercises || []).map(e => e.id)
     if (exerciseIds.length === 0) { showFlash('Der er ingen øvelser i passet.', 'error'); return }
 
@@ -851,7 +854,8 @@ export function lavSaetSkrivning({
     const rows = []
     for (const ex of (session.exercises || [])) {
       const last = lastLogByExerciseName[ex.name?.toLowerCase()]
-      const weight = parseInputNumber(last?.weight) ?? parseInputNumber(ex.recommended_weight) ?? 0
+      const suggestion = ex.recommended_weight == null && suggestNextWeight ? suggestNextWeight(ex.name, ex.intensity, ex.reps) : null
+      const weight = anbefaletVaegt(ex, suggestion, last) ?? 0
       const reps = inputInteger(last?.reps_completed) ?? inputInteger(ex.reps) ?? 0
       // Ikke-skippede sæt får planlagt RPE som faktisk RPE (samme logik som logSet).
       const plannedRpe = parsePlannedRpe(ex.intensity)

@@ -18,7 +18,7 @@ import { lastHeaviestSet } from '../nextSet.js'
 import { loadShowNextSetPreview, saveShowNextSetPreview } from '../nextSetPreview.js'
 import { parseRepsPrescription } from '../repsPrescription.js'
 import { fixedRepsEntry } from '../fixedRepsEntry.js'
-import { defaultSetWeight, defaultSetReps, stepWeight, stepReps, stepRepsInInputs, autoFillSetInput } from '../setLogDefaults.js'
+import { defaultSetWeight, anbefaletVaegt, defaultSetReps, stepWeight, stepReps, stepRepsInInputs, autoFillSetInput } from '../setLogDefaults.js'
 import { s } from '../athleteShared.js'
 import { smerteBeskedFor } from './smerteStop.js'
 import { parsePlannedRpe } from './ugeHjaelp.js'
@@ -321,7 +321,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
   const priorSetsOpen = showPriorSetsFor === ex.id || editingSet != null
   const undoInline = priorSetNumbers.length > 0 && !priorSetsOpen && lastLoggedSet && lastLoggedSet.exerciseId === ex.id
   const nextSetReps = fixedRepsEntry(ex.reps) ?? (repsIsEditable ? (last?.reps ?? (repsPrescription.type === 'range' ? repsPrescription.min : null)) : ex.reps)
-  const nextSetWeight = ex.recommended_weight ?? suggestion?.weight ?? last?.weight ?? null
+  const nextSetWeight = anbefaletVaegt(ex, suggestion, last)
 
   // APP-OV7: den valgte B-præsentation er loggens eneste layout.
   const st = logStil()
@@ -659,7 +659,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
         >
           <div style={{ background: '#1c1c18', border: '1px solid rgba(237,234,226,0.07)', padding: '1.75rem', width: '100%', maxWidth: '360px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
             <h2 data-testid="foerste-saet-tekst" style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', fontWeight: 400, color: '#edeae2', margin: 0, textAlign: 'center', lineHeight: 1.3 }}>
-              {foersteSaetTekst({ navn: view.name, reps: repsToLog, kg: input.weight || ex.recommended_weight || last?.weight || suggestion?.weight })}
+              {foersteSaetTekst({ navn: view.name, reps: repsToLog, kg: input.weight || anbefaletVaegt(ex, suggestion, last) })}
             </h2>
             <button ref={firstClose} type="button" data-testid="foerste-saet-start" onClick={() => setFoersteAaben(false)} style={{ background: '#c8923a', border: 'none', color: '#141410', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', fontWeight: 600, padding: '0.5rem 2rem', minHeight: '48px', cursor: 'pointer' }}>Start</button>
           </div>

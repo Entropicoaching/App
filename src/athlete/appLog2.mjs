@@ -1,6 +1,7 @@
 import { parseInputNumber, inputInteger } from '../inputValues.js'
 import { parseRepsPrescription } from '../repsPrescription.js'
 import { fixedRepsEntry } from '../fixedRepsEntry.js'
+import { anbefaletVaegt } from '../setLogDefaults.js'
 
 // Kun den eksplicitte tekst true aktiverer forsøget. Ingen storage eller net.
 export const APP_LOG2_ENABLED = import.meta.env?.VITE_APP_LOG2 === 'true'
@@ -16,8 +17,7 @@ export function previousLog2Set(history, name, today, setNumber) {
 }
 
 export function log2Defaults(ex, last, suggestion) {
-  const weight = parseInputNumber(ex.recommended_weight) ?? parseInputNumber(last?.weight)
-    ?? parseInputNumber(suggestion?.weight)
+  const weight = anbefaletVaegt(ex, suggestion, last)
   const prescription = parseRepsPrescription(ex.reps)
   const fixed = fixedRepsEntry(ex.reps)
   let reps = fixed == null ? null : inputInteger(fixed)
