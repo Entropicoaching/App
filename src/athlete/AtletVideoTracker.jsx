@@ -1,13 +1,18 @@
 // ORDRE 2820: atletens egen delte video med stangbanen ovenpå, reps og målte fund (bag afbryderen vc-atlet-tracker).
 // Data kommer fra get_my_video_playback_v1 (kun atletens egne delte rækker); klippet fra videolageret med en kort adresse.
-import { createElement as h, useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createElement as h, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { hentFraVideolager, videolagerUrl } from '../videolager/klient.js'
 import { activeRep, barPathTrack, measuredFindings, pointsReached, polyline, repSummary, resolvePlaybackUrl, speedText } from './atletVideoTracker.mjs'
 
 const BUCKET = 'videocoach-uploads'
 const mono = "'IBM Plex Mono', monospace"
+
+function seekVideo(video, seconds) {
+  if (!video) return
+  video.currentTime = seconds
+  video.play?.().catch(() => {})
+}
 
 async function hentAfspilning(analysisId) {
   const { data, error } = await supabase.rpc('get_my_video_playback_v1', { p_analysis_id: analysisId })
@@ -29,15 +34,13 @@ async function hentAfspilning(analysisId) {
 export function AtletVideoTracker({ analysisId }) {
   const [state, setState] = useState({ loading: true })
   const [time, setTime] = useState(0)
-  const video = useRef(null)
+  const [el, setEl] = useState(null)
   useEffect(() => {
     let alive = true
-    setState({ loading: true })
     hentAfspilning(analysisId).then(result => { if (alive) setState(result) }, () => { if (alive) setState({ error: 'Videoen kan ikke vises endnu.' }) })
     return () => { alive = false }
   }, [analysisId])
   useEffect(() => {
-    const el = video.current
     if (!el) return undefined
     let frame = 0
     const tick = () => { setTime(el.currentTime); if (!el.paused && !el.ended) frame = requestAnimationFrame(tick) }
@@ -45,7 +48,7 @@ export function AtletVideoTracker({ analysisId }) {
     const once = () => setTime(el.currentTime)
     el.addEventListener('play', start); el.addEventListener('seeked', once); el.addEventListener('timeupdate', once)
     return () => { cancelAnimationFrame(frame); el.removeEventListener('play', start); el.removeEventListener('seeked', once); el.removeEventListener('timeupdate', once) }
-  }, [state.url])
+  }, [el])
 
   if (state.loading) return h('div', { 'data-atlet-tracker': 'henter', style: { color: '#7a7770', fontSize: '0.66rem' } }, 'Henter din video …')
   if (state.error) return h('div', { 'data-atlet-tracker': 'fejl', style: { color: '#7a7770', fontSize: '0.66rem' } }, state.error)
@@ -55,7 +58,7 @@ export function AtletVideoTracker({ analysisId }) {
   const findings = measuredFindings(state.row.findings)
   const reached = state.url ? pointsReached(track, time) : track?.points.length || 0
   const current = activeRep(reps, time)
-  const seek = seconds => { const el = video.current; if (el) { el.currentTime = seconds; el.play?.().catch(() => {}) } }
+  const seek = seconds => seekVideo(el, seconds)
 
   const overlay = track && h('svg', {
     'data-atlet-bane': reached, viewBox: `0 0 ${track.width} ${track.height}`, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': true,
@@ -68,7 +71,7 @@ export function AtletVideoTracker({ analysisId }) {
   return h('div', { 'data-atlet-tracker': state.url ? 'video' : 'uden-video', style: { display: 'grid', gap: '0.6rem' } },
     state.url
       ? h('div', { style: { position: 'relative', background: '#000', width: '100%', maxHeight: '62vh', aspectRatio: track ? `${track.width} / ${track.height}` : '9 / 16', margin: '0 auto' } },
-        h('video', { ref: video, src: state.url, controls: true, playsInline: true, preload: 'metadata', 'aria-label': 'Din video', style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' } }),
+        h('video', { ref: setEl, src: state.url, controls: true, playsInline: true, preload: 'metadata', 'aria-label': 'Din video', style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' } }),
         overlay)
       : h('div', null,
         h('div', { style: { color: '#7a7770', fontSize: '0.62rem', marginBottom: '0.3rem' } }, 'Videoen kan ikke hentes lige nu. Din stangbane ses herunder.'),
@@ -84,9 +87,3 @@ export function AtletVideoTracker({ analysisId }) {
       findings.map((item, i) => h('div', { key: i, style: { color: item.kind === 'works' ? '#9fbd9a' : '#d79a83', fontSize: '0.66rem', lineHeight: 1.45, marginTop: '0.25rem' } }, item.text))))
 }
 
-// Indgangen fra VideoFeedbackPlayback.jsx: egen rod i kortets sektion, fjernes igen når kortet lukkes.
-export function mountAtletVideoTracker(element, { analysisId }) {
-  const root = createRoot(element)
-  root.render(h(AtletVideoTracker, { analysisId }))
-  return () => root.unmount()
-}

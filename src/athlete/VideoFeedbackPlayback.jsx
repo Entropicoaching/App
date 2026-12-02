@@ -12,7 +12,7 @@ export function VideoFeedbackPlayback({ athleteId, analysisId, sendReply }) {
     if (!root.current) return undefined
     if (tracker) {
       let unmount = null, alive = true
-      import('./AtletVideoTracker.jsx').then(mod => { if (alive && root.current) unmount = mod.mountAtletVideoTracker(root.current, { analysisId }) }, () => {})
+      import('./atletVideoTrackerMount.mjs').then(mod => { if (alive && root.current) unmount = mod.mountAtletVideoTracker(root.current, { analysisId }) }, () => {})
       return () => { alive = false; unmount?.() }
     }
     return mountFeedbackPlayback(root.current, { athleteId, analysisId }, { sendReply: sendReply ? (marker, text) => sender.current(marker, text) : undefined })
