@@ -8,7 +8,7 @@
   "./weightTrend.mjs": "export const weightTrendText = ()=>null;",
   "../exerciseSetView.js": "export const exerciseSetView = ()=>({name:\"Synthetic\"});\nexport const exerciseViewRows = ()=>[];\nexport const bestExerciseRecords = ()=>[];",
   "../warmup.js": "export const isMainLift = ()=>null;",
-  "../nextSet.js": "export const findDagensPas = ()=>null;\nexport const isSessionDone = ()=>null;",
+  "../nextSet.js": "export const findDagensPas = ()=>null;\nexport const isSessionDone = ()=>null;\nexport const ufaerdigeTidligerePas = ()=>[];",
   "../checkinReminder.js": "export const shouldNudgeCheckin = ()=>null;",
   "../readinessInsight.js": "export const compareReadiness = ()=>({});\nexport const readinessComparisonText = ()=>null;\nexport const readinessTrainingNote = ()=>null;\nexport const summarizeReadinessForCoach = ()=>({});\nexport const lastCheckinDrivenChange = ()=>null;\nexport const checkinNoteTimingText = ()=>null;",
   "../athleteShared.js": "export const s={}, today=()=>'2026-10-30';",

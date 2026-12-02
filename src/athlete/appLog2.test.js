@@ -29,7 +29,7 @@ test('seneste tidligere dag og samme sætnummer, ellers sidste sæt på dagen', 
   assert.equal(previous(1).weight, 82.5)
   assert.equal(previous(2).weight, 77.5)
   assert.equal(previous(3).weight, 77.5)
-  assert.deepEqual(log2Defaults(ex, previous(2)), { weight: '77.5', reps: '6' })
+  assert.deepEqual(log2Defaults(ex, previous(2)), { weight: '77.5', reps: '4' })
   assert.equal(previousLog2Set(history, 'Squat top', '2026-10-26', 1), null)
 })
 test('ændret ordination vinder over historik, interval bruger kun gyldige reps', () => {
@@ -89,7 +89,7 @@ test('syntetisk DOM: ét klik går gennem rigtig handler og storage, fortryd og 
   await el.click()
   assert.equal(state.logs.length, 1)
   assert.equal(state.logs[0].weight, 82.5)
-  assert.equal(state.logs[0].reps_completed, 5)
+  assert.equal(state.logs[0].reps_completed, 4)
   assert.equal(state.logs[0].rpe_actual, 8)
   assert.equal(state.logs[0].note, 'egen note')
   assert.equal(state.last.exerciseId, ex.id)

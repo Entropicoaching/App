@@ -536,6 +536,15 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
         .sort((a, b) => String(b.analyzed_at || '').localeCompare(String(a.analyzed_at || '')))
       return shared.slice(offset, offset + limit)
     },
+    // ORDRE 2820: atletens egen delte video med analyse (migrationen 20261202210000_video_atlet_afspilning_2820.sql).
+    get_my_video_playback_v1: (args, ctx) => {
+      const athlete = db.athletes?.find(a => a.user_id === ctx.userId)
+      if (!athlete) return []
+      return (db.video_analyses || []).filter(v => v.id === args?.p_analysis_id && v.athlete_id === athlete.id && v.status === 'shared')
+        .slice(0, 1).map(v => ({ id: v.id, lift: v.lift, variation: v.variation, load_kg: v.load_kg, rpe: v.rpe, reps_count: v.reps_count,
+          rep_details: v.rep_details ?? null, metrics: v.metrics ?? null, findings: v.findings ?? null, bar_path: v.bar_path ?? null,
+          athlete_feedback: v.athlete_feedback ?? null, analyzed_at: v.analyzed_at, video_path: v.video_path ?? null }))
+    },
     // U9: atletens egen afsendte video i tråden, samme felter som produktionens funktion
     // (supabase/migrations/20260815123142_videocoach_athlete_draft_idempotency.sql).
     get_my_video_analysis_submission_identity_v3: (args, ctx) => {
