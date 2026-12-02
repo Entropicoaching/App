@@ -505,7 +505,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
   })
 
   const {
-    saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
+    saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
   } = lavVideoReviewHandlinger({
     fetchVideoCoachHistory, fetchVideoReviewQueue, openVideoCoachV3, selectedAthlete, setVideoAnalyses, setVideoAnalysisBaselineFindingId,
     setVideoAnalysisCloseWarning, setVideoAnalysisError, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, setVideoAnalysisReview, setVideoAnalysisReviewError,
@@ -1060,7 +1060,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
       {videoAnalysisReview && (() => {
         return (
           <VideoReviewModal coachId={session?.user?.id} videoReviewTemplates={videoReviewTemplates} {...{ coachRyd,
-            closeVideoAnalysisReview: closeVideoReviewMedRetur, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+            closeVideoAnalysisReview: closeVideoReviewMedRetur, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
             saveNextAvailable, saveNextBusy, saveNextError, saveVideoAndNext,
             setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
             videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,

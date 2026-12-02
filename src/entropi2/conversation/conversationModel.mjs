@@ -62,6 +62,10 @@ ${note}` : receipt
   const talesvar = feedback.talesvar && typeof feedback.talesvar === 'object' && feedback.talesvar.id ? feedback.talesvar : null
   if (talesvar) used.unshift({ title: 'Gennemgang:', lines: ['Coachen har talt og tegnet over din video.',
     ...(typeof talesvar.focus === 'string' && talesvar.focus.trim() ? [`Fokus: ${talesvar.focus.trim()}`] : [])] })
+  // Ordre 2784: kort videosvar fra coachen; afspilles fra samme sted som talesvaret.
+  const coachvideo = feedback.coachvideo && typeof feedback.coachvideo === 'object' && feedback.coachvideo.id ? feedback.coachvideo : null
+  if (coachvideo) used.unshift({ title: 'Videosvar:', lines: ['Coachen har sendt dig en kort video.',
+    ...(typeof coachvideo.focus === 'string' && coachvideo.focus.trim() ? [`Fokus: ${coachvideo.focus.trim()}`] : [])] })
   return used.map(section => (used.length > 1 ? [section.title, ...section.lines] : section.lines).join('\n')).join('\n')
     || 'Videofeedback uden tekst.'
 }
