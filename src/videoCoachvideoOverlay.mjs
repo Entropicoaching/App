@@ -5,6 +5,7 @@ import {
   COACHVIDEO_BITRATE, COACHVIDEO_AUDIO_BITRATE, COACHVIDEO_BUCKET, COACHVIDEO_FOKUS_MAX, COACHVIDEO_MAX_MS, COACHVIDEO_TABLE,
   coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype, varighedMsFraSek,
 } from './videoCoachvideo.mjs'
+import { skalTrykkesNed, tjekRulleFil, trykRulleFilNed } from './videoCoachRulle2799.mjs'
 
 function lavRamme(titel, onLuk) {
   const rod = el('div', { role: 'dialog', 'aria-label': titel, 'data-coachvideo': '2784',
@@ -25,7 +26,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
 
   const ryd = () => { clearTimeout(stopTimer); clearInterval(tikTimer); stream?.getTracks().forEach(t => t.stop()); stream = null }
   const luk = () => {
-    lukket = true
+    lukket = true; tryk?.abort()
     try { recorder?.state === 'recording' && recorder.stop() } catch {}
     ryd()
     if (url) URL.revokeObjectURL(url)
@@ -43,7 +44,7 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
   const fokus = el('input', { type: 'text', maxlength: String(COACHVIDEO_FOKUS_MAX), placeholder: 'Ét fokus til næste sæt, fx Brystet op ud af hullet', 'aria-label': 'Fokus til næste sæt',
     style: `width:100%;box-sizing:border-box;min-height:44px;border:1px solid rgba(237,234,226,0.12);background:${FARVE.panel};color:${FARVE.tekst};padding:0 0.6rem;font-size:0.85rem` })
   const fokusBoks = el('label', { style: 'display:grid;gap:0.3rem;padding:0.4rem 0.75rem 0.6rem' }, el('span', { style: `color:${FARVE.cyan};font-size:0.72rem` }, 'Fokus til næste sæt'), fokus)
-  const fil = el('input', { type: 'file', accept: 'video/webm,video/mp4', 'aria-label': 'Vælg video fra kamerarullen', style: 'display:none' })
+  const fil = el('input', { type: 'file', accept: 'video/*', 'aria-label': 'Vælg video fra kamerarullen', style: 'display:none' })
   const knapper = el('div', { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;padding:0.5rem 0.75rem 1rem' })
   const startKnap = knap('Optag', () => start(), `border-color:${FARVE.rod};color:${FARVE.rod}`)
   const stopKnap = knap('Stop', () => stop())
@@ -66,26 +67,52 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
     status.textContent = tjek.ok ? `${kilde} ${mmss(ms)}, ${(b.size / 1048576).toFixed(1)} MB. Se den, og send.` : tjek.fejl
   }
 
+  // Ordre 2799: quicktime (iPhone .MOV) og for store klip trykkes ned til 720p, 1,5 Mbps og gemmes som mp4.
+  const lavMedia = () => ({
+    canvas: () => document.createElement('canvas'),
+    recorder: (s, profil) => {
+      const mimeType = vaelgVideotype(t => MR?.isTypeSupported?.(t))
+      return new MR(s, { ...(mimeType ? { mimeType } : {}), ...profil })
+    },
+    file: (dele, type) => new Blob(dele, { type: grundVideotype(type) || 'video/webm' }),
+  })
+  let tryk = null
   fil.addEventListener('change', () => {
     const f = fil.files?.[0]
     if (!f) return
-    const probe = el('video', { preload: 'metadata' })
+    tryk?.abort(); tryk = null
+    const probe = el('video', { preload: 'metadata', playsinline: '' })
     const u = URL.createObjectURL(f)
-    const afvis = fejl => { URL.revokeObjectURL(u); blob = null; send.disabled = true; status.style.color = FARVE.rod; status.textContent = fejl; fil.value = '' }
-    // Størrelse og type kan afvises straks; længden kendes først, når klippet er læst ind.
-    const straks = tjekValgtFil(f, NaN)
+    const afvis = fejl => { URL.revokeObjectURL(u); tryk = null; blob = null; send.disabled = true; status.style.color = FARVE.rod; status.textContent = fejl; fil.value = '' }
+    const straks = tjekRulleFil(f, NaN)
     if (!straks.ok) return afvis(straks.fejl)
     let afgjort = false
     let venter
-    const faerdig = sek => {
+    const faerdig = async sek => {
       if (afgjort) return
       afgjort = true; clearTimeout(venter)
-      const tjek = tjekValgtFil(f, sek)
-      URL.revokeObjectURL(u)
+      const tjek = tjekRulleFil(f, sek)
       if (!tjek.ok) return afvis(tjek.fejl)
       const ms = varighedMsFraSek(sek)
       if (ms === null) return afvis('Videoens længde kunne ikke læses. Vælg en anden eller optag her.')
-      klar(f, ms, 'Valgt')
+      if (!skalTrykkesNed(f)) {
+        const t = tjekValgtFil(f, sek)
+        URL.revokeObjectURL(u)
+        if (!t.ok) return afvis(t.fejl)
+        return klar(f, ms, 'Valgt')
+      }
+      if (!MR || !probe.captureStream && !probe.mozCaptureStream) return afvis('Denne browser kan ikke trykke videoen ned. Klip i telefonens editor, og vælg den korte fil.')
+      status.style.color = FARVE.cyan; status.textContent = 'Trykker videoen ned, det tager ca. lige så lang tid som klippet. Vent…'
+      send.disabled = true; probe.preload = 'auto'
+      tryk = new AbortController()
+      const mitTryk = tryk
+      const ud = await trykRulleFilNed({ file: f, video: probe, durationSec: sek, media: lavMedia(), clock: { timeout: (fn, t) => setTimeout(fn, t), clear: id => clearTimeout(id) }, signal: mitTryk.signal })
+      URL.revokeObjectURL(u)
+      if (mitTryk !== tryk) return
+      tryk = null
+      if (!ud.ok) return afvis(ud.fejl)
+      klar(ud.file, ms, 'Nedtrykket')
+      fil.value = ''
     }
     probe.onloadedmetadata = () => {
       if (Number.isFinite(probe.duration)) return faerdig(probe.duration)
@@ -96,7 +123,12 @@ export async function aabnCoachVideoSvar({ analysis, athleteId, supabase, showFl
       venter = setTimeout(() => faerdig(probe.duration), 4000)
       try { probe.currentTime = 1e101 } catch { faerdig(NaN) }
     }
-    probe.onerror = () => afvis('Videoen kunne ikke læses. Vælg en anden.')
+    probe.onerror = () => {
+      const c = probe.error ? probe.error.code : 0
+      afvis(c === 4
+        ? 'Formatet understøttes ikke på denne enhed (typisk HEVC). Optag i "Mest kompatibel"/H.264 (iPhone: Indstillinger > Kamera > Formater) og prøv igen.'
+        : `Videoen kunne ikke læses (fejlkode ${c || '?'}). Prøv at vælge den igen.`)
+    }
     probe.src = u
   })
 

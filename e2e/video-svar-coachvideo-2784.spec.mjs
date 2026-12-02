@@ -56,10 +56,10 @@ try {
   const dlg = page.locator('[data-coachvideo="2784"]')
   await dlg.waitFor({ state: 'visible', timeout: 15000 })
 
-  // Kamerarullen: for stor fil afvises med dansk tekst, uden at noget sendes.
+  // Kamerarullen (2799): en for stor fil trykkes ned; her er filen nuller og kan ikke afkodes, saa der kommer dansk besked og intet sendes.
   await dlg.locator('input[type=file]').setInputFiles({ name: 'for-stor.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(16 * 1048576) })
-  await page.waitForFunction(() => /Højst 15 MB og 60 sekunder/.test(document.querySelector('[data-coachvideo]')?.innerText || ''), null, { timeout: 10000 })
-  assert.ok(await dlg.getByRole('button', { name: 'Send til atleten', exact: true }).isDisabled(), 'for stor fil kan ikke sendes')
+  await page.waitForFunction(() => /kunne ikke læses|understøttes ikke/.test(document.querySelector('[data-coachvideo]')?.innerText || ''), null, { timeout: 10000 })
+  assert.ok(await dlg.getByRole('button', { name: 'Send til atleten', exact: true }).isDisabled(), 'ulæselig stor fil kan ikke sendes')
   assert.equal(mock.table('video_coachsvar').length, 0)
 
   await dlg.getByRole('button', { name: 'Optag', exact: true }).click(); tryk++

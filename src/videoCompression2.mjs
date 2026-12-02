@@ -10,11 +10,13 @@ export function dimensions540(width, height) {
   const scale = Math.min(1, 540 / height, 960 / width);
   return { width: Math.max(2, Math.floor(width * scale / 2) * 2), height: Math.max(2, Math.floor(height * scale / 2) * 2) };
 }
-export function compressVideo2({ video, start, end, media, clock, signal }) {
+// options er valgfri: ordre 2799 (coachens korte video) bruger 60 s, 720p og 1,5 Mbps; uden options er alt som foer (15 s, 540p, 1 Mbps).
+export function compressVideo2({ video, start, end, media, clock, signal, options = {} }) {
+  const { maxSeconds = 15, profile = compressionProfile, dims = dimensions540 } = options;
   return new Promise((resolve, reject) => {
     let recorder, stream, sourceStream, drawTimer = null, timer = null, poll = null, started = false, reachedEnd = false, finished = false;
     const chunks = [];
-    if (![start, end, video.duration].every(Number.isFinite) || start < 0 || end <= start || end > video.duration || end - start > 15) {
+    if (![start, end, video.duration].every(Number.isFinite) || start < 0 || end <= start || end > video.duration || end - start > maxSeconds) {
       reject(Error('Ugyldigt klippeinterval')); return;
     }
     const cleanup = () => {
@@ -60,7 +62,7 @@ export function compressVideo2({ video, start, end, media, clock, signal }) {
         video.playbackRate = 1;
         sourceStream = capture.call(video);
         const canvas = media.canvas();
-        Object.assign(canvas, dimensions540(video.videoWidth, video.videoHeight));
+        Object.assign(canvas, dims(video.videoWidth, video.videoHeight));
         const context = canvas.getContext('2d');
         if (!context || !canvas.captureStream) throw Error('canvas');
         stream = canvas.captureStream(30);
@@ -74,7 +76,7 @@ export function compressVideo2({ video, start, end, media, clock, signal }) {
         draw();
         if (finished) return;
         if (!stream.getVideoTracks().some(track => track.readyState !== 'ended')) throw Error('tracks');
-        recorder = media.recorder(stream, compressionProfile);
+        recorder = media.recorder(stream, profile);
         recorder.ondataavailable = event => { if (!finished && event.data?.size) chunks.push(event.data); };
         recorder.onerror = failed;
         recorder.onstop = () => {
