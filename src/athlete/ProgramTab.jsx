@@ -3,7 +3,7 @@ const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
 const feltKomma = value => String(value ?? '').replace('.', ',')
 import { antalOrd } from '../entropi2/antalOrd.mjs'
 import OpvarmStige from './WarmupLadderView.mjs'
-import { upcomingProgramWeek, programDayPreview } from './programNaesteUge.mjs'
+import { upcomingProgramWeek, programDayPreview, vaelgNaestePas } from './programNaesteUge.mjs'
 import IntensityExplanation from './IntensityExplanation.jsx'
 import { createElement } from 'react'
 import { blockWeeks, renderProgramBlockOverview, DEFAULT_ENTROPI2 } from './programBlockOverview.mjs'
@@ -151,7 +151,7 @@ function programSessionCompletion(session, logs) {
 }
 
 // The existing program reader supplies logs; unknown plans/logs never suggest a pass.
-function nextProgramSession(weeks, activeIndex, currentLogs, upcomingLogs) {
+function nextProgramSession(weeks, activeIndex, currentLogs, upcomingLogs, now = new Date()) {
   for (let index = activeIndex; index < weeks.length; index++) {
     const week = weeks[index]
     const logs = index === activeIndex ? currentLogs : upcomingLogs
@@ -160,15 +160,14 @@ function nextProgramSession(weeks, activeIndex, currentLogs, upcomingLogs) {
       if (!session?.id || !Array.isArray(session.exercises)) return null
       if (!session.exercises.length) continue
       if (session.exercises.some(ex => !ex?.id || !(typeof ex.sets === 'number' || (typeof ex.sets === 'string' && ex.sets.trim())) || !Number.isSafeInteger(Number(ex.sets)) || Number(ex.sets) < 0)) return null
-      if (!session.exercises.some(ex => Number(ex.sets) > 0)) continue
-      // A skipped pass is closed, as in the existing logger, rather than suggested again.
-      if (!programSessionCompletion(session, logs)) return { index, weekId: week.id, sessionId: session.id, title: session.title }
     }
+    // A skipped pass is closed, as in the existing logger, rather than suggested again.
+    const isOpen = session => session.exercises.length > 0 && session.exercises.some(ex => Number(ex.sets) > 0) && !programSessionCompletion(session, logs)
+    // Aktiv uge: samme vaelger som Dagens pas (dagens ugedag, ellers naeste kommende pas).
+    const session = index === activeIndex ? vaelgNaestePas(week, isOpen, now) : week.sessions.find(isOpen)
+    if (session) return { index, weekId: week.id, sessionId: session.id, title: session.title }
   }
   return null
-}
-function programWeekStorageKey(athleteId) {
-  return typeof athleteId === 'string' && athleteId ? `entropi2:athlete:${encodeURIComponent(athleteId)}:program:last-week` : null
 }
 
 // Opvarmningsflueben overlever genindlaesning samme dag: kun lokal lagring pr.
@@ -417,8 +416,6 @@ export default function ProgramTab({
             viewedWeek ? weekStartDate(allWeeks, viewedWeek.week_number) : null, isFutureWeek,
           )
 
-          const storageKey = programAppearanceOn ? programWeekStorageKey(athlete?.id) : null
-          const [restoredKey, setRestoredKey] = useState(null)
           const [pendingJump, setPendingJump] = useState(null)
           const knownUpcomingLogs = blockStatus?.activeWeekIdx === activeWeekIdx && blockStatus?.weeks === allWeeks
             && blockStatus?.athleteId === athlete?.id ? blockStatus.logs : null
@@ -430,29 +427,7 @@ export default function ProgramTab({
             setProgOpenSession(null)
             if (gi < activeWeekIdx) fetchPastLogs(allWeeks[gi], athlete.id)
             else setPastLogs(programAppearanceOn && gi > activeWeekIdx && Array.isArray(knownUpcomingLogs) ? knownUpcomingLogs : [])
-            if (storageKey) {
-              try { globalThis.localStorage?.setItem(storageKey, JSON.stringify(allWeeks[gi].id)) } catch { /* navigation still works without storage */ }
-            }
           }
-          useEffect(() => {
-            if (!storageKey || restoredKey === storageKey || !allWeeks.length || programError) return
-            let id
-            try { id = JSON.parse(globalThis.localStorage?.getItem(storageKey) ?? 'null') }
-            catch { setRestoredKey(storageKey); return }
-            if (typeof id !== 'string') { setRestoredKey(storageKey); return }
-            const index = allWeeks.findIndex(week => week.id === id)
-            // The parent may still hold the prior athlete's weeks during a switch.
-            // Retry a saved identity when the new program arrives; never save a fallback.
-            if (index < 0) return
-            setRestoredKey(storageKey)
-            if (index === viewingWeekIdx) return
-            setViewingWeekIdx(index)
-            setProgOpenSession(null)
-            if (index < activeWeekIdx) fetchPastLogs(allWeeks[index], athlete.id)
-            else setPastLogs([])
-            // Restore only once per athlete; refreshes must not undo a deliberate navigation.
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-          }, [storageKey, restoredKey, allWeeks, programError])
           useEffect(() => {
             if (!programAppearanceOn || !pendingJump) return
             if (pendingJump.athleteId !== athlete?.id || programError) { setPendingJump(null); return }

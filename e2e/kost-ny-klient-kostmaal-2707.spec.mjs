@@ -82,7 +82,8 @@ async function main() {
     await region.waitFor({ timeout: 20000 })
     const coachFoer = (await region.innerText()).replace(/\s+/g, ' ')
     console.log('COACH-FOER:', coachFoer.slice(0, 300))
-    krav(/2\.?600 kcal/.test(coachFoer) && /160 g/.test(coachFoer), `coachen ser ikke 2600 og 160 før ændring: ${coachFoer}`)
+    // 2739: med en aktiv godkendt plan er planens dagsmaal (1.050 kcal, 70 g) det eneste maal; profilens 2600 og 160 vises ikke.
+    krav(/1\.050 kcal/.test(coachFoer) && /70 g/.test(coachFoer) && !/2\.?600 kcal/.test(coachFoer), `coachen ser ikke planens 1050 og 70 før ændring: ${coachFoer}`)
     await region.getByRole('button', { name: 'Rediger', exact: true }).click({ timeout: 15000 })
     const tal = region.locator('input[type=number]')
     const n = await tal.count()
@@ -92,7 +93,7 @@ async function main() {
     krav(klient.kcal_target === 2400 && klient.protein_target === 170, `databasen: kcal ${klient.kcal_target} protein ${klient.protein_target}`)
     const coachEfter = (await region.innerText()).replace(/\s+/g, ' ')
     console.log('COACH-EFTER:', coachEfter.slice(0, 300))
-    krav(/2\.?400 kcal/.test(coachEfter) && /170 g/.test(coachEfter), `coachens visning viser ikke 2400 og 170: ${coachEfter}`)
+    krav(/1\.050 kcal/.test(coachEfter) && !/2\.?400 kcal/.test(coachEfter), `coachens visning skal stadig vise planens maal, ikke profilen: ${coachEfter}`)
     await coach.screenshot({ path: join(OUT_DIR, '2707-coach-kostmaal.png') })
 
     // Atleten genindlæser og ser sine tal.
@@ -102,9 +103,17 @@ async function main() {
     const tal2 = s => (s.match(/\d[\d.]* ?(kcal|g)\b[^.]{0,40}/g) || []).join(' | ')
     console.log('FOER-TAL:', tal2(foer))
     console.log('EFTER-TAL:', tal2(efter))
-    krav(/450 af 2\.600 kcal · 30 af 160 g protein/.test(foer) && /Mål 2\.600 kcal/.test(foer), `atleten ser ikke 2600 og 160 før ændring: ${foer.slice(0, 300)}`)
-    krav(/450 af 2\.400 kcal · 30 af 170 g protein/.test(efter) && /Mål 2\.400 kcal/.test(efter), `atleten ser ikke 2400 og 170 efter coachens Gem: ${efter.slice(0, 300)}`)
-    krav(/Dagens plan 1\.050 kcal/.test(efter), 'kostplanens dagssum (1.050 kcal) skal stå uændret som plan, ikke som mål')
+    krav(/450 af 1\.050 kcal · 30 af 70 g protein/.test(foer) && !/Mål 2\.600/.test(foer), `atleten ser ikke planens 1050 og 70 før ændring: ${foer.slice(0, 300)}`)
+    krav(/450 af 1\.050 kcal · 30 af 70 g protein/.test(efter) && !/Mål 2\.400/.test(efter), `atleten skal stadig se planens maal efter coachens Gem: ${efter.slice(0, 300)}`)
+    // Uden aktiv plan er profilens tal maalet igen (atletens Kost-fane kraever en plan): coachens Gem (2400 og 170) staar i Kostmaal.
+    for (const n of ['kostplan_v1_plans', 'kostplan_v1_versions', 'kostplan_v1_approvals']) mock.table(n).length = 0
+    await coach.reload()
+    await coach.locator('[data-coach-idag]').waitFor({ timeout: 20000 })
+    await coach.getByRole('button', { name: /Åbn programmet for Testklient/ }).first().click({ timeout: 20000 })
+    await coach.getByRole('button', { name: /Kost & mål/ }).first().click({ timeout: 15000 })
+    const udenPlan = (await coach.getByRole('region', { name: 'Kostmål og vægtgrundlag' }).innerText()).replace(/\s+/g, ' ')
+    console.log('COACH-UDEN-PLAN:', udenPlan.slice(0, 200))
+    krav(/2\.?400 kcal/.test(udenPlan) && /170 g/.test(udenPlan), `uden plan skal coachen se profilens 2400 og 170: ${udenPlan}`)
     const scroll = await atlet.evaluate(() => document.documentElement.scrollWidth)
     krav(scroll <= MOBILE.width + 1, `vandret scroll på 390 px (${scroll} px)`)
     krav(!fejl.length, `browserfejl: ${fejl.join(' | ').slice(0, 300)}`)

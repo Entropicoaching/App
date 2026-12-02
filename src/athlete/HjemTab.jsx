@@ -17,7 +17,7 @@ import { exerciseSetView, exerciseViewRows, bestExerciseRecords } from '../exerc
 // tilstand; alt kommer ind som props med samme navne som i AthleteView.
 
 import { isMainLift } from '../warmup.js'
-import { findDagensPas, isSessionDone } from '../nextSet.js'
+import { findDagensPas, isSessionDone, ufaerdigeTidligerePas } from '../nextSet.js'
 import { shouldNudgeCheckin } from '../checkinReminder.js'
 import { compareReadiness, readinessComparisonText, readinessTrainingNote, summarizeReadinessForCoach, lastCheckinDrivenChange, checkinNoteTimingText } from '../readinessInsight.js'
 import { s, today } from '../athleteShared.js'
@@ -77,7 +77,9 @@ function HjemTab({
           <>
             {(() => {
               const naesteHjem = nextTrainingHome({ enabled: naesteTraening, allWeeks, currentWeek, exerciseLogs, now })
-              const dagensPas = findDagensPas(allWeeks, currentWeek, exerciseLogs)
+              const dagensPas = findDagensPas(allWeeks, currentWeek, exerciseLogs, now)
+              const ufaerdigeRaa = ufaerdigeTidligerePas(currentWeek, exerciseLogs, now)
+              const ufaerdige = Array.isArray(ufaerdigeRaa) ? ufaerdigeRaa : []
               const next = dagensPas?.status === 'open' ? dagensPas.next : null
               // Samme taelling som kortet (Dagens pas): sæt i hele loeftet, ikke i raekken.
               const nextRow = next ? exerciseViewRows(dagensPas.session.exercises).find(r => r.ex.id === next.exercise?.id) : null
@@ -196,6 +198,13 @@ function HjemTab({
                       }) ? { onClick: openReadiness } : null
                     })()}
                   />}
+                  {!naesteHjem && ufaerdige.map(u => (
+                    <button key={u.session.id} type="button" data-ufaerdigt-pas={u.session.id}
+                      onClick={() => { setTab('program'); openSession(u.session.id) }}
+                      style={{ display: 'block', width: '100%', background: 'none', border: 'none', color: '#c8923a', cursor: 'pointer', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.04em', textAlign: 'left', minHeight: '44px', boxSizing: 'border-box', padding: '0 0.25rem', marginBottom: '0.25rem' }}>
+                      {WEEKDAYS_LONG[u.weekday]} mangler {u.mangler} sæt
+                    </button>
+                  ))}
                   {/* ORDRE 439 · blok 2: "din uge", når ugens sidste pas er klaret.
                       Linjen til coachen kun i atletens egen visning, ikke i
                       coachens forhåndsvisning. */}

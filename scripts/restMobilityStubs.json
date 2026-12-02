@@ -81,6 +81,7 @@
   ],
   "./programNaesteUge.mjs": [
     "programDayPreview",
+    "vaelgNaestePas",
     "upcomingProgramWeek"
   ],
   "./IntensityExplanation.jsx": [],

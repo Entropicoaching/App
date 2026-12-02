@@ -1,5 +1,8 @@
 // Ordre 2823 (Marc 2. dec.): atleten ser samme anbefalede vægt i Dagens pas og Program, også uden coachvægt.
 import test from 'node:test'
+// Ordre 2827: Dagens pas følger ugedagen, så prøven fastlåser dagen til en mandag (Europe/Copenhagen).
+import { mock } from 'node:test'
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') })
 import assert from 'node:assert/strict'
 import { install } from './anbefaletVaegtDom2823.mjs'
 install()

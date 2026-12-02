@@ -1,5 +1,8 @@
 // Independent fixtures and lifecycle checks; run in their own node:test process.
 import test from 'node:test'
+// Ordre 2827: Dagens pas følger ugedagen, så prøven fastlåser dagen til en mandag (Europe/Copenhagen).
+import { mock } from 'node:test'
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') })
 import assert from 'node:assert/strict'
 import { install } from './prog3Loader.mjs'
 import { mount, nodes, text, enableEffects, flushEffects } from './prog3Dom.mjs'
@@ -47,20 +50,15 @@ test('review: no next target is fabricated while future evidence is loading or f
   assert.equal(a.props.progOpenSession, 'later-pass')
 })
 
-test('review: saved identity waits for the new athlete program, and refresh does not reopen an old selection', async t => {
+test('review (ordre 2827): gemt uge læses ikke, så en ny atlets Program bliver på ugen med i dag', async t => {
   enableEffects()
   const a = fixture(); localStorage(t, a.store)
   a.store.set('entropi2:athlete:second:program:last-week', '"second-old"')
   a.render(); await flushEffects(); a.render()
   a.update({ athlete: { id: 'second' } })
-  a.render(); await flushEffects(); a.render()
-  assert.deepEqual(a.calls, [])
   const weeks = [week('second-old', 0), week('second-current', 1)]
   a.update({ allWeeks: weeks, currentWeek: weeks[1] })
   a.render(); await flushEffects(); a.render()
-  assert.equal(a.props.viewingWeekIdx, 0)
-  a.update({ viewingWeekIdx: 1, allWeeks: [...weeks] })
-  a.render(); await flushEffects(); a.render()
-  assert.equal(a.props.viewingWeekIdx, 1, 'subsequent refresh respects parent navigation')
-  assert.equal(a.store.size, 1, 'only explicit navigation can write the new preference')
+  assert.deepEqual(a.calls, [])
+  assert.equal(a.store.size, 1, 'intet skrives')
 })

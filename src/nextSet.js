@@ -53,12 +53,69 @@ function findUpcoming(allWeeks, fromIdx) {
   return null
 }
 
+// Dagens pas (ordre 2827). Samme tekst står i athlete/programNaesteUge.mjs; de lukkede
+// prøve-loadere tillader ingen fælles import, og dagensPasUgedag2827.test.mjs holder de to ens.
+// Ugedag 0-6 (mandag = 0) i Europe/Copenhagen, så Dagens pas og Program
+// regner dagen ens uanset enhedens eller serverens tidszone.
+const KBH_UGEDAG = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }
+export function ugedagKbh(now = new Date()) {
+  const navn = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Copenhagen' }).format(now)
+  return KBH_UGEDAG[navn]
+}
+
+const harUgedag = sess => Number.isInteger(sess?.weekday) && sess.weekday >= 0 && sess.weekday <= 6
+
+// Fælles vælger for Dagens pas og Program: passet med dagens ugedag. Findes
+// intet pas i dag (hviledag), er det næste kommende pas i ugen. Pas uden
+// ugedag følger den gamle rækkefølge. isOpen afgør, om et pas stadig mangler sæt;
+// et pas fra en tidligere dag vælges aldrig (det vises som egen linje).
+export function vaelgDagensPas(week, isOpen, now = new Date()) {
+  const sessions = week?.sessions || []
+  const idag = ugedagKbh(now)
+  const iDag = sessions.filter(sess => sess.weekday === idag && (sess.exercises || []).length)
+  if (iDag.length) return iDag.find(isOpen)
+  return sessions.find(sess => !harUgedag(sess) && isOpen(sess)) || kommendePas(sessions, isOpen, idag)
+}
+
+function kommendePas(sessions, isOpen, idag) {
+  return sessions.filter(sess => harUgedag(sess) && sess.weekday > idag && isOpen(sess))
+    .sort((a, b) => a.weekday - b.weekday)[0]
+}
+
+// Program-knappen "Næste pas": dagens pas, og er det klaret, det næste åbne pas senere i ugen,
+// ellers et ufærdigt pas fra en tidligere dag.
+export function vaelgNaestePas(week, isOpen, now = new Date()) {
+  const sessions = week?.sessions || []
+  return vaelgDagensPas(week, isOpen, now) || sessions.find(sess => !harUgedag(sess) && isOpen(sess))
+    || kommendePas(sessions, isOpen, ugedagKbh(now)) || sessions.find(isOpen)
+}
+
+// Ufærdige pas fra tidligere dage i ugen: ugedag og antal manglende sæt (uden
+// sprunget-over-rækker, de tæller som lukkede).
+export function ufaerdigeTidligerePas(week, exerciseLogs, now = new Date()) {
+  const idag = ugedagKbh(now)
+  const rows = exerciseLogs || []
+  const out = []
+  for (const sess of week?.sessions || []) {
+    if (!Number.isInteger(sess?.weekday) || sess.weekday < 0 || sess.weekday > 6 || sess.weekday >= idag || !(sess.exercises || []).length) continue
+    let mangler = 0, logget = 0
+    for (const ex of sess.exercises) {
+      for (let n = 1; n <= (ex.sets || 0); n++) {
+        if (rows.some(l => l.exercise_id === ex.id && l.set_number === n)) logget++
+        else mangler++
+      }
+    }
+    if (mangler > 0 && logget > 0) out.push({ session: sess, weekday: sess.weekday, mangler })
+  }
+  return out.sort((a, b) => a.weekday - b.weekday)
+}
+
 // "Dagens pas": den første ikke-færdige session i den aktive uge og dens
 // næste sæt (status 'open'). Er alle sessioner i ugen færdige eller tomme,
 // afgøres om noget rent faktisk blev gennemført ('done' — fejres) eller om
 // ugen bare ikke havde noget i dag ('empty' — neutralt), og der ledes
 // fremad efter en forhåndsvisning af det næste (upcoming).
-export function findDagensPas(allWeeks, currentWeek, exerciseLogs) {
+export function findDagensPas(allWeeks, currentWeek, exerciseLogs, now) {
   if (!currentWeek) return null
   const weeks = allWeeks || []
   const weekIdx = weeks.findIndex(w => w.id === currentWeek.id)
@@ -92,11 +149,13 @@ export function findDagensPas(allWeeks, currentWeek, exerciseLogs) {
     }
     return count
   }
-  const openSession = (currentWeek.sessions || []).find(sess => {
+  const isOpenSession = sess => {
     if (!(sess.exercises || []).length) return false
     const total = sessionSetTotal(sess)
     return !(total > 0 && loggedCount(sess) >= total)
-  })
+  }
+  // Med now: dagens ugedag (Dagens pas på Hjem). Uden now: første åbne pas, som før.
+  const openSession = now ? vaelgDagensPas(currentWeek, isOpenSession, now) : (currentWeek.sessions || []).find(isOpenSession)
   if (openSession) {
     // R1-APP-PERF2: bevar find og fejlraekkefoelgen naar totalen ikke er positiv.
     if (!(sessionSetTotal(openSession) > 0)) return { status: 'open', session: openSession, next: nextSetInSession(openSession, exerciseLogs) }

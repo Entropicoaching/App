@@ -1,5 +1,8 @@
 // App npm test discovers this file. Real React is required; no fallback or skip.
 import test from 'node:test'
+// Ordre 2827: Dagens pas følger ugedagen, så prøven fastlåser dagen til en mandag (Europe/Copenhagen).
+import { mock } from 'node:test'
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') })
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

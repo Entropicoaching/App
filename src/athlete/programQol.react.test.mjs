@@ -1,5 +1,8 @@
 // App npm test: actual React/ReactDOM, with only JSX syntax and services adapted.
 import test from 'node:test'
+// Ordre 2827: Dagens pas følger ugedagen, så prøven fastlåser dagen til en mandag (Europe/Copenhagen).
+import { mock } from 'node:test'
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') })
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
