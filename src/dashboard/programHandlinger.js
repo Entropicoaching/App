@@ -94,12 +94,22 @@ export function lavProgramHandlinger({
   // Udsæt opmærksomhed på en atlet til en dato (ISO yyyy-mm-dd). null = fjern udsættelse.
   // Persisteres i athletes.snooze_until så det følger med på tværs af enheder.
   async function snoozeAthlete(athId, untilDate) {
+    let before = null
     setSnoozedAthletes(prev => {
+      before = prev?.[athId] || null
       const next = { ...prev }
       if (untilDate) next[athId] = untilDate; else delete next[athId]
       return next
     })
-    await supabase.from('athletes').update({ snooze_until: untilDate || null }).eq('id', athId)
+    const { error } = await supabase.from('athletes').update({ snooze_until: untilDate || null }).eq('id', athId)
+    if (error) {
+      setSnoozedAthletes(prev => {
+        const next = { ...prev }
+        if (before) next[athId] = before; else delete next[athId]
+        return next
+      })
+      visSkrivefejl('Udsættelsen', error)
+    }
   }
 
 
@@ -425,15 +435,15 @@ export function lavProgramHandlinger({
   async function copySessionToWeek(session, targetWeekId) {
     const targetWeek = weeks.find(w => w.id === targetWeekId)
     const nextOrder = targetWeek?.sessions?.length || 0
-    const { data: newSession } = await supabase.from('sessions').insert({
+    const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
       week_id: targetWeekId,
       title: session.title,
       session_order: nextOrder,
       weekday: session.weekday ?? null,
     }).select().single()
-    if (!newSession) return
+    if (sessionError || !newSession) { visSkrivefejl('Passet', sessionError || { message: 'ingen svar' }); return }
     for (const ex of (session.exercises || [])) {
-      await supabase.from('exercises').insert({
+      const { error } = await supabase.from('exercises').insert({
         session_id: newSession.id,
         name: ex.name,
         sets: ex.sets,
@@ -443,6 +453,11 @@ export function lavProgramHandlinger({
         recommended_weight: ex.recommended_weight ?? null,
         exercise_order: ex.exercise_order,
       })
+      if (error) {
+        showFlash(`Passet er oprettet, men øvelserne mangler: ${error.message}. Tjek ugen og tilføj dem igen.`, 'error')
+        fetchWeeks(selectedAthlete.id)
+        return
+      }
     }
     setCopyingSession(null)
     fetchWeeks(selectedAthlete.id)
@@ -451,7 +466,7 @@ export function lavProgramHandlinger({
   async function copyExerciseToSession(ex, targetSessionId) {
     const targetSession = weeks.flatMap(w => w.sessions || []).find(s => s.id === targetSessionId)
     const nextOrder = targetSession?.exercises?.length || 0
-    await supabase.from('exercises').insert({
+    const { error } = await supabase.from('exercises').insert({
       session_id: targetSessionId,
       name: ex.name,
       sets: ex.sets,
@@ -461,6 +476,7 @@ export function lavProgramHandlinger({
       recommended_weight: ex.recommended_weight ?? null,
       exercise_order: nextOrder,
     })
+    if (error) { visSkrivefejl('Øvelsen', error); return }
     setCopyingExercise(null)
     fetchWeeks(selectedAthlete.id)
   }
@@ -482,10 +498,17 @@ export function lavProgramHandlinger({
     if (!libraryEditForm.name.trim()) return
     const oldName = exerciseLibrary.find(e => e.id === id)?.name
     const newName = libraryEditForm.name.trim()
-    await supabase.from('exercise_library').update({ name: newName, category: libraryEditForm.category }).eq('id', id)
+    const libRes = await supabase.from('exercise_library').update({ name: newName, category: libraryEditForm.category }).eq('id', id)
+    if (libRes.error) { visSkrivefejl('Navnet', libRes.error); return }
     if (oldName && oldName !== newName) {
-      await supabase.from('exercises').update({ name: newName }).eq('name', oldName)
-      await supabase.from('personal_records').update({ exercise_name: newName }).eq('exercise_name', oldName)
+      const exRes = await supabase.from('exercises').update({ name: newName }).eq('name', oldName)
+      const prRes = await supabase.from('personal_records').update({ exercise_name: newName }).eq('exercise_name', oldName)
+      const failed = exRes.error || prRes.error
+      if (failed) {
+        showFlash(`Navnet er ændret i biblioteket, men ikke overalt: ${failed.message}. Prøv at omdøbe igen.`, 'error')
+        fetchExerciseLibrary()
+        return
+      }
     }
     setEditingLibraryEx(null)
     fetchExerciseLibrary()
