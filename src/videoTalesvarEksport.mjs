@@ -68,10 +68,11 @@ export async function eksporterTalesvar({ videoUrl, audioUrl, talesvar, env = gl
   const video = doc.createElement('video')
   // Ordre 2794: afspilleren har allerede hentet samme adresse uden CORS; browserens cache giver så et svar uden CORS-header, og
   // canvas bliver forurenet. Klippet hentes derfor friskt (kun hentning) og lægges som lokal blob.
-  const klip = await env.fetch(videoUrl, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Videoen kunne ikke hentes'); return r.blob() })
+  const slipForberedt = () => { try { forberedt?.audio?.pause?.(); forberedt?.ac?.close?.()?.catch?.(() => {}) } catch { /* intet at lukke */ } }
+  const klip = await env.fetch(videoUrl, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Videoen kunne ikke hentes'); return r.blob() }).catch(e => { slipForberedt(); throw e })
   const lokalUrl = env.URL.createObjectURL(klip)
   video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = lokalUrl
-  await new Promise((ok, fejl) => { video.onloadedmetadata = ok; video.onerror = () => fejl(new Error('Videoen kunne ikke åbnes')) })
+  await new Promise((ok, fejl) => { video.onloadedmetadata = ok; video.onerror = () => fejl(new Error('Videoen kunne ikke åbnes')) }).catch(e => { slipForberedt(); env.URL.revokeObjectURL(lokalUrl); throw e })
   const { w, h } = eksportMaal(video.videoWidth, video.videoHeight)
   const canvas = doc.createElement('canvas'); canvas.width = w; canvas.height = h
   const ctx = canvas.getContext('2d')
