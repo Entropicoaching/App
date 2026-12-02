@@ -32,6 +32,13 @@ export function noteSharedVideos(athleteId, rows) {
   sharedVideos.set(athleteId, new Map(rows.filter(r => r?.id).map(r => [r.id, !!r.athlete_seen_at || !!read?.has(r.id)])))
 }
 
+// Ordre 2804: ældre svar ud over de seks viste, kun til coachens fokus ved stangen; ulæst-tælleren rører dem ikke.
+const focusRows = new Map()
+export function noteFocusVideos(athleteId, rows) {
+  if (!athleteId || !Array.isArray(rows)) return
+  focusRows.set(athleteId, rows.filter(r => r?.id))
+}
+
 export function noteReadVideos(athleteId, ids) {
   if (!athleteId || !Array.isArray(ids)) return
   const read = readVideos.get(athleteId) ?? new Set()
@@ -80,7 +87,8 @@ export function videoFocusForExercise(athleteId, exerciseName, now) {
     }
     return ''
   }
-  const row = (sharedRows.get(athleteId) ?? [])
+  const shown = sharedRows.get(athleteId) ?? [], ids = new Set(shown.map(r => r.id))
+  const row = [...shown, ...(focusRows.get(athleteId) ?? []).filter(r => !ids.has(r.id))]
     .filter(r => LIFT_FAMILIE[r.lift] === family && fokus(r) && at(r) > 0 && now - at(r) <= FOKUS_DAGE * 86400000)
     .sort((a, b) => at(b) - at(a))[0]
   return row ? fokus(row) : null

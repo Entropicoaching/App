@@ -1,5 +1,5 @@
 import { readSharedInboxVideos } from '../indbakke2.mjs'
-import { noteSharedVideos } from '../entropi2/home/ulaestBesked.mjs'
+import { noteFocusVideos, noteSharedVideos } from '../entropi2/home/ulaestBesked.mjs'
 import { readProgramBlockLogs } from './programBlockOverview.mjs'
 import { rpeOrigin } from '../rpeEvidence.mjs'
 import { volumeWeeks, suggestionEvidence, repZone, prescribedRepZone } from '../dataEvidence.mjs'
@@ -240,7 +240,7 @@ export function lavLaesninger({
     setSharedVideoLoading(true)
     setSharedVideoError(null)
     const { data, error } = indbakke2 ? await readSharedInboxVideos(supabase) : await supabase.rpc('get_my_shared_video_analyses_v3', {
-      p_limit: 6,
+      p_limit: 30,
       p_offset: 0,
     })
     if (error) {
@@ -248,7 +248,10 @@ export function lavLaesninger({
       setSharedVideoLoading(false)
       return
     }
-    const analyses = Array.isArray(data) ? data.filter(item => item && item.id) : []
+    const fetched = Array.isArray(data) ? data.filter(item => item && item.id) : []
+    // Ordre 2804: ét kald henter 30; de seks nyeste vises og tælles som før, resten bruges kun til coachens fokus.
+    const analyses = indbakke2 ? fetched : fetched.slice(0, 6)
+    noteFocusVideos(athlete?.id, fetched)
     noteSharedVideos(athlete?.id, analyses)
     setSharedVideoAnalyses(analyses)
     setOpenSharedVideoId(analyses[0]?.id || null)
