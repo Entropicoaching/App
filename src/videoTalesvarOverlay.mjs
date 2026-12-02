@@ -5,7 +5,7 @@ import {
   grundLydtype, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
 
-const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
+export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
 const knapStil = `min-height:44px;padding:0 0.8rem;border:1px solid rgba(237,234,226,0.16);background:${FARVE.panel};color:${FARVE.tekst};font:600 0.78rem 'IBM Plex Sans',sans-serif;cursor:pointer`
 
 export function mmss(ms) {
@@ -13,7 +13,7 @@ export function mmss(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-function el(tag, attrs = {}, ...born) {
+export function el(tag, attrs = {}, ...born) {
   const node = document.createElement(tag)
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'style') node.style.cssText = v
@@ -24,7 +24,7 @@ function el(tag, attrs = {}, ...born) {
   return node
 }
 
-function knap(tekst, onclick, ekstra = '') {
+export function knap(tekst, onclick, ekstra = '') {
   return el('button', { type: 'button', style: knapStil + ';' + ekstra, onclick }, tekst)
 }
 

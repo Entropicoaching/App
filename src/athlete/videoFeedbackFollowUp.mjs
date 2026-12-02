@@ -34,7 +34,8 @@ const foersteTekst = list => (Array.isArray(list) ? list : []).map(item => typeo
 export function videoKvitteringFokus(analysis) {
   const feedback = analysis?.athlete_feedback || {}
   const tale = feedback.talesvar && typeof feedback.talesvar === 'object' && typeof feedback.talesvar.focus === 'string' ? feedback.talesvar.focus.trim() : ''
-  return (tale || foersteTekst(feedback.focus) || foersteTekst(feedback.next_set)).replace(/\s+/g, ' ')
+  const video = feedback.coachvideo && typeof feedback.coachvideo === 'object' && typeof feedback.coachvideo.focus === 'string' ? feedback.coachvideo.focus.trim() : ''
+  return (tale || video || foersteTekst(feedback.focus) || foersteTekst(feedback.next_set)).replace(/\s+/g, ' ')
 }
 export function videoKvitteringTekst(analysis, liftLabel) {
   if (!kvitteringId(analysis?.id)) throw Error('Videoen mangler et gyldigt id.')

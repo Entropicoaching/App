@@ -23,7 +23,7 @@ import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } 
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
-  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
   setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
@@ -192,6 +192,13 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
                         <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
                         <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
+                    {typeof openCoachVideo === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2784: valg nummer tre. Kort video af coachen selv, højst 60 s, lille fil.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.coachvideo?.id ? 'Kort videosvar er sendt' : 'Eller send en kort video af dig selv (højst 60 s)'}</span>
+                        <button type="button" disabled={updating} onClick={() => openCoachVideo(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Kort video</button>
                       </div>
                     )}
                     {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates

@@ -200,6 +200,22 @@ export function lavVideoReviewHandlinger({
     }
   }
 
+  // Ordre 2784: kort videosvar fra coachen. Samme åbning som openTalesvar, men uden at hente atletens klip.
+  async function openCoachVideo(analysis) {
+    const athleteId = analysis?.athlete_id || selectedAthlete?.id
+    if (!analysis?.id || !athleteId) return
+    try {
+      const modul = await import('../videoCoachvideoOverlay.mjs')
+      await modul.aabnCoachVideoSvar({ analysis, athleteId, supabase, showFlash,
+        onSendt: row => {
+          if (row?.id) setVideoAnalysisReview(current => current?.id === row.id ? { ...current, ...row } : current)
+          fetchVideoCoachHistory?.(); fetchVideoReviewQueue?.()
+        } })
+    } catch (error) {
+      showFlash(error?.message || 'Videosvaret kunne ikke åbnes', 'error')
+    }
+  }
+
   async function openVideoAnalysisReview(analysis) {
     if (!selectedAthlete?.id || !analysis?.id || videoAnalysisReviewLoadingId) return
     setVideoAnalysisReviewLoadingId(analysis.id)
@@ -229,6 +245,6 @@ export function lavVideoReviewHandlinger({
   }
 
   return {
-    saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
+    saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, closeVideoAnalysisReview, discardVideoAnalysisFeedback, openAwaitingAnalysisVideo, openVideoAnalysisReview, hentVideoUrl,
   }
 }
