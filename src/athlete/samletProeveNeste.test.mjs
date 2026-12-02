@@ -177,7 +177,8 @@ test('samlet næste: real ReactDOM session confirms the plan, runs rest timer an
   assert.equal(host.children.length, 0); assert.equal(timers.size, 0)
 })
 
-test('samlet næste: actual Program puts Næste pas before closed historical weeks', () => {
+test('samlet næste: actual Program puts Næste pas before closed historical weeks', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') }) // ordre 2827: pas følger ugedagen
   const props = programQolFixture({ progOpenSession: 'session-1-0' })
   const html = render(Program, props)
   assert.match(html, /^<div[^>]*data-entropi2-program-motion=""[^>]*><button[^>]*data-program-next=""/)

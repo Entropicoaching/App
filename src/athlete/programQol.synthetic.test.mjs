@@ -1,4 +1,7 @@
 import test from 'node:test'
+// Ordre 2827: Dagens pas følger ugedagen, så prøven fastlåser dagen til en mandag (Europe/Copenhagen).
+import { mock } from 'node:test'
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T10:00:00Z') })
 import assert from 'node:assert/strict'
 import { install } from './prog3Loader.mjs'
 import { mount, nodes, text, enableEffects, flushEffects } from './prog3Dom.mjs'
@@ -88,27 +91,18 @@ test('historical navigation is closed, unique across blocks, and never contains 
   assert.ok(nodes(tree, n => n.type === 'input' && n.props['aria-label'] === 'Vægt · Pas 1-0 · pas 1, uge 1, Squat, øvelse 1, sæt 1').length)
 })
 
-test('navigation writes only the athlete key; restore handles remount, changed indices and athlete switches', async t => {
+test('ordre 2827: navigation gemmer ikke ugen, og en gemt uge flytter ikke Program væk fra ugen med i dag', async t => {
   enableEffects()
   const store = storage()
+  store.data.set(lastWeekKey('synthetic-qol'), '"qol-week-0"')
   mockStorage(t, store)
   const first = app()
   let tree = first.render(); await flushEffects(); tree = first.render()
+  assert.equal(first.props.viewingWeekIdx, 1, 'åbner på ugen med i dag')
+  assert.deepEqual(first.calls, [])
   button(tree, '← Forrige uge').props.onClick()
-  assert.deepEqual(store.writes, [[lastWeekKey('synthetic-qol'), '"qol-week-0"']])
-  const second = app({ allWeeks: [first.props.allWeeks[2], first.props.allWeeks[0], first.props.allWeeks[1]] })
-  second.render(); await flushEffects(); second.render()
-  assert.equal(second.props.viewingWeekIdx, 1, 'week identity survives index changes')
-  assert.deepEqual(second.calls, [], 'saved week is already open at the changed index')
-  const third = app()
-  third.render(); await flushEffects(); third.render()
-  assert.equal(third.props.viewingWeekIdx, 0)
-  assert.ok(third.calls.some(call => call[0] === 'past'))
-  third.update({ athlete: { id: 'synthetic-other' }, viewingWeekIdx: 1 })
-  third.render(); await flushEffects(); third.render()
-  assert.equal(third.props.viewingWeekIdx, 1)
-  assert.equal(store.reads.at(-1), lastWeekKey('synthetic-other'))
-  assert.equal(store.writes.length, 1, 'restore never overwrites another athlete or the saved week')
+  assert.deepEqual(store.writes, [])
+  assert.deepEqual(store.reads, [])
 })
 
 test('jump opens current or upcoming pass, then scrolls and focuses after its week is rendered', async t => {

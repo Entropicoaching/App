@@ -12,7 +12,7 @@ const paths = [
 const urls = new Set(paths.map(path => new URL(path, root).href))
 // Only unrelated ProgramTab presentation/calculation dependencies are doubled.
 const stubs = {
-  './programNaesteUge.mjs': 'export const upcomingProgramWeek=()=>false, programDayPreview=()=>null',
+  './programNaesteUge.mjs': 'export const upcomingProgramWeek=()=>false, programDayPreview=()=>null, vaelgNaestePas=()=>null',
   './IntensityExplanation.jsx': 'export default ()=>null',
   './programBlockOverview.mjs': 'export const DEFAULT_ENTROPI2=false,blockWeeks=()=>[],renderProgramBlockOverview=()=>null',
   './RestDays.jsx': 'export default ()=>null',
