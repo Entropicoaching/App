@@ -93,6 +93,8 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     ...(foodDayAvailable ? [
       ...(checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
       React.createElement(FoodLogEntry, { key: 'food-entry', entry: foodEntry, gateRef: foodGate, trackerFold })] : []),
+    // 2862 (fund 4): indkøbslisten står øverst i Uge og indkøb (efter kostvanekortet og Log mad), før kostplan og kostlog.
+    ...(shopping ? [shopping] : []),
     preview && React.createElement(UpcomingPlan, { athleteId, today: date, date: selected, client, planStart }),
     // This subtree keeps its identity while browsing. No load, date change or
     // disposal reaches today's diary, drafts, receipts or nested week planner.
@@ -112,9 +114,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
       tracker: React.createElement('p', null, 'Åbn Kostlog og vejning nedenfor for at kontrollere måltidet.') }),
     // Keep both the React host and all imperative/nested React content in place
     // across status transitions. The diary is usable before a plan is assigned.
-    // Ordre 2145 (Marc 24. nov.): en kostklient uden træning ser indkøbslisten over Kostlog; alle andre som før (efter Kostlog).
-    ...(kostKlient === true && shopping ? [shopping] : []),
+    // 2862: indkøbslisten står øverst i laget (ikke her).
     React.createElement('details', { key: 'tracker', open: true, ref: trackerFold },
-      React.createElement('summary', { style: { minHeight: 44, padding: 12, cursor: 'pointer' } }, 'Kostlog og vejning'), tracker)),
-    kostKlient === true ? null : shopping)
+      React.createElement('summary', { style: { minHeight: 44, padding: 12, cursor: 'pointer' } }, 'Kostlog og vejning'), tracker)))
 }
