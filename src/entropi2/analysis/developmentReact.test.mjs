@@ -58,7 +58,7 @@ test('real React gives the existing latest estimate priority over comparison and
   assert.match(rendered, /<p data-history-summary="true"[^>]*font-size:16px[^>]*font-weight:600/)
   assert.match(rendered, /steget 27,5 kg/)
   assert.match(rendered, /aria-label="Squat: datagrundlag"/)
-  assert.match(rendered, /<summary[^>]*>Datagrundlag<\/summary>/)
+  assert.match(rendered, /<summary[^>]*>Datagrundlag for Squat<\/summary>/)
   for (const extra of [{ fremgangLogs: [] }, { fremgangLogs: undefined },
     { fremgangLoading: true }, { fremgangError: true }])
     assert.doesNotMatch(html(extra), /data-development-latest|data-history-summary/)

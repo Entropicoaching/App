@@ -78,7 +78,7 @@ test('one and three lifts keep dated estimates, changes and stale warnings outsi
       const evidence = all.filter(({ node }) => node.type === 'details' && node.props['aria-label']?.endsWith(': datagrundlag'))
       assert.equal(evidence.length, names.length)
       evidence.forEach(({ node }) => {
-        assert.equal(text(node.props.children[0]), 'Datagrundlag')
+        assert.equal(text(node.props.children[0]), `Datagrundlag for ${node.props['aria-label'].replace(': datagrundlag', '')}`)
         assert.equal(marked(entries(node), 'data-history-value').length, 0)
       })
     }
