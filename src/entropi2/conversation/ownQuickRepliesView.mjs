@@ -73,6 +73,7 @@ export function ownQuickRepliesView({ node, button, controller, input }) {
       status.textContent = `${rows.length}/12 egne hurtigsvar. Vælg et svar, ret teksten og tryk Send.`
     } catch (e) { status.textContent = e.message }
   })
+  Object.assign(load.style, { background: 'transparent', color: '#d8d4ca', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 14px' })
   list.hidden = true; add.hidden = true
   root.append(load, status, list, add, editor)
   return {

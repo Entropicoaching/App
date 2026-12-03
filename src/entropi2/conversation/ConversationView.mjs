@@ -134,6 +134,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     renderQuick()
     quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen gemte hurtige svar.')
   })
+  Object.assign(loadQuick.style, { background: 'transparent', color: '#d8d4ca', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 14px' })
   const videoSelect = node('select'); videoSelect.setAttribute('aria-label', 'Video til tidsfeedback')
   videoSelect.value = ''
   const seconds = node('input'); seconds.type = 'number'; seconds.min = 0; seconds.max = 7199.99; seconds.step = '0.01'; seconds.value = ''
@@ -194,7 +195,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
           messages: state.thread.filter(item => item.kind === 'message').map(item => item.value),
           analyses: state.thread.filter(item => item.kind === 'video').map(item => item.value),
         })
-        week.hidden = false
+        // Ordre 2857: nul i alle tal ved siden af ulaeste beskeder modsiger listen (de er ikke fra denne uge); skjul resuméet da.
+        week.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
+          && state.thread.some(item => item.unreadCoach)
         weekLine.textContent = `Denne uge · ${counts.totalMessages} ${antalOrd(counts.totalMessages, 'besked', 'beskeder')} · ${counts.unansweredMessages} ${antalOrd(counts.unansweredMessages, 'ubesvaret', 'ubesvarede')} · ${counts.videoFeedback} video-feedback`
         weekDetails.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
         if (!weekDetails.hidden)
