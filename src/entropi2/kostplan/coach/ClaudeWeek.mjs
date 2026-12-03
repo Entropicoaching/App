@@ -15,6 +15,9 @@ const maerke = { display: 'inline-block', padding: '4px 10px', borderRadius: 999
 export function statusText(week) {
   if (week.status === 'sendt') return `Sendt ${kortDato(week.sentOn)}`
   if (week.status === 'aendret') return 'Ændret efter sending'
+  // 2876: dage, der allerede er hos atleten (sendt eller aktiveret), gør ugen til mere end et rent udkast.
+  const hosAtlet = week.days.filter(d => d.state === 'sendt')
+  if (hosAtlet.length) return `${hosAtlet.length} af 7 dage er allerede hos atleten: ${hosAtlet.map(d => d.label).join(', ')}`
   return 'Udkast fra Claude'
 }
 
