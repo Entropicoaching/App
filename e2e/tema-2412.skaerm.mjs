@@ -30,7 +30,7 @@ try {
     await page.screenshot({ path: join(OUT, navn), fullPage: false })
   }
   console.log('start (standard)', await tema())
-  await page.getByRole('button', { name: 'Mig', exact: true }).first().evaluate(el => el.click()); await page.waitForTimeout(800)
+  await page.locator('[data-entropi2-bundnav] summary').first().click(); await page.getByRole('button', { name: 'Mig', exact: true }).first().click(); await page.waitForTimeout(800)
   const valg = page.locator('[data-tema-valg]').first()
   await valg.scrollIntoViewIfNeeded()
   await page.screenshot({ path: join(OUT, '1-valget.png'), fullPage: false })
@@ -45,11 +45,11 @@ try {
   await page.reload(); await page.getByRole('button', { name: 'Hjem', exact: true }).first().waitFor({ state: 'attached', timeout: 25000 })
   console.log('system efter genindlaesning (telefon moerk)', await tema())
   // Hjem mørkt og lyst
-  await page.getByRole('button', { name: 'Mig', exact: true }).first().evaluate(el => el.click()); await page.waitForTimeout(800)
+  await page.locator('[data-entropi2-bundnav] summary').first().click(); await page.getByRole('button', { name: 'Mig', exact: true }).first().click(); await page.waitForTimeout(800)
   await page.locator('[data-tema-knap="moerk"]').click(); await page.waitForTimeout(300)
   await page.getByRole('button', { name: /Luk|Tilbage/ }).first().evaluate(el => el.click()).catch(() => {})
   await hjemBillede('2-hjem-moerk.png')
-  await page.getByRole('button', { name: 'Mig', exact: true }).first().evaluate(el => el.click()); await page.waitForTimeout(800)
+  await page.locator('[data-entropi2-bundnav] summary').first().click(); await page.getByRole('button', { name: 'Mig', exact: true }).first().click(); await page.waitForTimeout(800)
   await page.locator('[data-tema-knap="lys"]').click(); await page.waitForTimeout(300)
   await page.getByRole('button', { name: /Luk|Tilbage/ }).first().evaluate(el => el.click()).catch(() => {})
   await hjemBillede('3-hjem-lys.png')

@@ -19,7 +19,7 @@ export function navigationCases(BundNav) {
     const details = children[5]
     assert.ok(!details.props.open)
     assert.equal(text(nodes(details).find(n => n.type === 'summary')), 'Mere')
-    assert.deepEqual(buttons(details).map(text), ['Volumen', 'Mobilitet', 'Stævne'])
+    assert.deepEqual(buttons(details).map(text), ['Volumen', 'Mobilitet', 'Stævne', 'Mig', 'Skift til coach-visning', 'Se guiden igen', 'Log ud'])
     assert.deepEqual(buttons(legacy(root)).map(text), ['Hjem', 'Program', 'Volumen', 'Fremgang', 'Kost', 'Mobilitet', 'Beskeder', 'Stævne'])
   })
 
@@ -37,7 +37,7 @@ export function navigationCases(BundNav) {
     }
     assert.deepEqual(destinations, ['hjem', 'program', 'fremgang', 'kost', 'beskeder', 'volumen', 'mobilisering', 'stævnedag'])
     assert.equal(details.open, false)
-    assert.equal(focused, 3)
+    assert.equal(focused, 7)
   })
 
   test('cost permission and meet relevance apply equally to both presentations', () => {
@@ -88,11 +88,11 @@ export function navigationCases(BundNav) {
   test('all Entropi 2 controls fit 320px and declare touch targets at least 44px', () => {
     const bar = nav(render({ hasMeetPlan: true }))
     const controls = nodes(bar).filter(n => ['button', 'summary'].includes(n.type))
-    assert.equal(controls.length, 9)
+    assert.equal(controls.length, 13)
     for (const control of controls) {
       assert.ok(control.props.style.minHeight >= 44)
       assert.ok(control.props.style.minWidth >= 44)
-      assert.ok(nodes(control).some(n => n.type === 'svg'))
+      if (!control.props['data-konto-punkt']) assert.ok(nodes(control).some(n => n.type === 'svg'))
       if (control.type === 'button') assert.equal(control.props.type, 'button')
     }
     const topLevel = [bar.props.children].flat(Infinity).filter(n => n && typeof n === 'object')
@@ -138,7 +138,22 @@ export function navigationCases(BundNav) {
     let prevented = 0
     panel.props.onMouseDown({ preventDefault() { prevented++ } })
     assert.equal(prevented, 1)
-    assert.deepEqual(buttons(panel).map(text), ['Volumen', 'Mobilitet'])
+    assert.deepEqual(buttons(panel).map(text), ['Volumen', 'Mobilitet', 'Mig', 'Skift til coach-visning', 'Se guiden igen', 'Log ud'])
+  })
+
+  test('ordre 2849: Mig og kontopunkterne trykker på skjulte knapper i topbjælken og skjules uden dem', () => {
+    const bar = nav(render())
+    const klik = []
+    const gammel = globalThis.document
+    globalThis.document = { querySelector: selector => ({ click: () => klik.push(selector) }) }
+    try {
+      for (const button of buttons(bar).filter(b => b.props['data-konto-punkt']))
+        button.props.onClick({ currentTarget: { closest: () => ({ open: true, querySelector: () => ({ focus() {} }) }) } })
+    } finally { globalThis.document = gammel }
+    assert.deepEqual(klik, ['mig', 'coach', 'guide', 'logud'].map(k => `[data-konto-proxy="${k}"]`))
+    const css = text(nodes(render()).find(n => n.type === 'style'))
+    assert.match(css, /\[data-entropi2-athlete\] \[data-konto-topbar\]\s*\{\s*display: none !important;/)
+    for (const k of ['mig', 'coach', 'guide', 'logud']) assert.ok(css.includes(`body:not(:has([data-konto-proxy="${k}"])) [data-konto-punkt="${k}"]`))
   })
 
   test('OFF keeps the legacy menu; only the existing athlete marker enables Entropi 2 styles', () => {

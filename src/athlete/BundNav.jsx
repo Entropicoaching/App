@@ -2,6 +2,19 @@
 // Scope the new navigation to that marker; the legacy/OFF navigation stays intact.
 import { NAV_ITEMS } from './NavItems'
 
+// Ordre 2849: Mig og kontopunkterne (før i topbjælken) ligger under Mere. Ramme har skjulte knapper med
+// data-konto-proxy; punktet vises kun, når den tilsvarende knap findes (fx ikke i coachens forhåndsvisning).
+const KONTO_PUNKTER = [
+  { key: 'mig', label: 'Mig' },
+  { key: 'coach', label: 'Skift til coach-visning' },
+  { key: 'guide', label: 'Se guiden igen' },
+  { key: 'logud', label: 'Log ud', farve: '#e05555' },
+]
+const KONTO_CSS = KONTO_PUNKTER.map(p => `body:not(:has([data-konto-proxy="${p.key}"])) [data-konto-punkt="${p.key}"] { display: none; }`).join(' ')
+const trykKonto = key => {
+  if (typeof document !== 'undefined') document.querySelector(`[data-konto-proxy="${key}"]`)?.click()
+}
+
 function BundNav({
   athlete, hasMeetPlan, setTab, sharedVideoAnalyses, tab, unreadMsgCount, visKost = true,
 }) {
@@ -26,6 +39,14 @@ function BundNav({
     details.open = false
     details.querySelector('summary')?.focus()
   }
+  const kontoButton = ({ key, label, farve }) => (
+    <button key={key} type="button" data-konto-punkt={key}
+      onClick={event => { closeMore(event.currentTarget.closest('details')); trykKonto(key) }}
+      style={{ ...controlStyle(false), flexDirection: 'row', gap: 12, width: '100%', justifyContent: 'flex-start',
+        padding: '8px 16px 8px 48px', fontSize: 14, ...(farve ? { color: farve } : {}) }}>
+      <span>{label}</span>
+    </button>
+  )
   const itemButton = ({ key, label, icon }, inMore = false) => (
     <button key={key} type="button" aria-current={tab === key ? 'page' : undefined}
       aria-label={key === 'beskeder' && hasUnread ? 'Beskeder, ulæst indhold' : undefined}
@@ -51,6 +72,8 @@ function BundNav({
         [data-entropi2-bundnav] { display: none; }
         [data-entropi2-athlete] [data-entropi2-legacy-bundnav] { display: none !important; }
         [data-entropi2-athlete] [data-entropi2-bundnav] { display: flex; }
+        [data-entropi2-athlete] [data-konto-topbar] { display: none !important; }
+        ${KONTO_CSS}
         [data-entropi2-bundnav] summary { list-style: none; }
         [data-entropi2-bundnav] summary::-webkit-details-marker { display: none; }
         [data-entropi2-bundnav] :is(button, summary):focus-visible {
@@ -98,7 +121,7 @@ function BundNav({
           background: '#1c1c18', borderTop: '1px solid rgba(237,234,226,0.15)',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {primary.map(item => itemButton(item))}
-        {more.length > 0 && <details style={{ flex: '1 1 0', minWidth: 44 }}
+        <details style={{ flex: '1 1 0', minWidth: 44 }}
           onBlur={event => {
             if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
           }}
@@ -122,8 +145,9 @@ function BundNav({
             maxHeight: 'min(60vh, 24rem)', overflowY: 'auto', background: '#1c1c18',
             border: '1px solid #777267', borderRadius: '8px 8px 0 0', boxShadow: '0 -4px 20px #0006' }}>
             {more.map(item => itemButton(item, true))}
+            {KONTO_PUNKTER.map(p => kontoButton(p))}
           </div>
-        </details>}
+        </details>
       </nav>
     </>
   )
