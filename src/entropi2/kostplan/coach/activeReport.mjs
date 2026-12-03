@@ -69,8 +69,10 @@ export function activeReportView(create, result, onRetry, draftVisible = false) 
         ? 'Aktivering er ikke tilgængelig: kostplanens tabeller mangler. Lokale kladder er ikke delt med atleten.'
         : result.activePlan
           ? 'Atleten har en bekræftet aktiv kostplan. Der er endnu ingen måltidslogs i perioden.'
-          : 'Ingen aktiv kostplan blev fundet for atleten og datoen.'),
-      typeof onRetry === 'function' && create('button', { type: 'button', style: { minHeight: 44 }, onClick: onRetry }, 'Kontrollér aktivering igen'))
+          : result.activePlan === null ? 'Atleten har endnu ingen kostplan.'
+            : 'Ingen aktiv kostplan blev fundet for atleten og datoen.'),
+      // A confirmed empty read (activePlan null) has nothing to recheck; unknown reads keep the button.
+      typeof onRetry === 'function' && !(result.state === 'ready' && result.activePlan === null) && create('button', { type: 'button', style: { minHeight: 44 }, onClick: onRetry }, 'Kontrollér aktivering igen'))
   }
   // Summary stays visible in Kost & mål; individual days are folded by the
   // existing report view. Weight is already shown by the host, so not repeated.

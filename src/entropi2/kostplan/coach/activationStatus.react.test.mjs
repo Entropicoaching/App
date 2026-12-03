@@ -60,7 +60,7 @@ test('real mounted portal shows schema/active state before first meal log and co
     assert.equal(f.writes().length, 0)
     delete f.options.missing
     await act(async () => { click(button('Kontrollér aktivering igen')); await settle() })
-    assert.match(host.textContent, /Ingen aktiv kostplan/)
+    assert.match(host.textContent, /Atleten har endnu ingen kostplan/)
     await open()
     const activate = button('Aktivér for atleten'); assert.ok(activate); assert.equal(activate.disabled, false)
     await act(async () => { click(activate); await settle() })

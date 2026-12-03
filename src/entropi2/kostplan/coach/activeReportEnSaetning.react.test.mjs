@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import PortalPlan from './PortalPlan.mjs'
+import { activeReportView } from './activeReport.mjs'
 import { openPortalPlan } from './portalModel.mjs'
 import { sessionReactDocument } from '../../session/sessionQuickSetReactDom.mjs'
 import { syntheticTables, tableNames, flush } from './activation.fixture.mjs'
@@ -20,8 +21,8 @@ function editor(storage) {
 }
 
 
-const noPlan = /Ingen aktiv (kostplan|plan) blev fundet/g
-const count = host => (host.textContent.match(noPlan) ?? []).length
+const sentence = /Ingen aktiv (kostplan|plan) blev fundet|Atleten har endnu ingen kostplan/
+const count = host => (host.textContent.match(new RegExp(sentence, 'g')) ?? []).length
 
 test('coach Kost tab without an active plan says so once, also with the draft open (ordre 1687)', async () => {
   const f = syntheticTables(), storage = memoryStorage(), c = editor(storage)
@@ -47,19 +48,19 @@ test('coach Kost tab without an active plan says so once, also with the draft op
   try {
     root = createRoot(host)
     await act(async () => { root.render(h(PortalPlan, props)); await settle() })
-    // Draft closed: the report carries the sentence and the recheck button.
+    // Draft closed: the report carries the sentence; with no plan there is nothing to recheck.
     assert.equal(count(host), 1)
-    assert.ok(host.querySelectorAll('button').some(n => n.textContent === 'Kontrollér aktivering igen'))
+    assert.ok(!host.querySelectorAll('button').some(n => n.textContent === 'Kontrollér aktivering igen'))
     const details = host.querySelectorAll('details').find(n => n.querySelector('summary')?.textContent === 'Kostplan')
     await act(async () => { details.open = true; details.dispatch('toggle', { target: details }); await settle() })
     // Draft open: Dagsplan has the sentence, the report does not repeat it.
     assert.match(host.textContent, /Dagsplan/)
     assert.equal(count(host), 1)
-    assert.ok(host.querySelectorAll('button').some(n => n.textContent === 'Kontrollér aktivering igen'))
+    assert.ok(!host.querySelectorAll('button').some(n => n.textContent === 'Kontrollér aktivering igen'))
     await act(async () => { details.open = false; details.dispatch('toggle', { target: details }); await settle() })
     // Draft folded again: the sentence is back in the report, outside the folded draft.
     const inDetails = n => { for (let x = n.parentNode; x; x = x.parentNode) if (x.tagName?.toLowerCase() === 'details') return true; return false }
-    const shown = host.querySelectorAll('p').filter(n => /Ingen aktiv (kostplan|plan) blev fundet/.test(n.textContent) && !inDetails(n))
+    const shown = host.querySelectorAll('p').filter(n => sentence.test(n.textContent) && !inDetails(n))
     assert.equal(shown.length, 1)
   } finally {
     try { if (root) await act(async () => root.unmount()) }
@@ -70,4 +71,15 @@ test('coach Kost tab without an active plan says so once, also with the draft op
       }
     }
   }
+})
+
+// The recheck button is only dropped for a confirmed empty read; unknown or active states keep it.
+test('Kontrollér aktivering igen vises kun når der er noget at kontrollere', () => {
+  const create = (type, props, ...children) => ({ type, props, children: children.flat(Infinity).filter(Boolean) })
+  const labels = node => !node || typeof node !== 'object' ? [] : [node.type === 'button' ? node.children.join('') : '', ...node.children.flatMap(labels)]
+  const hasButton = result => labels(activeReportView(create, result, () => {})).includes('Kontrollér aktivering igen')
+  assert.equal(hasButton({ state: 'ready', report: null, activePlan: null }), false)
+  assert.equal(hasButton({ state: 'ready', report: null, activePlan: { id: 'plan' } }), true)
+  assert.equal(hasButton({ state: 'unavailable', report: null }), true)
+  assert.equal(hasButton({ state: 'ready', report: null }), true)
 })
