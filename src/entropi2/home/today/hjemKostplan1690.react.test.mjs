@@ -82,7 +82,7 @@ test('1690: uden plan er Mad-rækken uændret', gate, async () => {
   const m = await mount({ u5Client: fakeClient({}), setTab() {} })
   try {
     assert.match(m.meal(), /Log mad/)
-    assert.match(m.meal(), /Søg eller vælg en favorit under Kost\./)
+    assert.doesNotMatch(m.meal(), /Søg eller vælg en favorit under Kost/)
     assert.doesNotMatch(m.host.textContent, /kostplan/i)
   } finally { await m.done() }
 })
@@ -100,14 +100,14 @@ test('1690: fejler planlæsningen, står den gamle tekst og ingen fejl', gate, a
   for (const fail of ['kostplan_v1_versions', 'kostplan_v1_plans', 'kostplan_v1_approvals']) {
     const m = await mount({ u5Client: fakeClient(planTables(), { fail }), setTab() {} })
     try {
-      assert.match(m.meal(), /Søg eller vælg en favorit under Kost\./, fail)
+      assert.doesNotMatch(m.meal(), /Søg eller vælg en favorit under Kost/, fail)
       assert.doesNotMatch(m.host.textContent, /fejl|kostplan/i, fail)
       assert.equal(m.host.querySelector?.('[role="alert"]') ?? null, null)
     } finally { await m.done() }
   }
   const thrown = await mount({ u5ReadMeals: async () => ({ status: 'ready', today: 0, yesterday: [] }),
     u5ReadPlan: async () => { throw Error('syntetisk') }, setTab() {} })
-  try { assert.match(thrown.meal(), /Søg eller vælg en favorit under Kost\./) } finally { await thrown.done() }
+  try { assert.doesNotMatch(thrown.meal(), /Søg eller vælg en favorit under Kost/) } finally { await thrown.done() }
 })
 
 test('1690: planen læses én gang pr. atlet og dag, ikke ved hver gengivelse', gate, async () => {

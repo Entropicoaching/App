@@ -233,8 +233,8 @@ export default function TodayCard(props) {
     copy?.undoResult ? undoResultLine()
       : copy && !copy.running && copy.saved < copy.total
           ? h('p', { role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`)
-          : h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
-            || (copyList.length ? 'Spiste du andet? Ret det under Kost.' : 'Søg eller vælg en favorit under Kost.')))
+          : (planText || copyList.length) ? h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
+            || 'Spiste du andet? Ret det under Kost.') : null)
 
   const rows = { weight: weightRow, readiness: readinessRow, meal: mealRow }
   // U6 (kontrollens U5-bemærkning): Mad står øverst i kortet, så knappen ses over bundmenuen ved åbning

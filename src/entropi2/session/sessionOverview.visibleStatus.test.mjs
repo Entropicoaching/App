@@ -83,12 +83,12 @@ test('first normal mount exposes mixed confirmed/skip/unconfirmed totals while c
 })
 
 test('closed summary follows actual controller/projection for unavailable, failed, conflicting and foreign snapshots', () => {
-  const remaining = '0 registreret · 0 sprunget over · 6 tilbage'
-  const uncertain = '0 registreret · 0 sprunget over · 5 tilbage · 1 ikke bekræftet'
-  const unavailable = '0 registreret · 0 sprunget over · 0 tilbage · 6 ikke bekræftet'
+  const remaining = '0 registreret · 6 tilbage'
+  const uncertain = '0 registreret · 5 tilbage · 1 ikke bekræftet'
+  const unavailable = '0 registreret · 0 tilbage · 6 ikke bekræftet'
   const cases = [
     ['empty', {}, remaining],
-    ['duplicate confirmed', { exerciseLogs: [row('visible-a', 1), row('visible-a', 1)] }, '1 registreret · 0 sprunget over · 5 tilbage'],
+    ['duplicate confirmed', { exerciseLogs: [row('visible-a', 1), row('visible-a', 1)] }, '1 registreret · 5 tilbage'],
     ['saved skip', { exerciseLogs: [row('visible-a', 1, { skipped: true })] }, '0 registreret · 1 sprunget over · 5 tilbage'],
     ['conflicting duplicates', { exerciseLogs: [row('visible-a', 1), row('visible-a', 1, { skipped: true })] }, uncertain],
     ['optimistic', { exerciseLogs: [row('visible-a', 1, { _optimistic: true })] }, uncertain],
@@ -120,11 +120,11 @@ test('closed summary distinguishes an incomplete plan from a known zero count', 
   try {
     f.session.exercises[1].sets = null; f.view.update()
     button(f.root, 'Start dagens pas').click()
-    expectCounts(f.root, '0 registreret · 0 sprunget over · 3 tilbage · Planen er ufuldstændig')
+    expectCounts(f.root, '0 registreret · 3 tilbage · Planen er ufuldstændig')
     assert.ok(!fold(f.root).open)
     f.session.exercises[1].sets = 0; f.view.update()
     button(f.root, 'Start dagens pas').click()
-    expectCounts(f.root, '0 registreret · 0 sprunget over · 3 tilbage')
+    expectCounts(f.root, '0 registreret · 3 tilbage')
     assert.deepEqual(f.writes, [])
   } finally { f.dispose() }
 })
@@ -134,14 +134,14 @@ test('actual form acknowledgement updates closed counts only when confirmed and 
   const f = fixture({ onLogSet(...args) { f.writes.push(args); return new Promise(resolve => { acknowledge = resolve }) } })
   try {
     f.root.querySelector('form').dispatch('submit')
-    const waiting = '0 registreret · 0 sprunget over · 5 tilbage · 1 ikke bekræftet'
+    const waiting = '0 registreret · 5 tilbage · 1 ikke bekræftet'
     expectCounts(f.root, waiting)
     assert.ok(!fold(f.root).open)
     f.p.exerciseLogs = [row('visible-a', 1, { logged_at: '2026-11-03T12:00:00Z' })]; f.view.update()
     expectCounts(f.root, waiting)
     assert.equal(f.view.controller.state().phase, 'saving')
     acknowledge({ phase: 'saved' }); await tick()
-    expectCounts(f.root, '1 registreret · 0 sprunget over · 5 tilbage')
+    expectCounts(f.root, '1 registreret · 5 tilbage')
     assert.ok(!fold(f.root).open)
     assert.equal(f.view.controller.state().key, 'visible-a_2')
     const rest = f.root.querySelector('.e2-rest')
@@ -160,12 +160,12 @@ test('actual form acknowledgement updates closed counts only when confirmed and 
 test('pending and parked host updates stay unconfirmed until actual confirmed rows arrive', () => {
   const f = fixture({ exerciseLogs: [row('visible-a', 1, { _optimistic: true })], pendingSyncKeys: ['visible-a_1'] })
   try {
-    const uncertain = '0 registreret · 0 sprunget over · 5 tilbage · 1 ikke bekræftet'
+    const uncertain = '0 registreret · 5 tilbage · 1 ikke bekræftet'
     expectCounts(f.root, uncertain)
     f.p.pendingSyncKeys = []; f.p.parkedSets = [{ exerciseId: 'visible-a', setNumber: 1 }]; f.view.update()
     expectCounts(f.root, uncertain)
     f.p.parkedSets = []; f.p.exerciseLogs = [row('visible-a', 1)]; f.view.update()
-    expectCounts(f.root, '1 registreret · 0 sprunget over · 5 tilbage')
+    expectCounts(f.root, '1 registreret · 5 tilbage')
     assert.ok(!fold(f.root).open)
     assert.deepEqual(f.writes, [])
   } finally { f.dispose() }
@@ -180,7 +180,7 @@ test('summary updates preserve drafts and focus, and native return stays scoped 
     }
     toggle(fold(f.root))
     f.p.exerciseLogs = [row('visible-b', 1)]; f.view.update()
-    const summary = expectCounts(f.root, '1 registreret · 0 sprunget over · 5 tilbage')
+    const summary = expectCounts(f.root, '1 registreret · 5 tilbage')
     assert.equal(fold(f.root).open, true)
     assert.equal(f.root.ownerDocument.activeElement, summary)
     for (const [field, value] of [['weight', '42,5'], ['reps', '6'], ['rpe', '8,5'], ['note-text', 'Hold denne kladde']])
@@ -194,7 +194,7 @@ test('summary updates preserve drafts and focus, and native return stays scoped 
   for (const change of ['readonly', 'day', 'athlete', 'week', 'session', 'off', 'unmount']) {
     const scoped = fixture()
     try {
-      const summary = expectCounts(scoped.root, '0 registreret · 0 sprunget over · 6 tilbage')
+      const summary = expectCounts(scoped.root, '0 registreret · 6 tilbage')
       toggle(fold(scoped.root))
       const back = button(scoped.root, 'Tilbage til dit sæt')
       if (change === 'readonly') scoped.p.readOnly = true
@@ -209,7 +209,7 @@ test('summary updates preserve drafts and focus, and native return stays scoped 
       assert.equal(scoped.root.ownerDocument.activeElement, before, change)
       scoped.view.update(); back.click()
       if (['readonly', 'day'].includes(change)) {
-        expectCounts(scoped.root, '0 registreret · 0 sprunget over · 6 tilbage')
+        expectCounts(scoped.root, '0 registreret · 6 tilbage')
         assert.equal(fold(scoped.root).open, false)
       } else assert.equal(fold(scoped.root), null, change)
       assert.equal(summary.isConnected, false)
@@ -232,7 +232,7 @@ test('real React SessionScreen renders live closed counts on first open and host
     f.p.exerciseLogs = [row('visible-a', 1)]
     await act(async () => root.render(h(SessionScreen, f.p)))
     await act(async () => button(host, 'Start dagens pas').click())
-    expectCounts(host, '1 registreret · 0 sprunget over · 5 tilbage')
+    expectCounts(host, '1 registreret · 5 tilbage')
     assert.ok(!fold(host).open)
     const keyBefore = host.querySelector('[data-overview-current]').textContent
     const input = host.querySelector('[data-field="weight"]')

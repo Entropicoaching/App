@@ -91,11 +91,11 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
       slots.append(el('li', `Sæt ${set}: ${labels[status]}${current ? ' · Nu' : ''}`, attrs))
     }
     // Compact progress stays visible even while the prescription is folded.
-    const progress = el('p', `${exerciseCounts.completed} registreret · ${exerciseCounts.skipped} sprunget over · ${exerciseCounts.remaining} tilbage` +
+    const progress = el('p', `${exerciseCounts.completed} registreret${exerciseCounts.skipped ? ` · ${exerciseCounts.skipped} sprunget over` : ''} · ${exerciseCounts.remaining} tilbage` +
       (exerciseCounts.unconfirmed ? ` · ${exerciseCounts.unconfirmed} ikke bekræftet` : ''), { class: 'overview-progress' })
     fold.append(slots); li.append(fold, progress); list.append(li)
   }
-  const countText = `${counts.completed} registreret · ${counts.skipped} sprunget over · ${counts.remaining} tilbage` +
+  const countText = `${counts.completed} registreret${counts.skipped ? ` · ${counts.skipped} sprunget over` : ''} · ${counts.remaining} tilbage` +
     (counts.unconfirmed ? ` · ${counts.unconfirmed} ikke bekræftet` : '') + (incomplete ? ' · Planen er ufuldstændig' : '')
   overviewSummary.append(el('span', countText, { class: 'overview-dosage' }))
   overview.append(el('p', countText, { 'data-overview-counts': '' }), list)

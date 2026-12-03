@@ -257,7 +257,7 @@ export default function AthleteHome(props) {
         : kostKlient ? 'Din kost i dag'
         : target?.session.title || (target ? 'Træning' : holiday ? `Du er på ferie til ${holiday.until}` : labels[model.kind] || labels.missing)),
       target ? h('div', null,
-        model.date && h('p', { style: s.text }, model.date === model.today ? 'I dag' : danishDate(model.date)),
+        model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
         !props.sessionReadOnly && h('button', { type: 'button', style: s.primary, disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text }, retryWeek

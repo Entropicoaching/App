@@ -112,7 +112,7 @@ test('strict projection ignores foreign/old-week/future/other-session logs and e
     row('oc', 1, { logged_at: '2026-11-04T12:00:00Z' }), row('oa', 99)] })
   toggle(fold(f.root))
   assert.deepEqual(statuses(fold(f.root)), ['remaining', 'remaining', 'remaining', 'remaining', 'remaining', 'remaining'])
-  assert.match(fold(f.root).textContent, /0 registreret · 0 sprunget over · 6 tilbage/)
+  assert.match(fold(f.root).textContent, /0 registreret · 6 tilbage/)
   f.p.exerciseLogs = [row('oa', 1), row('oa', 1, { skipped: true })]; f.view.update()
   assert.equal(statuses(fold(f.root))[0], 'unknown')
   f.p.exerciseLogsLoading = true; f.view.update()
