@@ -1137,7 +1137,7 @@ export default function ProgramTab({
                     )}
                   </div>
                 ))}
-                {coachTabCleanup && !weeks.some(w => w.sessions?.length > 0) && toolsRequested !== selectedAthlete?.id && <button style={s.btnGhost} onClick={() => setToolsRequested(selectedAthlete?.id)}>Åbn programværktøjer</button>}
+                {coachTabCleanup && weeks.length > 0 && !weeks.some(w => w.sessions?.length > 0) && toolsRequested !== selectedAthlete?.id && <button style={s.btnGhost} onClick={() => setToolsRequested(selectedAthlete?.id)}>Åbn programværktøjer</button>}
                 {(!coachTabCleanup || weeks.some(w => w.sessions?.length > 0) || toolsRequested === selectedAthlete?.id) && <CoachProgramTools enabled={coachProgramToolsEnabled} athleteId={selectedAthlete?.id}
                   weeks={weeks} client={supabase} />}
               </div>)
