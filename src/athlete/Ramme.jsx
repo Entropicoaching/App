@@ -135,7 +135,15 @@ function Ramme({
               coach-konto der (fx pga. et cachet rolle-opslag, se App.jsx)
               stod fast i atlet-visningen uden at skulle logge helt ud og ind. */}
           {!onExitPreview && (
-            <div style={{ position: 'relative' }}>
+            <div data-konto-topbar="" style={{ position: 'relative' }}>
+              {/* Ordre 2849: i Entropi 2 ligger kontopunkterne under bundnavens Mere. Skjulte knapper bærer de samme handlinger,
+                  så BundNav kan trykke på dem uden at AthleteView ændres; topbjælken viser kun dato og titel. */}
+              {onRecheckRole && <button type="button" data-konto-proxy="coach" tabIndex={-1} style={{ display: 'none' }}
+                onClick={() => { setAccountMenuOpen(false); handleRecheckRole() }} disabled={recheckingRole}>Skift til coach-visning</button>}
+              <button type="button" data-konto-proxy="guide" tabIndex={-1} style={{ display: 'none' }}
+                onClick={() => { setAccountMenuOpen(false); restartOnboardingGuide() }}>Se guiden igen</button>
+              <button type="button" data-konto-proxy="logud" tabIndex={-1} style={{ display: 'none' }}
+                onClick={() => { setAccountMenuOpen(false); askConfirm(logOutQuestion(countOfflineSets(athleteId)), () => signOutHard()) }}>Log ud</button>
               <button
                 onClick={() => setAccountMenuOpen(o => !o)}
                 aria-label="Konto"

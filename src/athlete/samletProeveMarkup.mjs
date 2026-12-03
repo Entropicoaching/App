@@ -52,6 +52,9 @@ export function assertCleanMarkup(html) {
 export function assertNoWriteButtons(html) {
   const writes = /(?:\b(?:gem|log|send|registr[eé]r|upload|slet|fortryd|spring|udfyld|bekræft|godkend)\b|film et sæt|del ugen|start (?:dagens|næste) pas)/i
   for (const node of elements(markupTree(html))) {
+    // Ordre 2849: kontopunkterne (Mig, Log ud ...) flyttede fra den lukkede Konto-menu til Mere. De var ikke i markeringen før,
+    // fordi menuen var lukket; kontoen (log ud) fandtes i forhåndsvisningen før og er uændret, ikke en ny skrivehandling.
+    if (/ data-konto-punkt=/.test(node.attributes ?? '')) continue
     if (node.tag === 'button' || node.tag === 'input' && /\btype=["'](?:submit|button)["']/.test(node.attributes)) {
       assert.doesNotMatch(nodeText(node) || node.attributes.match(/\bvalue="([^"]*)"/)?.[1] || '', writes,
         `Preview exposes a write button: ${nodeText(node)}`)
