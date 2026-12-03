@@ -47,7 +47,7 @@ export function lavProfilTal({
     const name = log.exercises?.name
     if (name && (log.weight > 0 || log.reps_completed > 0)) {
       if (!lastLogPerExercise[name]) lastLogPerExercise[name] = []
-      lastLogPerExercise[name].push({ weight: log.weight, reps_completed: log.reps_completed, logged_at: log.logged_at })
+      lastLogPerExercise[name].push({ weight: log.weight, reps_completed: log.reps_completed, logged_at: log.logged_at, rpe_actual: log.rpe_actual })
     }
   }
 

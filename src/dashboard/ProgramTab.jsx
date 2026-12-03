@@ -1044,7 +1044,7 @@ export default function ProgramTab({
                                               )
                                               if (last) return (
                                                 <div ref={node => restoreRecommendedFocus(node, recommendedReturn, ex.id)} role="button" tabIndex={0} aria-label={`Rediger anbefalet vægt for ${ex.name}`} onKeyDown={activateOnKey} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginTop: '0.25rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }} onClick={() => { setEditingRecommended(ex.id); setRecommendedInput('') }}>
-                                                  Sidst logget: {komma(last.weight)}kg × {last.reps_completed} reps <span style={{ opacity: 0.6 }}>✎</span>
+                                                  Sidst logget: {komma(last.weight)}kg × {last.reps_completed} reps{last.rpe_actual ? ` @${komma(last.rpe_actual)}` : ''} <span style={{ opacity: 0.6 }}>✎</span>
                                                 </div>
                                               )
                                               return (
