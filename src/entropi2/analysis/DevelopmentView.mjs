@@ -86,7 +86,7 @@ export default function DevelopmentView(props = {}) {
           h('ol', { style: { paddingLeft: 20, fontSize: 14, lineHeight: 1.6 } },
             ...lift.points.filter(p => p.value !== null).map(p => h('li', { key: p.start, 'data-history-value': true }, `${date(p.day)}: ${number(p.value)} kg e1RM`)))),
         h('details', { 'aria-label': `${lift.lift}: datagrundlag` },
-          h('summary', { style: summaryStyle }, 'Datagrundlag'),
+          h('summary', { style: summaryStyle }, `Datagrundlag for ${lift.lift}`),
           lift.evidence && text(lift.evidence),
           outlook && text(`Skønnet om 4 uger bygger på ${outlook.weeks} ${antalOrd(outlook.weeks, 'uge', 'uger')} med tunge sæt, ${date(outlook.firstDay)}–${date(outlook.lastDay)}, inden for de seneste 12 uger. Modelmargin: ${number(outlook.lower)}–${number(outlook.upper)} kg e1RM; ikke et statistisk konfidensinterval.`),
           outlook && text('Fremskrivningen kræver mindst 8 uger med data over mindst 56 dage og et seneste tungt sæt højst 14 dage gammelt. Ustabile eller ekstreme forløb giver intet skøn. Tal med coachen om retningen.')))
@@ -107,7 +107,7 @@ export default function DevelopmentView(props = {}) {
     model.insights.length > 0 && h('section', { 'aria-label': 'Dine indsigter' },
       h('h3', null, 'Dine indsigter'),
       h('ul', { style: { paddingLeft: 20 } }, ...model.insights.map((insight, i) => h('li', { key: i },
-        text(insight.text), h('details', null, h('summary', { style: summaryStyle }, 'Datagrundlag'), text(insight.evidence)))))),
+        text(insight.text), h('details', null, h('summary', { style: summaryStyle }, 'Se hvorfor'), text(insight.evidence)))))),
     h('h3', null, hasIntensity ? 'Volumen og intensitet over tid' : 'Volumen over tid'),
     hasVolume && loadChart(model, 'Volumen pr. uge · kg × gentagelser', w => w.sets ? w.tonnage : null, 'kg × gentagelser'),
     hasIntensity && loadChart(model, 'Intensitet pr. uge · andel sæt ≥80 %', w => w.highShare, '%'),
