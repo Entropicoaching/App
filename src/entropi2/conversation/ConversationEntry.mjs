@@ -67,7 +67,7 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
   const athleteId = role === 'athlete' ? entry.athlete?.id : entry.selectedAthlete?.id
   const ownerId = entry.session?.user?.id
   const [feedback, setFeedback] = useState(null)
-  // Ordre 2132: en kostklient ser ikke "Send video" og "Del et sæt fra passet". Mens læsningen kører eller fejler, vises de.
+  // Ordre 2132: en kostklient ser ikke "Film et sæt". Mens læsningen kører eller fejler, vises de.
   const [skjul, setSkjul] = useState({ athleteId: null, value: false })
   const skjulRef = useRef(false); skjulRef.current = skjul.athleteId === athleteId && skjul.value === true
   const kostPakke = entry.athlete?.kostPakke === true

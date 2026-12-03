@@ -1,5 +1,5 @@
-export function athleteSharingView({ node, button, controller }) {
-  const root = node('details'), summary = node('summary', 'Del et sæt fra passet')
+export function athleteSharingView({ node, button, controller, upload }) {
+  const root = node('details'), summary = node('summary', 'Film et sæt')
   root.open = false
   Object.assign(root.style, { marginTop: '16px' })
   Object.assign(summary.style, { minHeight: '44px', cursor: 'pointer' })
@@ -21,8 +21,8 @@ export function athleteSharingView({ node, button, controller }) {
     await attempt
   })
   set.addEventListener('input', updateSend); note.addEventListener('input', updateSend)
-  root.append(summary, node('p', 'Beskriv sættet, og tilføj en kort note. Det sendes som en besked til coachen.'),
-    set, note, send, node('p', 'Vil du dele video fra passet? Tryk Send video og tilføj din note i videovinduet.'))
+  root.append(summary, node('p', 'Åbn videoen og tilføj din note i videovinduet, eller beskriv sættet her. Det sendes som en besked til coachen.'),
+    ...(upload ? [upload] : []), set, note, send)
   return {
     root,
     update(state) {

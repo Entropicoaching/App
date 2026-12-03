@@ -168,7 +168,7 @@ async function main() {
     })
     await trin(atlet, 'atlet-vaegt', 1, async () => {
       await atlet.getByRole('button', { name: 'Hjem', exact: true }).click()
-      const felt = atlet.getByLabel('Vægt i kg', { exact: true })
+      const felt = atlet.getByLabel('Din kropsvægt i kg', { exact: true })
       await felt.waitFor({ timeout: 10000 })
       await felt.fill('82.4')
       await atlet.getByRole('button', { name: /^Gem / }).first().click()

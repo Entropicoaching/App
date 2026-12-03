@@ -110,9 +110,11 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   // Ordre 2035f: sekundære veje som tekstlinks, så kun Send ligner en knap.
   const linkStyle = { background: 'transparent', border: '0', padding: '0', color: '#c8923a', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer', font: 'inherit' }
   Object.assign(reload.style, linkStyle, { display: 'block', marginBottom: '8px' })
-  const upload = button('Send video', () => controller.upload())
+  // Ordre 2850 (fund 13): video og delt sæt er ét valg, "Film et sæt"; videoknappen ligger i det foldede valg.
+  const hasShare = typeof controller.shareSet === 'function'
+  const upload = button(hasShare ? 'Åbn video' : 'Film et sæt', () => controller.upload())
   upload.title = 'Åbn videodeling fra passet og tilføj en kort note.'
-  const sharing = typeof controller.shareSet === 'function' ? athleteSharingView({ node, button, controller }) : null
+  const sharing = hasShare ? athleteSharingView({ node, button, controller, upload }) : null
   const quick = node('div'), quickStatus = node('p')
   Object.assign(quick.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' })
   const renderQuick = () => quick.replaceChildren(...templates.map(row => button(row.name, () => {
@@ -221,7 +223,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const nextComposition = `${state.role}:${retry.hidden}:${traening}`
     if (composition !== nextComposition) {
       composition = nextComposition
-      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening ? [upload] : []))
+      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []))
       compose.replaceChildren(...(state.role === 'coach' && controller.weeklyLetter ? [letterTools] : []),
         input, actions, ...(state.role === 'coach' ? [coach] : sharing && traening ? [sharing.root] : []))
     }

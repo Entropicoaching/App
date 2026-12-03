@@ -172,7 +172,7 @@ test('real React athlete: one-tap answer, set with note, empty, read/send error,
     await click('Ja')
     assert.equal(writes.length, 1); assert.equal(writes[0].content, 'Svar på: Har du energi?\nJa')
     assert.equal(find(host, 'button').some(n => n.textContent === 'Ja'), false)
-    const details = find(host, 'details').find(n => n.children[0].textContent === 'Del et sæt fra passet')
+    const details = find(host, 'details').find(n => n.children[0].textContent === 'Film et sæt')
     assert.equal(details.open, false); details.open = true
     const set = find(host, 'input').find(n => n.attributes['aria-label'] === 'Sæt fra passet')
     const note = find(host, 'textarea').find(n => n.attributes['aria-label'] === 'Kort note til coachen')
@@ -188,7 +188,7 @@ test('real React athlete: one-tap answer, set with note, empty, read/send error,
     assert.equal(writes.at(-1).id, id)
     assert.equal(writes.at(-1).content, 'Fra passet · Squat, sæt 1 · 80 kg × 5\nTungt i dag')
     assert.equal(set.value, ''); assert.equal(note.value, '')
-    await click('Send video'); assert.equal(uploads, 1)
+    await click('Åbn video'); assert.equal(uploads, 1)
     failRead = true; await act(async () => { await ref.current.refresh() })
     assert.match(host.textContent, /Samtalen kunne ikke hentes sikkert/)
     assert.doesNotMatch(host.textContent, /Synthetic read failure/)

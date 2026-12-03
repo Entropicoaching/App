@@ -335,7 +335,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
             rpe.append(el('summary', given(s.input.rpe)
               ? `Oplevet anstrengelse (RPE): ${String(s.input.rpe).replace('.', ',')}`
               : 'Tilføj oplevet anstrengelse (RPE)'), lab, rpeRow,
-            el('p', 'RPE er din oplevede anstrengelse fra 0 til 10. Det er valgfrit og kan stå tomt.', { class: 'hint' }))
+            el('p', 'RPE er, hvor hårdt sættet føles, fra 0 til 10 (10 er maks). Det er valgfrit og kan stå tomt.', { class: 'hint' }))
             fields.append(rpe)
           }
         }
