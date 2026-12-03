@@ -31,8 +31,12 @@ try {
   const skip = page.getByRole('button', { name: /Spring over/ })
   if (await skip.count()) { await skip.first().evaluate(el => el.click()); await page.waitForTimeout(400) }
   const nav = page.locator('[data-entropi2-bundnav]')
-  const punkter = await nav.locator('details button').evaluateAll(b => b.map(x => x.textContent.trim()))
+  // Ordre 2849: Mig og kontopunkterne (data-konto-punkt) ligger også i Mere, men åbner ikke en fane; de tjekkes for sig.
+  const punkter = await nav.locator('details button:not([data-konto-punkt])').evaluateAll(b => b.map(x => x.textContent.trim()))
   console.log('Mere-punkter:', JSON.stringify(punkter))
+  const konto = await nav.locator('details button[data-konto-punkt]').evaluateAll(b => b.map(x => x.textContent.trim()))
+  console.log('Konto-punkter i Mere:', JSON.stringify(konto))
+  if (!konto.includes('Mig') || !konto.includes('Log ud')) { console.error('FEJL: Mig og Log ud mangler i Mere'); fejl++ }
   for (const navn of punkter) {
     await page.getByRole('button', { name: 'Hjem', exact: true }).last().evaluate(el => el.click())
     await page.waitForTimeout(600)

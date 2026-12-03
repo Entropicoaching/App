@@ -111,8 +111,8 @@ export async function runAtletJourney(page, { appUrl, mockUrl, outDir }) {
   await page.locator('[data-film-set]').first().waitFor({ state: 'visible', timeout: 10000 })
   await shot('07-film-et-saet-knap')
 
-  // Logout (kontomenuen ⋯).
-  await page.getByRole('button', { name: 'Konto' }).click()
+  // Logout (Mere under bundnavigationen; ordre 2849 flyttede kontomenuen ⋯ derned).
+  await page.locator('[data-entropi2-bundnav] summary').first().click()
   await page.getByRole('button', { name: 'Log ud', exact: true }).click()
   const bekraeft = page.getByRole('button', { name: 'Bekræft' })
   if (await bekraeft.count()) await bekraeft.first().click()

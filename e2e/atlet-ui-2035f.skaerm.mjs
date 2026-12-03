@@ -75,6 +75,7 @@ async function kor(browser, createMockSupabase, MOCK_PORT, APP_URL, { tema, medK
     await page.screenshot({ path: join(OUT, `${PREFIX}-${tag}-10-mere-menu.png`), fullPage: false })
     await page.getByRole('button', { name: 'Mobilitet', exact: true }).first().click(); await page.waitForTimeout(1200)
     await shot(page, `${tag}-11-mobilitet`)
+    await page.locator('[data-entropi2-bundnav] summary').first().click()
     const mig = page.getByRole('button', { name: 'Mig', exact: true })
     if (await mig.count()) { await mig.first().click(); await page.waitForTimeout(800); await shot(page, `${tag}-12-mig`) }
   } finally { await ctx.close(); await mock.close().catch(() => {}) }
