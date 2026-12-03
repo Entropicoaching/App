@@ -263,7 +263,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                         {saveNextAvailable && <button type="button" disabled={updating || saveNextBusy || !['works', 'focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim())} onClick={saveVideoAndNext} style={s.btnPrimary}>{saveNextBusy ? 'Gemmer…' : 'Gem og næste'}</button>}
                         {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
                         <button disabled={!videoAnalysisFeedbackDirty || updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnPrimary, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: !videoAnalysisFeedbackDirty || updating ? 0.5 : 1 }}>
-                          {updating ? 'Gemmer…' : videoAnalysisFeedbackDirty ? 'Gem feedback' : 'Feedback gemt ✓'}
+                          {updating ? 'Gemmer…' : videoAnalysisFeedbackDirty ? 'Gem feedback' : !coachRyd || ['focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim()) ? 'Feedback gemt ✓' : String(videoAnalysisFeedbackDraft?.works || '').trim() ? 'Gemt, mangler retning' : 'Ingen feedback gemt'}
                         </button>
                       </span>
                     </div>
