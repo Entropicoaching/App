@@ -79,6 +79,8 @@ export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
     state.error ? h('p', { role: 'alert' }, state.error, ' ',
       h('button', { type: 'button', style: button, onClick: () => setAttempt(n => n + 1) }, 'Prøv igen'))
       : h('p', { role: 'status' }, 'Henter ugen…'))
+  // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
+  if (state.week.state === 'empty') return null
   return claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onFri: async pct => {
       if (state.sending || state.week.friPct === pct) return
