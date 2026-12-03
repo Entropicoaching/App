@@ -77,7 +77,8 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
     if (!start || start > today || addCalendarDays(start, 6) < today) return unavailable('missing')
     const sessions = active.sessions.filter(s => s.weekday == null ||
       (Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 && addCalendarDays(start, s.weekday) === today))
-    const pas = findDagensPas(allWeeks, { ...active, sessions }, logs)
+    // Ordre 2837: samme dagsvælger som Dagens pas (vaelgDagensPas i nextSet.js): er dagens pas klaret, vises intet ugedagsløst pas i stedet.
+    const pas = findDagensPas(allWeeks, { ...active, sessions }, logs, new Date(`${today}T12:00:00Z`))
     if (pas?.status !== 'open' || !pas.next) return unavailable(pas?.status === 'done' ? 'done' : 'no-next')
     target = { week: active, session: pas.session }
     date = target.session.weekday == null ? null : today

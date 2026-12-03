@@ -6,7 +6,7 @@ import { chooseRpeInput, visibleRpeNote, stepRpeInInputs } from '../rpeEvidence.
 import { vaerdTekst, ventendeSaetTekst } from './vaerdTekst.mjs'
 import { parseInputNumber } from '../inputValues.js'
 
-import { exerciseSetView, exerciseViewGroups } from '../exerciseSetView.js'
+import { exerciseSetView, exerciseViewGroups, planLinjeForGruppe } from '../exerciseSetView.js'
 // "Dagens pas"-kortet paa forsiden (egen tilstand: naeste-saet-visning,
 // ret-saet, autofyld) — flyttet uaendret ud af AthleteView.jsx (ordre 373).
 // Skrivefunktionerne kommer stadig ind som props fra AthleteView.
@@ -316,8 +316,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
   const flereRaekker = (viewRow?.totalSets || 0) > (Number(ex.sets) || 0)
   // Ordre 2825: samles flere rækker (top + backoff) i ét kort, står hver rækkes egen ordination, ikke en blandet sum.
   const planGruppe = viewGroups.find(g => g.rows.some(r => r.ex.id === ex.id))
-  const planLinje = planGruppe && planGruppe.rows.length > 1
-    ? 'Plan: ' + planGruppe.rows.map(r => [`${r.ex.sets}x${r.ex.reps}`, r.ex.intensity].filter(Boolean).join(' ')).join(' + ') : null
+  const planLinje = planLinjeForGruppe(planGruppe)
   const priorSetNumbers = Array.from({ length: setNumber - 1 }, (_, i) => i + 1)
   const nextSetNumber = setNumber + 1
   // ORDRE 339 · blok 1 (F3) — klarede sæt foldet ud (tryk, eller et sæt står

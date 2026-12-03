@@ -69,6 +69,13 @@ export function exerciseViewGroups(exercises = []) {
   return groups
 }
 
+// Ordre 2837: én planlinje for Dagens pas og Entropi 2 Hjem ("Plan: 1x3 @8 + 3x5 RPE 7").
+// Kun grupper med flere rækker (top + backoff) får en linje; ellers null.
+export function planLinjeForGruppe(group) {
+  return group && group.rows.length > 1
+    ? 'Plan: ' + group.rows.map(r => [`${r.ex.sets}x${r.ex.reps}`, r.ex.intensity].filter(Boolean).join(' ')).join(' + ') : null
+}
+
 export function exerciseViewRows(exercises) {
   return exerciseViewGroups(exercises).flatMap(group => group.rows.map((row, i) => ({
     ...row, name: group.name, startsGroup: i === 0, endsGroup: i === group.rows.length - 1,

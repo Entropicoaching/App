@@ -26,7 +26,7 @@ import { u8Enabled } from '../u8/flag.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
 import { kostKlient as erKostKlient } from '../../athlete/kostValg.mjs'
 import { laesNyKostugeSikkert, NY_KOSTUGE_TEKST } from '../kostplan/atlet/nyKostuge.mjs'
-import { exerciseViewGroups } from '../../exerciseSetView.js'
+import { exerciseViewGroups, planLinjeForGruppe } from '../../exerciseSetView.js'
 
 const clock = () => new Date()
 const firstName = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
@@ -64,7 +64,7 @@ function exerciseLine(e) {
 // øvrige punkter er uændret. Vægten følger med, når rækkerne har én.
 function groupLine(group) {
   if (group.rows.length < 2) return exerciseLine(group.rows[0].ex)
-  const plan = 'Plan: ' + group.rows.map(r => [`${r.ex.sets}x${r.ex.reps}`, r.ex.intensity].filter(Boolean).join(' ')).join(' + ')
+  const plan = planLinjeForGruppe(group)
   const weights = group.rows.map(r => r.ex.recommended_weight).filter(w => Number.isFinite(w) && w > 0)
   return [group.name, plan, weights.map(w => `${w.toLocaleString('da-DK')} kg`).join(' / ')].filter(Boolean).join(' · ')
 }
