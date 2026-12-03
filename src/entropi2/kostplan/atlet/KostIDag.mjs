@@ -273,7 +273,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const { ids } = groupRef.current
           const antal = await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(antal === ids.length ? { text: `${ids.length} måltider fra i går er fortrudt.` }
-            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Vis detaljer.` })
+            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Uge og indkøb.` })
         } }, 'Fortryd'),
       // 2156: Alt som planlagt fortryder alle sine planrækker (markEaten giver ingen kort fortrydelse; rækkeiderne læses fra kostplanen).
       note?.intent && planGruppeRef.current?.intent === note.intent && typeof tracker?.undoRows === 'function' && h('button', { type: 'button',
@@ -284,7 +284,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           planGruppeRef.current = null
           const antal = ids.length > 0 ? await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`) : 0
           if (alive.current) setNote(antal === mealIds.length ? { text: `${mealIds.length} planmåltider er fortrudt.` }
-            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Vis detaljer.` })
+            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Uge og indkøb.` })
         } }, 'Fortryd'),
       note?.intent && fjernRef.current?.intent === note.intent && h('button', { type: 'button',
         style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: pending.length > 0, onClick: fortrydFjern }, 'Fortryd'),
