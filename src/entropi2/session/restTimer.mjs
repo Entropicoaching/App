@@ -20,7 +20,7 @@ export function createRestTimer(doc, clock = globalThis) {
 .e2-session .e2-rest [role="timer"] {font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
 .e2-session .e2-rest-controls {display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .e2-session .e2-rest button {min-height:48px;min-width:88px}
-.e2-session [data-announce][data-summary="1"] {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.e2-session [data-announce][data-summary="1"],.e2-session [data-announce][data-count-only="1"] {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce) {
   .e2-session .e2-rest,.e2-session .e2-rest * {animation:none;transition:none}
 }`)
