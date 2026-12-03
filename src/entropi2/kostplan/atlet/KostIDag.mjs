@@ -297,6 +297,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         } }, 'Fortryd')),
 
     (open.length > 0 || eaten.length > 0 || loggedeAlt.length > 0) && h('p', { style: label }, 'Fra din kostplan'),
+    open.length > 1 && h('small', { style: { display: 'block', opacity: 0.75, fontSize: 12, margin: '0 0 6px' } }, 'Tryk på ét måltid, eller på Alt som planlagt for alle på én gang.'),
     open.length > 0 && h('div', { style: row },
       ...open.map(meal => h('span', { key: meal.id, style: { display: 'inline-flex', flexDirection: 'column', gap: 2, maxWidth: '100%' } },
       h('button', { type: 'button', style: open.length > 1 ? control : primary,
