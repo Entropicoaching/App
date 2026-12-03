@@ -110,9 +110,11 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   // Ordre 2035f: sekundære veje som tekstlinks, så kun Send ligner en knap.
   const linkStyle = { background: 'transparent', border: '0', padding: '0', color: '#c8923a', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer', font: 'inherit' }
   Object.assign(reload.style, linkStyle, { display: 'block', marginBottom: '8px' })
-  const upload = button('Send video', () => controller.upload())
+  // Ordre 2850 (fund 13): video og delt sæt er ét valg, "Film et sæt"; videoknappen ligger i det foldede valg.
+  const hasShare = typeof controller.shareSet === 'function'
+  const upload = button(hasShare ? 'Åbn video' : 'Film et sæt', () => controller.upload())
   upload.title = 'Åbn videodeling fra passet og tilføj en kort note.'
-  const sharing = typeof controller.shareSet === 'function' ? athleteSharingView({ node, button, controller }) : null
+  const sharing = hasShare ? athleteSharingView({ node, button, controller, upload }) : null
   const quick = node('div'), quickStatus = node('p')
   Object.assign(quick.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' })
   const renderQuick = () => quick.replaceChildren(...templates.map(row => button(row.name, () => {
@@ -132,6 +134,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     renderQuick()
     quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen gemte hurtige svar.')
   })
+  Object.assign(loadQuick.style, { background: 'transparent', color: '#d8d4ca', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 14px' })
   const videoSelect = node('select'); videoSelect.setAttribute('aria-label', 'Video til tidsfeedback')
   videoSelect.value = ''
   const seconds = node('input'); seconds.type = 'number'; seconds.min = 0; seconds.max = 7199.99; seconds.step = '0.01'; seconds.value = ''
@@ -192,7 +195,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
           messages: state.thread.filter(item => item.kind === 'message').map(item => item.value),
           analyses: state.thread.filter(item => item.kind === 'video').map(item => item.value),
         })
-        week.hidden = false
+        // Ordre 2857: nul i alle tal ved siden af ulaeste beskeder modsiger listen (de er ikke fra denne uge); skjul resuméet da.
+        week.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
+          && state.thread.some(item => item.unreadCoach)
         weekLine.textContent = `Denne uge · ${counts.totalMessages} ${antalOrd(counts.totalMessages, 'besked', 'beskeder')} · ${counts.unansweredMessages} ${antalOrd(counts.unansweredMessages, 'ubesvaret', 'ubesvarede')} · ${counts.videoFeedback} video-feedback`
         weekDetails.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
         if (!weekDetails.hidden)
@@ -221,7 +226,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const nextComposition = `${state.role}:${retry.hidden}:${traening}`
     if (composition !== nextComposition) {
       composition = nextComposition
-      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening ? [upload] : []))
+      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []))
       compose.replaceChildren(...(state.role === 'coach' && controller.weeklyLetter ? [letterTools] : []),
         input, actions, ...(state.role === 'coach' ? [coach] : sharing && traening ? [sharing.root] : []))
     }

@@ -123,7 +123,7 @@ async function main() {
     const venVægt = async n => { for (let w = 0; w < 60 && vægte().length < n; w++) await atlet.waitForTimeout(250) }
     const logVægt = async tal => {
       await atlet.getByRole('button', { name: 'Hjem', exact: true }).click()
-      const felt = atlet.getByLabel('Vægt i kg', { exact: true })
+      const felt = atlet.getByLabel('Din kropsvægt i kg', { exact: true })
       await felt.waitFor({ timeout: 10000 }); await felt.fill(tal)
       await atlet.getByRole('button', { name: /^Gem / }).first().click()
     }
@@ -185,7 +185,7 @@ async function main() {
     await atlet.clock.setFixedTime(ur(dag2, '08')); await coach.clock.setFixedTime(ur(dag2, '08'))
     await trin(atlet, 'dag2-log-vaegt', 1, async () => {
       await atlet.goto(APP_URL)
-      await atlet.getByLabel('Vægt i kg', { exact: true }).waitFor({ timeout: 15000 })
+      await atlet.getByLabel('Din kropsvægt i kg', { exact: true }).waitFor({ timeout: 15000 })
       await logVægt('82,0'); await venVægt(2)
       if (vægte().length !== 2) throw new Error(`forventede 2 vægtrækker, fandt ${vægte().length}`)
       await atlet.waitForTimeout(1200)

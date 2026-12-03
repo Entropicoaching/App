@@ -32,8 +32,8 @@ try {
       await beskeder.waitFor({ timeout: 20000 }); await beskeder.click()
       await page.getByRole('button', { name: 'Send', exact: true }).first().waitFor({ timeout: 20000 })
       await page.waitForTimeout(2500) // læsningen af uger og historik er færdig
-      const video = await antal(page, 'Send video'), saet = await antal(page, 'Del et sæt fra passet')
-      console.log(`${navn} ${scheme}: Send video ${video}, Del et sæt fra passet ${saet}, Send ${await page.getByRole('button', { name: 'Send', exact: true }).count()}, 1 tryk (Beskeder)`)
+      const video = await antal(page, 'Åbn video'), saet = await antal(page, 'Film et sæt')
+      console.log(`${navn} ${scheme}: Åbn video ${video}, Film et sæt ${saet}, Send ${await page.getByRole('button', { name: 'Send', exact: true }).count()}, 1 tryk (Beskeder)`)
       krav(video === (kostklient ? 0 : 1) && saet === (kostklient ? 0 : 1), `${navn} ${scheme}: forkert antal træningsknapper (${video}/${saet})`)
       krav(await page.evaluate(() => document.documentElement.scrollWidth) <= MOBILE.width + 1, 'Vandret scroll på 390 px')
     } finally { await ctx.close(); await mock.close() }

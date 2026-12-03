@@ -138,7 +138,7 @@ test('send error keeps the answer and identity; retry and unknown outcome do not
 test('folded set sharing sends supplied set + short note through messages; empty and errors are honest', async () => {
   const f = fixture(); await f.controller.refresh()
   assert.match(f.root.textContent, /Ingen beskeder endnu/)
-  const details = find(f.root, 'details').find(n => n.children[0].textContent === 'Del et sæt fra passet')
+  const details = find(f.root, 'details').find(n => n.children[0].textContent === 'Film et sæt')
   assert.equal(details.open, false)
   const set = field(f.root, 'Sæt fra passet'), note = field(f.root, 'Kort note til coachen')
   const send = button(f.root, 'Send sæt til coach')
@@ -174,9 +174,9 @@ test('loading/read failure/role change block new actions; existing upload and re
   assert.equal(find(f.root, 'li')[0].dataset.unread, 'false')
   assert.equal(find(f.root, 'li')[0].children[1].hidden, false)
   assert.match(find(f.root, 'li')[0].style.borderInlineStart, /transparent/)
-  f.faults.upload = true; await button(f.root, 'Send video').click()
+  f.faults.upload = true; await button(f.root, 'Åbn video').click()
   assert.match(f.root.textContent, /synthetic upload failure/)
-  f.faults.upload = false; await button(f.root, 'Send video').click(); assert.equal(f.uploads(), 2)
+  f.faults.upload = false; await button(f.root, 'Åbn video').click(); assert.equal(f.uploads(), 2)
   type(field(f.root, 'Sæt fra passet'), 'Syntetisk sæt')
   type(field(f.root, 'Kort note til coachen'), 'Syntetisk note')
   const count = f.writes.length
@@ -184,7 +184,7 @@ test('loading/read failure/role change block new actions; existing upload and re
   await f.controller.answerQuestion('message:q', 'Ja')
   assert.equal(f.writes.length, count); assert.equal(f.controller.snapshot().thread.length, 0)
   assert.equal(field(f.root, 'Kort note til coachen').value, '')
-  assert.equal(find(f.root, 'details').find(n => n.children[0].textContent === 'Del et sæt fra passet').hidden, true)
+  assert.equal(find(f.root, 'details').find(n => n.children[0].textContent === 'Film et sæt').hidden, true)
   f.dispose()
 })
 

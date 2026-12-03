@@ -44,20 +44,20 @@ async function visning(skjul) {
   const dispose = mountConversation(f.host, controller, { enabled: true })
   await controller.refresh()
   const knapper = () => find(f.host, 'button').map(n => n.textContent)
-  const delRaekke = () => find(f.host, 'details').some(n => n.children[0]?.textContent === 'Del et sæt fra passet')
+  const delRaekke = () => find(f.host, 'details').some(n => n.children[0]?.textContent === 'Film et sæt')
   if (skjul != null) controller.setSkjulTraening(skjul)
   return { f, controller, dispose, knapper, delRaekke }
 }
 test('visning: knapperne vises som i dag, til læsningen siger kostklient', async () => {
   const v = await visning()
   try {
-    assert.ok(v.knapper().includes('Send video')); assert.equal(v.delRaekke(), true)
+    assert.ok(v.knapper().includes('Åbn video')); assert.equal(v.delRaekke(), true)
     v.controller.setSkjulTraening(true)
-    assert.ok(!v.knapper().includes('Send video')); assert.equal(v.delRaekke(), false)
+    assert.ok(!v.knapper().includes('Åbn video')); assert.equal(v.delRaekke(), false)
     assert.ok(v.knapper().includes('Send'), 'Send står stadig')
     assert.equal(find(v.f.host, 'textarea').length > 0, true, 'skrivefeltet står stadig')
     v.controller.setSkjulTraening(false)
-    assert.ok(v.knapper().includes('Send video')); assert.equal(v.delRaekke(), true)
+    assert.ok(v.knapper().includes('Åbn video')); assert.equal(v.delRaekke(), true)
   } finally { v.dispose() }
 })
 test('visning: samtalen er uændret for en kostklient', async () => {

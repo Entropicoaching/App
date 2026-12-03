@@ -600,8 +600,6 @@ export default function ProgramTab({
           const blokslutElement = entropi2 === true && <ProgramBlokslut allWeeks={allWeeks} athlete={athlete} programError={programError} viewingWeekIdx={viewingWeekIdx} />
           // Ordre 2425: ugens intensitet er én linje (overskrift og mærker); i den samlede visning står blokkens navn på samme linje.
           const enLinje = blokSamlet && allWeeks.length <= 1
-          const rpeTekst = programAppearanceOn && !programError && intensity.targets.some(target => /RPE/i.test(target))
-            && <p style={{ margin: blokSamlet ? '4px 0 0' : '8px 0 0', fontSize: blokSamlet ? '0.85rem' : undefined, color: programColors.muted }}>RPE er, hvor hårdt sættet føles. 10 er maks.</p>
           const intensitetEl = programAppearanceOn && (
             <div data-program-intensity="" style={{ marginTop: blokSamlet ? 0 : 16, color: programColors.muted, lineHeight: 1.6 }}>
               {blokSamlet ? <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
@@ -618,7 +616,6 @@ export default function ProgramTab({
                 ) : 'Ikke angivet i planen.'}
               </>}
               {!programError && intensity.missing && intensity.targets.length > 0 && <p style={{ margin: '8px 0 0' }}>Ikke angivet for alle øvelser.</p>}
-              {!enLinje && rpeTekst}
             </div>
           )
 
@@ -778,7 +775,6 @@ export default function ProgramTab({
                             </h1>
                             {intensitetEl}
                           </div>
-                          {rpeTekst}
                         </> : <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.8rem', fontWeight: 400, color: '#edeae2', lineHeight: 1.1 }}>
                           {ugeFoerst ? 'Dit program' : viewedWeek.block_name || 'Dit program'}.
                         </h1>}

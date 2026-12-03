@@ -88,14 +88,15 @@ export default function Analysis(props = {}) {
   // Ordre 2035f: samme overskriftsstørrelse som Hjem (designretning A).
   h('h1', { style: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, lineHeight: '32px', margin: '8px 0 20px' } }, 'Din analyse'),
   ...(u3 ? [h(AthleteWeekCard, { client: props.u3Client, athlete: props.athlete, now, weightLogs: props.weightLogs })] : []),
+  // Ordre 2867: stævneresultater staar oeverst, saa atleten ser dem uden at rulle forbi diagrammerne.
+  // Ordre 1705: stævneresultater, coachen har registreret; kun læsning med atletens id, intet uden rækker.
+  // Under U3-flaget som ugekortet og blokkene, så slukket flag giver uændret Analysis og ingen læsning.
+  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id })] : []),
   // U3b: retningen pr. hovedløft står i "Din udvikling", så e1RM kun vises ét sted.
   !kostklient && h(DevelopmentView, { ...props, now, ...(trends ? { u3Trends: trends } : {}) }),
   // Ordre 1713: coachens startmaks fra atletens egen række; foldet som udgangspunkt, når egne e1RM findes.
   !kostklient && h(StartmaksView, { athlete: props.athlete, ownNumbers: !!strengthUnavailable ||
     developmentModel(props, now).lifts.some(lift => lift.observed > 0) }),
-  // Ordre 1705: stævneresultater, coachen har registreret; kun læsning med atletens id, intet uden rækker.
-  // Under U3-flaget som ugekortet og blokkene, så slukket flag giver uændret Analysis og ingen læsning.
-  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id })] : []),
   // Ordre 1543: tendens i procent, ugens plan og næste top; foldet ind og uden tal fra "Din udvikling".
   !kostklient && h(PaaSigtView, { ...props, now }),
   ...(hasWeightStatus ? [h(WeightReadStatus, { state: mineProps.weights.state,
