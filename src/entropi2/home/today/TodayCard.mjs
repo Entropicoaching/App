@@ -140,7 +140,7 @@ export default function TodayCard(props) {
     h('p', { style: label }, 'Din kropsvægt'),
     h('div', { style: { display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 56px', gap: 8 } },
       h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mindre', disabled: busy, onClick: () => nudge(-0.1) }, '−0,1'),
-      h('input', { type: 'text', inputMode: 'decimal', 'aria-label': 'Din kropsvægt i kg', placeholder: 'kg', value: fieldText, disabled: busy,
+      h('input', { type: 'text', inputMode: 'decimal', 'aria-label': 'Din kropsvægt i kg', placeholder: 'skriv din vægt', value: fieldText, disabled: busy,
         'aria-invalid': badWeight ? 'true' : undefined,
         style: { ...s.secondary, marginTop: 0, boxSizing: 'border-box', padding: 12, background: '#171814', textAlign: 'center', minWidth: 0 },
         onChange: event => setTyped(event.target.value) }),
