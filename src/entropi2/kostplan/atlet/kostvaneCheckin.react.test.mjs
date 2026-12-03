@@ -56,7 +56,9 @@ test('Kost-siden: kortet står øverst, "Jeg spiste som i går" logger gårsdage
     [['Havregrød med skyr', date, 520], ['Kylling og ris', date, 700]])
   assert.equal(card().getAttribute('data-kostvane-trin'), '2')
   assert.match(card().textContent, /2 måltider logget i dag/)
-  assert.match(card().textContent, /Protein 85 af 160 g, 75 g mangler\. Energi 1\.220 af 2\.600 kcal\./)
+  // 2858: Kost i dag øverst viser dagens energi; kostvanekortet i Kost-siden gentager den ikke.
+  assert.match(card().textContent, /Protein 85 af 160 g, 75 g mangler\./)
+  assert.doesNotMatch(card().textContent, /Energi 1\.220/)
   assert.match(card().textContent, /3 af 4 kostdage i denne uge\. Én dag mere/)
   await act(async () => { propsOf(button(card(), 'Færdig for i dag')).onClick(); await tick() })
   assert.equal(card().getAttribute('data-kostvane-trin'), '3')

@@ -29,7 +29,7 @@ function Dots({ dage }) {
 
 // Dagens kostvane: tre korte trin. Bruger kostloggens egen controller (log, snapshot),
 // så måltiderne gemmes i de samme logs som i dag. "Færdig for i dag" er kun lokal.
-export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames }) {
+export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames, udenEnergi = false }) {
   const s = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || (() => none), tracker?.snapshot || (() => none))
   const device = storage === undefined ? (typeof localStorage === 'undefined' ? null : localStorage) : storage
   const [done, setDone] = useState(() => knownDone(device, athleteId, date))
@@ -46,7 +46,7 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
   useEffect(() => {
     if (dayReady && done && !serverDone) day.save({ kost_done_at: new Date().toISOString() })
   }, [dayReady, done, serverDone])
-  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done)
+  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi })
   // 2356: gårsdagens rækker får dagens plannavne (som Kost i dags "Alt fra i går"), så de tæller som base og ikke som fri mad.
   // Rækkeiderne gemmes, så ét Fortryd kan fjerne hele gruppen, så længe den sidste rækkes fortrydelse (5 sekunder) gælder.
   const group = useRef(null)
@@ -99,7 +99,7 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
       style: { ...primary, background: 'transparent', color: '#edeae2', border: '1px solid #6b6b60', minHeight: 44 }, onClick: undoCopy }, 'Fortryd'),
     v.mealsToday > 0 && h('div', null,
       h('p', { style: { margin: '4px 0' } }, `${v.mealsToday} ${v.mealsToday === 1 ? 'måltid' : 'måltider'} logget i dag.`),
-      h('p', { 'data-kostvane-feedback': '', style: { margin: '4px 0', fontWeight: 600 } }, v.feedback),
+      v.feedback && h('p', { 'data-kostvane-feedback': '', style: { margin: '4px 0', fontWeight: 600 } }, v.feedback),
       !v.done && h('button', { type: 'button', style: primary, onClick: finish }, 'Færdig for i dag'),
       !v.done && h('p', { style: { margin: '8px 0 0', opacity: 0.85 } }, 'Mangler et måltid? Brug Log mad herunder. Gram rettes i kostloggen.'),
       v.done && h('p', { role: 'status', style: { margin: '8px 0 0' } },

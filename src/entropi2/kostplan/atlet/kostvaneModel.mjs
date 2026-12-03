@@ -23,7 +23,7 @@ const target = value => typeof value === 'number' && Number.isFinite(value) && v
 
 // Én linje feedback ud fra coachens mål (athletes.kcal_target/protein_target
 // eller den godkendte plan). Uden mål vises kun dagens egne tal.
-export function feedbackLinje({ totals, targets } = {}) {
+export function feedbackLinje({ totals, targets } = {}, { udenEnergi = false } = {}) {
   if (!totals) return 'Dagens tal kan ikke lægges sammen. Tjek måltiderne i kostloggen.'
   const kcal = target(targets?.kcal), protein = target(targets?.protein)
   if (!kcal && !protein) return `I dag: ${fmt(totals.kcal)} kcal og ${fmt(totals.protein)} g protein. Din coach har ikke sat dagsmål endnu.`
@@ -31,7 +31,8 @@ export function feedbackLinje({ totals, targets } = {}) {
   if (protein) parts.push(totals.protein >= protein * 0.95
     ? `Protein ramt: ${fmt(totals.protein)} af ${fmt(protein)} g.`
     : `Protein ${fmt(totals.protein)} af ${fmt(protein)} g, ${fmt(protein - totals.protein)} g mangler.`)
-  if (kcal) parts.push(Math.abs(totals.kcal - kcal) <= kcal * 0.1
+  // 2858: Kost i dag øverst viser allerede dagens energi mod målet.
+  if (kcal && !udenEnergi) parts.push(Math.abs(totals.kcal - kcal) <= kcal * 0.1
     ? `Energi tæt på målet: ${fmt(totals.kcal)} af ${fmt(kcal)} kcal.`
     : `Energi ${fmt(totals.kcal)} af ${fmt(kcal)} kcal.`)
   return parts.join(' ')
@@ -44,7 +45,7 @@ export function ugeLinje(dage, date) {
   return `${count} af ${KOSTDAGE_MAAL} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
 }
 
-export function kostvane(snapshot, done = false) {
+export function kostvane(snapshot, done = false, { udenEnergi = false } = {}) {
   if (!snapshot?.loaded) return { phase: 'loading' }
   const date = snapshot.date
   const today = snapshot.logs?.length ?? 0
@@ -52,7 +53,7 @@ export function kostvane(snapshot, done = false) {
   const dage = kostdageIUgen(rows, date)
   const step = today === 0 ? 1 : done ? 3 : 2
   return { phase: 'ready', date, step, mealsToday: today, yesterday: snapshot.yesterday ?? [],
-    feedback: today ? feedbackLinje(snapshot) : '', dage, uge: ugeLinje(dage, date), done: done && today > 0,
+    feedback: today ? feedbackLinje(snapshot, { udenEnergi }) : '', dage, uge: ugeLinje(dage, date), done: done && today > 0,
     busy: snapshot.pending === true }
 }
 
