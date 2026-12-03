@@ -10,7 +10,7 @@ const positive = value => typeof value === 'number' && Number.isFinite(value) &&
 // Én linje: dagens tal mod mål. Ventende måltider tælles med og markeres.
 export function statusLinje(snapshot, pending = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
-  if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne under Vis detaljer.'
+  if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne under Uge og indkøb.'
   // 2392: ventende planmåltider (kunGemte) tælles ikke med, så summen aldrig går over målet, mens rækkerne gemmes.
   const extra = key => pending.filter(item => !item.kunGemte).reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')

@@ -61,7 +61,7 @@ for (const mode of ['athlete', 'own']) {
     assert.ok(cardNodes.indexOf(start[0]) < cardNodes.findIndex(node => node.tag === 'ul'))
     assert.ok(html.indexOf(start[0].attributes) < html.indexOf('data-home-quick-logs'))
     const counts = nodes.filter(node => /\bdata-week-sessions=/.test(node.attributes ?? ''))
-    assert.equal(counts.length, 1); assert.equal(nodeText(counts[0]), 'Ugen: 0 af 1 pas')
+    assert.equal(counts.length, 1); assert.equal(nodeText(counts[0]), '1 af 3 sæt klaret · Ugen: 0 af 1 pas')
     const quick = nodes.find(node => /\bdata-home-quick-logs=/.test(node.attributes ?? ''))
     assert.ok(quick)
     // Ordre 1542: vægt og dagsform står i "I dag"-kortet; her er kun den skjulte dagsformknap,

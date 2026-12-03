@@ -180,7 +180,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     run(navn, { kcal: nyt.values.kcal - meal.values.kcal, protein: nyt.values.protein - meal.values.protein }, async intent => {
       if (await controller.adjustEaten(meal.id, nyt.grams, (rowId, value) => tracker.update(rowId, value, intent)) === true) return true
       const now = controller.snapshot()
-      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se kostplanen under Vis detaljer.`,
+      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se kostplanen under Uge og indkøb.`,
         retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
     })
     setRet(null)
@@ -306,7 +306,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           if (await controller.markEaten(meal.id) === true) return true
           // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
           const now = controller.snapshot()
-          return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Vis detaljer.`,
+          return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
             retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
         }) },
       busy(meal.name) ? `Gemmer ${meal.name}…` : `${meal.name} som planlagt`),
@@ -325,7 +325,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
                 if (await controller.markEaten(meal.id) !== true) {
                   // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
                   const now = controller.snapshot()
-                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Vis detaljer.`,
+                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
                     retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
                 }
                 gemt.add(meal.id)
@@ -363,7 +363,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
         planNy ? `Gem · ${fmt(planNy.values.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Fortryd')),
-    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Vis detaljer.`),
+    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Uge og indkøb.`),
 
     // 2137: fast base plus fri kcal-pulje. Kun når coachen har sat et niveau over 0 %; ellers vises intet nyt.
     fri && h('div', { 'data-kost-fri': fri.pulje, role: 'group', 'aria-label': 'Fri pulje i dag' },
@@ -524,8 +524,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
-        onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Vis detaljer'),
-      !layerOpen && h('p', { style: { margin: '8px 0 0', opacity: 0.85 } }, 'Uge, indkøb og flere valg.')),
+        onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Uge og indkøb')),
     layerOpen && waterLog,
     h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' }, children))
 }

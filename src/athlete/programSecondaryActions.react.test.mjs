@@ -14,7 +14,7 @@ const render = extra => renderToStaticMarkup(createElement(Program, programQolFi
 const folds = html => [...html.matchAll(/<details\b([^>]*data-program-session-actions[^>]*)>(.*?)<\/details>/gs)]
 
 test('React: bulk actions occur only inside initially closed native details with readable 44px summaries', () => {
-  const html = render({ WEEKDAYS_LONG: ['Lang syntetisk ugedag'] })
+  const html = render({ WEEKDAYS_LONG: ['Lang syntetisk ugedag', 'Lang syntetisk ugedag'] })
   assert.equal(folds(html).length, 2)
   for (const [, attributes, content] of folds(html)) {
     assert.doesNotMatch(attributes, /\bopen(?:[\s=>]|$)/)
@@ -36,7 +36,7 @@ test('React: bulk actions occur only inside initially closed native details with
 
 test('React: readiness states, long weekday and progress use at least 14px without uppercase or extra spacing', () => {
   for (const readinessLog of [null, { readiness_score: 30 }, { readiness_score: 60 }]) {
-    const html = render({ readinessLog, WEEKDAYS_LONG: ['Lang syntetisk ugedag'] })
+    const html = render({ readinessLog, WEEKDAYS_LONG: ['Lang syntetisk ugedag', 'Lang syntetisk ugedag'] })
     const tags = [...html.matchAll(/<(?:div|span)\b[^>]*style="([^"]*)"[^>]*>([^<]+)<\/(?:div|span)>/g)]
       .filter(m => /^(Parathed |Log dagens parathed|Lang syntetisk ugedag|1 øvelse ·)/.test(m[2]))
     assert.ok(tags.length >= 4)

@@ -45,7 +45,7 @@ const show = (t, input) => {
 const order = view => {
   const nodes = view.nodes(() => true)
   const marked = attribute => nodes.find(n => n.props[attribute] === '')
-  const sections = [marked('data-home-session-details'), marked('data-week-sessions'),
+  const sections = [marked('data-week-sessions'), marked('data-home-session-details'),
     marked('data-home-record'), marked('data-home-quick-logs'), marked('data-home-checkin')].filter(Boolean)
   assert.ok(marked('data-home-session-details'))
   assert.ok(marked('data-home-quick-logs')); assert.ok(marked('data-home-checkin'))
@@ -68,7 +68,7 @@ test('home details: today/next, one/ten exercises fold once after Start and visi
     assert.equal(summary.type, 'summary'); assert.equal(text(summary), 'Se øvelser og coachnoter')
     assert.ok(summary.props.style.minHeight >= 44)
     const start = nodes.find(n => n.type === 'button' && /^Start (dagens|næste) pas$/.test(text(n)))
-    const progress = nodes.find(n => text(n) === `0 af ${2 * count} sæt klaret`)
+    const progress = nodes.find(n => text(n) === `0 af ${2 * count} sæt klaret · Ugen: 0 af 1 pas`)
     assert.ok(nodes.indexOf(start) < nodes.indexOf(progress) && nodes.indexOf(progress) < nodes.indexOf(fold[0]))
     assert.equal(start.props.disabled, false)
     assert.equal(fold[0].children.filter(n => n.type === 'ul')[0].children.length, count)
@@ -81,7 +81,7 @@ test('home details: today/next, one/ten exercises fold once after Start and visi
     assert.match(view.text(), /Testfornavn/); assert.doesNotMatch(view.text(), /Testefternavn/)
     order(view)
     assert.equal(nodes.filter(n => n.props['data-home-record'] === '').length, 0)
-    assert.equal(nodes.find(n => n.props['data-week-sessions'] === '').children[0], 'Ugen: 0 af 1 pas')
+    assert.equal(nodes.find(n => n.props['data-week-sessions'] === '').children[0], `0 af ${2 * count} sæt klaret · Ugen: 0 af 1 pas`)
     assert.ok(nodes.some(n => n.props['data-home-checkin'] === ''))
   }
 })

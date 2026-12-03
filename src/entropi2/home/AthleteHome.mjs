@@ -264,7 +264,9 @@ export default function AthleteHome(props) {
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
           : 'En ny uge er startet. Genindlæs siden for at registrere passet.')
           : !canStart && h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')),
-        model.logged != null && h('p', { style: { ...s.text, margin: '8px 0 0' } }, `${model.logged} af ${model.total} sæt klaret`),
+        // Ordre 2848: antal sæt og ugetal står i én linje under Start.
+        (model.logged != null || week?.line) && h('p', { style: { ...s.text, margin: '8px 0 0' }, ...(week?.line ? { 'data-week-sessions': '' } : {}) },
+          [model.logged != null ? `${model.logged} af ${model.total} sæt klaret` : null, week?.line].filter(Boolean).join(' · ')),
         (namedExercises.length > 0 || target.session.exercises.some(e => e.note)) && h('details', {
           key: `${target.week.id}:${target.session.id}`, 'data-home-session-details': '' },
           h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer' } }, 'Se øvelser og coachnoter'),
@@ -296,7 +298,7 @@ export default function AthleteHome(props) {
       ugeNote.rest && h('details', null,
         h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer' } }, 'Læs resten af noten'),
         h('p', { style: s.text }, ugeNote.rest))),
-    week?.line && h('p', { style: { ...s.muted, padding: '0 4px' }, 'data-week-sessions': '' }, week.line),
+    !target && week?.line && h('p', { style: { ...s.muted, padding: '0 4px' }, 'data-week-sessions': '' }, week.line),
     // Ordre 2035f (Dhurva 2068): en ny klient har lige set guiden med tre trin (2065), som dækker de samme emner.
     // Introen her vises derfor kun, når guiden ikke er gennemført; ellers er guiden den ene intro.
     !props.sessionReadOnly && athlete?.onboarding_completed_at == null && h(HomeOnboarding, { enabled, athleteId: athlete?.id, firstName: name, storage: props.storage, headingRef,

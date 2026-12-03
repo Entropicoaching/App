@@ -605,12 +605,12 @@ export default function ProgramTab({
           const intensitetEl = programAppearanceOn && (
             <div data-program-intensity="" style={{ marginTop: blokSamlet ? 0 : 16, color: programColors.muted, lineHeight: 1.6 }}>
               {blokSamlet ? <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
-                <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 500, color: programColors.text }}>Ugens intensitet · plan</h2>
+                <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 500, color: programColors.text }}>Ugens intensitet</h2>
                 {programError || intensity.unavailable ? <span>Intensiteten er ikke tilgængelig.</span> : intensity.targets.length
                   ? intensity.targets.map(target => <span key={target} style={{ ...programLayout.badge, ...programTones.intensity }}>{target}</span>)
                   : <span>Ikke angivet i planen.</span>}
               </div> : <>
-                <h2 style={{ margin: '0 0 8px', fontSize: '0.95rem', fontWeight: 500, color: programColors.text }}>Ugens intensitet · plan</h2>
+                <h2 style={{ margin: '0 0 8px', fontSize: '0.95rem', fontWeight: 500, color: programColors.text }}>Ugens intensitet</h2>
                 {programError || intensity.unavailable ? 'Intensiteten er ikke tilgængelig.' : intensity.targets.length ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {intensity.targets.map(target => <span key={target} style={{ ...programLayout.badge, ...programTones.intensity }}>{target}</span>)}
@@ -851,7 +851,7 @@ export default function ProgramTab({
                                   </button>
                                 </h2> : session.title}
                                 {isToday && <span style={{ ...programLayout.badge, ...programTones.today }}>I dag</span>}
-                                {session.weekday != null && WEEKDAYS_LONG[session.weekday] && (
+                                {!(programAppearanceOn && isToday) && session.weekday != null && WEEKDAYS_LONG[session.weekday] && (
                                   <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.52rem', letterSpacing: '0.04em', color: '#c8923a', border: '1px solid rgba(200,146,58,0.4)', padding: '0.1rem 0.35rem', ...(programAppearanceOn ? programLayout.label : {}) }}>{WEEKDAYS_LONG[session.weekday]}</span>
                                 )}
                               </div>

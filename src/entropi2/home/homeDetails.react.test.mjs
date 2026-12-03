@@ -45,7 +45,7 @@ test('real React: one/ten exercises use one closed native fold after visible Sta
     assert.match(markup, /Ugen: 0 af 1 pas/); assert.match(markup, /data-home-checkin/)
     // QuickLogs exists only with the host's logging callbacks. Require each
     // section before comparing indices; a missing section must never pass.
-    const positions = [markup.indexOf(fold[0]), markup.indexOf('data-week-sessions'),
+    const positions = [markup.indexOf('data-week-sessions'), markup.indexOf(fold[0]),
       markup.indexOf('data-home-quick-logs'), markup.indexOf('data-home-checkin')]
     assert.ok(positions.every(index => index >= 0))
     for (let i = 1; i < positions.length; i++) assert.ok(positions[i - 1] < positions[i])
@@ -92,7 +92,7 @@ test('real ReactDOM: loaded record follows weekly progress before quick logs and
     await act(async () => root.render(h(Home, input)))
     const nodes = elements(host)
     const section = attribute => nodes.filter(n => n.getAttribute(attribute) !== null)
-    const positions = ['data-home-session-details', 'data-week-sessions', 'data-home-record',
+    const positions = ['data-week-sessions', 'data-home-session-details', 'data-home-record',
       'data-home-quick-logs', 'data-home-checkin'].map(attribute => {
       const matches = section(attribute)
       assert.equal(matches.length, 1, attribute)

@@ -26,7 +26,7 @@ test('real React SSR renders mounted accents, today and the open set logger with
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-04T10:00:00Z') })
   const html = render(fixture({ progOpenSession: 'ssr-session' }))
   assert.match(html, /border-inline-start:4px solid #c8923a/)
-  assert.match(html, /Ugens intensitet · plan/)
+  assert.match(html, /Ugens intensitet/)
   assert.match(html, />I dag<|>I dag<\/span>/)
   assert.match(html, /<h2[^>]*><button type="button" aria-expanded="true" aria-controls="program-session-[^"]+"[^>]*>Pas A <span aria-hidden="true"[^>]*>▲<\/span><\/button><\/h2>/)
   assert.match(html, /<h3[^>]*data-exercise-heading="Squat"/)

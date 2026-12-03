@@ -38,7 +38,7 @@ test('visual: Start precedes every exercise/note for today and next, retaining i
     assert.doesNotMatch(view.text(), /Testefternavn/)
     assert.ok(view.nodes(n => n.type?.name === 'HomeCheckIn').length)
     assert.ok(view.nodes(n => n.type?.name === 'QuickLogs').length)
-    assert.equal(view.nodes(n => n.props['data-week-sessions'] === '')[0].children[0], 'Ugen: 0 af 1 pas')
+    assert.equal(view.nodes(n => n.props['data-week-sessions'] === '')[0].children[0], '0 af 2 sæt klaret · Ugen: 0 af 1 pas')
   }
 })
 

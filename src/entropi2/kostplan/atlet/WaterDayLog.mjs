@@ -88,7 +88,7 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
     return changed
   }
   const editing = edit?.scope === scope && edit.controller === controller ? edit : null
-  // 1899: i "Kost i dag" én linje med to knapper. Samme væskelog og samme gemning; mål og rettelser ligger under Vis detaljer.
+  // 1899: i "Kost i dag" én linje med to knapper. Samme væskelog og samme gemning; mål og rettelser ligger under Uge og indkøb.
   if (compact) {
     let goal = target.status === 'ready' && target.goal ? target.goal : null
     if (!goal) { try { goal = readWaterGoal(storage === undefined ? globalThis.localStorage : storage, athleteId) } catch { goal = null } }
