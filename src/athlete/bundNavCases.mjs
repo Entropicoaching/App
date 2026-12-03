@@ -166,4 +166,35 @@ export function navigationCases(BundNav) {
     assert.equal(legacy(root).props.style.display, 'flex')
     assert.equal(nav(root).props.style.display, undefined)
   })
+
+  test('Ordre 2882: menuen skjules via data-tastatur, når visualViewport er under 75 % af vinduet, og ryddes ved unmount', () => {
+    const ref = nav(render()).props.ref
+    assert.equal(typeof ref, 'function')
+    const attrs = new Map()
+    const stil = new Map()
+    const el = { setAttribute: k => attrs.set(k, ''), removeAttribute: k => attrs.delete(k),
+      style: { setProperty: (k, v, p) => stil.set(k, v + p), removeProperty: k => stil.delete(k) } }
+    const old = Object.getOwnPropertyDescriptor(globalThis, 'window')
+    const lyttere = new Set()
+    const vv = { height: 700, addEventListener: (_, f) => lyttere.add(f), removeEventListener: (_, f) => lyttere.delete(f) }
+    globalThis.window = { innerHeight: 800, visualViewport: vv }
+    try {
+      const ryd = ref(el)
+      assert.equal(attrs.has('data-tastatur'), false)
+      vv.height = 460; lyttere.forEach(f => f())
+      assert.equal(attrs.has('data-tastatur'), true)
+      assert.equal(stil.get('display'), 'noneimportant')
+      vv.height = 700; lyttere.forEach(f => f())
+      assert.equal(attrs.has('data-tastatur'), false)
+      vv.height = 460; lyttere.forEach(f => f())
+      ryd()
+      assert.equal(lyttere.size, 0)
+      assert.equal(attrs.has('data-tastatur'), false)
+      assert.equal(stil.has('display'), false)
+      globalThis.window = {}
+      assert.equal(ref(el), undefined)
+    } finally {
+      if (old) Object.defineProperty(globalThis, 'window', old); else delete globalThis.window
+    }
+  })
 }
