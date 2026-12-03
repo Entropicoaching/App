@@ -337,9 +337,9 @@ export default function ProgramTab({
                               <div key={i} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#edeae2', lineHeight: 1.7 }}>• {c}</div>
                             ))}
                           </div>
-                        ) : (
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginBottom: '0.85rem' }}>{coachTabCleanup ? 'Kopi af kildeugen.' : 'Ingen automatiske justeringer — ren kopi af kildeugen.'}</div>
-                        )}
+                        ) : (coachTabCleanup ? null : (
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginBottom: '0.85rem' }}>Ingen automatiske justeringer — ren kopi af kildeugen.</div>
+                        ))}
                         {weekDraft.data.warnings.length > 0 && (
                           <div style={{ marginBottom: '0.85rem' }}>
                             {weekDraft.data.warnings.map((w, i) => (

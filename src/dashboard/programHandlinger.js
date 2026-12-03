@@ -687,6 +687,7 @@ export function lavProgramHandlinger({
     fetchWeeks(selectedAthlete.id)
     setOpenWeekId(newWeek.id)
     if (foersteNyePas) setOpenSessionId?.(foersteNyePas.id)
+    if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
   }
 
   async function copyWeek(weekId, progression = 'none') {
