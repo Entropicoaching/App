@@ -22,7 +22,7 @@ test('one legacy line, today and film before the closed native week disclosure',
   assert.ok(html.indexOf('Dit næste pas') < html.indexOf('data-film-set'))
   assert.ok(html.indexOf('data-film-set') < html.indexOf('data-home-week-plan'))
   assert.doesNotMatch(html, /Fra din coach/)
-  const withCoach = render({ messages: [{ sender_role: 'coach', content: 'Syntetisk coachbesked' }] })
+  const withCoach = render({ messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk coachbesked' }] })
   assert.ok(withCoach.indexOf('data-home-week-plan') < withCoach.indexOf('Fra din coach'))
   assert.match(withCoach, /Syntetisk coachbesked/)
   const disclosure = html.match(/<details[^>]*data-home-week-plan=""[^>]*>(.*?)<\/details>/s)

@@ -60,7 +60,7 @@ function historyReachedText(reached) {
   return known.map(([key, value]) => `${key} ${value ? 'nået' : 'under'}`).join(' · ')
 }
 
-export function mountNutrition(host, controller, { onCoach, onNavigate, clock = () => new Date(), mountWeekPlan = mountUgeplan, clipboard, ...weightProps } = {}) {
+export function mountNutrition(host, controller, { onCoach, onNavigate, clock = () => new Date(), mountWeekPlan = mountUgeplan, clipboard, kompakt = false, ...weightProps } = {}) {
   if (!controller) return () => {} // default OFF: do not even touch the host.
   const doc = host.ownerDocument
   const contentId = 'e2-nutrition-content-' + (++mountSequence)
@@ -438,6 +438,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     const summary = weightSummary(weightReady ? weightProps.weightLogs : [], s.athleteId, s.date)
     const weightConnected = isToday && typeof weightProps.logWeight === 'function' && typeof weightProps.onWeightInput === 'function'
     const weighing = node('section', 'card'); weighing.setAttribute('data-kost-del', 'vaegt')
+    // 2858: med det nye Kost i dag øverst (kompakt, i dag) skjules overskrift og målkort. Din vægt bliver, fordi to prøver læser vægtfeltet her.
+    const nytKort = kompakt === true && isToday
     if (summary.latest || weightReady || weightLoading || weightReadError || weightConnected || weightError) {
       main.append(weighing)
       append(weighing, 'h2', '', 'Din vægt')
@@ -494,12 +496,13 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
       })
     }
     if (weightError) { const p = append(weighing, 'p', 'space', weightError); p.setAttribute('role', 'alert') }
-    const intro = append(main, 'div', 'intro'); intro.setAttribute('data-kost-del', 'intro')
+    const top = nytKort ? node('div') : main
+    const intro = append(top, 'div', 'intro'); intro.setAttribute('data-kost-del', 'intro')
     // Marc 3. nov.: datoen staar allerede i topbjaelken.
     append(intro, 'p', 'eyebrow', isToday ? 'Kost i dag' : 'Kost · den valgte dag')
     append(intro, 'h1', '', isToday ? 'Dit næste måltid' : 'Din kostdagbog')
     append(intro, 'p', 'muted', 'Brug dine mål uden at logge. Dagbogen er valgfri.')
-    const hero = append(main, 'section', 'card hero'); hero.setAttribute('data-kost-del', 'maal')
+    const hero = append(top, 'section', 'card hero'); hero.setAttribute('data-kost-del', 'maal')
     const planReference = s.targetReference?.source === 'approved-plan'
     append(hero, 'h2', '', isToday ? (planReference ? 'Dagens plan' : 'Dagens mål') : 'Mål for den valgte dag')
     append(hero, 'p', 'muted', planReference ? 'Aktiv plans indhold · godkendte portioner.' : 'Profilens mål.')
@@ -647,7 +650,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
       if (s.logs.length && s.totals) {
         append(goals, 'p', 'eyebrow', isToday ? 'Dagens registreringer og mål' : 'Registreringer og mål for den valgte dag')
         append(goals, 'h2', '', 'Registreret indtag')
-        for (const [key, label, unitName] of [['kcal', 'Energi', 'kcal'], ['protein', 'Protein', 'g']]) {
+        // 2858: dagens energi står allerede øverst i Kost i dag; her bliver kun protein.
+        for (const [key, label, unitName] of [['kcal', 'Energi', 'kcal'], ['protein', 'Protein', 'g']].filter(([key]) => !(nytKort && key === 'kcal'))) {
           const target = s.targets[key] > 0 ? s.targets[key] : null
           append(goals, 'p', 'muted space', `${label}: ${displayNumber(s.totals[key])} ${unitName}`)
           if (target && s.totals && s.logs.length) {

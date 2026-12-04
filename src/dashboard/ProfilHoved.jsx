@@ -116,6 +116,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
               </div>
             ) : <div style={{ color: '#7a7770', fontSize: '0.75rem', lineHeight: 1.5, marginBottom: '1rem' }}>Tilføj en mail til atleten for at få en invitation at kopiere.</div>)}
 
+            {typeof a.user_id === 'string' && a.user_id !== '' && <div data-login-oprettet style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.2, marginBottom: '0.25rem' }}>Login oprettet</div>}
     </>
   )
   return (
@@ -136,7 +137,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                       ? 'Køen er ryddet ✓'
                       : priorityQueueContext.state === 'last'
                         ? 'Sidste opgave'
-                        : `${priorityQueueContext.remainingCount} tilbage${priorityQueueContext.currentOpen ? ' efter denne' : ''}`}
+                        : `${priorityQueueContext.remainingCount} ${priorityQueueContext.remainingCount === 1 ? 'opgave' : 'opgaver'} tilbage${priorityQueueContext.currentOpen ? ' efter denne' : ''}`}
                   </span>
                   {nextPriorityItem && (
                     <button onClick={() => openCoachPriorityItem(nextPriorityItem, 'inbox')}

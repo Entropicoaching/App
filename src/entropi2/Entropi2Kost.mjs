@@ -14,7 +14,7 @@ import { calendarDay } from '../calendarDate.js'
 export function mountKost(host, { athlete, date, client, foods, storage, contracts }, latest, weight = {}) {
   const mount = contracts ? mountExistingTracker : mountNutritionScreen
   return mount(host, {
-    enabled: true, contracts,
+    enabled: true, contracts, kompakt: true,
     entropi2: true, athlete, date, client, foods, storage,
     onNavigate: route => latest.current.onNavigate?.(route),
     onCoach: () => latest.current.onCoach?.(),

@@ -12,7 +12,7 @@ const loader = registerHooks({ resolve(specifier, context, next) {
 test.after(() => loader.deregister())
 const { default: Home } = await import('./AthleteHome.mjs')
 const nutritionToday = { date: '2026-11-04', kcal: 400, kcalTarget: 2400 }
-const message = { sender_role: 'coach', content: 'Syntetisk coachbesked' }
+const message = { sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk coachbesked' }
 const props = extra => ({ enabled: true, athlete: { id: 'synthetic-destinations' },
   now: new Date('2026-11-04T12:00:00Z'), storage: null, ...extra })
 const text = node => node == null || node === false ? '' : typeof node === 'object' ? node.children.map(text).join('') : String(node)

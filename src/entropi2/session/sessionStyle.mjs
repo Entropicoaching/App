@@ -51,6 +51,7 @@ export const sessionStyle = `
 .e2-session .overview-exercises p {margin:6px 0;font-size:14px}
 .e2-session .overview-progress {color:#b8b4a8}
 .e2-session .overview-dosage {display:block;font-size:14px;color:#b8b4a8}
+.e2-session summary[data-overview-focus="overview"] .overview-dosage {position:absolute;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
 .e2-session .overview-sets {padding-left:20px;font-size:14px}
 .e2-session .session-overview [aria-current="step"],.e2-session .overview-sets [data-overview-current] {border-left:3px solid #c8923a;padding-left:8px;font-weight:600}
 .e2-session .session-overview button {min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}

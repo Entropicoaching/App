@@ -15,6 +15,27 @@ const trykKonto = key => {
   if (typeof document !== 'undefined') document.querySelector(`[data-konto-proxy="${key}"]`)?.click()
 }
 
+// Ordre 2882: åbent tastatur gør visualViewport under 75 % af vinduet; menuen skjules da med
+// inline display: none !important, som slår stylesheetets display: flex og ikke ændrer markup, så den ikke
+// dækker feltet eller knappen over tastaturet. Uden visualViewport sker intet.
+// Stabil ref-funktion (React 19 kalder den returnerede oprydning ved unmount).
+const tastaturGrænse = 0.75
+const skjul = (el, ja) => {
+  if (ja) { el.setAttribute('data-tastatur', ''); el.style.setProperty('display', 'none', 'important') }
+  else { el.removeAttribute('data-tastatur'); el.style.removeProperty('display') }
+}
+const holdTastatur = el => {
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null
+  if (!el || !vv) return undefined
+  const opdater = () => {
+    if (vv.height < window.innerHeight * tastaturGrænse) skjul(el, true)
+    else skjul(el, false)
+  }
+  opdater()
+  vv.addEventListener('resize', opdater)
+  return () => { vv.removeEventListener('resize', opdater); skjul(el, false) }
+}
+
 function BundNav({
   athlete, hasMeetPlan, setTab, sharedVideoAnalyses, tab, unreadMsgCount, visKost = true,
 }) {
@@ -116,7 +137,7 @@ function BundNav({
           </button>
         ))}
       </nav>
-      <nav data-entropi2-bundnav="" aria-label="Hovednavigation"
+      <nav data-entropi2-bundnav="" ref={holdTastatur} aria-label="Hovednavigation"
         style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 100,
           background: '#1c1c18', borderTop: '1px solid rgba(237,234,226,0.15)',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>

@@ -580,17 +580,29 @@ export function lavProgramHandlinger({
     return true
   }
 
-  async function updateExercise(exerciseId) {
-    const { error } = await supabase.from('exercises').update({
-      name: canonicalName(exerciseForm.name),
-      sets: parseInt(exerciseForm.sets) || null,
-      reps: exerciseForm.reps || null,
-      intensity: buildIntensity(),
-      note: exerciseForm.note || null,
-    }).eq('id', exerciseId)
-    if (error) { visSkrivefejl('Øvelsen', error); return }
-    setEditingExercise(null)
+  // 2904: et objekt som andet argument ({ sets } eller { reps }) gemmer det direkte fra øvelsesrækken,
+  // ad samme vej, med samme kolonner og samme fejl som formularen; formularen står uberørt.
+  async function updateExercise(exerciseId, direkte) {
+    let felter
+    if (direkte) {
+      const ex = (weeks || []).flatMap(w => w.sessions || []).flatMap(x => x.exercises || []).find(e => e.id === exerciseId)
+      if (!ex) return false
+      const sat = { ...ex, ...direkte }
+      felter = { name: sat.name, sets: parseInt(sat.sets) || null, reps: sat.reps || null, intensity: sat.intensity || null, note: sat.note || null }
+    } else {
+      felter = {
+        name: canonicalName(exerciseForm.name),
+        sets: parseInt(exerciseForm.sets) || null,
+        reps: exerciseForm.reps || null,
+        intensity: buildIntensity(),
+        note: exerciseForm.note || null,
+      }
+    }
+    const { error } = await supabase.from('exercises').update(felter).eq('id', exerciseId)
+    if (error) { visSkrivefejl('Øvelsen', error); return false }
+    if (!direkte) setEditingExercise(null)
     fetchWeeks(selectedAthlete.id)
+    return true
   }
 
   // 2509: sletningen udskydes 8 s; Fortryd stopper uret og henter ugerne igen (se exerciseDeletion.js).

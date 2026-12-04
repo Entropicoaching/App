@@ -45,10 +45,10 @@ test('visual: Start precedes every exercise/note for today and next, retaining i
 test('visual: latest long coach text has a bounded preview and one closed native disclosure with exact remainder', t => {
   const content = 'Syntetisk besked. '.repeat(100) + '\n🧪 Slut <script>tekst</script>'
   const messages = Object.freeze([
-    { sender_role: 'coach', content: 'Gammel syntetisk besked' },
-    { sender_role: 'coach', content, created_at: 'synthetic-time' },
+    { sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Gammel syntetisk besked' },
+    { sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content, created_at: 'synthetic-time' },
     { sender_role: 'athlete', content: 'Syntetisk atletsvar' },
-    { sender_role: 'coach', content: '  ' },
+    { sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: '  ' },
   ].map(Object.freeze))
   const routes = [], view = show(t, { messages, setTab: route => routes.push(route), formatMsgTime: time => `Tid: ${time}` })
   const card = coachCard(view), preview = card.children.find(n => n.type === 'p' && !text(n).startsWith('Fra din coach'))
@@ -69,7 +69,7 @@ test('visual: latest long coach text has a bounded preview and one closed native
 test('visual: short/empty messages stay quiet; Unicode and whitespace survive splitting once', t => {
   for (const content of ['Kort syntetisk besked', 'x'.repeat(160), '🧪'.repeat(160),
     '🧪'.repeat(161), 'x'.repeat(161), '  Første linje\n\n' + 'syntetisk '.repeat(50)]) {
-    const card = coachCard(show(t, { messages: [{ sender_role: 'coach', content }] }))
+    const card = coachCard(show(t, { messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content }] }))
     const paragraphs = card.children.filter(n => n.type === 'p')
     const disclosure = card.children.find(n => n.type === 'details')
     assert.equal(Boolean(disclosure), Array.from(content).length > 160)
@@ -78,7 +78,7 @@ test('visual: short/empty messages stay quiet; Unicode and whitespace survive sp
     assert.ok(Array.from(text(preview)).length <= 160)
     assert.ok(!/[\uD800-\uDBFF]$/.test(text(preview)), 'never split a surrogate pair')
   }
-  for (const messages of [null, [], [{ sender_role: 'coach', content: '\n  ' }]])
+  for (const messages of [null, [], [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: '\n  ' }]])
     assert.equal(coachCard(show(t, { messages })), undefined)
 })
 

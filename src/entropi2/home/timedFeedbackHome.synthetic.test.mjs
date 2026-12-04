@@ -23,7 +23,7 @@ const { default: Home } = await import('./AthleteHome.mjs')
 test('actual Home strips timed metadata and retains the message navigation without writes', t => {
   for (const ending of ['', ' \r\n']) {
     const content = timestampContent({ id: 'synthetic-video' }, 0, 'En note med <tekst>.').replaceAll('\n', '\r\n') + ending
-    const message = Object.freeze({ sender_role: 'coach', category: 'teknik', content })
+    const message = Object.freeze({ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', category: 'teknik', content })
     const routes = [], writes = []
     const storage = { getItem: () => null, setItem: (...args) => writes.push(args), removeItem: (...args) => writes.push(args) }
     const view = createHost(Home, { enabled: true, athlete: { id: 'synthetic-athlete' }, messages: [message],

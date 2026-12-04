@@ -66,7 +66,7 @@ export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, se
     h('h2', { style: { color: '#edeae2', margin: '0 0 4px' } }, 'Dit væskemål'),
     !goal && !editing && h('div', null,
       h('p', null, `Du har drukket ${ml(p.total)} ml. Tryk på glasset for et glas (${GLAS_ML} ml). Sæt et dagligt mål, så fyldes glasset mod dit mål; indtil da viser det ${ml(GLAS_UDEN_MAAL_ML)} ml.`),
-      h('p', null, 'Aftal tallet med din coach. Når kostbilaget er klar, står anbefalingen her.')),
+      h('p', null, 'Din coach sætter dit vandmål her.')),
     goal && h('p', { role: 'status', 'aria-live': 'polite', style: { fontSize: '1.15em', margin: '4px 0' } },
       p.reached ? `Mål nået (${ml(goal)} ml).` : `${ml(p.total)} af ${ml(goal)} ml. ${ml(p.missing)} ml tilbage.`),
     (!goal || editing) && form,

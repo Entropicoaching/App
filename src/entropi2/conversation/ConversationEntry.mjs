@@ -7,7 +7,7 @@ import { createConversationAdapters, athleteConversationScope, coachConversation
 import { u6Enabled } from '../u6/flag.mjs'
 import { applyCoachDraft } from '../u6/draftHandoff.mjs'
 import CoachUgevideo from '../../ugevideo/CoachUgevideo.mjs'
-import { rulSvarfeltNaarKlar } from './svarfeltRul.mjs'
+import { rulSvarfeltNaarKlar, bedOmSvarfeltRul } from './svarfeltRul.mjs'
 import { laesSkjulTraening } from './kostKlientLaesning.mjs'
 import { medFuldTekstLaesning } from './atletLaestFuldTekst.mjs'
 
@@ -85,8 +85,10 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
   }, [enabled, role, kostPakke, athleteId, ownerId])
   useEffect(() => { controllerRef?.current?.setSkjulTraening?.(skjulRef.current) }, [skjul, athleteId, controllerRef])
   // Ordre 2019: åbnet fra forsidens besked-række står svarfeltet klar, uden fokus.
+  // Ordre 2890: atletens Beskeder åbner som en chat, ved nyeste besked med skrivefeltet i synet (fri af bundmenuen).
   useEffect(() => {
-    if (enabled !== true || role !== 'coach') return undefined
+    if (enabled !== true || (role !== 'coach' && role !== 'athlete')) return undefined
+    if (role === 'athlete' && validId(athleteId)) bedOmSvarfeltRul(athleteId)
     return rulSvarfeltNaarKlar({ controller: controllerRef?.current, athleteId })
   }, [enabled, role, athleteId, controllerRef])
   if (enabled !== true) return null
@@ -96,10 +98,11 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
     (role === 'athlete' ? scope.athleteUserId === ownerId : role === 'coach' && scope.athletes.some(row => row.id === athleteId))
   const initial = scoped ? { athleteId, messages: entry.messages, analyses: entry.sharedVideoAnalyses } : undefined
   return h('section', { 'aria-label': 'Samlet samtale' },
-    // Ordre 1953: coachens ugevideo til den valgte atlet, over samtalen; kun for coachens egne atleter.
-    role === 'coach' && scoped && h(CoachUgevideo, { key: `ugevideo-${athleteId}`, client: entry.inboxDatabase, athlete: entry.selectedAthlete }),
     h(Conversation, { key: `${role}:${ownerId}:${athleteId}`, enabled, createController: samtaleFactory, controllerRef, initial,
       onUnread: (summary, previous) => shareUnread(live.current(), summary, previous) }),
+    // Ordre 1953: coachens ugevideo til den valgte atlet; kun for coachens egne atleter.
+    // Ordre 2901: under samtalen, så svarfeltet og Send ikke skubbes ned af kortet.
+    role === 'coach' && scoped && h(CoachUgevideo, { key: `ugevideo-${athleteId}`, client: entry.inboxDatabase, athlete: entry.selectedAthlete }),
     role === 'athlete' && feedback?.athlete_id === athleteId && entry.athlete?.user_id === ownerId
       && entry.renderSharedFeedbackCards?.([feedback], { expanded: true }))
 }

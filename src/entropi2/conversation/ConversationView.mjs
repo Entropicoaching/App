@@ -48,6 +48,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   Object.assign(title.style, { fontFamily: "'Playfair Display', Georgia, serif", fontSize: '28px', lineHeight: '1.15', fontWeight: '400', margin: '8px 0 16px' })
   status.setAttribute('role', 'status'); compose.setAttribute('aria-label', 'Skriv en besked')
   status.style.marginBottom = '12px'
+  // Ordre 2890: ved rulning til svarfeltet standser det over atletens faste bundmenu (57 px plus safe-area, BundNav.jsx).
+  compose.style.scrollMarginBottom = 'calc(72px + env(safe-area-inset-bottom, 0px))'
   // Keep list semantics without spending the message width on timeline numbers.
   list.setAttribute('role', 'list')
   Object.assign(list.style, { textAlign: 'left', paddingInlineStart: '0', listStyle: 'none' })
@@ -128,7 +130,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       input.focus?.()
     } catch (e) { quickStatus.textContent = e.message }
   })))
-  const loadQuick = button('Hent hurtige svar', () => {
+  const loadQuick = button('Standardsvar', () => {
     try { templates = controller.templates(); templateError = '' }
     catch (e) { templates = []; templateError = e.message }
     renderQuick()
@@ -169,6 +171,15 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   })
   write.hidden = true
   Object.assign(write.style, linkStyle, { display: 'block', marginBottom: '8px' })
+  // Ordre 2895 (2892 fund 6): coachens svarfelt ligger under hele tråden; linket øverst springer direkte til feltet.
+  const toReply = button('Skriv svar ↓', () => {
+    if (disposed || toReply.hidden || input.disabled) return
+    const reduceMotion = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+    input.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'instant' : 'smooth' })
+    input.focus?.({ preventScroll: true })
+  })
+  toReply.hidden = true
+  Object.assign(toReply.style, linkStyle, { display: 'none', marginBottom: '8px' })
   const week = node('div'), weekLine = node('p'), weekDetails = node('details')
   week.setAttribute('aria-label', 'Ugens samtale')
   const weekToggle = node('summary', 'Ugens detaljer'), weekCounts = node('p')
@@ -176,7 +187,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   weekDetails.open = false
   weekDetails.append(weekToggle, weekCounts)
   week.append(weekLine, weekDetails)
-  root.replaceChildren(title, week, write, status, jump, reload, list, compose)
+  root.replaceChildren(title, week, write, toReply, status, jump, reload, list, compose)
   const unsubscribe = controller.subscribe(state => {
     if (disposed) return
     latestState = state
@@ -219,6 +230,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     input.disabled = Boolean(locked); send.disabled = Boolean(locked || !state.draft.trim())
     // Ordre 2370: feltet står lige under; det ekstra link var en tredje opfordring til at skrive.
     write.hidden = true; write.style.display = 'none'; write.disabled = input.disabled
+    toReply.hidden = !(state.role === 'coach' && state.loaded && state.thread.length > 1); toReply.style.display = toReply.hidden ? 'none' : 'block'
     retry.hidden = state.operation?.status !== 'error'; retry.disabled = state.busy
     const traening = state.role === 'athlete' && state.skjulTraening !== true
     upload.hidden = !traening; coach.hidden = state.role !== 'coach'

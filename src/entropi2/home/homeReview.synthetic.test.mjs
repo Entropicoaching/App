@@ -87,11 +87,11 @@ test('R3: unknown storage keeps check-in without inventing a reminder', t => {
 })
 
 test('R2: absent coach text is quiet; real coach text and contact route remain', t => {
-  const routes = [], empty = show(t, { messages: [{ sender_role: 'coach', content: '  ' }], setTab: tab => routes.push(tab) })
+  const routes = [], empty = show(t, { messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: '  ' }], setTab: tab => routes.push(tab) })
   assert.equal(find(empty, n => n.props['aria-label'] === 'Fra din coach'), undefined)
   find(empty, n => n.type === 'button' && textContent(n) === 'Din coach').props.onClick()
   assert.deepEqual(routes, ['beskeder'])
-  const withCoach = show(t, { messages: [{ sender_role: 'coach', content: 'Syntetisk coachbesked' }] })
+  const withCoach = show(t, { messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk coachbesked' }] })
   assert.match(textContent(find(withCoach, n => n.props['aria-label'] === 'Fra din coach')), /Syntetisk coachbesked/)
 })
 

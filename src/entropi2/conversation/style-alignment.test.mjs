@@ -64,7 +64,7 @@ test('both conversation roles override centering and keep list semantics without
 
 test('quick replies and time feedback have wrapping 8px gaps and preserve actions/reset/locking', () => {
   const f = fixture()
-  button(f.root, 'Hent hurtige svar').click()
+  button(f.root, 'Standardsvar').click()
   const quick = nodes(f.root, 'div').find(n => n.children.some(c => c.textContent === 'Godt pas'))
   assert.deepEqual(quick.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' })
   assert.deepEqual(quick.children.map(n => n.textContent), ['Godt pas', 'Hvil'])

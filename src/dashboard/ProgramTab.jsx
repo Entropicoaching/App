@@ -50,6 +50,52 @@ function loggetProcent(week, logs) {
   return total > 0 && logged > 0 ? `${Math.round(logged / total * 100)} % logget` : ''
 }
 
+// Ordre 2921: sidste ikke sprungne log (København-dag) som "Sidste log: 3. dec.". Samme regel som sidsteLog i entropi2/coach/hvemTraenede2921.mjs;
+// de lukkede prøve-loadere tillader ingen ny import her. null, før logs er hentet.
+const LOG_MAANEDER = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
+function sidsteLogTekst(logs, klar) {
+  if (!klar || !Array.isArray(logs)) return null
+  const dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' })
+  let nyeste = null
+  for (const log of logs) {
+    if (!log || log.skipped === true || typeof log.logged_at !== 'string' || !Number.isFinite(Date.parse(log.logged_at))) continue
+    const d = dag.format(new Date(log.logged_at))
+    if (!nyeste || d > nyeste) nyeste = d
+  }
+  return nyeste ? { dag: nyeste, tekst: `Sidste log: ${Number(nyeste.slice(8, 10))}. ${LOG_MAANEDER[Number(nyeste.slice(5, 7)) - 1]}` } : { dag: null, tekst: 'Intet logget endnu' }
+}
+
+// 2904: sæt- og rep-tallet i øvelsesrækken rettes direkte: tryk, skriv, Enter eller blur gemmer, Escape fortryder.
+function TalFelt({ ex, felt, onGem, mobil }) {
+  const [aaben, setAaben] = useState(false)
+  const [vaerdi, setVaerdi] = useState('')
+  const ref = useRef({ faerdig: false, gemmer: false })
+  const erSaet = felt === 'sets'
+  const tekst = erSaet ? `${ex.sets} sæt` : ` × ${ex.reps}`
+  const knap = { background: 'none', border: 'none', padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', borderBottom: '1px dotted #7a7770', display: 'inline-flex', alignItems: 'center', ...(mobil ? { minHeight: 44, minWidth: 44 } : {}) }
+  if (!aaben) return (
+    <button type="button" aria-label={erSaet ? `Ret sæt for ${ex.name}` : `Ret reps for ${ex.name}`} style={knap}
+      onClick={() => { ref.current = { faerdig: false, gemmer: false }; setVaerdi(String(erSaet ? ex.sets : ex.reps)); setAaben(true) }}>{tekst}</button>
+  )
+  const afslut = async gem => {
+    if (ref.current.faerdig) return
+    ref.current.faerdig = true
+    const ny = vaerdi.trim()
+    if (!gem || ny === String(erSaet ? ex.sets : ex.reps)) { setAaben(false); return }
+    ref.current.gemmer = true
+    const ok = await onGem(erSaet ? { sets: ny } : { reps: ny })
+    ref.current.gemmer = false
+    if (ok) setAaben(false); else ref.current.faerdig = false
+  }
+  return (
+    <input aria-label={erSaet ? `Sæt for ${ex.name}` : `Reps for ${ex.name}`} value={vaerdi} autoFocus inputMode={erSaet ? 'numeric' : 'text'}
+      style={{ ...s.fieldInput, width: '4.5rem', fontSize: '16px', padding: '0.2rem 0.4rem', ...(mobil ? { minHeight: 44, boxSizing: 'border-box' } : {}) }}
+      onChange={e => setVaerdi(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); afslut(true) } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); afslut(false) } }}
+      onBlur={() => { if (!ref.current.gemmer) afslut(true) }} />
+  )
+}
+
 export default function ProgramTab({
   coachTabCleanup = false, addExercise, addingExercise, addingSession, addingWeek, addSession, addWeek,
   applyPeriodizationSuggestion, applyWeekDateFill,
@@ -111,11 +157,14 @@ export default function ProgramTab({
     ? { ...copyRequest, weeks: requestedWeeks } : null
   const requestCopy = (kind, sourceWeeks) => setCopyRequest({ kind, weeks: sourceWeeks, athleteId: selectedAthlete.id })
   const logsReady = coachTabState(athleteLogs, selectedAthlete?.id, coachTabCleanup) === 'ready'
+  // Ordre 2921: sidste log fra de logs, fanen allerede har hentet; intet vises, før læsningen er klar.
+  const sidsteLogLinje = sidsteLogTekst(athleteLogs, logsReady)
   if (coachTabState(allWeeks, selectedAthlete?.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={allWeeks} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Program" />
   return (
               <div>
                 {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
                 <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
+                {sidsteLogLinje && <div data-sidste-log={sidsteLogLinje.dag || 'ingen'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#b8b4a8', margin: '-0.5rem 0 1rem' }}>{sidsteLogLinje.tekst}</div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
                   <div role="heading" aria-level={2} aria-label={weeks.length ? `Program: ${weeks.length} uger` : 'Program: ingen uger endnu'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>
                     {weeks.length ? `${weeks.length} uge${weeks.length !== 1 ? 'r' : ''}` : (!addingWeek && 'Ingen uger endnu')}
@@ -1007,7 +1056,7 @@ export default function ProgramTab({
                                           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'baseline' }}>
                                             <div style={{ fontSize: '0.85rem', color: '#b8b4a8', minWidth: '120px' }}>{ex.name}</div>
                                             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770' }}>
-                                              {ex.sets && `${ex.sets} sæt`}{ex.reps && ` × ${ex.reps}`}{ex.intensity && ` · ${ex.intensity}`}
+                                              {ex.sets && <TalFelt ex={ex} felt="sets" mobil={isMobile} onGem={d => updateExercise(ex.id, d)} />}{ex.reps && <TalFelt ex={ex} felt="reps" mobil={isMobile} onGem={d => updateExercise(ex.id, d)} />}{ex.intensity && ` · ${ex.intensity}`}
                                             </div>
                                             {ex.note && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', fontStyle: 'italic' }}>{ex.note}</div>}
                                           </div>

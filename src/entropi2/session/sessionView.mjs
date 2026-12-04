@@ -113,6 +113,8 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
     if (s.skip.message) announcement.textContent += `. ${s.skip.message}`
     // Marc 3. nov.: opsummeringskortet viser selv antallet; statuslinjen bliver kun for skaermlaesere.
     announcement.setAttribute('data-summary', summary ? '1' : '0')
+    // Ordre 2879: er der ingen besked, er tællingen kun for skærmlæsere; "Sæt N af M" ved knappen er den ene synlige tælling.
+    announcement.setAttribute('data-count-only', !summary && !messages[s.phase] && !s.skip.message ? '1' : '0')
     const focused = doc.activeElement, fieldName = focused?.getAttribute('data-field')
     const position = fieldName ? [focused.selectionStart, focused.selectionEnd] : null
     const detailsOpen = [...body.querySelectorAll('details')].filter(n => n.open).map(n => n.getAttribute('data-detail'))

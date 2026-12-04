@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // U10a: node scripts/kostplan/skriv-forslag.mjs <ugeplan.json> --fri <0..30> [--ud forslag.sql] [--send]
 // Ordre 2375: --fri er Marcs niveau for den frie pulje (procent af dagens kcal) og skrives som
-// calculation_basis.fri_pct; uden --fri stopper scriptet. SQL-teksten er kompakt (under 20 KB).
+// calculation_basis.fri_pct; uden --fri stopper scriptet. SQL-teksten er kompakt (prøverne kræver under 20000 tegn; en fuld uge med fri pulje fylder ca. 20,5 KB).
 // Laver kun SQL-tekst med 7 kostplan-forslag (plans + versions, version 1).
 // Scriptet forbinder sig ikke til nogen database. Uden --send skriver det aldrig en godkendelse;
 // --send (ordre 1537a) bruges kun efter coachens ja i chatten og sender ugen som "Send uge".

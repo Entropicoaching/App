@@ -2,12 +2,13 @@ import { messageText } from '../conversation/conversationModel.mjs'
 import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer } from './ulaestBesked.mjs'
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
+import { naesteUgeKlar } from './naesteUgeLinje.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import { homeWeekOverview } from './homeWeekOverview.mjs'
 import WeekPlan from './ugeplan/WeekPlan.mjs'
 import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
-import HomeCheckIn from './HomeCheckIn.mjs'
+import HomeCheckIn, { MERE_GRUPPE } from './HomeCheckIn.mjs'
 import QuickLogs from './QuickLogs.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { renderStaevneHome } from '../../athlete/staevneHome.mjs'
@@ -197,6 +198,7 @@ export default function AthleteHome(props) {
     ? coachContent : 'Din coach har sendt feedback på din video')
   const quietHome = props.sessionReadOnly || props.coachOwnTraining === true
   const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id))
+  const naesteUge = quietHome || programLoading || programError || props.offlineSnapshotAt != null ? null : naesteUgeKlar({ allWeeks: props.allWeeks, currentWeek: props.currentWeek, now })
   const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
   const namedExercises = target?.session.exercises.filter(e => typeof e.name === 'string' && e.name.trim()) ?? []
   const canStart = !props.sessionReadOnly && typeof onStartSession === 'function'
@@ -243,6 +245,14 @@ export default function AthleteHome(props) {
     unreadLabel && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
+    // Ordre 2902: varig linje (ikke toast), når næste uges program er lagt; åbner Program. Væk, når ugen er begyndt.
+    naesteUge && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
+      'data-naeste-uge': '', disabled: typeof setTab !== 'function', onClick: () => {
+        // Ordre 2909: engangssignal, så Program åbner på den uge (sessionStorage, slettes af Program ved læsning).
+        try { sessionStorage.setItem('entropi-se-ugen-2909', String(naesteUge.id)) } catch { /* uden signal åbner Program som før */ }
+        go('program')()
+      } },
+      'Næste uges program er klar · Se ugen'),
     // Ordre 2767: coachens fokus fra det ulæste videosvar løftet op over dagens pas; ulæste beskeder nyere end svaret går forud.
     videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach', 'data-video-svar': '' },
       h('p', { style: s.eyebrow }, 'Fra din coach'),
@@ -331,13 +341,15 @@ export default function AthleteHome(props) {
       u8Enabled('push', props.u8Push) && !props.sessionReadOnly && athlete?.id && h(PushCard, {
         key: `u8:${athlete.id}`, athleteId: athlete.id, client: props.u5Client, storage: props.storage, setTab: props.setTab }),
       !props.sessionReadOnly && h(HomeCheckIn, { enabled, athleteId: athlete?.id, now, onHoliday: props.onHoliday, storage: props.storage }),
-      week?.plan && h('details', { style: s.card, 'data-home-week-plan': '' },
+      week?.plan && h('details', { style: s.card, 'data-home-week-plan': '', name: MERE_GRUPPE },
         h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 44 } }, 'Se ugens plan'),
         h(WeekPlan, week.plan)),
       nutrition && !kostKlient && h('button', { type: 'button',
         style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
         disabled: typeof setTab !== 'function', onClick: go('kost') }, nutrition.text),
-      coach && h('section', { style: s.card, 'aria-label': 'Fra din coach' },
+      // Ordre 2908 (Marc 23. nov.: "ui lidt mindre rodet for atleten"): ét sted til coachens svar. Er ulæst-linjen eller videosvaret
+      // øverst, fører de til samtalen; "Se besked og video" nederst vises kun, når ingen af dem er der.
+      coach && !unreadLabel && !videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach' },
         h('p', { style: s.eyebrow }, 'Fra din coach'),
         h('h2', { style: s.heading }, 'Seneste besked'),
         h('p', { style: s.text }, coachText.preview),

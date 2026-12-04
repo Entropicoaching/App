@@ -2,7 +2,7 @@
 // Tryk fra telefonen: "Vælg video" (optag eller vælg), "Læg ugevideo". Ugen er forvalgt.
 import { createElement as h, useEffect, useState } from 'react'
 import { homeStyles as s } from '../entropi2/home/homeStyles.mjs'
-import { laegUgevideo, hentCoachUgevideoer, ugeValg, ugeTekst, setTekst } from './ugevideo.mjs'
+import { laegUgevideo, hentCoachUgevideoer, ugeValg, ugeTekst, setTekst, laegtTekst } from './ugevideo.mjs'
 import { calendarDay } from '../calendarDate.js'
 
 // Fredag til søndag handler videoen oftest om næste uge.
@@ -38,7 +38,7 @@ export default function CoachUgevideo({ client, athlete, day, laeg = laegUgevide
     if (r?.error) { setStatus({ kind: 'error', text: r.error }); return }
     setVideoer(prev => [r.video, ...prev.filter(v => v.id !== r.video.id)].slice(0, 4))
     setFil(null); setInputKey(k => k + 1)
-    setStatus({ kind: 'done', text: 'Ugevideoen er lagt. Atleten ser den øverst på Hjem.' })
+    setStatus({ kind: 'done', text: laegtTekst(valgt.weekStart, idag) })
   }
 
   return h('section', { style: { ...s.card, padding: 16 }, 'aria-label': 'Ugevideo', 'data-ugevideo-coach': '' },

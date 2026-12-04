@@ -10,6 +10,7 @@ import { attentionFor } from './coachAttentionRead.mjs'
 import { erKostKlient, kostMangler } from './kostKlienter.mjs'
 import { inactiveTraining } from '../../dashboard/coachInactive.mjs'
 import { idagCandidates, idagRow, idagOrder } from './coachIDag.mjs'
+import { traenedeIGaar } from './hvemTraenede2921.mjs'
 
 export const DEFAULT_ENTROPI2_COACH = false
 // Ordre 2103/2113: coachens kostopslag lægger kun runtime-felter på atletkopien; intet gemmes.
@@ -176,7 +177,9 @@ export function coachHomeModel(props = {}, today = new Date()) {
   const summaries = coachAthleteSummaries(data, nutrition, inbox)
   const kostvane = kostvaneTal(props, day, athletes, data.rosterReady)
   const { idag: idagSynlig, uge } = samleForside(idag, coachWeekModel(data))
-  return { ...data, actions, inbox, waiting, signals, idag: idagSynlig, uge, complete, nutrition, nutritionState, summaries, kostvane, ...(u3 ? { u3: { attentionState } } : {}),
+  // Ordre 2921: hvem trænede i går, fra de samme aktivitetsrækker som Ingen log i 3 dage; ingen ny læsning.
+  const traenede = data.rosterReady && logs.usable ? traenedeIGaar({ athletes, rows: logs.rows, day, complete: logs.complete }) : null
+  return { ...data, traenede, actions, inbox, waiting, signals, idag: idagSynlig, uge, complete, nutrition, nutritionState, summaries, kostvane, ...(u3 ? { u3: { attentionState } } : {}),
     nutritionReload: typeof nutritionSource?.reload === 'function' ? nutritionSource.reload : null,
     state: !data.rosterReady ? data.hasError ? 'error' : 'unknown' : athletes.length === 0 ? 'empty' : complete ? 'ready' : 'unknown' }
 }

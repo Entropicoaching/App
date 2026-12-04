@@ -19,7 +19,7 @@ const FIND_PAS_I_DAG = {
 const LOG_SAET = {
   key: 'log-saet',
   heading: 'Sådan logger du dagens pas.',
-  body: 'Tjek kg (vægt) og reps (gentagelser) i sætkortet, og ret tallene, hvis du løftede noget andet. Når du har lavet sættet, trykker du på den store knap nederst for at gemme det. Den hedder "Som planlagt", når tallene er som i planen, og "Godkendt", når du har rettet dem. Du kan også vælge RPE under "Tilføj oplevet anstrengelse (RPE)". RPE er dit eget skøn over, hvor hårdt sættet føltes, og der er ingen rigtige eller forkerte tal. Er du i tvivl om noget, så spørg din coach.',
+  body: 'Tjek kg (vægt) og reps (gentagelser) i sætkortet, og ret tallene, hvis du løftede noget andet. Når du har lavet sættet, trykker du på den store knap nederst for at gemme det. Den hedder "Som planlagt", når tallene er som i planen, og "Godkendt", når du har rettet dem. Du kan også vælge RPE under "Tilføj oplevet anstrengelse (RPE)". RPE er dit eget skøn over, hvor hårdt sættet føltes, og der er ingen rigtige eller forkerte tal. Er du i tvivl om noget, så spørg din coach. Har du ikke et pas endnu, kan du starte med vægt og dagsform på Hjem, og passet kommer, når din coach har lagt det.',
 }
 export const ATHLETE_ONBOARDING_GUIDE_STEPS = [VELKOMMEN, FIND_PAS_I_DAG, LOG_SAET]
 

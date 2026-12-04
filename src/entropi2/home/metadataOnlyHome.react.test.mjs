@@ -14,7 +14,7 @@ test('real React: metadata-only coach feedback is readable, retains navigation a
   for (const prefix of ['', '\n', '\r\n', ' \t\r\n']) {
     for (const suffix of ['', ' \t\r\n']) {
       const content = `${prefix}Video-id: synthetic-video${suffix}`
-      const message = Object.freeze({ sender_role: 'coach', category: 'teknik', content })
+      const message = Object.freeze({ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', category: 'teknik', content })
       const html = render({ messages: Object.freeze([message]) })
       assert.match(card(html), /Din coach har sendt feedback på din video/)
       assert.match(card(html), /<button[^>]*>Se besked og video<\/button>/)
@@ -26,9 +26,9 @@ test('real React: metadata-only coach feedback is readable, retains navigation a
 })
 
 test('real React: empty messages stay quiet and ordinary coach text stays escaped', () => {
-  for (const messages of [null, [], [{ sender_role: 'coach', content: ' \r\n' }]])
+  for (const messages of [null, [], [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: ' \r\n' }]])
     assert.equal(card(render({ messages })), undefined)
-  const html = render({ messages: [{ sender_role: 'coach', category: 'teknik',
+  const html = render({ messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', category: 'teknik',
     content: 'Hold <brystet> oppe.\nVideo-id: synthetic-video' }] })
   assert.match(card(html), /Hold &lt;brystet&gt; oppe\./)
   assert.doesNotMatch(html, /Din coach har sendt feedback|Video-id:|synthetic-video/)
