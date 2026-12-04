@@ -140,9 +140,9 @@ function ScopedPortalPlan(props) {
         profileCalculation(props.athlete, date)]) }))]
   const status = [
     date !== props.date && h('p', null, `Koststatus og registrering nedenfor gælder ${props.date}, ikke den valgte plandato.`),
-    h(ActiveReport, { ...props, enabled: true, refresh, draftVisible: opened && expanded && (!week || retOpen) })]
+    h(ActiveReport, { ...props, enabled: true, refresh, draftVisible: opened && expanded && (!week || retOpen), foldReport: Boolean(week) })]
   return React.createElement('div', { ref: node => { current.current = node !== null } },
-    ...(week ? [week, ...status, h('details', { 'data-ret': true, ref: retRef, style: { marginTop: 16, textAlign: 'left' }, onToggle: event => setRetOpen(event.currentTarget.open) },
+    ...(week ? [...status, week, h('details', { 'data-ret': true, ref: retRef, style: { marginTop: 16, textAlign: 'left' }, onToggle: event => setRetOpen(event.currentTarget.open) },
       h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Ret'), ...builder)]
       : [...status, ...builder]))
 }
@@ -328,7 +328,7 @@ function ActiveReportSession(props) {
   [props.coachId, props.athlete.id, props.date, props.nutritionRead, props.client, props.loadClient, attempt])
   if (result?.receipt !== props.nutritionRead || result?.client !== props.client
     || result?.loadClient !== props.loadClient || result?.attempt !== attempt) return null
-  return activeReportView(h, result.value, () => setAttempt(value => value + 1), props.draftVisible === true)
+  return activeReportView(h, result.value, () => setAttempt(value => value + 1), props.draftVisible === true, props.foldReport === true)
 }
 
 export function ActiveReport(props = {}) {
