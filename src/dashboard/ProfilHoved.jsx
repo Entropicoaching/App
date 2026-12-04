@@ -116,6 +116,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
               </div>
             ) : <div style={{ color: '#7a7770', fontSize: '0.75rem', lineHeight: 1.5, marginBottom: '1rem' }}>Tilføj en mail til atleten for at få en invitation at kopiere.</div>)}
 
+            {typeof a.user_id === 'string' && a.user_id !== '' && <div data-login-oprettet style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.2, marginBottom: '0.25rem' }}>Login oprettet</div>}
     </>
   )
   return (

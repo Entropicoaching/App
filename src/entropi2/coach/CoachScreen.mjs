@@ -289,6 +289,8 @@ export function CoachView(input = {}) {
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,
+          // Ordre 2921: én kort linje om i går, så coachen ikke åbner hver profil for at se, hvem der trænede.
+          model.traenede && h('p', { 'data-coach-traenede': model.traenede.count, style: { margin: '0 0 8px', color: '#b9b4a8', overflowWrap: 'anywhere' } }, model.traenede.text),
           idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRows.map((row, index) => rowButton(row, index, true, true))) :
             calm && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
