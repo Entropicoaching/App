@@ -126,3 +126,10 @@ test('appen viser kortene de rigtige steder', () => {
   const samtale = readFileSync(new URL('../entropi2/conversation/ConversationEntry.mjs', import.meta.url), 'utf8')
   assert.match(samtale, /role === 'coach' && scoped && h\(CoachUgevideo, \{ key: `ugevideo-\$\{athleteId\}`, client: entry\.inboxDatabase, athlete: entry\.selectedAthlete \}\)/)
 })
+
+test('2901: kvitteringen siger, fra hvilken dag atleten ser videoen', async () => {
+  const { laegtTekst } = await import('./ugevideo.mjs')
+  // Fredag 4. dec. 2026: næste uge starter mandag 7. dec.
+  assert.match(laegtTekst('2026-12-07', '2026-12-04'), /^Ugevideoen er lagt\. Atleten ser den øverst på Hjem\. Den vises fra mandag 7\. dec\.$/)
+  assert.match(laegtTekst('2026-11-30', '2026-12-04'), /Atleten ser den øverst på Hjem\. Den ligger der nu\.$/)
+})

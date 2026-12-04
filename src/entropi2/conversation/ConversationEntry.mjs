@@ -98,10 +98,11 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
     (role === 'athlete' ? scope.athleteUserId === ownerId : role === 'coach' && scope.athletes.some(row => row.id === athleteId))
   const initial = scoped ? { athleteId, messages: entry.messages, analyses: entry.sharedVideoAnalyses } : undefined
   return h('section', { 'aria-label': 'Samlet samtale' },
-    // Ordre 1953: coachens ugevideo til den valgte atlet, over samtalen; kun for coachens egne atleter.
-    role === 'coach' && scoped && h(CoachUgevideo, { key: `ugevideo-${athleteId}`, client: entry.inboxDatabase, athlete: entry.selectedAthlete }),
     h(Conversation, { key: `${role}:${ownerId}:${athleteId}`, enabled, createController: samtaleFactory, controllerRef, initial,
       onUnread: (summary, previous) => shareUnread(live.current(), summary, previous) }),
+    // Ordre 1953: coachens ugevideo til den valgte atlet; kun for coachens egne atleter.
+    // Ordre 2901: under samtalen, så svarfeltet og Send ikke skubbes ned af kortet.
+    role === 'coach' && scoped && h(CoachUgevideo, { key: `ugevideo-${athleteId}`, client: entry.inboxDatabase, athlete: entry.selectedAthlete }),
     role === 'athlete' && feedback?.athlete_id === athleteId && entry.athlete?.user_id === ownerId
       && entry.renderSharedFeedbackCards?.([feedback], { expanded: true }))
 }

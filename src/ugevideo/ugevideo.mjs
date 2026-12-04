@@ -107,6 +107,14 @@ export async function markerUgevideoSet({ client, video, now = new Date() }) {
 const dato = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'Europe/Copenhagen' })
 const klok = new Intl.DateTimeFormat('da-DK', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Copenhagen' })
 
+const ugedagDato = new Intl.DateTimeFormat('da-DK', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Europe/Copenhagen' })
+
+// Kvittering efter "Læg ugevideo": siger, fra hvilken dag atleten ser videoen (Hjem viser den fra ugens mandag).
+export function laegtTekst(weekStart, day = calendarDay()) {
+  const frem = /^\d{4}-\d{2}-\d{2}$/.test(String(weekStart)) && weekStart > mandagI(day)
+  return `Ugevideoen er lagt. Atleten ser den øverst på Hjem. ${frem ? `Den vises fra ${ugedagDato.format(new Date(`${weekStart}T12:00:00Z`)).replace(/\.?$/, ".")}` : 'Den ligger der nu.'}`
+}
+
 export function ugeTekst(weekStart) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(weekStart)) ? `Ugen fra ${dato.format(new Date(`${weekStart}T12:00:00Z`))}` : 'Ugen'
 }
