@@ -247,7 +247,11 @@ export default function AthleteHome(props) {
       unreadLabel),
     // Ordre 2902: varig linje (ikke toast), når næste uges program er lagt; åbner Program. Væk, når ugen er begyndt.
     naesteUge && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
-      'data-naeste-uge': '', disabled: typeof setTab !== 'function', onClick: go('program') },
+      'data-naeste-uge': '', disabled: typeof setTab !== 'function', onClick: () => {
+        // Ordre 2909: engangssignal, så Program åbner på den uge (sessionStorage, slettes af Program ved læsning).
+        try { sessionStorage.setItem('entropi-se-ugen-2909', String(naesteUge.id)) } catch { /* uden signal åbner Program som før */ }
+        go('program')()
+      } },
       'Næste uges program er klar · Se ugen'),
     // Ordre 2767: coachens fokus fra det ulæste videosvar løftet op over dagens pas; ulæste beskeder nyere end svaret går forud.
     videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach', 'data-video-svar': '' },

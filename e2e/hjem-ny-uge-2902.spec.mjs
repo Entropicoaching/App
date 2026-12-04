@@ -62,7 +62,8 @@ try {
         await linje.tap(); await page.waitForTimeout(1500)
         const naesteKnap = page.getByRole('button', { name: /Næste uge →/ }).first()
         await naesteKnap.waitFor({ state: 'visible', timeout: 10000 }); kraev(true, `${tag}: tryk 1 åbner Program`)
-        tryk++; await naesteKnap.tap(); await page.waitForTimeout(1200)
+        // Ordre 2909: linjen åbner nu uge 2 direkte (Næste uge → er slukket på sidste uge); før 2909 krævede det ét tryk mere.
+        if (await naesteKnap.isEnabled()) { tryk++; await naesteKnap.tap(); await page.waitForTimeout(1200) }
         kraev(await page.getByText('Bænkpres').count() > 0 || await page.getByText(/Bænk/).count() > 0, `${tag}: uge 2 vises efter tryk ${tryk}`)
         console.log(`TRYK fra Hjem til næste uges pas: ${tryk} (linjen ${tryk - 1} + Næste uge)`)
         await page.screenshot({ path: join(OUT_DIR, `2902-naeste-uge-${med ? 'webkit' : 'chromium'}.png`), fullPage: true })

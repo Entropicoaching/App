@@ -365,6 +365,14 @@ function ProgramBlokslut({ allWeeks, athlete, programError, viewingWeekIdx }) {
   }))
 }
 
+// Ordre 2909: "Se ugen" på Hjem lægger et engangssignal (uge-id); Program åbner den uge én gang og sletter signalet.
+export const SE_UGEN_SIGNAL = 'entropi-se-ugen-2909'
+export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'undefined' ? null : sessionStorage) {
+  let weekId = null
+  try { weekId = storage?.getItem(SE_UGEN_SIGNAL) ?? null; if (weekId !== null) storage.removeItem(SE_UGEN_SIGNAL) } catch { return -1 }
+  return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
+}
+
 export default function ProgramTab({
   readOnly = false, opvarmStige = false, hviledageListe = false, restMobility, programIntensityHelp = false, programUgeFoerst = false, programNaesteUge = false, programBlokOversigt = false, fetchProgramBlockLogs,
   WEEKDAYS_LONG, allWeeks, applyWarmupCorrection, askConfirm, athlete, autoCompleteSession,
@@ -429,6 +437,9 @@ export default function ProgramTab({
             else setPastLogs(programAppearanceOn && gi > activeWeekIdx && Array.isArray(knownUpcomingLogs) ? knownUpcomingLogs : [])
           }
           useEffect(() => {
+            // Ordre 2909: "Se ugen" fra Hjem; læses kun én gang (signalet slettes ved læsning, så senere kørsler gør intet).
+            const seUgen = seUgenIndeks(allWeeks)
+            if (seUgen >= 0 && seUgen !== viewingWeekIdx) goToWeek(seUgen)
             if (!programAppearanceOn || !pendingJump) return
             if (pendingJump.athleteId !== athlete?.id || programError) { setPendingJump(null); return }
             if (viewedWeek?.id !== pendingJump.weekId || progOpenSession !== pendingJump.sessionId) return
