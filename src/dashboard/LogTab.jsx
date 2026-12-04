@@ -12,6 +12,8 @@ import { erTungtSaet, erDeloadBlok } from '../exerciseProgress.js'
 import { parsePlannedRpe } from '../dashboardShared.js'
 // ORDRE 456 (A8): dagen i dansk tid, ikke UTC (logged_at.slice(0, 10)).
 import { danskDag, danskDatoTekst } from '../danskDato.js'
+// 2918: tekstmarkering af saet med RPE over maal.
+import { rpeOverMaal, RPE_OVER_MAAL_TEKST } from './rpeOverMaal.mjs'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -236,6 +238,7 @@ export default function LogTab({
                                       {set.rpe_actual != null && (
                                         <span style={{ color: rpeColor, marginLeft: '0.3rem' }}>
                                           RPE {komma(set.rpe_actual)}{set.rpe_planned != null ? `/${komma(set.rpe_planned)}` : ''}
+                                          {rpeOverMaal(set.rpe_actual, set.rpe_planned) && <span style={{ marginLeft: '0.3rem', fontWeight: 600 }}>{RPE_OVER_MAAL_TEKST}</span>}
                                         </span>
                                       )}
                                       {set.note && <span style={{ color: isMobile ? '#9a968c' : '#4a4844', marginLeft: '0.3rem', fontStyle: 'italic' }}>{set.note}</span>}
@@ -311,7 +314,7 @@ export default function LogTab({
                                           <span style={{ color: '#4a4844' }}>S{set.n} </span>
                                           <span style={{ color: '#c8923a' }}>{komma(set.weight)}kg</span>
                                           {set.reps && <span style={{ color: '#7a7770' }}> × {set.reps}</span>}
-                                          {set.rpe_actual != null && <span style={{ color: '#7a7770', marginLeft: '0.3rem' }}>RPE {komma(set.rpe_actual)}{set.rpe_planned != null ? `/${komma(set.rpe_planned)}` : ''}</span>}
+                                          {set.rpe_actual != null && <span style={{ color: rpeOverMaal(set.rpe_actual, set.rpe_planned) ? '#c8923a' : '#7a7770', marginLeft: '0.3rem' }}>RPE {komma(set.rpe_actual)}{set.rpe_planned != null ? `/${komma(set.rpe_planned)}` : ''}{rpeOverMaal(set.rpe_actual, set.rpe_planned) && <span style={{ marginLeft: '0.3rem', fontWeight: 600 }}>{RPE_OVER_MAAL_TEKST}</span>}</span>}
                                         </div>
                                       ))}
                                     </div>
