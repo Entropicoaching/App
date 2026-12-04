@@ -50,6 +50,21 @@ function loggetProcent(week, logs) {
   return total > 0 && logged > 0 ? `${Math.round(logged / total * 100)} % logget` : ''
 }
 
+// Ordre 2921: sidste ikke sprungne log (København-dag) som "Sidste log: 3. dec.". Samme regel som sidsteLog i entropi2/coach/hvemTraenede2921.mjs;
+// de lukkede prøve-loadere tillader ingen ny import her. null, før logs er hentet.
+const LOG_MAANEDER = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
+function sidsteLogTekst(logs, klar) {
+  if (!klar || !Array.isArray(logs)) return null
+  const dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' })
+  let nyeste = null
+  for (const log of logs) {
+    if (!log || log.skipped === true || typeof log.logged_at !== 'string' || !Number.isFinite(Date.parse(log.logged_at))) continue
+    const d = dag.format(new Date(log.logged_at))
+    if (!nyeste || d > nyeste) nyeste = d
+  }
+  return nyeste ? { dag: nyeste, tekst: `Sidste log: ${Number(nyeste.slice(8, 10))}. ${LOG_MAANEDER[Number(nyeste.slice(5, 7)) - 1]}` } : { dag: null, tekst: 'Intet logget endnu' }
+}
+
 // 2904: sæt- og rep-tallet i øvelsesrækken rettes direkte: tryk, skriv, Enter eller blur gemmer, Escape fortryder.
 function TalFelt({ ex, felt, onGem, mobil }) {
   const [aaben, setAaben] = useState(false)
@@ -142,11 +157,14 @@ export default function ProgramTab({
     ? { ...copyRequest, weeks: requestedWeeks } : null
   const requestCopy = (kind, sourceWeeks) => setCopyRequest({ kind, weeks: sourceWeeks, athleteId: selectedAthlete.id })
   const logsReady = coachTabState(athleteLogs, selectedAthlete?.id, coachTabCleanup) === 'ready'
+  // Ordre 2921: sidste log fra de logs, fanen allerede har hentet; intet vises, før læsningen er klar.
+  const sidsteLogLinje = sidsteLogTekst(athleteLogs, logsReady)
   if (coachTabState(allWeeks, selectedAthlete?.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={allWeeks} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Program" />
   return (
               <div>
                 {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
                 <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
+                {sidsteLogLinje && <div data-sidste-log={sidsteLogLinje.dag || 'ingen'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#b8b4a8', margin: '-0.5rem 0 1rem' }}>{sidsteLogLinje.tekst}</div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
                   <div role="heading" aria-level={2} aria-label={weeks.length ? `Program: ${weeks.length} uger` : 'Program: ingen uger endnu'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>
                     {weeks.length ? `${weeks.length} uge${weeks.length !== 1 ? 'r' : ''}` : (!addingWeek && 'Ingen uger endnu')}
