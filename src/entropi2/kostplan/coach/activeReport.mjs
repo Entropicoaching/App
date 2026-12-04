@@ -59,7 +59,7 @@ export function startActiveReport(options, onResult) {
   return () => { current = false }
 }
 
-export function activeReportView(create, result, onRetry, draftVisible = false) {
+export function activeReportView(create, result, onRetry, draftVisible = false, fold = false) {
   if (!result) return null
   if (result.state === 'unavailable' || result.state === 'ready' && !result.report) {
     // Dagsplan carries the "no active plan" sentence while the draft is on screen.
@@ -76,5 +76,14 @@ export function activeReportView(create, result, onRetry, draftVisible = false) 
   }
   // Summary stays visible in Kost & mål; individual days are folded by the
   // existing report view. Weight is already shown by the host, so not repeated.
-  return nutritionReportView(create, { enabled: true, ...result, onRetry })
+  const view = nutritionReportView(create, { enabled: true, ...result, onRetry })
+  // 2876: ved siden af ugens forslag er rapporten sammenfoldet til én linje med tal.
+  if (fold !== true || !view || !result.report?.week?.metrics) return view
+  const { loggedDays, elapsedDays, metrics } = result.report.week
+  const tal = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 }).format(value)
+  const kcal = metrics.kcal
+  const linje = `Plan og registreret kost · ${loggedDays} af ${elapsedDays} dage med log`
+    + (kcal.actual === null ? '' : ` · ${tal(kcal.actual)} kcal registreret`) + (kcal.target === null ? '' : ` af ${tal(kcal.target)} plan`)
+  return create('details', { 'data-rapport-fold': true, style: { textAlign: 'left', marginBottom: 12 } },
+    create('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, linje), view)
 }
