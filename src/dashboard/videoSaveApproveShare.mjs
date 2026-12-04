@@ -23,11 +23,11 @@ export function createSaveApproveShareHandler({ enabled = DEFAULT_VIDEOCOACH_FOR
     const athleteId = selectedAthlete?.id
     if (enabled !== true || !athleteId || !analysis?.id || videoAnalysisUpdatingId ||
         !['draft', 'coach_approved'].includes(analysis.status) ||
-        (analysis.athlete_id && analysis.athlete_id !== athleteId)) return
+        (analysis.athlete_id && analysis.athlete_id !== athleteId)) return false
     let locks = pending.get(supabase)
     if (!locks) { locks = new Set(); pending.set(supabase, locks) }
     const key = `${athleteId}:${analysis.id}`
-    if (locks.has(key)) return
+    if (locks.has(key)) return false
     locks.add(key)
     setVideoAnalysisUpdatingId(analysis.id)
     setVideoAnalysisReviewError(null)
@@ -72,9 +72,11 @@ export function createSaveApproveShareHandler({ enabled = DEFAULT_VIDEOCOACH_FOR
       } catch {
         setVideoAnalysisReviewError('Feedbacken er delt. Listen kunne ikke opdateres. Opdatér listen igen.')
       }
+      return true
     } catch (error) {
       setVideoAnalysisReviewError(error.message || 'Feedbacken kunne ikke gemmes og deles')
       showFlash('Feedbacken kunne ikke gemmes og deles. Dine ændringer er bevaret.', 'error')
+      return false
     } finally {
       locks.delete(key)
       setVideoAnalysisUpdatingId(null)

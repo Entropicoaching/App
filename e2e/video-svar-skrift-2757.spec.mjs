@@ -33,8 +33,8 @@ try {
   await knap.scrollIntoViewIfNeeded()
   if (process.env.SKAERM) await page.screenshot({ path: process.env.SKAERM + '-coach-moerk.png' })
   await knap.click(); tryk++
-  await page.getByText('Svar til atleten', { exact: true }).first().waitFor({ state: 'visible', timeout: 15000 })
-  await page.waitForFunction(() => document.body.innerText.includes('Hold stangen tættere'), null, { timeout: 15000 })
+  await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 15000 })
+  await page.waitForFunction(() => document.body.innerText.includes('Svar sendt til atleten'), null, { timeout: 15000 })
   const rows = mock.table('video_analyses')
   assert.equal(rows[0].status, 'shared'); assert.equal(rows[0].athlete_feedback.reply[0].text, SVAR)
   assert.equal(await page.locator('textarea[maxlength="600"]').filter({ hasText: SVAR }).count(), 0)

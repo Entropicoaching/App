@@ -43,3 +43,9 @@ export function renderVideoReviewLayout(h, Fragment, parts, enabled = DEFAULT_VI
       h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2', display: 'list-item', padding: '0.65rem', boxSizing: 'border-box' } }, 'Måling, grafer og grundlag'),
       measurement, packageReview, evidence))
 }
+
+// Ordre 2924: dialogen lukker, naar en gennemgang gaar fra kladde/godkendt til delt (Gem, godkend og del, Send svar).
+// Et review, der aabnes som allerede delt, lukker ikke; ved fejl bliver status uaendret og dialogen aaben.
+export function videoReviewSkalLukke(foer, nu) {
+  return Boolean(foer?.id) && foer.id === nu?.id && ['draft', 'coach_approved'].includes(foer.status) && nu.status === 'shared'
+}

@@ -91,10 +91,11 @@ async function koer(skema) {
     // Skriftligt svar først.
     await felt.fill(SKRIFT)
     await page.getByRole('button', { name: 'Send svar' }).click(); tryk++
-    await page.waitForFunction(() => document.body.innerText.includes('Hold stangen tættere'), null, { timeout: 15000 })
+    await page.waitForFunction(() => document.body.innerText.includes('Svar sendt til atleten'), null, { timeout: 15000 })
     assert.equal(mock.table('video_analyses').find(r => r.id === raekke.id).athlete_feedback.reply[0].text, SKRIFT)
     tal.coach.skrift = tryk
-    // Tale og tegning.
+    // Tale og tegning. Dialogen lukkede efter delingen (2924), så coachen åbner gennemgangen igen.
+    await page.getByRole('button', { name: 'Gennemgå måling' }).first().click(); tryk++
     await page.getByRole('button', { name: 'Tal og tegn' }).click(); tryk++
     const dlg = page.locator('[data-talesvar="2764"]')
     await dlg.waitFor({ state: 'visible', timeout: 15000 })

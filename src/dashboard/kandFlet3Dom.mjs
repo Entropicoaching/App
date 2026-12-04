@@ -9,8 +9,9 @@ export function h(type, props, ignored, ...children) {
 }
 export function createElement(type, props, ...children) { return h(type, props, null, ...children) }
 export const useState = () => { throw Error('Unexpected useState in OFF tree') }
-export const useEffect = () => { throw Error('Unexpected useEffect in OFF tree') }
-export const useRef = () => { throw Error('Unexpected useRef in OFF tree') }
+// Ordre 2924: VideoReviewModal lukker i en effekt efter deling; effekt og ref er inaktive i denne stub, useState kaster stadig.
+export const useEffect = () => {}
+export const useRef = () => ({ current: null })
 export const Fragment = Symbol('Fragment')
 export const nodes = tree => !tree || typeof tree !== 'object' ? [] : [tree, ...(tree.children || []).flatMap(nodes)]
 export const text = tree => typeof tree === 'string' || typeof tree === 'number' ? String(tree) : (tree?.children || []).map(text).join(' ')
