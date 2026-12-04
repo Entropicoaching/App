@@ -83,11 +83,13 @@ try {
     trin(skema, 'coach ser analysen og svarfeltet', 'virker')
     await felt.fill(SKRIFT)
     await page.getByRole('button', { name: 'Send svar' }).click()
-    await page.waitForFunction(() => document.body.innerText.includes('Hold stangen tættere'), null, { timeout: 15000 })
+    await page.waitForFunction(() => document.body.innerText.includes('Svar sendt til atleten'), null, { timeout: 15000 })
     assert.equal(mock.table('video_analyses')[0].athlete_feedback.reply[0].text, SKRIFT)
     trin(skema, 'coach sender skriftligt svar', 'virker', 'rækken står som delt og bærer teksten')
     assert.ok(await ingenVandretScroll(page), 'coach delt: ingen vandret scroll')
     if (sk) await page.screenshot({ path: `${sk}-coach-${skema}.png` })
+    // Dialogen lukkede efter delingen (2924), så coachen åbner gennemgangen igen.
+    await page.getByRole('button', { name: 'Gennemgå måling' }).first().click()
     for (const [knap, sel, navn, start] of [['Tal og tegn', '[data-talesvar="2764"]', 'coach tale og tegning', 'Start'], ['Kort video', '[data-coachvideo="2784"]', 'coach kort video', 'Optag']]) {
       const k = page.getByRole('button', { name: knap })
       if (await k.count() === 0) { trin(skema, navn, 'reserve', 'knappen er skjult, skriftligt svar virker'); continue }

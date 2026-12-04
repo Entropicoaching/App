@@ -26,7 +26,7 @@ try {
     await klik(d.getByRole('button', { name: /Gem, godkend og del feedback/ }))
     await d.getByText(/Feedback gemt, godkendt og delt|DELT MED ATLET/i).first().waitFor({ timeout: 10000 }).catch(() => {})
     await p.waitForTimeout(800)
-    await klik(p.getByRole('dialog').getByRole('button', { name: 'Luk' }))
+    await p.getByRole('dialog').waitFor({ state: 'detached', timeout: 10000 })
     await p.locator('[data-coach-idag]').waitFor({ timeout: 10000 })
     await p.waitForTimeout(500)
     assert.equal(await opg.count(), [4, 3][runde - 1], `runde ${runde}: forsiden viser de ventende (Testatlet har to klip)`)

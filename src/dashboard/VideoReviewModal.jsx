@@ -8,8 +8,9 @@ import { markerRepliesEnabled } from '../videoMarkerReplies.mjs'
 import VideoMarkerReplyReview from './VideoMarkerReplyReview.jsx'
 import VideoReviewTemplates, { DEFAULT_VIDEO_REVIEW_TEMPLATES } from './VideoReviewTemplates.mjs'
 import { CoachFold, ReviewConclusion } from '../coachRyd.mjs'
+import * as React from 'react'
 import { createElement, Fragment } from 'react'
-import { readVideoReviewFlag, renderVideoReviewLayout, videoReviewConclusion } from './videoReviewLayout.mjs'
+import { readVideoReviewFlag, renderVideoReviewLayout, videoReviewConclusion, videoReviewSkalLukke } from './videoReviewLayout.mjs'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // "Gennemgå måling" (video-review-modalen).
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
@@ -22,6 +23,17 @@ import { videoCoachBaselineReviewImpact } from '../videoCoachBaselineProgress.js
 import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } from '../videoCoachLabels.js'
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
+// Ordre 2924: efter vellykket deling lukkes dialogen med den eksisterende Luk (Dashboard fører coachen tilbage).
+// Hooks hentes fra navnerummet, fordi de hermetiske prøvestubs af 'react' ikke alle kender useEffect.
+const useLukEfterDeling = React.useEffect && React.useRef ? (review, luk) => {
+  const foer = React.useRef(null)
+  React.useEffect(() => {
+    const skalLukke = videoReviewSkalLukke(foer.current, review)
+    foer.current = review
+    if (skalLukke) luk()
+  }, [review]) // eslint-disable-line react-hooks/exhaustive-deps -- luk må ikke genstarte effekten
+} : () => {}
+
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
   closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
@@ -29,6 +41,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
 }) {
         const analysis = videoAnalysisReview
+        useLukEfterDeling(videoAnalysisReview, closeVideoAnalysisReview)
         const status = VIDEOCOACH_STATUS[analysis.status] || VIDEOCOACH_STATUS.draft
         const pathPreview = videoCoachPathPreview(analysis.bar_path)
         const findings = Array.isArray(analysis.findings)
