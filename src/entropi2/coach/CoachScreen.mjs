@@ -18,7 +18,7 @@ import { useKostKlienter } from './useKostKlienter.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { alsoLine, ATTENTION_UNAVAILABLE } from './coachAttention.mjs'
 import { idagVisible, IDAG_MAX } from './coachIDag.mjs'
-import { gemKvitteringer, indlaesKvitteringer, medKvittering } from './smerteKvittering.mjs'
+import { fletKvitteringer, gemKvitteringDb, gemKvitteringer, hentKvitteringerDb, indlaesKvitteringer, medKvittering } from './smerteKvittering.mjs'
 import { adaptCoachState } from './coachModel.mjs'
 import TeamPatternsView from './TeamPatternsView.mjs'
 import { teamAthletes } from './teamPatterns.mjs'
@@ -49,14 +49,24 @@ function ClockedCoach(props) {
   const [athleteQuery, setAthleteQuery] = useState('')
   const [athletesOpen, setAthletesOpen] = useState(false)
   const [inboxLimit, setInboxLimit] = useState(10)
-  // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach (ingen tabel).
+  // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach. Ordre 2926: og hos coachen i databasen,
+  // så den følger med til en anden enhed; browserens lager er den hurtige visning, indtil databasen har svaret.
   const coachId = props.readContext?.coachId
   const [kvitteringer, setKvitteringer] = useState(() => indlaesKvitteringer(coachId))
   // coachId kendes først, når sessionen er læst; så hentes kvitteringerne for netop den coach.
-  useEffect(() => { setKvitteringer(indlaesKvitteringer(coachId)) }, [coachId])
+  useEffect(() => {
+    setKvitteringer(indlaesKvitteringer(coachId))
+    let active = true
+    hentKvitteringerDb(props.notesClient, coachId).then(fraDb => {
+      if (!active || !fraDb) return
+      setKvitteringer(old => { const next = fletKvitteringer(old, fraDb); gemKvitteringer(coachId, next); return next })
+    }, () => {})
+    return () => { active = false }
+  }, [coachId, props.notesClient])
   const kvitterSmerte = (athleteId, mark) => setKvitteringer(old => {
     const next = medKvittering(old, athleteId, mark)
     gemKvitteringer(coachId, next)
+    gemKvitteringDb(props.notesClient, coachId, athleteId, next)
     return next
   })
   useEffect(() => {
@@ -152,7 +162,8 @@ export function CoachView(input = {}) {
   // ligger samlet i en lukket fold under rækken, så tre opgaver ikke fylder hele telefonen.
   // Ordre 1547: grunden står på højst 2 linjer ved 390 px; er den længere, står hele grunden i folden.
   const twoLines = { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, minWidth: 0, overflow: 'hidden', whiteSpace: 'normal' }
-  const rowDetailParts = row => {
+  // Ordre 2926 (2916 fund 3): på den kompakte række står Kvittér synligt i linjen (ét tryk); folden siger kun, hvad den gør.
+  const rowDetailParts = (row, kompakt = false) => {
     const also = model.u3 && !inbox && alsoLine(row.reasons), day = dayLine(row)
     const heavy = heavyWeek && rowAttention(row), draft = draftBlock(row)
     const long = reasonParts(row.athlete.name, row.reason).rest
@@ -168,7 +179,9 @@ export function CoachView(input = {}) {
       coachData && h(WeekTargetLine, { key: `u7-week:${row.athlete.id}:${model.day}`, client: props.notesClient,
         athleteId: row.athlete.id, day: model.day, read: props.u7ReadWeekNutrition }),
       draft,
-      kvitter && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id,
+      kvitter && kompakt && h('span', { 'data-coach-kvitter-forklaring': row.athlete.id, style: { display: 'block', marginTop: 4, color: '#b9b4a8' } },
+        'Kvittér skjuler smerten, til atleten melder en nyere eller højere.'),
+      kvitter && !kompakt && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id,
         style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 },
         'aria-label': `Kvittér smerte for ${row.athlete.name}`, onClick: () => props.onKvitterSmerte(row.athlete.id, row.smerte) }, 'Kvittér smerte')
     ].filter(Boolean)
@@ -184,10 +197,11 @@ export function CoachView(input = {}) {
   }
   // Ordre 2566m: en kompakt række (Kræver dig) er én linje: navn og kort grund (løft fra videoen i samme linje), uden avatar.
   // Detaljerne åbnes med "⋯" yderst i linjen, så fem rækker ikke bliver ti.
+  const kvitterSynlig = row => row.smerte && typeof props.onKvitterSmerte === 'function'
   const rowButton = (row, index, plain = false, kompakt = false) => h('li', { key: row.key, ...(kompakt ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
-      ...(kompakt ? { padding: rowDetailParts(row) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
+      ...(kompakt ? { padding: kvitterSynlig(row) ? '6px 140px 6px 12px' : rowDetailParts(row, true) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
@@ -199,7 +213,10 @@ export function CoachView(input = {}) {
         style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)))),
     !inbox && !plain && !kompakt && rowDetails(row),
     // Ordre 2566m: Kræver dig-rækkens detaljer åbnes med "⋯" yderst i linjen og står under linjen; lukket fylder de intet.
-    kompakt && (parts => parts && flereToggle(row.athlete.id, row.athlete.name, parts, 'data-u11-detaljer'))(rowDetailParts(row)))
+    kompakt && kvitterSynlig(row) && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id, 'data-coach-kvitter-synlig': true,
+      style: { ...button, position: 'absolute', top: 4, right: 50, minHeight: 48, height: 48, padding: '0 14px', borderRadius: 10, borderColor: '#c8923a' },
+      'aria-label': `Kvittér smerte for ${row.athlete.name}`, onClick: () => props.onKvitterSmerte(row.athlete.id, row.smerte) }, 'Kvittér'),
+    kompakt && (parts => parts && flereToggle(row.athlete.id, row.athlete.name, parts, 'data-u11-detaljer'))(rowDetailParts(row, true)))
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
