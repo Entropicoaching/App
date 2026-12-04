@@ -63,12 +63,14 @@ function ClockedCoach(props) {
     }, () => {})
     return () => { active = false }
   }, [coachId, props.notesClient])
-  const kvitterSmerte = (athleteId, mark) => setKvitteringer(old => {
-    const next = medKvittering(old, athleteId, mark)
+  // Databasen læses igen lige før skrivningen, så en kvittering fra en anden enhed ikke overskrives.
+  const kvitterSmerte = (athleteId, mark) => {
+    const next = medKvittering(kvitteringer, athleteId, mark)
+    setKvitteringer(next)
     gemKvitteringer(coachId, next)
-    gemKvitteringDb(props.notesClient, coachId, athleteId, next)
-    return next
-  })
+    hentKvitteringerDb(props.notesClient, coachId)
+      .then(fraDb => gemKvitteringDb(props.notesClient, coachId, athleteId, fraDb ? fletKvitteringer(fraDb, next) : next), () => {})
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000)
     return () => clearInterval(timer)
