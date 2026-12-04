@@ -3,6 +3,7 @@
 // Betingelsen for at vise den staar stadig i AthleteView.
 import { guideKontekstFraAtlet, onboardingGuideSteps } from '../athleteOnboardingGuide'
 import { s } from '../athleteShared'
+import { kostSynlig } from './kostValg.mjs'
 
 function OnboardingGuide({
   advanceOnboardingGuide, athlete, completeOnboardingGuide, currentWeek, guideStep,
@@ -27,7 +28,7 @@ function OnboardingGuide({
               <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 300, fontSize: '0.92rem', color: '#7a7770', lineHeight: 1.75, marginBottom: '2.5rem' }}>
                 {guideStepData.body}
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '2.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${kostSynlig(athlete) ? 3 : 2}, 1fr)`, gap: '0.75rem', marginBottom: '2.5rem' }}>
                 {[
                   {
                     label: 'Program',
@@ -53,7 +54,7 @@ function OnboardingGuide({
                       </svg>
                     ),
                   },
-                ].map(({ label, icon }) => (
+                ].filter(({ label }) => label !== 'Kostlog' || kostSynlig(athlete)).map(({ label, icon }) => (
                   <div key={label} style={{ background: '#1c1c18', border: '1px solid rgba(237,234,226,0.07)', padding: '1.5rem 0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
                     <div style={{ color: '#c8923a' }}>{icon}</div>
                     <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>{label}</div>
