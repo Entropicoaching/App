@@ -214,7 +214,7 @@ export function CoachView(input = {}) {
   // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
-    const idagRows = inbox ? [] : idagVisible(model.idag)
+  const idagRows = inbox ? [] : idagVisible(model.idag)
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
