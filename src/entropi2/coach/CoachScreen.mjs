@@ -203,6 +203,7 @@ export function CoachView(input = {}) {
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
+  const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
   const idagRows = inbox ? [] : idagVisible(model.idag)
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
@@ -271,6 +272,8 @@ export function CoachView(input = {}) {
       h('h2', null, 'Venter på dig'),
       status,
       rows.length > 0 && h('p', null, `${rows.length} ${rows.length === 1 ? 'opgave' : 'opgaver'} i alt`),
+      // Ordre 2895 (2892 fund 4): forsiden tæller atleter, indbakken opgaver; når de adskiller sig, siger indbakken det.
+      inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}. Forsiden viser én række pr. atlet.`),
       rows.length > 0 && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
       rows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...firstRows.map((row, index) => rowButton(row, index))) :
         calm && h('p', null, 'Intet venter på dig lige nu.'),

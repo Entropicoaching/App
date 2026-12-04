@@ -68,7 +68,7 @@ test('actual controller/view CRUD, persisted reload, standard replies and explic
   ]) })
   const f = fixture({ storage })
   assert.deepEqual(storage.reads, []); assert.deepEqual(storage.writes, [])
-  button(f.root, 'Hent hurtige svar').click()
+  button(f.root, 'Standardsvar').click()
   button(f.root, 'Godt pas').click()
   assert.equal(f.controller.snapshot().draft, 'Godt pas, Testatlet!')
   button(f.root, 'Mine hurtigsvar').key('Enter')

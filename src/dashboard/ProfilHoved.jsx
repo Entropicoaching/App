@@ -136,7 +136,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                       ? 'Køen er ryddet ✓'
                       : priorityQueueContext.state === 'last'
                         ? 'Sidste opgave'
-                        : `${priorityQueueContext.remainingCount} tilbage${priorityQueueContext.currentOpen ? ' efter denne' : ''}`}
+                        : `${priorityQueueContext.remainingCount} ${priorityQueueContext.remainingCount === 1 ? 'opgave' : 'opgaver'} tilbage${priorityQueueContext.currentOpen ? ' efter denne' : ''}`}
                   </span>
                   {nextPriorityItem && (
                     <button onClick={() => openCoachPriorityItem(nextPriorityItem, 'inbox')}

@@ -150,7 +150,7 @@ for (const role of ['athlete']) test(`${role}: chronological thread, jump only n
 test('real controller/view selects without sending, focuses editable draft, and sends the edit', async () => {
   const f = fixture()
   assert.equal(f.storage.writes.length, 0)
-  await button(f.el, 'Hent hurtige svar').event('click')
+  await button(f.el, 'Standardsvar').event('click')
   assert.equal(f.storage.writes.length, 0)
   await button(f.el, 'B').event('click')
   const input = find(f.el, 'textarea')[0]
