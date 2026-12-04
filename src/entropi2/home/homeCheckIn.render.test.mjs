@@ -44,7 +44,7 @@ test('actual React keeps the standalone check-in heading intact', () => {
 
 test('actual React renders one short reminder after the top session/week/film area', () => {
   const html = render(AthleteHome, { athlete: { id: props.athleteId },
-    messages: [{ sender_role: 'coach', content: 'Syntetisk coachbesked' }] })
+    messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk coachbesked' }] })
   assert.equal((html.match(/data-home-reminder/g) || []).length, 1)
   assert.ok(html.indexOf('Dit næste pas') < html.indexOf('data-film-set'))
   assert.ok(html.indexOf('data-film-set') < html.indexOf('data-home-checkin'))

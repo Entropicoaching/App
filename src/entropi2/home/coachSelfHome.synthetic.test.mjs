@@ -95,7 +95,7 @@ test('MIN TRÆNING: only boolean true hides shortcuts; contextual actions keep t
   const calls = []
   const tree = home.type({ ...home.props, now: new Date('2026-11-04T12:00:00Z'),
     setTab: route => calls.push(route), onStartSession: (...args) => calls.push(args),
-    onFilmSet: () => calls.push('film'), messages: [{ sender_role: 'coach', content: 'Syntetisk besked' }],
+    onFilmSet: () => calls.push('film'), messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk besked' }],
     nutritionToday: { date: '2026-11-04', kcal: 400, kcalTarget: 2400 },
   })
   const click = label => {

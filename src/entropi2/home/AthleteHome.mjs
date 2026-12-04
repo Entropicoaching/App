@@ -343,7 +343,9 @@ export default function AthleteHome(props) {
       nutrition && !kostKlient && h('button', { type: 'button',
         style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
         disabled: typeof setTab !== 'function', onClick: go('kost') }, nutrition.text),
-      coach && h('section', { style: s.card, 'aria-label': 'Fra din coach' },
+      // Ordre 2908 (Marc 23. nov.: "ui lidt mindre rodet for atleten"): ét sted til coachens svar. Er ulæst-linjen eller videosvaret
+      // øverst, fører de til samtalen; "Se besked og video" nederst vises kun, når ingen af dem er der.
+      coach && !unreadLabel && !videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach' },
         h('p', { style: s.eyebrow }, 'Fra din coach'),
         h('h2', { style: s.heading }, 'Seneste besked'),
         h('p', { style: s.text }, coachText.preview),

@@ -12,7 +12,7 @@ const loader = registerHooks({ resolve(specifier, context, next) {
 test.after(() => loader.deregister())
 const { default: Home } = await import('./AthleteHome.mjs')
 const feedback = 'Din coach har sendt feedback på din video'
-const row = content => Object.freeze({ sender_role: 'coach', category: 'teknik', content })
+const row = content => Object.freeze({ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', category: 'teknik', content })
 const props = { enabled: true, athlete: { id: 'synthetic-athlete' },
   now: new Date('2026-11-03T12:00:00Z'), storage: null }
 const text = node => typeof node === 'object' ? node.children.map(text).join('') : String(node)

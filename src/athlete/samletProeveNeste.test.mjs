@@ -258,7 +258,7 @@ test('samlet næste: real Home has one nutrition and coach entry in every card c
   for (const hasNutrition of [false, true]) for (const hasCoach of [false, true]) {
     const props = { enabled: true, now, athlete: { id: 'synthetic-destinations' }, storage: memory(),
       nutritionToday: hasNutrition ? { date: '2026-11-04', kcal: 400, kcalTarget: 2400 } : null,
-      messages: hasCoach ? [{ sender_role: 'coach', content: 'Syntetisk besked' }] : [] }
+      messages: hasCoach ? [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk besked' }] : [] }
     const home = render(AthleteHome, props)
     const buttons = elements(markupTree(home)).filter(n => n.tag === 'button').map(nodeText)
     assert.equal(buttons.filter(label => /^Kost(?: i dag:.*)?$/.test(label)).length, 1)

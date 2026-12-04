@@ -22,7 +22,7 @@ const now = new Date('2026-11-05T12:00:00Z')
 
 test('frame real React: actual Home, Profile and Analysis emit the scoped roots with long reading content', gate, () => {
   const home = render(h(Home, { enabled: true, athlete, now, storage: null, allWeeks: [], exerciseLogs: [],
-    messages: [{ sender_role: 'coach', content: 'Første linje\nSyntetisk coachafsnit\nSidste linje' }] }))
+    messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Første linje\nSyntetisk coachafsnit\nSidste linje' }] }))
   assert.match(home, /<main[^>]*data-entropi2-home=""/)
   assert.match(home, /Syntetisk coachafsnit/)
   const profile = render(h(Profile, { enabled: true, athlete }))

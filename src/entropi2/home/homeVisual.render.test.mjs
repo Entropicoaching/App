@@ -36,7 +36,7 @@ test('real React visual: Start precedes exercise list and long notes, retaining 
 
 test('real React visual: long coach message starts closed, is escaped once, and short messages have no disclosure', gate, () => {
   const content = 'Syntetisk '.repeat(30) + '<script>syntetisk</script>'
-  const markup = html({ messages: [{ sender_role: 'coach', content }] })
+  const markup = html({ messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content }] })
   const card = markup.match(/<section[^>]*aria-label="Fra din coach"[^>]*>([\s\S]*?)<\/section>/)?.[1]
   assert.ok(card)
   assert.match(card, /<details(?:\s[^>]*)?><summary/)
@@ -45,7 +45,7 @@ test('real React visual: long coach message starts closed, is escaped once, and 
   assert.doesNotMatch(card, /<script>/)
   assert.equal((card.match(/&lt;script&gt;/g) ?? []).length, 1)
   assert.match(card, /Se besked og video/)
-  const short = html({ messages: [{ sender_role: 'coach', content: 'Kort syntetisk besked' }] })
+  const short = html({ messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Kort syntetisk besked' }] })
   const shortCard = short.match(/<section[^>]*aria-label="Fra din coach"[^>]*>([\s\S]*?)<\/section>/)?.[1]
   assert.match(shortCard, /Kort syntetisk besked/)
   assert.doesNotMatch(shortCard, /<details|Læs resten/)

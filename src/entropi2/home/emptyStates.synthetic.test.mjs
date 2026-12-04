@@ -50,13 +50,13 @@ test('unnamed exercises and unknown dates disappear; known count, title fallback
 })
 
 test('coach cards require text; newest displayable message and contact navigation are preserved', t => {
-  for (const messages of [[], null, [{ sender_role: 'coach', content: '  ' }], [{ sender_role: 'athlete', content: 'synthetic' }]]) {
+  for (const messages of [[], null, [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: '  ' }], [{ sender_role: 'athlete', content: 'synthetic' }]]) {
     const view = show(t, { messages })
     assert.equal(view.nodes(n => n.props['aria-label'] === 'Fra din coach').length, 0)
     assert.match(view.text(), /Din coach/)
   }
   const routes = [], view = show(t, { setTab: route => routes.push(route),
-    messages: [{ sender_role: 'coach', content: 'Syntetisk besked' }, { sender_role: 'coach', content: '\n' }] })
+    messages: [{ sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: 'Syntetisk besked' }, { sender_role: 'coach', read_at: '2026-12-01T10:00:00Z', content: '\n' }] })
   assert.match(view.text(), /Fra din coach.*Syntetisk besked/)
   assert.equal(view.nodes(n => n.type === 'button' && n.children.includes('Din coach')).length, 0)
   view.nodes(n => n.type === 'button' && n.children.includes('Se besked og video'))[0].props.onClick()
