@@ -708,6 +708,12 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
     closeVideoAnalysisReview()
     if (tilbage) setView(profileReturnView)
   }
+  // Ordre 2894: efter deling eller svar hentes coachens samtale straks (ellers står klippet "venter på dit svar" i op til 30 s).
+  const medSamtaleOpdatering = handling => async (...args) => {
+    try { return await handling(...args) } finally { void e2CoachSamtaleRef.current?.refresh?.({ quiet: true }) }
+  }
+  const delOgOpdaterSamtale = medSamtaleOpdatering(saveApproveShareVideoAnalysis)
+  const svarOgOpdaterSamtale = medSamtaleOpdatering(sendVideoReply)
   const saveMessageAndNext = () => saveAndNext('message', messageInput)
   const saveVideoAndNext = () => saveAndNext('video',
     ['works', 'focus', 'next_set'].map(key => videoAnalysisFeedbackDraft?.[key] || '').join(' ').trim())
@@ -1060,7 +1066,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
       {videoAnalysisReview && (() => {
         return (
           <VideoReviewModal coachId={session?.user?.id} videoReviewTemplates={videoReviewTemplates} {...{ coachRyd,
-            closeVideoAnalysisReview: closeVideoReviewMedRetur, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+            closeVideoAnalysisReview: closeVideoReviewMedRetur, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis: delOgOpdaterSamtale, sendVideoReply: svarOgOpdaterSamtale, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
             saveNextAvailable, saveNextBusy, saveNextError, saveVideoAndNext,
             setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
             videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
