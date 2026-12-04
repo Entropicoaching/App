@@ -7,7 +7,7 @@ import { createConversationAdapters, athleteConversationScope, coachConversation
 import { u6Enabled } from '../u6/flag.mjs'
 import { applyCoachDraft } from '../u6/draftHandoff.mjs'
 import CoachUgevideo from '../../ugevideo/CoachUgevideo.mjs'
-import { rulSvarfeltNaarKlar } from './svarfeltRul.mjs'
+import { rulSvarfeltNaarKlar, bedOmSvarfeltRul } from './svarfeltRul.mjs'
 import { laesSkjulTraening } from './kostKlientLaesning.mjs'
 import { medFuldTekstLaesning } from './atletLaestFuldTekst.mjs'
 
@@ -85,8 +85,10 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
   }, [enabled, role, kostPakke, athleteId, ownerId])
   useEffect(() => { controllerRef?.current?.setSkjulTraening?.(skjulRef.current) }, [skjul, athleteId, controllerRef])
   // Ordre 2019: åbnet fra forsidens besked-række står svarfeltet klar, uden fokus.
+  // Ordre 2890: atletens Beskeder åbner som en chat, ved nyeste besked med skrivefeltet i synet (fri af bundmenuen).
   useEffect(() => {
-    if (enabled !== true || role !== 'coach') return undefined
+    if (enabled !== true || (role !== 'coach' && role !== 'athlete')) return undefined
+    if (role === 'athlete' && validId(athleteId)) bedOmSvarfeltRul(athleteId)
     return rulSvarfeltNaarKlar({ controller: controllerRef?.current, athleteId })
   }, [enabled, role, athleteId, controllerRef])
   if (enabled !== true) return null

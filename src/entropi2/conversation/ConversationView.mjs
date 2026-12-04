@@ -48,6 +48,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   Object.assign(title.style, { fontFamily: "'Playfair Display', Georgia, serif", fontSize: '28px', lineHeight: '1.15', fontWeight: '400', margin: '8px 0 16px' })
   status.setAttribute('role', 'status'); compose.setAttribute('aria-label', 'Skriv en besked')
   status.style.marginBottom = '12px'
+  // Ordre 2890: ved rulning til svarfeltet standser det over atletens faste bundmenu (57 px plus safe-area, BundNav.jsx).
+  compose.style.scrollMarginBottom = 'calc(72px + env(safe-area-inset-bottom, 0px))'
   // Keep list semantics without spending the message width on timeline numbers.
   list.setAttribute('role', 'list')
   Object.assign(list.style, { textAlign: 'left', paddingInlineStart: '0', listStyle: 'none' })
