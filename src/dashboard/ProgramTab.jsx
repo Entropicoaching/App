@@ -50,6 +50,37 @@ function loggetProcent(week, logs) {
   return total > 0 && logged > 0 ? `${Math.round(logged / total * 100)} % logget` : ''
 }
 
+// 2904: sæt- og rep-tallet i øvelsesrækken rettes direkte: tryk, skriv, Enter eller blur gemmer, Escape fortryder.
+function TalFelt({ ex, felt, onGem, mobil }) {
+  const [aaben, setAaben] = useState(false)
+  const [vaerdi, setVaerdi] = useState('')
+  const ref = useRef({ faerdig: false, gemmer: false })
+  const erSaet = felt === 'sets'
+  const tekst = erSaet ? `${ex.sets} sæt` : ` × ${ex.reps}`
+  const knap = { background: 'none', border: 'none', padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', borderBottom: '1px dotted #7a7770', display: 'inline-flex', alignItems: 'center', ...(mobil ? { minHeight: 44, minWidth: 44 } : {}) }
+  if (!aaben) return (
+    <button type="button" aria-label={erSaet ? `Ret sæt for ${ex.name}` : `Ret reps for ${ex.name}`} style={knap}
+      onClick={() => { ref.current = { faerdig: false, gemmer: false }; setVaerdi(String(erSaet ? ex.sets : ex.reps)); setAaben(true) }}>{tekst}</button>
+  )
+  const afslut = async gem => {
+    if (ref.current.faerdig) return
+    ref.current.faerdig = true
+    const ny = vaerdi.trim()
+    if (!gem || ny === String(erSaet ? ex.sets : ex.reps)) { setAaben(false); return }
+    ref.current.gemmer = true
+    const ok = await onGem(erSaet ? { sets: ny } : { reps: ny })
+    ref.current.gemmer = false
+    if (ok) setAaben(false); else ref.current.faerdig = false
+  }
+  return (
+    <input aria-label={erSaet ? `Sæt for ${ex.name}` : `Reps for ${ex.name}`} value={vaerdi} autoFocus inputMode={erSaet ? 'numeric' : 'text'}
+      style={{ ...s.fieldInput, width: '4.5rem', fontSize: '16px', padding: '0.2rem 0.4rem', ...(mobil ? { minHeight: 44, boxSizing: 'border-box' } : {}) }}
+      onChange={e => setVaerdi(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); afslut(true) } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); afslut(false) } }}
+      onBlur={() => { if (!ref.current.gemmer) afslut(true) }} />
+  )
+}
+
 export default function ProgramTab({
   coachTabCleanup = false, addExercise, addingExercise, addingSession, addingWeek, addSession, addWeek,
   applyPeriodizationSuggestion, applyWeekDateFill,
@@ -1007,7 +1038,7 @@ export default function ProgramTab({
                                           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'baseline' }}>
                                             <div style={{ fontSize: '0.85rem', color: '#b8b4a8', minWidth: '120px' }}>{ex.name}</div>
                                             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770' }}>
-                                              {ex.sets && `${ex.sets} sæt`}{ex.reps && ` × ${ex.reps}`}{ex.intensity && ` · ${ex.intensity}`}
+                                              {ex.sets && <TalFelt ex={ex} felt="sets" mobil={isMobile} onGem={d => updateExercise(ex.id, d)} />}{ex.reps && <TalFelt ex={ex} felt="reps" mobil={isMobile} onGem={d => updateExercise(ex.id, d)} />}{ex.intensity && ` · ${ex.intensity}`}
                                             </div>
                                             {ex.note && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', fontStyle: 'italic' }}>{ex.note}</div>}
                                           </div>
