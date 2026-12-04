@@ -24,14 +24,14 @@ const scoreFields = [
 // Monday of the selected week. No flag, identity, clock or backend is read here.
 export default function WeeklyCheckIn(props = {}) {
   if (props.enabled !== true) return null
-  const { athleteId, weekStart, storage, showHeading = true } = props
+  const { athleteId, weekStart, storage, showHeading = true, onSaved } = props
   const key = draftKey(athleteId, weekStart)
   if (!key) return h('p', { role: 'status' }, 'Vælg en atlet og en gyldig uge for at åbne check-in.')
   // A changed athlete/week remounts the inner form, preventing draft leakage.
-  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading })
+  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading, onSaved })
 }
 
-function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading }) {
+function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading, onSaved }) {
   const id = useId()
   const initial = () => ({ ...loadSuggestedDraft(athleteId, weekStart, storage), storage })
   const [state, setState] = useState(initial)
@@ -51,6 +51,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     const saved = validDraft(draft) && saveDraft(draftStorageKey, draft, storage)
     setState({ ...state, suggested: saved ? [] : suggested,
       status: saved ? 'saved' : validDraft(draft) ? 'unavailable' : 'invalid' })
+    if (saved && typeof onSaved === 'function') onSaved()
   }
   const clear = () => {
     if (clearDraft(draftStorageKey, storage)) setState({ ...state, draft: emptyDraft(), suggested: [], status: 'cleared' })

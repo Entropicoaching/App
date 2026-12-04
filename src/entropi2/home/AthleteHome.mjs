@@ -8,7 +8,7 @@ import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import { homeWeekOverview } from './homeWeekOverview.mjs'
 import WeekPlan from './ugeplan/WeekPlan.mjs'
 import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
-import HomeCheckIn from './HomeCheckIn.mjs'
+import HomeCheckIn, { MERE_GRUPPE } from './HomeCheckIn.mjs'
 import QuickLogs from './QuickLogs.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { renderStaevneHome } from '../../athlete/staevneHome.mjs'
@@ -341,7 +341,7 @@ export default function AthleteHome(props) {
       u8Enabled('push', props.u8Push) && !props.sessionReadOnly && athlete?.id && h(PushCard, {
         key: `u8:${athlete.id}`, athleteId: athlete.id, client: props.u5Client, storage: props.storage, setTab: props.setTab }),
       !props.sessionReadOnly && h(HomeCheckIn, { enabled, athleteId: athlete?.id, now, onHoliday: props.onHoliday, storage: props.storage }),
-      week?.plan && h('details', { style: s.card, 'data-home-week-plan': '' },
+      week?.plan && h('details', { style: s.card, 'data-home-week-plan': '', name: MERE_GRUPPE },
         h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 44 } }, 'Se ugens plan'),
         h(WeekPlan, week.plan)),
       nutrition && !kostKlient && h('button', { type: 'button',
