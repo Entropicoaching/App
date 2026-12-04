@@ -16,7 +16,7 @@ import { u3DataEnabled } from '../u3/flag.mjs'
 import { useCoachAttention } from './useCoachAttention.mjs'
 import { useKostKlienter } from './useKostKlienter.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
-import { alsoLine, ATTENTION_UNAVAILABLE } from './coachAttention.mjs'
+import { alsoLine, ATTENTION_UNAVAILABLE, groupInboxByAthlete, inboxOpenLabel } from './coachAttention.mjs'
 import { idagVisible, IDAG_MAX } from './coachIDag.mjs'
 import { fletKvitteringer, gemKvitteringDb, gemKvitteringer, hentKvitteringerDb, indlaesKvitteringer, medKvittering } from './smerteKvittering.mjs'
 import { adaptCoachState } from './coachModel.mjs'
@@ -165,8 +165,8 @@ export function CoachView(input = {}) {
   // Ordre 1547: grunden står på højst 2 linjer ved 390 px; er den længere, står hele grunden i folden.
   const twoLines = { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, minWidth: 0, overflow: 'hidden', whiteSpace: 'normal' }
   // Ordre 2926 (2916 fund 3): på den kompakte række står Kvittér synligt i linjen (ét tryk); folden siger kun, hvad den gør.
-  const rowDetailParts = (row, kompakt = false) => {
-    const also = model.u3 && !inbox && alsoLine(row.reasons), day = dayLine(row)
+  const rowDetailParts = (row, medAlso = true, kompakt = false) => {
+    const also = medAlso && model.u3 && !inbox && alsoLine(row.reasons), day = dayLine(row)
     const heavy = heavyWeek && rowAttention(row), draft = draftBlock(row)
     const long = reasonParts(row.athlete.name, row.reason).rest
     const kvitter = row.smerte && typeof props.onKvitterSmerte === 'function'
@@ -203,7 +203,7 @@ export function CoachView(input = {}) {
   const rowButton = (row, index, plain = false, kompakt = false) => h('li', { key: row.key, ...(kompakt ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
-      ...(kompakt ? { padding: kvitterSynlig(row) ? '6px 140px 6px 12px' : rowDetailParts(row, true) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
+      ...(kompakt ? { padding: kvitterSynlig(row) ? '6px 140px 6px 12px' : rowDetailParts(row, false, true) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
@@ -218,11 +218,21 @@ export function CoachView(input = {}) {
     kompakt && kvitterSynlig(row) && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id, 'data-coach-kvitter-synlig': true,
       style: { ...button, position: 'absolute', top: 4, right: 50, minHeight: 48, height: 48, padding: '0 14px', borderRadius: 10, borderColor: '#c8923a' },
       'aria-label': `Kvittér smerte for ${row.athlete.name}`, onClick: () => props.onKvitterSmerte(row.athlete.id, row.smerte) }, 'Kvittér'),
-    kompakt && (parts => parts && flereToggle(row.athlete.id, row.athlete.name, parts, 'data-u11-detaljer'))(rowDetailParts(row, true)))
+    // Ordre 2925: "Også:" (fx video venter på feedback) står synligt under linjen, ikke kun bag ⋯.
+    kompakt && model.u3 && alsoLine(row.reasons) && h('span', { 'data-coach-also': row.athlete.id,
+      style: { display: 'block', margin: '0 12px 4px', color: '#b9b4a8', overflowWrap: 'anywhere' } }, alsoLine(row.reasons)),
+    kompakt && (parts => parts && flereToggle(row.athlete.id, row.athlete.name, parts, 'data-u11-detaljer'))(rowDetailParts(row, false, true)),
+    // Ordre 2925: de øvrige opgaver for atleten i Indbakken er ét tryk væk, uden ⋯.
+    inbox && row.andre && h('div', { 'data-coach-inbox-andre': row.athlete.id, style: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 0 8px', paddingInline: 4 } },
+      ...row.andre.map(a => h('button', { key: a.key, type: 'button', disabled: !available, 'data-coach-action': a.key,
+        'aria-label': `${inboxOpenLabel(a)} fra ${row.athlete.name}`, style: { ...button, minHeight: 44, paddingBlock: 8 },
+        onClick: available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))))
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   const rows = inbox ? model.inbox : model.waiting
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
+  // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
+  const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const idagRows = inbox ? [] : idagVisible(model.idag)
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
@@ -292,9 +302,9 @@ export function CoachView(input = {}) {
       status,
       rows.length > 0 && h('p', null, `${rows.length} ${rows.length === 1 ? 'opgave' : 'opgaver'} i alt`),
       // Ordre 2895 (2892 fund 4): forsiden tæller atleter, indbakken opgaver; når de adskiller sig, siger indbakken det.
-      inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}. Forsiden viser én række pr. atlet.`),
+      inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}. Hver atlet står i én række.`),
       rows.length > 0 && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
-      rows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...firstRows.map((row, index) => rowButton(row, index))) :
+      rows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...shownRows.map((row, index) => rowButton(row, index))) :
         calm && h('p', null, 'Intet venter på dig lige nu.'),
       firstRows.length < rows.length && h('button', { type: 'button', style: button,
         disabled: typeof onShowMoreInbox !== 'function', onClick: onShowMoreInbox }, 'Vis 10 flere')) :

@@ -206,3 +206,21 @@ export function attentionCandidates({ athlete, day, attention, weeks, nutritionS
 
 export const alsoLine = reasons => reasons.length > 1
   ? `Også: ${reasons.slice(1).map(r => r.charAt(0).toLocaleLowerCase('da') + r.slice(1)).join(', ')}` : null
+
+// Ordre 2925 (2916 fund 4): Indbakken viser én række pr. atlet. Rækkerne kommer sorteret, mest presserende først;
+// den første bliver rækken, alle grunde står i klar tekst, og de øvrige opgaver følger med som `andre` (ét tryk hver).
+// Antal opgaver og ulæst-tal regnes stadig på de flade rækker; her samles kun visningen.
+export const inboxReasonLine = reasons => reasons.map((r, i) => i === 0 ? r : r.charAt(0).toLocaleLowerCase('da') + r.slice(1)).join(' · ')
+export const inboxOpenLabel = row => row.item?.kind === 'video' ? 'Åbn video'
+  : row.item?.track === 'teknik' ? 'Åbn teknikbesked' : 'Åbn besked'
+export function groupInboxByAthlete(rows) {
+  const byAthlete = new Map()
+  for (const row of rows) {
+    const id = row.athlete?.id
+    if (!byAthlete.has(id)) byAthlete.set(id, [])
+    byAthlete.get(id).push(row)
+  }
+  return [...byAthlete.values()].map(([first, ...andre]) => andre.length
+    ? { ...first, reason: inboxReasonLine([first.reason, ...andre.map(r => r.reason)]), andre }
+    : first)
+}
