@@ -60,7 +60,19 @@ function historyReachedText(reached) {
   return known.map(([key, value]) => `${key} ${value ? 'nået' : 'under'}`).join(' · ')
 }
 
-export function mountNutrition(host, controller, { onCoach, onNavigate, clock = () => new Date(), mountWeekPlan = mountUgeplan, clipboard, kompakt = false, ...weightProps } = {}) {
+// 2942 (Marc 4. dec., fund 3 ja): "Din uge" som linjer, så Kost kan vise den øverst i Uge og indkøb. Samme tekst som før.
+export function dinUgeLinjer(s) {
+  if (!s?.historyRows?.length) return null
+  const targets = s.profileTargets || s.targets
+  const weeks = weeklyTrend(s.historyRows, targets, s.date)
+  return {
+    tekst: weekText(s.historyRows, targets, s.date, { compact: true }),
+    trend: weeks.length ? 'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ') + ' · ældste først, denne uge indtil nu.' : null,
+    uger: weeks.map(week => weekAverageText(week, macroAverages(s.historyRows, week.weekStart, week.weekEnd < s.date ? week.weekEnd : s.date))),
+  }
+}
+
+export function mountNutrition(host, controller, { onCoach, onNavigate, clock = () => new Date(), mountWeekPlan = mountUgeplan, clipboard, kompakt = false, dinUgeUdenfor = false, ...weightProps } = {}) {
   if (!controller) return () => {} // default OFF: do not even touch the host.
   const doc = host.ownerDocument
   const contentId = 'e2-nutrition-content-' + (++mountSequence)
@@ -694,20 +706,16 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
       library('Måltidsbibliotek', s.recent.filter(meal => !s.favoriteKeys.includes(mealKey(meal))), 'recent')
       if (s.favoriteError) { const p = append(main, 'p', 'space', s.favoriteError); p.setAttribute('role', 'alert') }
       const weekly = append(main, 'section', 'card')
-      if (s.historyRows.length) {
+      // 2942: med Kost i dag øverst står Din uge først i Uge og indkøb (KostDayFrame); her kun Ugeplan.
+      const uge = nytKort && dinUgeUdenfor === true ? null : dinUgeLinjer(s)
+      if (uge) {
         append(weekly, 'h2', '', 'Din uge')
-        append(weekly, 'p', 'muted space', weekText(s.historyRows, s.profileTargets || s.targets, s.date, { compact: true }))
-        const weeks = weeklyTrend(s.historyRows, s.profileTargets || s.targets, s.date)
-        if (weeks.length) append(weekly, 'p', 'small muted space',
-          'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ')
-          + ' · ældste først, denne uge indtil nu.')
-        if (weeks.length) {
+        append(weekly, 'p', 'muted space', uge.tekst)
+        if (uge.trend) append(weekly, 'p', 'small muted space', uge.trend)
+        if (uge.uger.length) {
           const list = append(weekly, 'ul', 'small muted space')
           list.setAttribute('data-focus', 'week-averages')
-          weeks.forEach(week => {
-            const last = week.weekEnd < s.date ? week.weekEnd : s.date
-            append(list, 'li', '', weekAverageText(week, macroAverages(s.historyRows, week.weekStart, last)))
-          })
+          uge.uger.forEach(text => append(list, 'li', '', text))
         }
       }
       const planInputs = controller.weekPlanInputs()

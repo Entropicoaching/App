@@ -20,6 +20,20 @@ export function statusLinje(snapshot, pending = []) {
   return pending.length ? `${tekst} (gemmer)` : tekst
 }
 
+// 2942 (Marc 4. dec., fund 1 ja): hvad der mangler i dag mod samme mål som statuslinjen, fx "5 g protein mangler.".
+// Kun mål, der findes; uden mål ingen linje. Ventende måltider tælles med som i statuslinjen.
+export function manglerLinje(snapshot, pending = []) {
+  if (!snapshot?.loaded || !snapshot.totals) return null
+  const extra = key => pending.filter(item => !item.kunGemte).reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
+  const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
+  const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
+    .filter(([maal]) => maal)
+  if (!dele.length) return null
+  const mangler = dele.map(([maal, nu, enhed]) => [Math.round(maal - nu), enhed]).filter(([rest]) => rest > 0)
+  if (!mangler.length) return dele.length === 2 ? 'Dagens kcal og protein er nået.' : `Dagens ${dele[0][2] === 'kcal' ? 'kcal' : 'protein'} er nået.`
+  return `${mangler.map(([rest, enhed]) => `${fmt(rest)} ${enhed}`).join(' og ')} mangler.`
+}
+
 // 2739: ét mål. Dagens plan er målet i statuslinjen, så der står ikke længere et andet profilmål under tallene.
 export function maalLinje() { return null }
 
