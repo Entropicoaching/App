@@ -53,7 +53,9 @@ test('actual React renders one short reminder after the top session/week/film ar
   assert.doesNotMatch(html, /<details[^>]*\bopen=/)
   assert.match(html, /Åbn check-in/)
   assert.match(html, /Ingen kladde gemt endnu/)
-  assert.match(html, /De deles ikke med din coach/)
+  // Ordre 2949: Send til coach er standard på Hjem; kladden bliver på enheden indtil Send.
+  assert.match(html, /indtil du trykker Send til coach/)
+  assert.match(html, />Send til coach<\/button>/)
 })
 
 test('saved, corrupt and unavailable storage never become missing-draft claims', () => {
