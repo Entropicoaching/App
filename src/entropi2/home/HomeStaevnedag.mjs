@@ -1,8 +1,6 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { homeStyles as s } from './homeStyles.mjs'
 import { calendarDay } from '../../calendarDate.js'
-import AthleteMeetDay from '../staevne/atlet/AthleteMeetDay.mjs'
-import { plansFromMeetPlan, sendMeetResults } from '../staevne/atlet/athleteMeetSend.mjs'
 
 // Ordre 2958: på selve stævnedagen åbner atleten stævnedagen fra Hjem, taster forsøg og sender dem til coachen.
 // Coachens forsøg læses fra meet_plans; klienten hentes først ved kald, aldrig ved import.
@@ -13,10 +11,16 @@ export async function readMeetPlan({ athleteId, client } = {}) {
   return data ?? null
 }
 
+// Stævnedagen og afsenderen hentes først, når atleten åbner kortet, så Hjem ikke bliver tungere (bundleStoerrelse).
+export const loadMeetDay = () => Promise.all([
+  import('../staevne/atlet/AthleteMeetDay.mjs'), import('../staevne/atlet/athleteMeetSend.mjs'),
+]).then(([day, sender]) => ({ AthleteMeetDay: day.default, plansFromMeetPlan: sender.plansFromMeetPlan,
+  sendMeetResults: sender.sendMeetResults }))
+
 export const isMeetDay = (athlete, now = new Date()) => typeof athlete?.competition_date === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(athlete.competition_date) && calendarDay(now) === athlete.competition_date
 
-export default function HomeStaevnedag({ athlete, now, client, storage, readPlan = readMeetPlan, send = sendMeetResults }) {
+export default function HomeStaevnedag({ athlete, now, client, storage, readPlan = readMeetPlan, load = loadMeetDay, send }) {
   const athleteId = athlete?.id
   const meetDate = isMeetDay(athlete, now ?? new Date()) ? athlete.competition_date : null
   const [open, setOpen] = useState(false)
@@ -25,13 +29,16 @@ export default function HomeStaevnedag({ athlete, now, client, storage, readPlan
     if (!open || !athleteId || !meetDate) return
     let active = true
     setPlan({ athleteId, status: 'loading' })
-    Promise.resolve().then(() => readPlan({ athleteId, client })).then(
-      row => { if (active) setPlan({ athleteId, status: 'ready', row }) },
-      () => { if (active) setPlan({ athleteId, status: 'error' }) })
+    Promise.resolve().then(() => load()).then(
+      mod => Promise.resolve().then(() => readPlan({ athleteId, client })).then(
+        row => { if (active) setPlan({ athleteId, status: 'ready', row, mod }) },
+        () => { if (active) setPlan({ athleteId, status: 'error', mod }) }),
+      () => { if (active) setPlan({ athleteId, status: 'unloaded' }) })
     return () => { active = false }
-  }, [open, athleteId, meetDate, readPlan, client])
+  }, [open, athleteId, meetDate, readPlan, load, client])
   if (!athleteId || !meetDate) return null
   const shown = plan?.athleteId === athleteId ? plan : null
+  const mod = shown?.mod
   return h('section', { style: s.card, 'aria-label': 'Stævnedag', 'data-staevnedag-hjem': '' },
     h('p', { style: s.eyebrow }, 'Stævne i dag'),
     h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, textAlign: 'left', borderColor: '#c8923a' },
@@ -39,9 +46,11 @@ export default function HomeStaevnedag({ athlete, now, client, storage, readPlan
     open ? 'Luk stævnedagen' : 'Åbn stævnedagen · tast dine forsøg'),
     open && (!shown || shown.status === 'loading'
       ? h('p', { role: 'status', style: s.text }, 'Henter coachens plan …')
-      : h(AthleteMeetDay, { enabled: true, athleteId, meetId: meetDate, storage,
-        error: shown.status === 'error',
-        planRevision: String(shown.row?.updated_at ?? shown.row?.id ?? 'plan'),
-        plans: shown.status === 'ready' && shown.row ? plansFromMeetPlan(shown.row) : null,
-        onSend: ({ plans, results }) => send({ client, athleteId, meetDate, plans, results }) })))
+      : !mod
+        ? h('p', { role: 'alert', style: s.text }, 'Stævnedagen kunne ikke åbnes lige nu. Prøv igen om lidt.')
+        : h(mod.AthleteMeetDay, { enabled: true, athleteId, meetId: meetDate, storage,
+          error: shown.status === 'error',
+          planRevision: String(shown.row?.updated_at ?? shown.row?.id ?? 'plan'),
+          plans: shown.status === 'ready' && shown.row ? mod.plansFromMeetPlan(shown.row) : null,
+          onSend: ({ plans, results }) => (send ?? mod.sendMeetResults)({ client, athleteId, meetDate, plans, results }) })))
 }
