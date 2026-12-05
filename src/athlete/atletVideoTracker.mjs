@@ -62,8 +62,17 @@ export function measuredFindings(findings) {
   return findings
     .filter(item => item && (item.kind === 'works' || item.kind === 'focus') && typeof item.summary === 'string')
     .map(item => ({ kind: item.kind, text: item.summary.replace(/^(OK|FLAG|OBS|NOTE):\s*/i, '').trim().slice(0, 200) }))
-    .filter(item => item.text)
+    .filter(item => item.text && !UDKAST_ORD.test(item.text))
     .slice(0, 4)
+}
+
+// ORDRE 2941 (Marc 4. dec.: "det var som i det skulle atleten ikke se"): atleten ser aldrig et udkast. Fund vises
+// kun, når coachen har delt sin feedback (athlete_feedback følger kun med ved shared); ellers én kort linje.
+const UDKAST_ORD = /\b(claude|ai|udkast|kladde|forslag)\b/i
+export const COACH_KIGGER = 'Din coach kigger på videoen.'
+export function atletFund(row) {
+  const delt = Boolean(row && row.athlete_feedback && typeof row.athlete_feedback === 'object')
+  return delt ? { findings: measuredFindings(row.findings), waiting: null } : { findings: [], waiting: COACH_KIGGER }
 }
 
 // Adressen til klippet: først videolageret (R2), ellers Supabase-lageret for ældre klip. null betyder, at klippet ikke

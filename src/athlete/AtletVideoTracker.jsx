@@ -3,7 +3,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { hentFraVideolager, videolagerUrl } from '../videolager/klient.js'
-import { activeRep, barPathTrack, measuredFindings, pointsReached, polyline, repSummary, resolvePlaybackUrl, speedText } from './atletVideoTracker.mjs'
+import { activeRep, atletFund, barPathTrack, pointsReached, polyline, repSummary, resolvePlaybackUrl, speedText } from './atletVideoTracker.mjs'
 
 const BUCKET = 'videocoach-uploads'
 const mono = "'IBM Plex Mono', monospace"
@@ -55,7 +55,7 @@ export function AtletVideoTracker({ analysisId }) {
 
   const track = barPathTrack(state.row.bar_path)
   const reps = repSummary(state.row.rep_details)
-  const findings = measuredFindings(state.row.findings)
+  const { findings, waiting } = atletFund(state.row)
   const reached = state.url ? pointsReached(track, time) : track?.points.length || 0
   const current = activeRep(reps, time)
   const seek = seconds => seekVideo(el, seconds)
@@ -82,6 +82,7 @@ export function AtletVideoTracker({ analysisId }) {
         style: { minHeight: 44, padding: '0.35rem 0.6rem', border: `1px solid ${current === rep.index ? '#c8923a' : 'rgba(237,234,226,0.16)'}`,
           background: current === rep.index ? 'rgba(200,146,58,0.16)' : 'transparent', color: '#edeae2', fontFamily: mono, fontSize: '0.56rem', cursor: state.url ? 'pointer' : 'default' },
       }, `Rep ${rep.index} · ${speedText(rep.speed)}${rep.valid ? '' : ' · usikker'}`))),
+    waiting && h('div', { 'data-atlet-venter': 'coach', style: { color: '#7a7770', fontSize: '0.66rem' } }, waiting),
     findings.length > 0 && h('div', { 'data-atlet-fund': findings.length },
       h('div', { style: { color: '#7a7770', fontFamily: mono, fontSize: '0.5rem', letterSpacing: '0.06em', textTransform: 'uppercase' } }, 'Målt i videoen'),
       findings.map((item, i) => h('div', { key: i, style: { color: item.kind === 'works' ? '#9fbd9a' : '#d79a83', fontSize: '0.66rem', lineHeight: 1.45, marginTop: '0.25rem' } }, item.text))))
