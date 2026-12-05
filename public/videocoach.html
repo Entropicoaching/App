@@ -11115,8 +11115,9 @@ function fillVariationSelect(select, lift, preferred = '') {
 const variationSel = document.getElementById('variationSel');
 try {
   const A = localStorage.getItem('vc_athlete');
-  const L = localStorage.getItem('vc_lift');
-  const V = localStorage.getItem('vc_variation');
+  // ORDRE 2940: atleten vælger løftet til hver video. Et gemt løft (delt med coachens side) gjorde et dødløft til squat.
+  const L = ATHLETE ? null : localStorage.getItem('vc_lift');
+  const V = ATHLETE ? null : localStorage.getItem('vc_variation');
   if (A) document.getElementById('athleteSel').value = A;
   if (L) document.getElementById('liftSel').value = L;
   fillVariationSelect(variationSel, L || '', V || '');
