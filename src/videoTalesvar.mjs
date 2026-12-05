@@ -137,3 +137,26 @@ export function fokusTilLoeft(talesvarListe, lift) {
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0]
   return hit ? hit.focus : null
 }
+
+// Ordre 2943 (Marc 4. dec.: "1"): når coachen svarer med tale eller kort video, deles videoen med atleten,
+// så den vises i samtalen. Godkendt (coach_approved) og allerede delt deles. Kladde kun, når atleten selv
+// har sendt videoen (den står allerede i atletens samtale). Udeladt (invalid) deles aldrig.
+// Status låses i samme UPDATE, så en video udeladt i en anden fane ikke bliver delt.
+export const SVAR_DELER_STATUS = ['draft', 'coach_approved', 'shared']
+export function kanDeleVedSvar(analysis) {
+  if (!analysis || typeof analysis !== 'object') return false
+  if (analysis.status === 'coach_approved' || analysis.status === 'shared') return true
+  return analysis.status === 'draft' && analysis.source_mode === 'athlete_submission'
+}
+export async function delVideoVedSvar({ supabase, analysis, athleteId, feedback }) {
+  if (!kanDeleVedSvar(analysis)) throw new Error('Godkend målingen først, så kan svaret deles med atleten')
+  const tilladt = analysis.status === 'draft' ? ['draft'] : SVAR_DELER_STATUS.filter(s => s !== 'draft')
+  const upd = await supabase.from('video_analyses').update({ athlete_feedback: feedback, status: 'shared' })
+    .eq('id', analysis.id).eq('athlete_id', athleteId).in('status', tilladt)
+    .select('id,athlete_id,status,athlete_feedback').single()
+  if (upd.error) throw upd.error
+  const d = upd.data
+  if (!d || d.id !== analysis.id || d.athlete_id !== athleteId || d.status !== 'shared')
+    throw new Error('Databasen bekræftede ikke, at videoen er delt')
+  return d
+}
