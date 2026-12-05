@@ -9,6 +9,7 @@ import { subscribeSessionRecordCelebrations } from '../session/sessionRecordCele
 import { createSessionRecordReceipts } from '../session/sessionRecordReceipt.mjs'
 import AtletUgevideo from '../../ugevideo/AtletUgevideo.mjs'
 import AfbrudtVideo from './AfbrudtVideo.mjs'
+import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 
 // Functional opt-in entry, entirely within the home namespace.
@@ -90,6 +91,10 @@ export default function HomeSession(props) {
     // Ordre 1953: coachens ugevideo øverst på Hjem; kun atleten selv, ikke coachens forhåndsvisning eller egen træning.
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
       h(AtletUgevideo, { key: `ugevideo-${athleteId}`, athleteId, client: props.ugevideoClient }),
+    // Ordre 2958: på stævnedagen taster atleten forsøg og sender dem til coachen (meet_results, entered_by athlete).
+    athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
+      h(HomeStaevnedag, { key: `staevnedag-${athleteId}`, athlete: props.athlete, storage: props.storage,
+        now: typeof props.getNow === 'function' ? props.getNow() : props.now, client: props.staevnedagClient }),
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
     h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
