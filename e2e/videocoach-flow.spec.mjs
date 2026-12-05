@@ -97,13 +97,14 @@ export async function runAthleteVisMigNu(page, { appUrl, mockUrl, clipPath, shot
   let rows = []
   for (let i = 0; i < 60; i++) {
     rows = await readTable(mockUrl, 'video_analyses')
-    if (rows.some(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'awaiting_analysis')) break
+    if (rows.some(r => r.athlete_id === ATHLETE_ID && ['awaiting_analysis', 'complete'].includes(r.analysis_state))) break
     await page.waitForTimeout(500)
   }
   await frame.locator('body[data-athlete-state="sent"]').waitFor({ state: 'attached', timeout: 15000 })
   await shot('04-atlet-sendt')
   assert.equal(rows.length, rowsBefore + 1, `Afsendelsen skulle give præcis én ny række: ${JSON.stringify(rows.map(r => [r.id, r.analysis_state, r.client_analysis_id]))}`)
-  const row = rows.find(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'awaiting_analysis')
+  const row = rows.find(r => r.athlete_id === ATHLETE_ID && ['awaiting_analysis', 'complete'].includes(r.analysis_state))
+  // Ordre 2756: sporede atleten sættet, sender videosiden analysen med, og rækken er 'complete' (ellers 'awaiting_analysis').
   assert.equal(row.source_mode, 'athlete_submission')
   assert.ok(row.video_path.startsWith(`${ATHLETE_ID}/`),
     `stien skal starte med atletens id (storage-policyernes første mappe), fik ${row.video_path}`)
@@ -120,16 +121,12 @@ export async function runCoachOpens(page, { appUrl, shot }) {
   await page.getByRole('button', { name: /Åbn programmet for Testatlet/ }).click({ timeout: 15000 })
   await page.getByRole('button', { name: /Mere/ }).click()
   await page.getByRole('button', { name: /Analyse$/ }).click()
-  // U9 (Marc 11. nov.): har atleten selv sporet sættet, står rækken som "Sporet af atleten" med knappen
-  // "Åbn video" i stedet for "Afventer sporing" / "Spor nu" (AnalyseTab.jsx).
-  await page.getByText('Sporet af atleten').first().waitFor({ state: 'visible', timeout: 10000 })
-  await shot('05-coach-sporet-af-atleten')
-  await page.getByRole('button', { name: /Åbn video/ }).first().click()
-  await page.frameLocator('iframe[title="VideoCoach"]').locator('video').waitFor({ state: 'attached', timeout: 10000 })
-  await page.waitForFunction(() => {
-    const video = document.querySelector('iframe[title="VideoCoach"]')?.contentDocument?.querySelector('video')
-    return !!video && video.videoWidth > 0
-  }, null, { timeout: 15000 })
+  // Ordre 2756: atletens sporing følger med videoen, så rækken er 'complete' og står som en målt analyse
+  // (ikke 'Sporet af atleten' / 'Åbn video', som kun gælder rækker i 'awaiting_analysis'). Coachen åbner gennemgangen.
+  await page.getByRole('button', { name: /Gennemgå måling/ }).first().waitFor({ state: 'visible', timeout: 10000 })
+  await shot('05-coach-maalt-af-atleten')
+  await page.getByRole('button', { name: /Gennemgå måling/ }).first().click()
+  await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 10000 })
   await shot('06-coach-video-aabnet')
 }
 
