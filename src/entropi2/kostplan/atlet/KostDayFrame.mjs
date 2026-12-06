@@ -3,6 +3,7 @@ import { KostplanAtletView } from './KostplanAtlet.mjs'
 import UpcomingPlan from './UpcomingPlan.mjs'
 import KostvaneCheckin from './KostvaneCheckin.mjs'
 import VaegtMaal from './VaegtMaal.mjs'
+import DinUge from './DinUge.mjs'
 import { KostLag } from './KostIDag.mjs'
 import { previewDates } from './upcomingPlanModel.mjs'
 import { calendarDay } from '../../../calendarDate.js'
@@ -92,6 +93,8 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     // U1: today's habit card sits right above the "Log mad" entry; the full diary stays below.
     ...(foodDayAvailable ? [
       ...(checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
+      // 2942 (fund 3): Din uge står før Log mad, indkøbslisten og kostplanen.
+      ...(checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
       React.createElement(FoodLogEntry, { key: 'food-entry', entry: foodEntry, gateRef: foodGate, trackerFold })] : []),
     // 2862 (fund 4): indkøbslisten står øverst i Uge og indkøb (efter kostvanekortet og Log mad), før kostplan og kostlog.
     ...(shopping ? [shopping] : []),

@@ -1,19 +1,47 @@
-import { createElement as h, useState } from 'react'
+import * as React from 'react'
+const { createElement: h, useState } = React
+// Ordre 2949: de syntetiske prøve-React'er har kun useState; uden effekt sker intet nyt forsøg der.
+const useEffect = React.useEffect ?? (() => {})
+const useRef = React.useRef ?? (value => ({ current: value }))
 import { homeCheckInScope } from './homeCheckInModel.mjs'
 import { draftKey, loadDraft } from '../checkin/weeklyDraft.mjs'
 import WeeklyCheckIn from '../checkin/WeeklyCheckIn.mjs'
+import { loadSendStatus, saveSendStatus, sendWeekly, sentDate } from '../checkin/weeklySend.mjs'
 import { friendlyReminders } from '../paamindelser/reminderRules.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 
 export const MERE_GRUPPE = 'mere-i-dag-aaben'
+const appClient = async () => (await import('../../supabase.js')).supabase
 
 export default function HomeCheckIn(props = {}) {
   const scope = homeCheckInScope(props)
   if (!scope) return null
-  return h(ScopedCheckIn, { key: scope.key, ...scope, athleteId: props.athleteId, storage: props.storage })
+  return h(ScopedCheckIn, { key: scope.key, ...scope, athleteId: props.athleteId, storage: props.storage,
+    sendEnabled: props.sendEnabled === true, client: props.client })
 }
 
-function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage }) {
+// Ordre 2949: Send skriver til weekly_checkin_v1. Status står som varig linje i kortets overskrift (Hjem viser ingen toast).
+// "pending" på telefonen betyder, at sidste Send ikke nåede frem; så sendes den gemte kladde igen, når Hjem åbner.
+function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client }) {
+  const [sendStatus, setSendStatus] = useState(() => sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null)
+  const send = async draft => {
+    saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
+    const resolved = client ?? await appClient().catch(() => null)
+    const result = await sendWeekly({ client: resolved, athleteId, weekStart, draft })
+    if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
+    else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
+    setSendStatus(loadSendStatus(athleteId, weekStart, storage))
+    return result
+  }
+  // Kun det, der ventede, da Hjem åbnede; en fejl lige nu prøves først igen ved næste åbning.
+  const [retryOnOpen] = useState(() => sendStatus?.state === 'pending')
+  const retried = useRef(false)
+  useEffect(() => {
+    if (!retryOnOpen || retried.current) return
+    retried.current = true
+    const saved = loadDraft(draftKey(athleteId, weekStart), storage)
+    if (saved.status === 'saved') void send(saved.draft).catch(() => {})
+  }, [retryOnOpen])
   const [open, setOpen] = useState(false)
   const [snapshot, setSnapshot] = useState(() => ({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage }))
   if (snapshot.storage !== storage) {
@@ -22,7 +50,9 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage }) {
   }
   const reminder = friendlyReminders({ enabled: true, today, minuteOfDay,
     localCheckin: { complete: true, status: snapshot.status, weekStart } })[0]
-  const localStatus = snapshot.status === 'saved' ? 'Lokal kladde gemt'
+  const localStatus = sendStatus?.state === 'sent' ? `Sendt til din coach ${sentDate(sendStatus.at)}`
+    : sendStatus?.state === 'pending' ? 'Ikke sendt endnu'
+    : snapshot.status === 'saved' ? 'Lokal kladde gemt'
     : snapshot.status === 'unavailable' ? 'Lokal status ukendt' : null
   // Ordre 2911: kun én af check-in og ugens plan er åben ad gangen (samme name), og formen lukker sig efter Gem kladde.
   return h('details', { style: s.card, 'data-home-checkin': '', name: MERE_GRUPPE, open: open ? true : undefined, onToggle: event => {
@@ -32,5 +62,9 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage }) {
   h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 48 }, 'data-home-reminder': !open && reminder ? '' : undefined },
     !open && localStatus ? `Ugentligt check-in · ${localStatus}`
       : !open && reminder ? `${reminder.title} Åbn check-in` : 'Ugentligt check-in'),
-  h(WeeklyCheckIn, { enabled: true, athleteId, weekStart, storage, showHeading: false, onSaved: () => setOpen(false) }))
+  h(WeeklyCheckIn, { enabled: true, athleteId, weekStart, storage, showHeading: false, onSaved: () => {
+    setOpen(false)
+    setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
+  },
+    ...(sendEnabled ? { send, sendStatus } : {}) }))
 }
