@@ -68,12 +68,30 @@ export const KLIP = [
 // ORDRE 2940: dødløft fra gulvet, målt med det løft, atleten har valgt (analyse). Ikke i facit; --saet=gulv kræver,
 // at reptallet er det tegnede. hale: sekunder fra sidste nedsænkning til klippets slut (0.1 er tre frames ved 30 fps).
 const g = (navn, fps, optur, hale, ekstra = {}) => k(navn, 'doed', fps, { gulv: true, optur, hale, analyse: 'deadlift', ...ekstra })
+const tg = (navn, hale, ekstra) => g(navn, 30, OPTUR.slice(0, 3), hale, { hold: 0.3, ned: 0.9, hvil: 0.1, ...ekstra })
 export const KLIP_GULV = [
   g('doed-gulv-triple-30', 30, OPTUR.slice(0, 3), 0.1), g('doed-gulv-triple-60', 60, OPTUR.slice(0, 3), 0.1),
   g('doed-gulv-triple-haand-30', 30, OPTUR.slice(0, 3), 0.1, { kamera: 'haand' }),
   g('doed-gulv-single-30', 30, OPTUR.slice(0, 1), 0.1),
   g('doed-gulv-triple-lockout-30', 30, OPTUR.slice(0, 3), -1.5), g('doed-gulv-triple-halvned-30', 30, OPTUR.slice(0, 3), -0.9),
   g('doed-gulv-single-lockout-30', 30, OPTUR.slice(0, 1), -1.5),
+  // ORDRE 2947 (Marc 4. dec.: "den cuttede sidste rep af"; banen stod stille efter rep 2, uden kvalitetsflag).
+  // Touch and go: 0,3 s i toppen, 0,9 s ned, 0,1 s på gulvet. Rep 3's optur starter 5,47 s og slutter 6,52 s.
+  // Skiven dækkes eller blegner (mister kontrasten) i rep 3. Grønt: talt 3, eller tabet meldt (analysis.lost).
+  tg('doed-gulv-tng-daek-30', 0.1, { daek: { t: 5.55, d: 0.6 } }),
+  tg('doed-gulv-tng-blegn-hel-30', 0.1, { blegn: { t: 5.4, d: 1.5 } }),
+  tg('doed-gulv-tng-daek-hel-slut-30', -0.6, { daek: { t: 5.3, d: 1.7 } }),   // klippet slutter midt i sidste nedsænkning
+  // Tabet varer, til stangen er tilbage på gulvet (rep 3's nedsænkning slutter 7,72 s). Blegn: rød før 2947, 2 reps i stilhed.
+  tg('doed-gulv-tng-daek-gulv-30', 0.1, { daek: { t: 5.3, d: 2.6 } }),
+  tg('doed-gulv-tng-blegn-gulv-30', 0.1, { blegn: { t: 5.4, d: 2.45 } }),   // klippet slutter, før stangen ses igen
+  tg('doed-gulv-tng-blegn-gulv-hvil-30', 5.0, { blegn: { t: 5.4, d: 2.45 } }),   // 5 s hvile bagefter, banen slutter 12,7 s som Marcs
+  // ORDRE 2964: skiven ses igen midt i og sidst i rep 3's nedsænkning (6,82 til 7,72 s). Opturen kunne ikke ses, så rep 3
+  // tælles ikke; grønt, når tabet eller det usete løft er meldt, og sporingen har stangen igen senest 0,25 s efter.
+  // Som Marcs, på en langsom telefon: 2947-koden stoppede sporingen 0,1 s før skiven kunne ses igen (loftet på uret).
+  tg('doed-gulv-tng-blegn-gulv-hvil-langsom-30', 5.0, { blegn: { t: 5.4, d: 2.45 }, langsom: 2 }),
+  tg('doed-gulv-tng-blegn-ned-30', 0.1, { blegn: { t: 5.4, d: 2.0 } }),
+  tg('doed-gulv-tng-blegn-ned-sen-30', 0.1, { blegn: { t: 5.4, d: 2.2 } }),
+  tg('doed-gulv-tng-daek-ned-30', 0.1, { daek: { t: 5.3, d: 2.1 } }),
 ]
 
 // Tidslinjen er ren funktion af klippets definition, så siden og noden regner det samme.
@@ -93,8 +111,10 @@ export function tidslinje(c) {
 function tidslinjeGulv(c, L) {
   const led = []
   let T = 1
-  for (const o of c.optur) { led.push({ a: T, b: T + o, fra: L.bund, til: L.top, op: true }); T += o + 0.6; led.push({ a: T, b: T + 1.0, fra: L.top, til: L.bund }); T += 1.0 + 1.0 }
-  const slut = T - 1.0 + c.hale
+  // ORDRE 2947: touch and go (hold, ned og hvil kortere) kan vælges pr. klip; uden dem som før.
+  const hold = c.hold ?? 0.6, ned = c.ned ?? 1.0, hvil = c.hvil ?? 1.0
+  for (const o of c.optur) { led.push({ a: T, b: T + o, fra: L.bund, til: L.top, op: true }); T += o + hold; led.push({ a: T, b: T + ned, fra: L.top, til: L.bund }); T += ned + hvil }
+  const slut = T - hvil + c.hale
   return { led, slut, vinduer: led.filter(s => s.op).map(s => ({ start: s.a, end: s.b })), start: 0.5 }
 }
 
@@ -116,7 +136,7 @@ for(let i=0;i<700;i++){const v=40+Math.floor(hash(i,1.5)*150);og.fillStyle='rgb(
 const kamera=(t,m)=>{if(m==='stativ')return{x:0,y:0};const s=m==='haand-grov'?2:1;
   if(m==='ryst')return{x:5*Math.sin(t*3.7*6.2832)+2*Math.sin(t*6.3*6.2832),y:5*Math.sin(t*4.3*6.2832+1)+2*Math.sin(t*7.1*6.2832)};
   return{x:s*(25*Math.sin(t/7.3*6.2832+.4)+4*Math.sin(t*4.3*6.2832)),y:s*(40*Math.sin(t/6.1*6.2832+1.2)+18*Math.sin(t/2.6*6.2832+.5)+4*Math.sin(t*3.7*6.2832+2)+1.5*Math.sin(t*6.3*6.2832))}};
-function tidslinje(c){const L=LIFT[c.lift],led=[];let T=1;if(c.gulv){for(const o of c.optur){led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.6;led.push({a:T,b:T+1,fra:L.top,til:L.bund});T+=2}return{led,slut:T-1+c.hale}}for(const o of c.optur){led.push({a:T,b:T+1.1,fra:L.top,til:L.bund});T+=1.4;led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.9}return{led,slut:T+1}}
+function tidslinje(c){const L=LIFT[c.lift],led=[];let T=1;if(c.gulv){const ho=c.hold??.6,ne=c.ned??1,hv=c.hvil??1;for(const o of c.optur){led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+ho;led.push({a:T,b:T+ne,fra:L.top,til:L.bund});T+=ne+hv}return{led,slut:T-hv+c.hale}}for(const o of c.optur){led.push({a:T,b:T+1.1,fra:L.top,til:L.bund});T+=1.4;led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.9}return{led,slut:T+1}}
 function tegn(c,tl,t){
   const L=LIFT[c.lift];let y=tl.led[0].fra;for(const s of tl.led){if(t>=s.b)y=s.til;else if(t>=s.a){y=s.fra+(s.til-s.fra)*sm((t-s.a)/(s.b-s.a));break}else break}
   const cam=kamera(t,c.kamera),u=t/tl.slut;
@@ -128,8 +148,11 @@ function tegn(c,tl,t){
   // atletens krop: en bred firkant, der følger stangen lodret
   g.fillStyle='rgb(72,70,84)';g.fillRect(cx-150,cy-60,300,H);g.fillStyle='rgb(96,92,110)';g.fillRect(cx-150,cy-60,300,28);
   const ring=(r,col)=>{g.fillStyle=col;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()};
+  // ORDRE 2947: blegn { t, d }: skiven mister kontrasten (lys, sløring) og glider næsten i ét med kroppen.
+  const bl=c.blegn&&t>=c.blegn.t&&t<=c.blegn.t+c.blegn.d?Math.min(1,(t-c.blegn.t)/.12,(c.blegn.t+c.blegn.d-t)/.12):0;if(bl)g.globalAlpha=1-.88*bl;
   ring(R,'rgb(66,66,66)');ring(R-6,'rgb(42,42,42)');ring(R*.62,'rgb(155,155,155)');ring(R*.55,'rgb(42,42,42)');ring(11,'rgb(188,188,188)');
   const th=t*c.dreje;for(const ph of [0,Math.PI*.9]){const o=R*.13*(ph?2.3:1);g.fillStyle='rgb(205,205,205)';g.beginPath();g.arc(cx+Math.cos(th+ph)*o,cy+Math.sin(th+ph)*o,6.5,0,7);g.fill()}
+  g.globalAlpha=1;
   if(c.daek){const d=c.daek.d;const q=(t-c.daek.t)/d;if(q>=0&&q<=1){const ox=-OW+sm(q)*(W+OW);const oy=cy-OH/2;g.drawImage(occ,ox,oy)}}
   g.restore();
   return{x:cx,y:cy,r:R}
@@ -163,7 +186,10 @@ const trackerSrc = block('const PL_ANG = 24, PL_TAU = Math.PI * 2;', 'async func
 
 // Samme sele som verify-videocoach-saet-bane.mjs (sporer, rep-tælling), men med den ægte analyse, så fart og
 // kameraets fradrag er med.
-const HARNESS = (clipB64) => `<!doctype html><html><body>
+// ORDRE 2964: langsom (fx 2) lader urets tid (performance.now) gå så mange gange hurtigere: en langsom telefon, hvor hvert
+// billede tager længere tid end her. Sporingen og billederne er de samme; kun loftet på uret mærker forskellen.
+const HARNESS = (clipB64, langsom = 1) => `<!doctype html><html><body>
+<script>{ const f = ${langsom}, n = performance.now.bind(performance), t0 = n(); if (f !== 1) performance.now = () => t0 + (n() - t0) * f }<\/script>
 <video id="vid" muted playsinline preload="auto" src="data:video/mp4;base64,${clipB64}"></video>
 <canvas id="visCanvas"></canvas>
 <script>
@@ -189,7 +215,7 @@ function seekTo(t) { return new Promise(res => { if (Math.abs(video.currentTime 
 <script>${trackerSrc}<\/script>
 <script>
 function analyzePath(path) { return analyzeCleanPath(path) }
-window.koer = async (s, p0, lift) => {
+window.koer = async (s, p0, lift, igen = null) => {
   strokes.length = 0; tracking = true; await seekTo(s);
   const session = { schema: 1, lift, trackingStart: s, trackingEnd: video.duration };
   const ok = await startMultipointTracking({ x: p0.x, y: p0.y, r: p0.r }, session);
@@ -200,6 +226,12 @@ window.koer = async (s, p0, lift) => {
   analyzeCleanPath(path);
   const reps = (path.reps || []).map(r => ({ mcv: r.mcv, camMoved: !!r.camMoved }));
   const a = path.analysis || {};
+  const src = path.raw || path, ugyldig = (src.valid || []).filter(v => v === false).length
+  let tab = 0, i0 = -1
+  for (let i = 0; i < (src.valid || []).length; i++) { if (src.valid[i] === false) { if (i0 < 0) i0 = i; tab = Math.max(tab, src.times[i] - src.times[i0]) } else i0 = -1 }
+  window.__info = { tabMeldt: (a.lost || []).map(x => x.seconds), lavPct: +(ugyldig / Math.max(1, src.pts.length) * 100).toFixed(1), laengsteTab: +tab.toFixed(2), sidsteT: +src.times.at(-1).toFixed(2), repsGyldig: (path.reps || []).map(r => r.validRatio != null ? +(+r.validRatio).toFixed(2) : null), uset: (a.unseen || []).length }
+  // ORDRE 2964: igen er tiden, skiven kan ses igen (blegning eller dækning slut). genfundet er tiden derfra til første godkendte billede.
+  if (igen != null && igen <= video.duration - .3) { const i = src.times.findIndex((t, j) => t >= igen && src.valid[j] !== false); window.__info.genfundet = i < 0 ? null : +(src.times[i] - igen).toFixed(2) }
   return { ok, pts: path.pts.length, gyldige: path.valid.filter(Boolean).length, cam: path.raw.cam ? path.raw.cam.length : 0,
     camMaxPx: a.camMaxPx ?? null, reps, lastY: path.pts.at(-1).y };
 };
@@ -209,6 +241,8 @@ const runtime = join(homedir(), '.cache', 'codex-runtimes', 'codex-primary-runti
 const { chromium } = createRequire(import.meta.url)(runtime)
 const tmp = mkdtempSync(join(tmpdir(), 'video-regression-'))
 const maalinger = {}
+const tabMeldt = {}   // ORDRE 2947: analysis.lost pr. klip i sekunder (kun til --saet=gulv; facit for de 26 klip er uændret)
+const usete = {}, genfundet = {}   // ORDRE 2964: analysis.unseen pr. klip, og sekunder fra skiven ses igen, til sporingen har den
 let browser
 try {
   const sat = (GULV ? KLIP_GULV : KLIP).filter(c => c.navn.includes(KUN))
@@ -225,15 +259,20 @@ try {
     writeFileSync(sti, muxMp4({ w: W, h: H, fps: c.fps, description: Buffer.from(res.desc, 'base64'), samples: res.chunks.map(x => ({ key: x.key, data: Buffer.from(x.data, 'base64') })) }))
     const page = await browser.newPage({ viewport: { width: 360, height: 640 } })
     page.on('pageerror', e => console.error('[browser pageerror]', c.navn, e))
-    await page.setContent(HARNESS(readFileSync(sti).toString('base64')), { waitUntil: 'load' })
+    await page.setContent(HARNESS(readFileSync(sti).toString('base64'), c.langsom || 1), { waitUntil: 'load' })
     await page.evaluate(() => window.__loaded)
     const dims = await page.evaluate(() => ({ w: video.videoWidth, h: video.videoHeight }))
     await page.evaluate(([w, h, r]) => window.__init(w, h, r), [dims.w, dims.h, res.p0.r])
     const tl = tidslinje(c)
-    const m = await page.evaluate(([s, p0, l]) => window.koer(s, p0, l), [tl.start, res.p0, ANALYSE || c.analyse || c.lift])
+    const skjult = c.blegn || c.daek
+    const m = await page.evaluate(([s, p0, l, ig]) => window.koer(s, p0, l, ig), [tl.start, res.p0, ANALYSE || c.analyse || c.lift, skjult ? skjult.t + skjult.d : null])
+    const info = await page.evaluate(() => window.__info)
     await page.close()
+    tabMeldt[c.navn] = info.tabMeldt
+    usete[c.navn] = info.uset
+    genfundet[c.navn] = info.genfundet
     maalinger[c.navn] = { forventedeReps: tl.vinduer.length, reps: m.reps.length, fart: m.reps.map(r => r.mcv), kameraFlyttet: m.reps.map(r => r.camMoved), punkter: m.pts, gyldige: m.gyldige, kameraMaalt: m.cam, camMaxPx: m.camMaxPx }
-    console.log(`${c.navn}: ${m.reps.length}/${tl.vinduer.length} reps, fart ${m.reps.map(r => (+r.mcv).toFixed(3)).join(' ')} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
+    console.log(`${c.navn}: ${m.reps.length}/${tl.vinduer.length} reps, fart ${m.reps.map(r => (+r.mcv).toFixed(3)).join(' ')} (${((Date.now() - t0) / 1000).toFixed(0)} s) ${JSON.stringify(info)}`)
   }
 } finally {
   if (browser) await browser.close()
@@ -241,8 +280,17 @@ try {
 }
 if (UD) writeFileSync(UD, JSON.stringify(maalinger, null, 1) + '\n')
 if (GULV) {
-  const fejl = Object.entries(maalinger).filter(([, m]) => m.reps !== m.forventedeReps).map(([navn, m]) => `${navn}: ${m.reps} af ${m.forventedeReps} reps`)
-  console.log(fejl.length ? `FEJL (${fejl.length}):\n${fejl.join('\n')}` : `GRØN: ${Object.keys(maalinger).length} dødløftklip fra gulvet, alle reps talt.`)
+  // ORDRE 2947: mistede sporingen stangen, er klippet grønt, når alle reps er talt, eller når tabet er meldt (analysis.lost,
+  // kvalitetsflaget tracker_lost). For få reps i stilhed er rødt.
+  // ORDRE 2964: et løft, der ikke kunne ses (analysis.unseen, "1 løft kunne ikke ses"), er også meldt. Og ses skiven igen
+  // mindst 0,3 s før klippets slut, skal sporingen have den igen inden for 0,25 s: ellers fandt den ikke stangen igen.
+  const meldt = navn => maalinger[navn].reps < maalinger[navn].forventedeReps && (tabMeldt[navn]?.length > 0 || usete[navn] > 0)
+  const fejl = Object.entries(maalinger).filter(([navn, m]) => m.reps !== m.forventedeReps && !meldt(navn))
+    .map(([navn, m]) => `${navn}: ${m.reps} af ${m.forventedeReps} reps, intet tab meldt`)
+  for (const [navn, s] of Object.entries(genfundet))
+    if (s === null || s > .25) fejl.push(`${navn}: skiven ses igen, men sporingen ${s === null ? 'fandt den ikke igen' : `fandt den først igen efter ${s} s`}`)
+  const meldte = Object.keys(maalinger).filter(meldt)
+  console.log(fejl.length ? `FEJL (${fejl.length}):\n${fejl.join('\n')}` : `GRØN: ${Object.keys(maalinger).length} dødløftklip fra gulvet, alle reps talt${meldte.length ? ` eller tabet meldt (${meldte.join(', ')})` : ''}.`)
   process.exit(fejl.length ? 1 : 0)
 }
 
