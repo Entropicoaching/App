@@ -58,8 +58,8 @@
     },
     "public-coachMobility.mjs": {
       "source": "src/athlete/coachMobility.mjs",
-      "sha256": "b4335323e15a83c32524ee1daa2dcba56b2be2e821fb0e7afadd33f083922933",
-      "bytes": 4735
+      "sha256": "804e5d218a385fce88f87ad2bb1e076cca83e4f4a0589a25bb774c2d9460d9c3",
+      "bytes": 8966
     },
     "public-mobilityHomework.mjs": {
       "source": "src/mobilityHomework.mjs",

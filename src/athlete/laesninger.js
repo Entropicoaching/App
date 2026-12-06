@@ -195,6 +195,9 @@ export function lavLaesninger({
       return
     }
     if (data) {
+      // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
+      data = await import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, data)).catch(() => data)
+      if (isSessionCurrent() === false) return
       // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
       if (!coachAthleteId) {
         data = await medKostPakke(supabase, data)
