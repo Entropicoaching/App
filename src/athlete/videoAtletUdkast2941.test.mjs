@@ -32,7 +32,8 @@ test('atletens tracker: uden delt feedback ingen fund, kun at coachen kigger på
   const venter = atletFund({ status: 'coach_approved', athlete_feedback: null, findings: fund })
   assert.deepEqual(venter, { findings: [], waiting: COACH_KIGGER })
   assert.doesNotMatch(COACH_KIGGER, FORBUDT)
-  const delt = atletFund({ athlete_feedback: { reply: [{ text: 'Flot' }] }, findings: fund })
+  // Ordre 2970: delt afgøres af status (coachens felt), ikke af athlete_feedback.
+  const delt = atletFund({ status: 'shared', athlete_feedback: { reply: [{ text: 'Flot' }] }, findings: fund })
   assert.equal(delt.waiting, null)
   assert.deepEqual(delt.findings.map(item => item.text), ['vandret afvigelse 3.1 cm - stangen holder linjen'])
   assert.equal(measuredFindings([{ kind: 'focus', summary: 'OBS: AI-udkast' }]).length, 0)

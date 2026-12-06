@@ -1,4 +1,5 @@
 import { conversationThread, athleteUnread } from '../../indbakke2.mjs'
+import { rensDeltTekst } from '../../athlete/atletDeltTekst.mjs'
 
 export const DEFAULT_ENTROPI2 = false
 export function entropi2Enabled(search = '') {
@@ -53,7 +54,8 @@ export function feedbackText(row, role) {
     return typeof note === 'string' && note.trim() ? `${receipt}
 ${note}` : receipt
   }
-  const feedback = row.athlete_feedback || {}
+  // Ordre 2970: atleten ser delt tekst gennem det fælles ordfilter; coachen ser sin egen tekst uændret.
+  const feedback = (role === 'athlete' ? rensDeltTekst(row.athlete_feedback) : row.athlete_feedback) || {}
   // Ordre 2575: har feedbacken flere afsnit, får hvert en overskrift; ét afsnit alene er uændret.
   const used = [['reply', 'Svar:'], ['works', 'Det virker:'], ['focus', 'Fokus:'], ['next_set', 'Næste gang:']].map(([key, title]) => ({ title,
     lines: (Array.isArray(feedback[key]) ? feedback[key] : []).filter(item => typeof item?.text === 'string').map(item => item.text) }))

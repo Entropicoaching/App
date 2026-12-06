@@ -31,7 +31,8 @@ async function hentAfspilning(analysisId) {
   return { row, url }
 }
 
-export function AtletVideoTracker({ analysisId }) {
+// ORDRE 2970: status er kortets kilde (coachens delingsfelt); fund vises kun ved 'shared'.
+export function AtletVideoTracker({ analysisId, status }) {
   const [state, setState] = useState({ loading: true })
   const [time, setTime] = useState(0)
   const [el, setEl] = useState(null)
@@ -55,7 +56,7 @@ export function AtletVideoTracker({ analysisId }) {
 
   const track = barPathTrack(state.row.bar_path)
   const reps = repSummary(state.row.rep_details)
-  const { findings, waiting } = atletFund(state.row)
+  const { findings, waiting } = atletFund(state.row, status)
   const reached = state.url ? pointsReached(track, time) : track?.points.length || 0
   const current = activeRep(reps, time)
   const seek = seconds => seekVideo(el, seconds)

@@ -1,6 +1,7 @@
 import { readCoachTemplates, fillCoachTemplate } from '../../dashboard/coachTemplateMessages.mjs'
 import { coachBriefingPointKey } from '../../coachBriefingSeen.js'
 import { validId } from './conversationModel.mjs'
+import { rensDeltVideo } from '../../athlete/atletDeltTekst.mjs'
 
 // Inject the existing database capability; never import a configured backend client.
 export function createConversationAdapters({ enabled = false, database, getScope,
@@ -112,7 +113,8 @@ export function createConversationAdapters({ enabled = false, database, getScope
           if (!validId(row?.id) || row.athlete_id && row.athlete_id !== s.athleteId) throw Error('Forkert videoatlet.')
           if (!sharedIds.has(row.id)) added++
           sharedIds.add(row.id)
-          rows.set(row.id, { ...row, athlete_id: s.athleteId, status: 'shared' })
+          // Ordre 2970: delt tekst renses for udkastord, før atleten ser den.
+          rows.set(row.id, { ...rensDeltVideo(row), athlete_id: s.athleteId, status: 'shared' })
         }
         if (result.data.length < 6) return [...rows.values()]
         if (!added) throw Error('Gentaget videoside.')

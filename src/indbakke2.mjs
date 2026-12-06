@@ -1,4 +1,5 @@
 import { rel1030Feature } from './rel1030.mjs'
+import { rensDeltVideo } from './athlete/atletDeltTekst.mjs'
 export const DEFAULT_INDBAKKE2 = false
 export function indbakke2Enabled(search = '') {
   const values = new URLSearchParams(search).getAll('indbakke2')
@@ -34,7 +35,8 @@ export async function readSharedInboxVideos(database) {
       const rows = Array.isArray(result.data) ? result.data : []
       for (const row of rows) {
         if (!row?.id || seen.has(row.id)) throw Error('Videofeedback kunne ikke opdateres. Prøv igen.')
-        seen.add(row.id); data.push(row)
+        // Ordre 2970: delt tekst renses for udkastord, før atleten ser den.
+        seen.add(row.id); data.push(rensDeltVideo(row))
       }
       if (rows.length < 6) return { data }
     }
