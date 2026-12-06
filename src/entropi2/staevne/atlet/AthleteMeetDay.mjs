@@ -44,7 +44,6 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
   const prefix = useId()
   const [send, setSend] = useState(null)
   const [state, setState] = useState(() => ({ ...loadDraft(draftStorageKey, fingerprint, storage), storage }))
-  const [lift, setLift] = useState(() => Object.keys(LIFTS).find(name => plans[name].status === 'ready'))
   // Changing a supplied storage adapter cannot copy answers from the prior one.
   if (state.storage !== storage) {
     setState({ ...loadDraft(draftStorageKey, fingerprint, storage), storage })
@@ -62,8 +61,8 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
     try { answer = await onSend({ plans, results }) } catch { answer = null }
     setSend(Object.hasOwn(SEND_TEXT, answer?.status) && answer.status !== 'sending' ? answer.status : 'error')
   }
-  const update = (index, outcome) => {
-    if (!Object.hasOwn(OUTCOMES, outcome) || plans[lift].status !== 'ready') return
+  const update = (lift, index, outcome) => {
+    if (!Object.hasOwn(LIFTS, lift) || !Object.hasOwn(OUTCOMES, outcome) || plans[lift].status !== 'ready') return
     persist({ ...results, [lift]: results[lift].map((value, i) => i === index ? outcome : value) })
     // Et ændret forsøg efter afsendelse er ikke sendt endnu.
     if (send !== 'sending') setSend(null)
@@ -82,33 +81,35 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
       : status === 'changed' ? 'Coachens plan er ændret. Tidligere afgørelser er lagt til side; registrér dem igen.'
         : status === 'clear-failed' ? 'Kladden kunne ikke slettes. Afgørelserne er bevaret. Prøv igen.'
           : status === 'cleared' ? 'Kladden er slettet fra denne enhed.' : 'Ingen kladde gemt endnu.'
-  const plan = plans[lift]
+  // Lifts without a plan (not in the meet type) are hidden; a broken plan still says so.
+  const shown = Object.keys(LIFTS).filter(lift => plans[lift].status !== 'empty')
+  const current = shown.find(lift => plans[lift].status === 'ready' && results[lift].includes('pending'))
+  const liftSection = lift => {
+    const plan = plans[lift]
+    return h('section', { key: lift, 'aria-label': LIFTS[lift], 'data-i-gang': lift === current ? '' : undefined },
+      h('h3', null, LIFTS[lift] + (lift === current ? ' · i gang' : '')),
+      plan.status !== 'ready' ? planMessage(lift, plan) : h('div', null,
+        h('details', null,
+          h('summary', { style: { ...style.control, cursor: 'pointer' } }, `Opvarmning${plan.openerTime ? ` · åbner kl. ${plan.openerTime}` : ''}`),
+          !plan.openerTime && h('p', null, 'Åbnertid mangler. Tiderne er relative til åbneren.'),
+          plan.warmup.length ? h('ol', null, ...plan.warmup.map((set, index) => h('li', { key: index },
+            `${kgText(set.kg)} kg × ${set.reps} · ${set.minutesBefore} min før åbner${set.time ? ` · kl. ${set.time}${set.previousDay ? ' (dagen før)' : ''}` : ''}`)))
+            : h('p', null, 'Ingen opvarmningssæt i coachens plan. Aftal opvarmning med coachen.')),
+        ...plan.attempts.map((kg, index) => h('fieldset', { key: index, style: lift === current ? { ...style.fieldset, borderColor: '#c8923a' } : style.fieldset },
+          h('legend', null, `${LIFTS[lift]} · forsøg ${index + 1} · ${kgText(kg)} kg`),
+          h('div', { style: style.options }, ...Object.entries(OUTCOMES).map(([value, label]) => {
+            const id = `${prefix}-${lift}-${index}-${value}`
+            return h('label', { key: value, htmlFor: id, style: { ...style.control, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' } },
+              h('input', { id, type: 'radio', name: `${prefix}-${lift}-${index}`, value, checked: results[lift][index] === value,
+                onChange: () => update(lift, index, value) }), label)
+          }))))))
+  }
   return page(
     h('p', null, onSend
       ? 'Coachens valgte forsøg. Afgørelser gemmes automatisk som kladde på telefonen. Tryk Send til coach, når forsøgene er afgjort. På en delt enhed kan andre se kladden.'
       : 'Coachens valgte forsøg. Afgørelser gemmes automatisk som lokal kladde og sendes ikke til din coach. På en delt enhed kan andre se kladden.'),
     h('p', { role: 'status', 'aria-label': 'Total', 'aria-live': 'polite' }, totalText),
-    h('label', { htmlFor: `${prefix}-lift` }, 'Løft'),
-    h('select', { id: `${prefix}-lift`, value: lift, style: { ...style.control, width: '100%' }, onChange: event => {
-      if (Object.hasOwn(LIFTS, event.target.value)) setLift(event.target.value)
-    } }, ...Object.entries(LIFTS).map(([value, label]) => h('option', { key: value, value },
-      label + (plans[value].status === 'empty' ? ' (ingen plan)' : plans[value].status === 'error' ? ' (planfejl)' : '')))),
-    h('h3', null, LIFTS[lift]),
-    plan.status !== 'ready' ? planMessage(lift, plan) : h('div', null,
-      h('details', null,
-        h('summary', { style: { ...style.control, cursor: 'pointer' } }, `Opvarmning${plan.openerTime ? ` · åbner kl. ${plan.openerTime}` : ''}`),
-        !plan.openerTime && h('p', null, 'Åbnertid mangler. Tiderne er relative til åbneren.'),
-        plan.warmup.length ? h('ol', null, ...plan.warmup.map((set, index) => h('li', { key: index },
-          `${kgText(set.kg)} kg × ${set.reps} · ${set.minutesBefore} min før åbner${set.time ? ` · kl. ${set.time}${set.previousDay ? ' (dagen før)' : ''}` : ''}`)))
-          : h('p', null, 'Ingen opvarmningssæt i coachens plan. Aftal opvarmning med coachen.')),
-      ...plan.attempts.map((kg, index) => h('fieldset', { key: index, style: style.fieldset },
-        h('legend', null, `${LIFTS[lift]} · forsøg ${index + 1} · ${kgText(kg)} kg`),
-        h('div', { style: style.options }, ...Object.entries(OUTCOMES).map(([value, label]) => {
-          const id = `${prefix}-${lift}-${index}-${value}`
-          return h('label', { key: value, htmlFor: id, style: { ...style.control, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' } },
-            h('input', { id, type: 'radio', name: `${prefix}-${lift}-${index}`, value, checked: results[lift][index] === value,
-              onChange: () => update(index, value) }), label)
-        }))))),
+    ...shown.map(liftSection),
     h('p', { role: status === 'unavailable' || status === 'clear-failed' ? 'alert' : 'status', 'aria-live': 'polite' }, message),
     onSend && h('div', { 'data-staevne-send': '' },
       h('button', { type: 'button', style: { ...style.control, width: '100%', borderColor: '#c8923a', fontWeight: 600 },

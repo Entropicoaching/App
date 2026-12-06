@@ -14,6 +14,14 @@ const meal = (day, name, kcal = 500, protein = 30) => ({ athlete_id: athleteId, 
 const foods = [{ id: 'syntetisk-kylling', name: 'Kyllingebryst', kcal100: 110, protein100: 23, carb100: 0, fat100: 2 },
   { id: 'frida55:1', name: 'Kylling Frida', kcal100: 100, protein100: 20, carb100: 0, fat100: 2 }]
 
+test('3001: hurtigeMaaltider springer måltider over, der allerede er logget i dag, men beholder dem kun fra i går', () => {
+  const a = { meal: 'Skyr naturel · 100 g', kcal: 60, protein: 11, carb: 4, fat: 0 }, b = { ...a, meal: 'Havregryn', kcal: 370 }
+  const navne = snapshot => hurtigeMaaltider(snapshot).map(m => m.meal)
+  assert.deepEqual(navne({ loaded: true, logs: [{ ...a, id: 'r1' }], favorites: [a], yesterday: [a, b], recent: [a] }), ['Havregryn'])
+  assert.deepEqual(navne({ loaded: true, logs: [], favorites: [a], yesterday: [b] }), ['Skyr naturel · 100 g', 'Havregryn'])
+  assert.deepEqual(navne({ loaded: true, logs: [{ ...a, protein: 12 }], favorites: [a] }), ['Skyr naturel · 100 g'])
+})
+
 test('model: én statuslinje, hurtige måltider uden dubletter, forslag uden Frida og lagets valg pr. atlet', () => {
   assert.equal(statusLinje({ loaded: false }), 'Henter dagens tal…')
   const s = { loaded: true, totals: { kcal: 1130, protein: 72 }, targets: { kcal: 2600, protein: 170 } }

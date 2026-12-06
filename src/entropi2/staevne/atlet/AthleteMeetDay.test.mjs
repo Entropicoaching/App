@@ -27,23 +27,26 @@ test('real React: strict OFF and loading errors do not inspect plan data or stor
   assert.doesNotMatch(failed, /<input|<select/)
 })
 
-test('real React: selected coach attempts, folded warmup with times, labels and radio groups render for one lift', () => {
+test('real React: selected coach attempts, folded warmup with times, labels and radio groups render for all three lifts on one page', () => {
   const props = fixture(); props.plans.squat.attempts = [172.5, 180, 187.5]
   const html = render(props)
   assert.match(html, /forsøg 1 · 172,5 kg/); assert.match(html, /forsøg 3 · 187,5 kg/)
   assert.match(html, /70 kg × 5 · 35 min før åbner · kl. 09:25/)
   assert.match(html, /åbner kl. 10:00/)
-  assert.equal((html.match(/<fieldset/g) ?? []).length, 3)
-  assert.equal((html.match(/type="radio"/g) ?? []).length, 9)
-  assert.equal((html.match(/checked=""/g) ?? []).length, 3)
-  assert.equal((html.match(/<details>/g) ?? []).length, 2)
+  assert.doesNotMatch(html, /<select|<option/); assert.doesNotMatch(html, />Løft</)
+  for (const lift of ['Squat', 'Bænkpres', 'Dødløft']) assert.match(html, new RegExp(`${lift} · forsøg 1`))
+  assert.equal((html.match(/<fieldset/g) ?? []).length, 9)
+  assert.equal((html.match(/type="radio"/g) ?? []).length, 27)
+  assert.equal((html.match(/checked=""/g) ?? []).length, 9)
+  assert.equal((html.match(/<details>/g) ?? []).length, 4)
+  assert.equal((html.match(/ · i gang/g) ?? []).length, 1); assert.match(html, /Squat · i gang/)
   assert.doesNotMatch(html, /<details open/)
   assert.match(html, /Ikke godkendt/); assert.match(html, /Ingen godkendte forsøg endnu/)
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
   assert.equal(ids.length, new Set(ids).size)
   for (const [, id] of html.matchAll(/\sfor="([^"]+)"/g)) assert.ok(ids.includes(id))
   const names = [...html.matchAll(/\sname="([^"]+)"/g)].map(match => match[1])
-  assert.equal(new Set(names).size, 3)
+  assert.equal(new Set(names).size, 9)
   for (const name of new Set(names)) assert.equal(names.filter(value => value === name).length, 3)
 })
 
@@ -56,10 +59,23 @@ test('real React: empty, partial, malformed and failed data never invent attempt
   assert.doesNotMatch(malformed, /<input/)
   assert.match(render({ ...fixture(), athleteId: '' }), /Vælg en atlet/)
   const props = fixture(); props.plans.bench = null
-  assert.match(render(props), /Bænkpres \(ingen plan\)/)
+  assert.doesNotMatch(render(props), /Bænkpres/)
   props.storage = { getItem() { throw Error('synthetic denial') } }
   assert.match(render(props), /Kladden kunne ikke læses eller gemmes/)
-  assert.equal((render(props).match(/<fieldset/g) ?? []).length, 3)
+  assert.equal((render(props).match(/<fieldset/g) ?? []).length, 6)
+})
+
+test('real React: bench-only meet shows only bench, and the lift in progress moves on when earlier lifts are decided', () => {
+  const props = fixture(); props.plans.squat = { status: 'empty' }; props.plans.deadlift = null
+  const html = render(props)
+  assert.equal((html.match(/<fieldset/g) ?? []).length, 3)
+  assert.match(html, /Bænkpres · forsøg 1/); assert.doesNotMatch(html, /Squat|Dødløft/)
+  const data = new Map(), full = fixture()
+  full.storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
+  const results = emptyResults(); results.squat = ['good', 'miss', 'good']
+  saveDraft(draftKey(full.athleteId, full.meetId, full.planRevision), planFingerprint(readPlans(full.plans)), results, full.storage)
+  const later = render(full)
+  assert.match(later, /Bænkpres · i gang/); assert.doesNotMatch(later, /Squat · i gang/)
 })
 
 test('real React: a saved draft shows only approved weights in the total and respects plan changes', () => {
