@@ -1,5 +1,5 @@
 import { messageText } from '../conversation/conversationModel.mjs'
-import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer } from './ulaestBesked.mjs'
+import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { naesteUgeKlar } from './naesteUgeLinje.mjs'
@@ -199,7 +199,8 @@ export default function AthleteHome(props) {
   const coachText = coach && coachMessageParts(coachContent.trim()
     ? coachContent : 'Din coach har sendt feedback på din video')
   const quietHome = props.sessionReadOnly || props.coachOwnTraining === true
-  const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id))
+  const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id),
+    { checkinSvar: unreadAreCheckinReplies(messages, athlete?.id) })
   const naesteUge = quietHome || programLoading || programError || props.offlineSnapshotAt != null ? null : naesteUgeKlar({ allWeeks: props.allWeeks, currentWeek: props.currentWeek, now })
   const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
   const namedExercises = target?.session.exercises.filter(e => typeof e.name === 'string' && e.name.trim()) ?? []
