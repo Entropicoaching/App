@@ -11,6 +11,7 @@ import AtletUgevideo from '../../ugevideo/AtletUgevideo.mjs'
 import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
+import { writeSessionRating } from './homeSessionRating.mjs'
 
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(props) {
@@ -41,6 +42,11 @@ export default function HomeSession(props) {
   // Ordre 2781: coachens videofokus ved øvelsens løft, læst fra de delte videoer Hjem allerede har.
   if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
+  // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
+  if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)
+    latest.current.rateSession = (sessionId, rating, comment) => typeof props.saveFeedback === 'function'
+      ? props.saveFeedback(sessionId, { rating, comment: comment || null })
+      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient })
   useEffect(() => {
     if (props.enabled !== true || !athleteId || !rpeWriter) return
     let active = true

@@ -27,9 +27,13 @@ import { sessionRecordReceipt } from './sessionRecordReceipt.mjs'
 import { createExerciseHelp, closeExerciseHelp } from './exerciseHelpView.mjs'
 import { createSessionOverview } from './sessionOverview.mjs'
 import { calendarDay } from '../../calendarDate.js'
+import { createSessionRating } from './afslut/sessionRatingDom.mjs'
 
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
 const given = v => v != null && String(v).trim() !== ''
+// Ordre 2980: sprungne sæt tælles for sig; kun bekræftede sæt er klaret.
+const countText = summary => summary.skipped > 0 ? `${summary.done} klaret · ${summary.skipped} sprunget over`
+  : `${summary.done} af ${summary.total} sæt klaret`
 const messages = { saving: 'Gemmer sættet. Vent på svar.', waiting: 'Afventer bekræftelse. Sættet er endnu ikke bekræftet gemt.',
   queued: 'Venter på net. Sættet ligger lokalt og er endnu ikke bekræftet gemt.', parked: 'Sættet kunne ikke synkroniseres. Kontakt din coach.',
   error: 'Sættet blev ikke gemt. Dine tal er bevaret. Prøv igen.' }
@@ -46,6 +50,21 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
   const clearBlocks = () => { cleanBlocks.forEach(fn => fn()); cleanBlocks = [] }
   let dialog, frame, body, close, handle, unbind, stopTimer, lastPause, stepIdentity, announcement, errorStatus, dead = false, renderVersion = 0
   let overviewIdentity
+  // Ordre 2980: vurderingen af passet huskes pr. atlet og pas, så den overlever gentegning og lukning af dialogen.
+  const ratings = new Map()
+  function ratingFor(p, s) {
+    const key = `${p.athleteId}:${s.session.id}`
+    if (!ratings.has(key)) ratings.set(key, { status: 'idle', rating: null, note: '' })
+    const state = ratings.get(key)
+    return { state, skip() { state.status = 'skipped'; render(); return true },
+      rate(value) {
+        if (state.status === 'saving') return false
+        state.rating = value; state.status = 'saving'; render()
+        Promise.resolve().then(() => p.rateSession(s.session.id, value, state.note)).then(ok => ok === true, () => false)
+          .then(ok => { state.status = ok ? 'saved' : 'failed'; if (!dead) render() })
+        return true
+      } }
+  }
   // RPE-folden staar aaben fra naeste saet, naar atleten har givet RPE i passet; lukker atleten den, respekteres det.
   let rpeShown = false, rpeClosedByUser = false, rpeStamp
   const overviewScope = (p, s) => JSON.stringify([programStamp(p), s.selection?.sessionId,
@@ -107,7 +126,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
     const nextStep = JSON.stringify([s.selection.stamp, s.key, s.summary]), stepChanged = nextStep !== stepIdentity
     stepIdentity = nextStep
     const summary = s.summary ? sessionSummary(s.session, s.logs, p, clock.Date.now()) : null
-    announcement.textContent = summary ? `${summary.done} af ${summary.total} sæt klaret`
+    announcement.textContent = summary ? countText(summary)
       : [`${s.done} af ${s.total} sæt bekræftet`, messages[s.phase]].filter(Boolean).join('. ')
     errorStatus.textContent = s.error
     if (s.skip.message) announcement.textContent += `. ${s.skip.message}`
@@ -187,7 +206,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
     if (receipt) body.append(el('p', receipt.text, { role: 'status', 'data-rekord-fejring': receipt.key, class: 'record-receipt' }))
     if (summary) {
       const card = el('section', null, { class: 'card', 'aria-label': 'Opsummering', 'data-session-summary': '' })
-      card.append(el('p', `${summary.done} af ${summary.total} sæt klaret`))
+      card.append(el('p', countText(summary)))
       const records = new Map()
       for (const item of p.sessionRecordReceipts || []) {
         const valid = sessionRecordReceipt(p, s, item)
@@ -199,10 +218,15 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         for (const item of records.values()) fold.append(el('p', item.text, { 'data-session-record': item.key }))
         card.append(fold)
       }
-      const complete = summary.exercises.filter(ex => ex.total > 0 && ex.missing === 0)
+      const complete = summary.exercises.filter(ex => ex.total > 0 && ex.missing === 0 && ex.skipped === 0)
+      const skippedOnly = summary.exercises.filter(ex => ex.missing === 0 && ex.skipped > 0)
       const missing = summary.exercises.filter(ex => ex.missing > 0)
       if (complete.length) card.append(el('h2', 'Øvelser med alle sæt klaret'))
       for (const ex of complete) card.append(el('p', ex.name))
+      if (skippedOnly.length) {
+        card.append(el('h2', 'Øvelser med sprungne sæt'))
+        for (const ex of skippedOnly) card.append(el('p', `${ex.name}: ${ex.skipped} sæt sprunget over`))
+      }
       if (missing.length) {
         card.append(el('h2', 'Øvelser med sæt tilbage'))
         for (const ex of missing) card.append(el('p', `${ex.name}: ${ex.missing} sæt tilbage`))
@@ -219,6 +243,13 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       const comparison = sessionComparisonContent((...args) => historyElement(doc, ...args), comparisons)
       if (comparison) card.append(comparison)
       body.append(card)
+      // Ordre 2980: er sidste sæt godkendt eller sprunget over, slutter passet med én vurdering (1 til 5).
+      const rateOf = typeof p.rateSession === 'function' && !s.next && p.readOnly !== true && s.session.id != null
+        ? ratingFor(p, s) : null
+      const rating = rateOf && rateOf.state.status !== 'skipped' && !(rateOf.state.status === 'idle' && s.session.athlete_rating != null)
+        ? createSessionRating(doc, { state: rateOf.state, action,
+          onRate: value => rateOf.rate(value), onNote: text => { rateOf.state.note = text }, onSkip: () => rateOf.skip() }) : null
+      if (rating) body.append(rating)
       if (s.next) {
         const resume = el('button', 'Fortsæt passet', { type: 'button' })
         resume.addEventListener('click', action(() => controller.resume())); body.append(resume)
