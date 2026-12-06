@@ -46,7 +46,7 @@ export async function sendNaesteUge({ client, athleteId, weeks, kilde }) {
 function readState(weeks, athleteId) {
   const read = weeks?.coachRead
   if (!read) return 'ready'
-  if (athleteId != null && read.athleteId !== athleteId) return 'loading'
+  if ((athleteId != null && read.athleteId !== athleteId) || read.current?.() === false) return 'loading'
   return read.state
 }
 
@@ -79,7 +79,11 @@ export default function NaesteUgeLinje({ athleteId, weeks, setActiveTab, day, cl
       const week = await sendNaesteUge({ client: await Promise.resolve(client ?? appClient()), athleteId, weeks, kilde: status.kilde })
       setState({ kind: 'sent', week })
       weeks?.coachRead?.retry?.()
-    } catch { setState({ kind: 'copyError' }) }
+    } catch {
+      // Fejlede oprydningen også, viser den genlæste uge en delvis kopi, og knappen forsvinder i stedet for at kopiere igen.
+      setState({ kind: 'copyError' })
+      weeks?.coachRead?.retry?.()
+    }
   }
   return h(NaesteUgeVisning, {
     status, state: readFailed && state.kind !== 'sent' ? { kind: 'readError' } : state, onSend,
