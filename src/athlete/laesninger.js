@@ -1,5 +1,4 @@
-import { readSharedInboxVideos } from '../indbakke2.mjs'
-import { rensDeltVideo } from './atletDeltTekst.mjs'
+import { readSharedInboxVideos, rensDeltVideo } from '../indbakke2.mjs'
 import { noteFocusVideos, noteSharedVideos } from '../entropi2/home/ulaestBesked.mjs'
 import { readProgramBlockLogs } from './programBlockOverview.mjs'
 import { rpeOrigin } from '../rpeEvidence.mjs'

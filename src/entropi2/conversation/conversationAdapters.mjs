@@ -1,7 +1,6 @@
 import { readCoachTemplates, fillCoachTemplate } from '../../dashboard/coachTemplateMessages.mjs'
 import { coachBriefingPointKey } from '../../coachBriefingSeen.js'
-import { validId } from './conversationModel.mjs'
-import { rensDeltVideo } from '../../athlete/atletDeltTekst.mjs'
+import { validId, rensDeltVideo } from './conversationModel.mjs'
 
 // Inject the existing database capability; never import a configured backend client.
 export function createConversationAdapters({ enabled = false, database, getScope,

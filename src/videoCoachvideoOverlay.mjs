@@ -2,7 +2,7 @@
 // Coachen optager højst 60 s i 720p eller mindre, eller vælger fra kamerarullen (afvises over grænsen).
 import { FARVE, el, knap, mmss } from './videoTalesvarOverlay.mjs'
 import { delVideoVedSvar, kanDeleVedSvar } from './videoTalesvar.mjs'
-import { deltFokus } from './athlete/atletDeltTekst.mjs'
+import { deltFokus } from './indbakke2.mjs'
 import {
   COACHVIDEO_BITRATE, COACHVIDEO_AUDIO_BITRATE, COACHVIDEO_BUCKET, COACHVIDEO_FOKUS_MAX, COACHVIDEO_MAX_MS, COACHVIDEO_TABLE,
   coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype, varighedMsFraSek,

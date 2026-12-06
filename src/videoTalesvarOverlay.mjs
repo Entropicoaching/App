@@ -5,7 +5,7 @@ import {
   delVideoVedSvar, grundLydtype, kanDeleVedSvar, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
 import { vedVideoFejl } from './videoFejl2800.mjs'
-import { deltFokus } from './athlete/atletDeltTekst.mjs'
+import { deltFokus } from './indbakke2.mjs'
 import { delEllerGem, eksporterTalesvar, forberedLyd, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }

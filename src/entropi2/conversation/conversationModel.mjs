@@ -1,5 +1,6 @@
-import { conversationThread, athleteUnread } from '../../indbakke2.mjs'
-import { rensDeltTekst } from '../../athlete/atletDeltTekst.mjs'
+import { conversationThread, athleteUnread, rensDeltTekst, rensDeltVideo } from '../../indbakke2.mjs'
+// Ordre 2970: samme filter til samtalens indlæsning (conversationAdapters importerer kun herfra).
+export { rensDeltVideo }
 
 export const DEFAULT_ENTROPI2 = false
 export function entropi2Enabled(search = '') {
