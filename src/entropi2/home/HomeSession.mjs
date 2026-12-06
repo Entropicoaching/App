@@ -10,8 +10,20 @@ import { createSessionRecordReceipts } from '../session/sessionRecordReceipt.mjs
 import AtletUgevideo from '../../ugevideo/AtletUgevideo.mjs'
 import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
+import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { writeSessionRating } from './homeSessionRating.mjs'
+
+// Ordre 2974: kortet hentes først, når ugen giver grund til det (bundleStoerrelse). Fejler hentningen, vises intet.
+function HomeCheckinAabner(props) {
+  const [Kort, setKort] = useState(null)
+  useEffect(() => {
+    let active = true
+    import('./HomeCheckinAabner.mjs').then(mod => { if (active) setKort(() => mod.default) }, () => {})
+    return () => { active = false }
+  }, [])
+  return Kort ? h(Kort, props) : null
+}
 
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(props) {
@@ -101,6 +113,11 @@ export default function HomeSession(props) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
       h(HomeStaevnedag, { key: `staevnedag-${athleteId}`, athlete: props.athlete, storage: props.storage,
         now: typeof props.getNow === 'function' ? props.getNow() : props.now, client: props.staevnedagClient }),
+    // Ordre 2974: ugens check-in åbner selv, når ugens sidste pas er klaret eller sprunget over; lukket står det som én linje.
+    // Kun atleten selv med Send (ikke coachens forhåndsvisning eller egen træning).
+    athleteId && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
+      typeof props.onLogSet === 'function' && checkinKanVises(props) &&
+      h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
     h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
