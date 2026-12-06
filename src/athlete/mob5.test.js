@@ -25,7 +25,11 @@ function fakeClient(mode = 'ok') {
       if (mode === 'throw') throw Error('synthetic transport failure')
       return mode === 'ok' ? { data: { ...athlete, notes }, error: null } : { data: null, error: { message: 'conflict' } }
     } }
-  return { calls, from(table) { assert.equal(table,'athletes'); calls.push(['from',table]); return query } }
+  // Ordre 2993: valget skrives først i coach_mobility_choices_v1 (upsert), og noten følger med som reserve.
+  let row
+  const table = { upsert(value,options) { calls.push(['upsert',value,options]); row = value; return table }, select() { return table },
+    async single() { return mode === 'throw' ? Promise.reject(Error('synthetic transport failure')) : mode === 'ok' ? { data: row, error: null } : { data: null, error: { message: 'conflict' } } } }
+  return { calls, from(name) { assert.ok(['athletes','coach_mobility_choices_v1'].includes(name)); calls.push(['from',name]); return name === 'athletes' ? query : table } }
 }
 test('default OFF has no view, notes parsing, storage or transport work', async () => {
   globalThis.localStorage = { getItem() { assert.fail('storage read') }, setItem() { assert.fail('storage write') } }
@@ -76,7 +80,7 @@ test('actual coach DOM select, max3, save and clear use the imported handler', a
   assert.equal(button(tree,catalog[3].name).props.disabled,true)
   const save=button(tree,'Gem mobilitetsvalg').props.onClick
   await Promise.all([save(),save()])
-  assert.equal(client.calls.filter(row=>row[0]==='from').length,1)
+  assert.equal(client.calls.filter(row=>row[0]==='from'&&row[1]==='coach_mobility_choices_v1').length,1)
   assert.equal(saved.length,1)
   assert.equal(Object.keys(readCoachChoices(true,athlete.id,saved[0].notes,WARMUP_BASE).choices).length,1)
   tree=app.render({enabled:true,athlete:saved[0],coachId:athlete.coach_id,client,onSaved:row=>saved.push(row)})

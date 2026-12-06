@@ -160,7 +160,9 @@ export function lavLaesninger({
     // Fælles læseidentitet på tværs af flagtilstande: kun den senest startede atletlæsning må sætte state.
     const athleteRead = e2Gen ? (e2Gen.athleteRead = (e2Gen.athleteRead || 0) + 1) : 0
     setLoadError(false)
-    const { data, error } = await withRetry(() => supabase.from('athletes').select('*').order('name'))
+    const { data: loaded, error } = await withRetry(() => supabase.from('athletes').select('*').order('name'))
+    // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
+    const data = await import('../athlete/coachMobility.mjs').then(module => module.withMobilityTable(supabase, loaded)).catch(() => loaded)
     if (e2Gate && !e2Gate.current()) return
     // Svaret er fra før et flagskift og kasseres. Atletlæsningen startes kun ved mount, så der startes
     // straks en ny, ellers kunne loading blive stående true.
