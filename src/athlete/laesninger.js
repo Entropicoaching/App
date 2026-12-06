@@ -199,26 +199,31 @@ export function lavLaesninger({
       // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
       data = await import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, data)).catch(() => data)
       if (isSessionCurrent() === false) return
-      // Ordre 3056: program, dagens kostlog og parathed startes samtidig med kostpakken, ikke efter den.
+      // Ordre 3056: program og parathed startes samtidig med kostpakken, ikke efter den.
       // Svarene venter på porten, der åbnes, når atleten er sat, og aldrig, hvis sessionen skiftede imens.
+      // Dagens kostlog bliver efter setAthlete: værtens effekt læser den også, og delKald deler kun kald i luften.
       let aabnPort
       const port = new Promise(resolve => { aabnPort = resolve })
       fetchProgram(data.id, port)
-      fetchLogs(data.id, undefined, port)
       fetchReadiness(data.id, port)
-      // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
-      if (!coachAthleteId) {
-        data = await medKostPakke(supabase, data)
-        if (isSessionCurrent() === false) { aabnPort(false); return }
+      try {
+        // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
+        if (!coachAthleteId) {
+          data = await medKostPakke(supabase, data)
+          if (isSessionCurrent() === false) return
+        }
+        setOfflineSnapshotAt(null)
+        rememberForOffline({ athlete: data })
+        if (!coachAthleteId) {
+          supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
+          setOnboardingDone(guideGennemfoert(data, session?.user?.id))
+        }
+        setAthlete(data)
+        aabnPort(true)
+      } finally {
+        // Retur eller fejl før setAthlete lukker porten; efter åbning gør kaldet intet.
+        aabnPort(false)
       }
-      setOfflineSnapshotAt(null)
-      rememberForOffline({ athlete: data })
-      if (!coachAthleteId) {
-        supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
-        setOnboardingDone(guideGennemfoert(data, session?.user?.id))
-      }
-      setAthlete(data)
-      aabnPort(true)
       // ORDRE 263 · commit 2: en igangværende pause overlever et lukket/
       // genåbnet vindue (persisteret i localStorage, se restPause.js) —
       // genindlæses her, ét kald, samme sted som resten af login-opstarten.
@@ -229,7 +234,8 @@ export function lavLaesninger({
       // brugeren endnu ikke har åbnet) udskydes ét tick med setTimeout(0),
       // så disse kald ikke konkurrerer om de første forbindelser/båndbredde
       // med det der rent faktisk skal males på skærmen på en langsom profil.
-      // Ordre 3056: program, kostlog og parathed er allerede startet ovenfor.
+      // Ordre 3056: program og parathed er allerede startet ovenfor.
+      fetchLogs(data.id)
       setTimeout(() => {
         fetchCustomFoods(data.id)
         fetchMealTemplates(data.id)

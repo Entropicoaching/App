@@ -14,7 +14,6 @@ import { shiftDate, unitsForFood } from '../athleteShared.js'
 import { mealTemplateItems } from './kostSkabeloner.mjs'
 import { LOCAL_FOODS } from './lokaleFoedevarer.js'
 import { parseInputNumber, nutritionValues, finiteTotal, calendarTime } from './kostNumbers.mjs'
-import { bagPort } from './laesPort.mjs'
 
 export function lavKostHandlinger({
   amount, athlete, createFood, customFoods, editGrams, editMacros, historicalMealLogs, kostDate,
@@ -25,17 +24,16 @@ export function lavKostHandlinger({
   guardWrite = client => client,
 }) {
   const supabase = guardWrite(database)
-  // Ordre 3056: port (fra atletens første læsning) holder svaret tilbage, til atleten er sat.
-  async function fetchLogs(athleteId, date = kostDate, port) {
+  async function fetchLogs(athleteId, date = kostDate) {
     if (dataEnoughEnabled()) setHistoricalMealLogs([])
     // Ordre 2566r: samtidige kald for samme dag deler ét netkald.
     const { data, ok } = await delKald(database, `dagslog|${athleteId}|${date}`, () => runGuardedRead(
-      bagPort(port, () => supabase
+      () => supabase
         .from('meal_logs')
         .select('*')
         .eq('athlete_id', athleteId)
         .eq('date', date)
-        .order('created_at')),
+        .order('created_at'),
       onReadError('Dagens kostlog', athleteId),
     ))
     if (!ok) return

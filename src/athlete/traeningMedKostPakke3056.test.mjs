@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { existsSync } from 'node:fs'
 
-// Ordre 3056 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"). Træningen (weeks),
-// dagens kostlog og parathed hentes samtidig med kostpakken, ikke efter den. Atleten sættes
+// Ordre 3056 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"). Træningen (weeks)
+// og parathed hentes samtidig med kostpakken, ikke efter den. Atleten sættes
 // stadig først med kostPakke på (ordre 2034f), og svarene vises aldrig, hvis sessionen skiftede.
 // Kun syntetiske id'er.
 registerHooks({ resolve(specifier, context, next) {
@@ -76,7 +76,7 @@ test('weeks er bedt om, mens kostpakken stadig er åben, og atleten sættes før
   assert.equal(db.kald.includes('kostplan_v1_plans'), true)
   assert.equal(db.kald.includes('weeks'), true, 'weeks skal være bedt om, før kostpakken har svaret')
   assert.equal(db.kald.filter(t => t === 'readiness_logs').length, 3, 'parathed hentes også samtidig')
-  assert.equal(s.logs.length, 1, 'dagens kostlog startes samtidig')
+  assert.equal(s.logs.length, 0, 'dagens kostlog venter på atleten (værtens effekt deler kaldet med delKald)')
   // Intet vises, før atleten er sat: Kost-fanen må ikke blinke (ordre 2034f).
   assert.deepEqual(s.haendelser.filter(h => h !== 'logs-start'), [])
   db.slipKost([{ id: 'p1' }])
@@ -90,7 +90,7 @@ test('weeks er bedt om, mens kostpakken stadig er åben, og atleten sættes før
   assert.equal(db.kald.filter(t => t === 'readiness_logs').length, 3)
   assert.equal(s.logs.length, 1)
   assert.equal(s.logs[0][0], ATLET.id)
-  assert.equal(await s.logs[0][2], true, 'kostloggens port åbnes, når atleten er sat')
+  assert.equal(s.haendelser.indexOf('logs-start') > s.haendelser.indexOf('athlete'), true)
   assert.deepEqual(s.fejl, [])
 })
 
@@ -106,7 +106,7 @@ test('skifter sessionen, mens kostpakken er åben, vises hverken atlet, uger ell
   assert.deepEqual(s.weeks, [])
   assert.deepEqual(s.fejl, [], 'en gammel læsefejl må ikke vises i den nye session')
   assert.equal(s.haendelser.includes('readiness'), false)
-  assert.equal(await s.logs[0][2], false, 'kostloggens port lukkes')
+  assert.deepEqual(s.logs, [])
 })
 
 test('coachens forhåndsvisning henter weeks, parathed og kostlog præcis én gang og ingen kostpakke', async () => {
@@ -141,3 +141,4 @@ test('bagPort: læsningen startes straks; lukket port giver hverken svar eller f
   assert.deepEqual(await aaben(), { data: [1], error: null })
   assert.equal(startet, 1)
 })
+

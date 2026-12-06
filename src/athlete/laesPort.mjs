@@ -7,3 +7,4 @@ export function bagPort(port, hent) {
   svar.catch(() => {})
   return () => port.then(aaben => aaben ? svar : new Promise(() => {}))
 }
+
