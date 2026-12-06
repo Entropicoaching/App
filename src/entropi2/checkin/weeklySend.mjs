@@ -72,6 +72,15 @@ export function saveSendStatus(athleteId, weekStart, status, supplied) {
   } catch { return false }
 }
 
+// Ordre 2974: Send med telefonens status ("pending" før, "sent" efter), delt af Hjems check-in-kort og det, der åbner selv.
+export async function sendOgHusk({ client, athleteId, weekStart, draft, storage }) {
+  saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
+  const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft })
+  if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
+  else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
+  return result
+}
+
 const MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
 export function sentDate(at) {
   const date = new Date(at)

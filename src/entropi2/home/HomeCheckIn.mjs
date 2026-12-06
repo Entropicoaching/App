@@ -6,7 +6,7 @@ const useRef = React.useRef ?? (value => ({ current: value }))
 import { homeCheckInScope } from './homeCheckInModel.mjs'
 import { draftKey, loadDraft } from '../checkin/weeklyDraft.mjs'
 import WeeklyCheckIn from '../checkin/WeeklyCheckIn.mjs'
-import { loadSendStatus, saveSendStatus, sendWeekly, sentDate } from '../checkin/weeklySend.mjs'
+import { loadSendStatus, sendOgHusk, sentDate } from '../checkin/weeklySend.mjs'
 import { friendlyReminders } from '../paamindelser/reminderRules.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 
@@ -25,11 +25,7 @@ export default function HomeCheckIn(props = {}) {
 function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client }) {
   const [sendStatus, setSendStatus] = useState(() => sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null)
   const send = async draft => {
-    saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
-    const resolved = client ?? await appClient().catch(() => null)
-    const result = await sendWeekly({ client: resolved, athleteId, weekStart, draft })
-    if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
-    else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
+    const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage })
     setSendStatus(loadSendStatus(athleteId, weekStart, storage))
     return result
   }
@@ -58,6 +54,8 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   return h('details', { style: s.card, 'data-home-checkin': '', name: MERE_GRUPPE, open: open ? true : undefined, onToggle: event => {
     setOpen(event.currentTarget.open)
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
+    // Ordre 2974: kortet, der åbner selv, kan have sendt imens; status læses igen fra telefonen.
+    if (sendEnabled) setSendStatus(loadSendStatus(athleteId, weekStart, storage))
   } },
   h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 48 }, 'data-home-reminder': !open && reminder ? '' : undefined },
     !open && localStatus ? `Ugentligt check-in · ${localStatus}`

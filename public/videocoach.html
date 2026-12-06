@@ -12550,6 +12550,7 @@ if (ATHLETE) {
   undoB.style.display = 'none';
 
   setAthleteState = (state, detail = '') => {
+    if (state === 'done' || state === 'sent') window.vcMarkFilmGuideSeen?.();
     const states = {
       ready: ['Find starten', 'Spol til lige før løftet, og tryk Sæt start her.', 'Stangbane', 'ready'],
       target: ['Markér skiven', 'Tryk én gang midt på den skive, du vil følge.', 'Vælg skive', 'ready'],
@@ -12772,7 +12773,7 @@ function appData2VideoCurrent(path, athleteId, id) {
 </script>
 
 <script type="module">
-import { mountUploadFilmGuide } from './videoFilmGuide.mjs';
+import { FILM_GUIDE_KEY, mountUploadFilmGuide } from './videoFilmGuide.mjs';
 import { bindInstantSend } from './vcInstantSend.mjs';
 import { mountUploadRetry } from './vcUploadRetry.mjs';
 import { createSendFremgang } from './vcSendFremgang.mjs';
@@ -12787,7 +12788,13 @@ bindInstantSend({
   state: () => document.body.dataset.athleteState,
   alert: message => window.alert(message),
 });
-mountUploadFilmGuide(document, () => window.localStorage);
+// ORDRE 2983: guiden foldes først, når atleten har analyseret eller sendt én video (ikke bare set guiden).
+// Modulet skriver markeringen ved visning; her læses den kun, og setAthleteState skriver den efter analyse.
+mountUploadFilmGuide(document, () => ({
+  getItem: key => window.localStorage.getItem(key),
+  setItem: () => {},
+}));
+window.vcMarkFilmGuideSeen = () => { try { window.localStorage.setItem(FILM_GUIDE_KEY, '1'); } catch { /* best effort */ } };
 
 AppData2Video.mountQualityControls(document, () => {
   const path = latestCleanPath() || strokes.filter(s => s.type === 'path' && s.vel).pop();
