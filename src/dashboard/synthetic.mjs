@@ -6,6 +6,11 @@ export const state = { responses: [], calls: [] }
 export const withRetry = fn => fn()
 export const supabase = {
   from(table) {
+    // Ordre 2993: coachens mobilitetsvalg læses uden for de planlagte svar og tælles ikke med.
+    if (table === 'coach_mobility_choices_v1') {
+      const own = new Proxy({}, { get(_, key) { return key === 'then' ? resolve => resolve({ data: [], error: null }) : () => own } })
+      return own
+    }
     const call = { table, steps: [] }
     state.calls.push(call)
     const query = new Proxy({}, { get(_, key) {
