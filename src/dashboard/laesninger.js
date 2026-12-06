@@ -735,7 +735,7 @@ export function lavLaesninger({
       let dayPain = null
       const readDayPain = async () => {
         try {
-          const result = await supabase.from('tracking_daily_v1').select('athlete_id, logged_date, pain, pain_location')
+          const result = await supabase.from('tracking_daily_v1').select('athlete_id, logged_date, pain, pain_location, sleep_quality, water_ml, kost_done_at')
             .eq('athlete_id', athleteId).order('logged_date', { ascending: false }).limit(1)
           const row = !result?.error && Array.isArray(result?.data) ? result.data[0] : null
           dayPain = row?.athlete_id === athleteId ? row : null

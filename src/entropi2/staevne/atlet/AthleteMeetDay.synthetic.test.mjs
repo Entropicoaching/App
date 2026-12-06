@@ -18,10 +18,11 @@ const fixture = () => ({ enabled: true, athleteId: 'synthetic-athlete', meetId: 
   plans: { squat: planLift({ e1RM: 200, openerTime: '10:00' }), bench: planLift({ e1RM: 100 }), deadlift: planLift({ e1RM: 250 }) }, storage: memoryStorage() })
 const setup = extra => createHost(AthleteMeetDay, { ...fixture(), ...extra })
 const nodes = host => descendants(host.tree)
-const radio = (host, index, value) => nodes(host).filter(node => node.type === 'fieldset')[index].children
+const LIFT_ORDER = ['squat', 'bench', 'deadlift']
+// Fieldsets are ordered squat 0-2, bench 3-5, deadlift 6-8; index is within the lift.
+const radio = (host, index, value, lift = 'squat') => nodes(host).filter(node => node.type === 'fieldset')[LIFT_ORDER.indexOf(lift) * 3 + index].children
   .flatMap(descendants).find(node => node.type === 'input' && node.props.value === value)
-const choose = (host, index, value) => { radio(host, index, value).props.onChange(); host.render() }
-const select = (host, lift) => { nodes(host).find(node => node.type === 'select').props.onChange({ target: { value: lift } }); host.render() }
+const choose = (host, index, value, lift = 'squat') => { radio(host, index, value, lift).props.onChange(); host.render() }
 const button = (host, label) => nodes(host).find(node => node.type === 'button' && textContent(node) === label)
 const click = (host, label) => { button(host, label).props.onClick(); host.render() }
 const total = host => textContent(nodes(host).find(node => node.props['aria-label'] === 'Total'))
@@ -42,43 +43,36 @@ test('synthetic: OFF, read failure, empty and invalid scope never access storage
   }
 })
 
-test('synthetic: interactions autosave, reload and correct a result; lift selection itself writes nothing', () => {
+test('synthetic: interactions autosave, reload and correct a result on one page without a lift picker', () => {
   const host = setup()
+  assert.equal(nodes(host).filter(node => node.type === 'select').length, 0)
   assert.ok(host.props.storage.calls.every(([op]) => op === 'get'))
   choose(host, 0, 'good')
   assert.equal(radio(host, 0, 'good').props.checked, true)
   assert.match(total(host), /Foreløbig sum: 180 kg/)
-  const before = host.props.storage.calls.length
-  select(host, 'bench')
-  assert.equal(host.props.storage.calls.length, before)
   assert.match(textContent(host.tree), /90 kg/)
   assert.match(textContent(host.tree), /Åbnertid mangler/)
-  choose(host, 1, 'good'); select(host, 'deadlift'); choose(host, 2, 'good')
+  choose(host, 1, 'good', 'bench'); choose(host, 2, 'good', 'deadlift')
   assert.match(total(host), /Foreløbig total: 525 kg/)
   const again = setup(host.props)
   assert.equal(radio(again, 0, 'good').props.checked, true)
-  select(again, 'deadlift'); assert.equal(radio(again, 2, 'good').props.checked, true)
-  choose(again, 2, 'miss')
+  assert.equal(radio(again, 2, 'good', 'deadlift').props.checked, true)
+  choose(again, 2, 'miss', 'deadlift')
   assert.match(total(again), /Foreløbig sum: 275 kg/)
-  select(again, 'squat'); choose(again, 0, 'pending')
+  choose(again, 0, 'pending')
   assert.match(total(again), /Foreløbig sum: 95 kg/)
   assert.match(textContent(again.tree), /Kladde gemt på denne enhed/)
   assert.ok(again.props.storage.calls.every(([, key]) => key === draftKey(again.props.athleteId, again.props.meetId, again.props.planRevision)))
 })
 
-test('synthetic: all misses never produce a zero total; missing or broken lifts have no result controls', () => {
+test('synthetic: all misses never produce a zero total; hidden or broken lifts have no result controls', () => {
   const host = setup()
-  for (const lift of ['squat', 'bench', 'deadlift']) {
-    select(host, lift)
-    for (let i = 0; i < 3; i++) choose(host, i, 'miss')
-  }
+  for (const lift of LIFT_ORDER) for (let i = 0; i < 3; i++) choose(host, i, 'miss', lift)
   assert.match(total(host), /Ingen total/); assert.doesNotMatch(total(host), /0 kg/)
   const partial = setup({ plans: { squat: fixture().plans.squat, bench: { status: 'error' } } })
-  select(partial, 'bench')
   assert.match(textContent(partial.tree), /kunne ikke vises/)
-  assert.equal(nodes(partial).filter(node => node.type === 'input').length, 0)
-  select(partial, 'deadlift')
-  assert.match(textContent(partial.tree), /Ingen plan for Dødløft/)
+  assert.doesNotMatch(textContent(partial.tree), /Dødløft/)
+  assert.equal(nodes(partial).filter(node => node.type === 'input').length, 9)
   assert.ok(partial.props.storage.calls.every(([op]) => op === 'get'))
 })
 
@@ -127,8 +121,8 @@ test('synthetic: mobile controls have large labels, named radio groups, unique i
     assert.ok(label); assert.ok(label.props.style.minHeight >= 48)
     assert.ok(node.props.name)
   }
-  for (const node of all.filter(node => ['select', 'button', 'summary'].includes(node.type))) assert.ok(node.props.style.minHeight >= 48)
-  assert.equal(all.filter(node => node.type === 'details').length, 2)
+  for (const node of all.filter(node => ['button', 'summary'].includes(node.type))) assert.ok(node.props.style.minHeight >= 48)
+  assert.equal(all.filter(node => node.type === 'details').length, 4)
   assert.ok(all.filter(node => node.type === 'details').every(node => node.props.open === undefined))
   assert.match(textContent(host.tree), /sendes ikke til din coach/)
   assert.match(textContent(host.tree), /delt enhed/)
