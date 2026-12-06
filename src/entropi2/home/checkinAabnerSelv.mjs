@@ -39,7 +39,8 @@ const decimal = value => String(value).replace('.', ',')
 
 // Forslag fra det, appen allerede ved: dagsform i ugen giver søvn, energi og stress; pas og kost står som linjer.
 // Kun felter med gyldige værdier foreslås; resten svarer atleten selv på.
-export function checkinForslag({ uge, readiness, weekStart, kost }) {
+// Ordre 2991: smerte tastes i dagsformen (tracking_daily_v1.pain, 0 til 10 som i check-in); ugens højeste foreslås.
+export function checkinForslag({ uge, readiness, weekStart, kost, daily }) {
   const facts = []
   if (uge) facts.push(`Pas: ${uge.confirmed} af ${uge.total} klaret${uge.addressed > uge.confirmed ? `, ${uge.addressed - uge.confirmed} sprunget over` : ''}`)
   const draft = {}
@@ -51,6 +52,12 @@ export function checkinForslag({ uge, readiness, weekStart, kost }) {
   if (stress !== null && stress >= 1 && stress <= 5) draft.stress = String(Math.round(stress))
   if (rows.length) facts.push(`Dagsform: ${rows.length} ${rows.length === 1 ? 'dag' : 'dage'} logget${
     draft.sleep ? `, søvn ${decimal(draft.sleep)} t i snit` : ''}${draft.energy ? `, energi ${draft.energy}/5` : ''}`)
+  const pains = Array.isArray(daily) ? daily.filter(r => typeof r?.logged_date === 'string' && r.logged_date >= weekStart)
+    .map(r => r.pain).filter(v => Number.isInteger(v) && v >= 0 && v <= 10) : []
+  if (pains.length) {
+    draft.pain = String(Math.max(...pains))
+    facts.push(`Smerte: højest ${draft.pain}/10 (${pains.length} ${pains.length === 1 ? 'dag' : 'dage'} i dagsformen)`)
+  }
   if (typeof kost === 'string' && kost.trim()) facts.push(kost.trim())
   return { draft, facts }
 }

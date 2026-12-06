@@ -6,6 +6,8 @@ import { checkinForslag, checkinVisning, erLukket, laesUgeSendt, programUge, sae
 import { readHomeReadiness } from './homeTrackingRead.mjs'
 import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
+import { readDaily } from '../u7/dayData.mjs'
+import { u7Enabled } from '../u7/flag.mjs'
 
 const appClient = async () => (await import('../../supabase.js')).supabase
 
@@ -47,8 +49,13 @@ function UgensCheckin(props) {
     if (!formVises || dagsform !== null) return
     let active = true
     const read = props.readHomeReadiness ?? readHomeReadiness
-    Promise.resolve().then(() => read({ athleteId, today: props.today, ...(props.checkinClient ? { client: props.checkinClient } : {}) }))
-      .then(value => { if (active) setDagsform(value ?? { status: 'error' }) }, () => { if (active) setDagsform({ status: 'error' }) })
+    const readiness = Promise.resolve().then(() => read({ athleteId, today: props.today, ...(props.checkinClient ? { client: props.checkinClient } : {}) }))
+      .then(value => value ?? { status: 'error' }, () => ({ status: 'error' }))
+    // Ordre 2991: ugens smerte fra dagsformen (tracking_daily_v1). Fejler læsningen, foreslås smerte bare ikke.
+    const daily = !u7Enabled('dayData', props.u7DayData) ? Promise.resolve(null)
+      : client().then(resolved => readDaily({ client: resolved, athleteId, from: weekStart, to: props.today }))
+        .then(result => result?.state === 'ready' ? result.rows : null, () => null)
+    Promise.all([readiness, daily]).then(([value, rows]) => { if (active) setDagsform({ ...value, dailyRows: rows }) })
     return () => { active = false }
   }, [formVises, dagsform])
   const luk = () => {
@@ -64,7 +71,7 @@ function UgensCheckin(props) {
   // Formen venter på dagsformen (eller dens fejl), så forslagene ikke skifter under atleten.
   if (!formVises || dagsform === null) return null
   const kost = nutritionTodayModel(props.nutritionToday, props.today)?.text
-  const prefill = checkinForslag({ uge, readiness: dagsform, weekStart, kost })
+  const prefill = checkinForslag({ uge, readiness: dagsform, weekStart, kost, daily: dagsform.dailyRows })
   const send = async draft => {
     const result = await sendOgHusk({ client, athleteId, weekStart, draft, storage })
     if (result.state === 'sent') setKvittering(true)
