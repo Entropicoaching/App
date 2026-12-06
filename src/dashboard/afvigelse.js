@@ -100,11 +100,15 @@ export function taellerIKg(exercise) {
 // står kommentaren (skrevet efter passet) efter noterne.
 //   pas:   [{ order, rating, comment }]   (ugens pas)
 //   noter: [{ order, note }]              (sæt-noter i ugens pas)
+// Samme markoer som visibleRpeNote i rpeEvidence.mjs (lukkede loadere tillader ingen import;
+// rpeMarkoerVisning2952.test.mjs holder de to ens).
+const RPE_MARKOER = /\n?\[appData2-rpe-v1:([^\n]+)\]$/
+export const noteUdenRpeMarkoer = note => String(note || '').replace(RPE_MARKOER, '')
 export function ugensStemme(pas = [], noter = []) {
   const vurderinger = pas.map(p => Number(p.rating)).filter(v => v >= 1 && v <= 5)
   const tekster = [
     ...pas.filter(p => p.comment && String(p.comment).trim()).map(p => ({ order: Number(p.order) || 0, tekst: String(p.comment).trim() })),
-    ...noter.filter(n => n.note && String(n.note).trim()).map(n => ({ order: (Number(n.order) || 0) - 0.5, tekst: String(n.note).trim() })),
+    ...noter.filter(n => noteUdenRpeMarkoer(n.note).trim()).map(n => ({ order: (Number(n.order) || 0) - 0.5, tekst: noteUdenRpeMarkoer(n.note).trim() })),
   ].sort((a, b) => b.order - a.order)
   if (!vurderinger.length && !tekster.length) return null
   return {

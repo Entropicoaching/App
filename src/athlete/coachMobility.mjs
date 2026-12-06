@@ -68,3 +68,65 @@ export async function saveCoachNoteText(args) {
   if (result.error) return { error: result.error }
   return saveCoachChoices({ ...args, choices: result.choices })
 }
+
+// Ordre 2993: coachens mobilitetsvalg ligger i coach_mobility_choices_v1 (én række pr. atlet).
+// Markøren i athletes.notes er reserve: den læses, når tabellen intet har, og skrives med bagefter, men ryddes ikke.
+// Læsningen lægger tabellens valg ind som markør i athlete.notes i hukommelsen, så alle læsere virker uændret.
+// Råteksten fra rækken bliver i notes_db, så en notetekst stadig sammenlignes med det, der står i databasen.
+export const MOBILITY_TABLE = 'coach_mobility_choices_v1'
+const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
+
+// Læserne validerer valget mod biblioteket, så en ugyldig række vises som "kunne ikke læses" og ikke som et gyldigt valg.
+export function withTableChoices(athlete, row) {
+  const object = value => value && typeof value === 'object' && !Array.isArray(value)
+  if (!athlete || !validId(athlete.id) || !row || row.athlete_id !== athlete.id || !object(row.choices)) return athlete
+  const raw = has(athlete, 'notes_db') ? athlete.notes_db : athlete.notes
+  try {
+    const marker = Object.keys(row.choices).length ? start + JSON.stringify({ version: 1, athleteId: athlete.id, choices: row.choices }) + end : ''
+    return { ...athlete, notes_db: raw, notes: visibleCoachNotes(raw) + marker }
+  } catch { return athlete }
+}
+
+// Henter rækkerne for én atlet eller en liste. Fejl eller manglende tabel giver rækkerne uændret (markøren er reserve).
+export async function withMobilityTable(client, athletes) {
+  const list = Array.isArray(athletes) ? athletes : athletes ? [athletes] : []
+  if (!list.length || typeof client?.from !== 'function') return athletes
+  try {
+    let query = client.from(MOBILITY_TABLE).select('athlete_id, choices')
+    if (!Array.isArray(athletes)) query = query.eq('athlete_id', athletes.id)
+    const { data, error } = await query
+    if (error || !Array.isArray(data)) return athletes
+    const rows = new Map(data.map(row => [row?.athlete_id, row]))
+    const merged = list.map(athlete => withTableChoices(athlete, rows.get(athlete?.id)))
+    return Array.isArray(athletes) ? merged : merged[0]
+  } catch { return athletes }
+}
+
+export async function saveCoachChoicesTable({ enabled, client, coachId, athlete, choices, library }) {
+  if (enabled !== true) return { error: 'Mobilitetsvalg er slået fra.' }
+  try {
+    if (!validId(coachId) || !validId(athlete?.id) || athlete.coach_id !== coachId || !validCoachChoices(choices, library)) throw Error('valg')
+    const { data, error } = await client.from(MOBILITY_TABLE)
+      .upsert({ athlete_id: athlete.id, coach_id: coachId, choices, updated_at: new Date().toISOString() }, { onConflict: 'athlete_id' })
+      .select('athlete_id, coach_id, choices').single()
+    if (error || !data || data.athlete_id !== athlete.id || data.coach_id !== coachId || !validCoachChoices(data.choices, library)) throw Error('save')
+    // Reserven i noten følger med, hvis det kan lade sig gøre. Fejler det, gælder tabellen alene.
+    const raw = { ...athlete, notes: has(athlete, 'notes_db') ? athlete.notes_db : athlete.notes }
+    delete raw.notes_db
+    const synced = await saveCoachChoices({ enabled: true, client, coachId, athlete: raw, choices: data.choices, library })
+    return { athlete: withTableChoices(synced.error ? raw : synced.athlete, data), error: null }
+  } catch { return { error: 'Valget blev ikke gemt. Genindlæs profilen og prøv igen.' } }
+}
+
+// Notetekst gemmes mod rå-noten fra databasen; valget i den viste note er tabellens og skrives med som reserve.
+export async function saveCoachNoteTextTable(args) {
+  const { athlete, library } = args
+  const shown = readCoachChoices(args.enabled, athlete?.id, athlete?.notes, library)
+  if (shown.error) return { error: shown.error }
+  const hasRaw = has(athlete, 'notes_db')
+  const raw = { ...athlete, notes: hasRaw ? athlete.notes_db : athlete.notes }
+  delete raw.notes_db
+  const result = await saveCoachChoices({ ...args, athlete: raw, choices: shown.choices })
+  if (result.error || !hasRaw) return result
+  return { athlete: withTableChoices(result.athlete, { athlete_id: athlete.id, choices: shown.choices }), error: null }
+}

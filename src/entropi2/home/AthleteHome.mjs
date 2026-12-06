@@ -1,5 +1,5 @@
 import { messageText } from '../conversation/conversationModel.mjs'
-import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer } from './ulaestBesked.mjs'
+import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { naesteUgeKlar } from './naesteUgeLinje.mjs'
@@ -184,6 +184,8 @@ export default function AthleteHome(props) {
   const noProgram = model.kind === 'no-program'
   // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): kostpakke og intet program gør Kost til dagens ting.
   const kostKlient = visKost && erKostKlient(athlete, !noProgram)
+  // Ordre 2991: søvn og smerte (U7) står ét sted: i dagsformens kort "I dag", ellers (ferie, u5 slået fra) under Mere i dag.
+  const feelingOn = u7Enabled('dayData', props.u7DayData) && !props.sessionReadOnly && !kostKlient && !!athlete?.id && !!model.today
   // Runde 12: Hjem kan have flyttet sig til en ny kalenderuge, mens appens indlæste uge er den
   // gamle. Registrering kræver samme uge; ellers bedes atleten genindlæse, ikke registrere forgæves.
   const staleWeek = Boolean(target && props.currentWeek && target.week.id !== props.currentWeek.id)
@@ -197,7 +199,8 @@ export default function AthleteHome(props) {
   const coachText = coach && coachMessageParts(coachContent.trim()
     ? coachContent : 'Din coach har sendt feedback på din video')
   const quietHome = props.sessionReadOnly || props.coachOwnTraining === true
-  const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id))
+  const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id),
+    { checkinSvar: unreadAreCheckinReplies(messages, athlete?.id) })
   const naesteUge = quietHome || programLoading || programError || props.offlineSnapshotAt != null ? null : naesteUgeKlar({ allWeeks: props.allWeeks, currentWeek: props.currentWeek, now })
   const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
   const namedExercises = target?.session.exercises.filter(e => typeof e.name === 'string' && e.name.trim()) ?? []
@@ -318,6 +321,7 @@ export default function AthleteHome(props) {
     // U5: "I dag" øverst med det, der mangler, og let logning. Bag sit eget flag.
     // Ordre 2725: under ferie står "I dag" med "Mangler" ikke; vægt og dagsform står i QuickLogs uden presning.
     todayCardShown && h(TodayCard, { ...props, key: `u5:${athlete?.id}:${model.today}`, today: model.today, trackingData, visKost, kortDagsform: kostKlient,
+      u7DayFeeling: feelingOn ? { client: props.u5Client, storage: props.storage } : null,
       u5Training: model.kind === 'today' || model.kind === 'done' ? { kind: model.kind, logged: model.logged, total: model.total,
         exercises: target?.session.exercises } : null }),
     record && h(HomeRecordCard, { record }),
@@ -335,7 +339,8 @@ export default function AthleteHome(props) {
     h('details', { style: { padding: '0 4px', marginBottom: 20 }, 'data-home-mere': '' },
       h('summary', { style: { ...s.text, minHeight: 44, cursor: 'pointer', fontWeight: 600 } }, 'Mere i dag'),
       // U7: søvn og smerte som tal, kun når tabellen findes. Uden den er forsiden som i U6.
-      u7Enabled('dayData', props.u7DayData) && !props.sessionReadOnly && !kostKlient && athlete?.id && model.today && h(DayFeeling, {
+      // Ordre 2991: her kun, når kortet "I dag" ikke vises; ellers står de i dagsformen dér.
+      feelingOn && !todayCardShown && h(DayFeeling, {
         key: `u7:${athlete.id}:${model.today}`, athleteId: athlete.id, today: model.today, client: props.u5Client, storage: props.storage }),
       // U8: påmindelse og coachsvar som push, kun når pakke D og nøglen findes. Ellers som i U7.
       u8Enabled('push', props.u8Push) && !props.sessionReadOnly && athlete?.id && h(PushCard, {

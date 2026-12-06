@@ -2,6 +2,7 @@
 // Coachen optager højst 60 s i 720p eller mindre, eller vælger fra kamerarullen (afvises over grænsen).
 import { FARVE, el, knap, mmss } from './videoTalesvarOverlay.mjs'
 import { delVideoVedSvar, kanDeleVedSvar } from './videoTalesvar.mjs'
+import { deltFokus } from './indbakke2.mjs'
 import {
   COACHVIDEO_BITRATE, COACHVIDEO_AUDIO_BITRATE, COACHVIDEO_BUCKET, COACHVIDEO_FOKUS_MAX, COACHVIDEO_MAX_MS, COACHVIDEO_TABLE,
   coachvideoMarkoer, coachvideoSti, grundVideotype, kameraKrav, tjekOptagelse, tjekValgtFil, vaelgVideotype, varighedMsFraSek,
@@ -223,7 +224,8 @@ export async function aabnAtletCoachVideo({ analysis, supabase } = {}) {
   video.controls = true
   video.src = signed.data.signedUrl
   rod.append(el('div', { style: `padding:0.5rem 0.75rem;color:${FARVE.mat};font:0.7rem 'IBM Plex Mono',monospace` }, mmss(row.duration_ms)))
-  if (row.focus) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
+  // Ordre 2970: fokuslinjen går gennem det fælles ordfilter.
+  if (deltFokus(row.focus)) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
     el('div', { style: `color:${FARVE.cyan};font-size:0.72rem` }, 'Dit fokus til næste sæt'),
     el('div', { style: 'font-size:0.95rem;margin-top:0.2rem' }, row.focus)))
   document.body.append(rod)

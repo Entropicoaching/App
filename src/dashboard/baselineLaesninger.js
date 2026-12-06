@@ -48,7 +48,9 @@ export function lavLaesninger({
 
   async function fetchAthletes() {
     setLoadError(false)
-    const { data, error } = await withRetry(() => supabase.from('athletes').select('*').order('name'))
+    const { data: loaded, error } = await withRetry(() => supabase.from('athletes').select('*').order('name'))
+    // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
+    const data = await import('../athlete/coachMobility.mjs').then(module => module.withMobilityTable(supabase, loaded)).catch(() => loaded)
     // Reel fejl efter retries: vis fejl/retry i stedet for misvisende "ingen atleter".
     if (error) { setLoadError(true); setLoading(false); return }
     setAthletes(data || [])
