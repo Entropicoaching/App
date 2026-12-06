@@ -1,4 +1,4 @@
-import { readSharedInboxVideos } from '../indbakke2.mjs'
+import { readSharedInboxVideos, rensDeltVideo } from '../indbakke2.mjs'
 import { noteFocusVideos, noteSharedVideos } from '../entropi2/home/ulaestBesked.mjs'
 import { readProgramBlockLogs } from './programBlockOverview.mjs'
 import { rpeOrigin } from '../rpeEvidence.mjs'
@@ -248,7 +248,8 @@ export function lavLaesninger({
       setSharedVideoLoading(false)
       return
     }
-    const fetched = Array.isArray(data) ? data.filter(item => item && item.id) : []
+    // Ordre 2970: samme ordfilter og status fra kilden i begge grene (readSharedInboxVideos renser allerede).
+    const fetched = Array.isArray(data) ? data.filter(item => item && item.id).map(rensDeltVideo) : []
     // Ordre 2804: ét kald henter 30; de seks nyeste vises og tælles som før, resten bruges kun til coachens fokus.
     const analyses = indbakke2 ? fetched : fetched.slice(0, 6)
     noteFocusVideos(athlete?.id, fetched)
