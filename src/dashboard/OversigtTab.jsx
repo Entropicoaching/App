@@ -10,6 +10,7 @@ import LazyBoundary from '../LazyBoundary.jsx'
 import { entropi2Enabled } from '../entropi2/flag.mjs'
 import { shouldShowPainHistory } from '../entropi2/tracking/smerte/painRead.mjs'
 import { dayPainOn } from '../entropi2/u7/coachDayPain.mjs'
+import CoachWeeklyCheckin from '../entropi2/checkin/CoachWeeklyCheckin.mjs'
 
 // Dansk dato for seneste check-in: "i går" eller "fre. 14. nov." (dato uden klokkeslæt, regnet som kalenderdag).
 function senesteCheckinDato(day, todayStr) {
@@ -65,6 +66,8 @@ export default function OversigtTab({
                   </div>
                 )
               })()}
+              {/* Ordre 2949: Parathed i dag og under den atletens seneste ugentlige check-in som tal (weekly_checkin_v1). */}
+              <div>
               {(() => {
                 if (coachTabState(athleteReadiness, a.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={athleteReadiness} athleteId={a.id} enabled={coachTabCleanup} label="Dagens check-in" />
                 const todayStr = calendarDay()
@@ -143,6 +146,8 @@ export default function OversigtTab({
                   </div>
                 )
               })()}
+              <CoachWeeklyCheckin key={a.id} athleteId={a.id} />
+              </div>
               {entropi2Enabled() === true && shouldShowPainHistory({ enabled: true, athleteId: a.id,
                 asOf: calendarDay(), readiness: athleteReadiness }) && <LazyBoundary
                 factory={painHistoryFactory} label="Smertehistorik" loading={null}

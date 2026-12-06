@@ -340,7 +340,9 @@ export default function AthleteHome(props) {
       // U8: påmindelse og coachsvar som push, kun når pakke D og nøglen findes. Ellers som i U7.
       u8Enabled('push', props.u8Push) && !props.sessionReadOnly && athlete?.id && h(PushCard, {
         key: `u8:${athlete.id}`, athleteId: athlete.id, client: props.u5Client, storage: props.storage, setTab: props.setTab }),
-      !props.sessionReadOnly && h(HomeCheckIn, { enabled, athleteId: athlete?.id, now, onHoliday: props.onHoliday, storage: props.storage }),
+      !props.sessionReadOnly && h(HomeCheckIn, { enabled, athleteId: athlete?.id, now, onHoliday: props.onHoliday, storage: props.storage,
+        // Ordre 2949: Send til coach skriver til weekly_checkin_v1 (i prod siden 5. dec.). checkinSend: false giver ren kladde.
+        sendEnabled: props.checkinSend !== false, client: props.u5Client }),
       week?.plan && h('details', { style: s.card, 'data-home-week-plan': '', name: MERE_GRUPPE },
         h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 44 } }, 'Se ugens plan'),
         h(WeekPlan, week.plan)),
