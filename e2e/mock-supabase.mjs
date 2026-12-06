@@ -48,6 +48,8 @@ const TIMESTAMP_DEFAULTS = {
   video_analyses: ['created_at'],
   // 1938: kostplan_v1_seen.seen_at har default now() i migrationsudkastet.
   kostplan_v1_seen: ['seen_at'],
+  // 2990: weekly_checkin_v1.sent_at sættes af serveren (weeklySend.mjs); Indbakkens check-in-signal læser den.
+  weekly_checkin_v1: ['sent_at'],
 }
 
 // ORDRE 209 · commit 3: src/volume/rettelser.js prøver ved kørsel om

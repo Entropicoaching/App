@@ -86,3 +86,15 @@ test('uden Indbakke og uden signal står linjen ikke', () => {
   assert.doesNotMatch(render(h(CoachView, { ...fixture(), checkinSignaler: signal })), /Check-in uge/)
   assert.doesNotMatch(render(h(CoachView, { ...fixture(), tab: 'inbox', checkinSignaler: {} })), /Check-in uge/)
 })
+
+// Ordre 2990: en atlet, der kun har sendt check-in og ingen anden opgave har, må ikke forsvinde fra Indbakken.
+test('check-in alene giver en linje uden egen opgave, og uden signal står intet', () => {
+  const tom = { ...productionFixture(), tab: 'inbox' }
+  const signal = { [athleteId]: { week_start: '2026-11-30', sent_at: '2026-12-04T10:00:00Z' } }
+  const kald = []
+  const med = render(h(CoachView, { ...tom, checkinSignaler: signal, openProfile: (...a) => kald.push(a) }))
+  assert.match(med, /data-coach-checkin="synthetic-a"[^>]*>Check-in uge 49</)
+  assert.doesNotMatch(med, /Intet venter på dig lige nu/)
+  assert.doesNotMatch(med, /opgaver? i alt/)
+  assert.match(render(h(CoachView, { ...tom, checkinSignaler: {} })), /Intet venter på dig lige nu/)
+})
