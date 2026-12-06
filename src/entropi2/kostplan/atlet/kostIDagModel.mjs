@@ -49,9 +49,10 @@ export function planVarerLinje(meal, max = 6) {
 }
 
 // Hurtige gentagelser: favoritter, i går og seneste måltider, uden dubletter.
+// 3001: et måltid med samme nøgle som en af dagens rækker (snapshot.logs) vises ikke igen; fjernes rækken, vender det tilbage.
 export function hurtigeMaaltider(snapshot, max = 4) {
   if (!snapshot?.loaded) return []
-  const seen = new Set(), out = []
+  const seen = new Set((snapshot.logs ?? []).map(row => mealKey(row))), out = []
   for (const meal of [...(snapshot.favorites ?? []), ...(snapshot.yesterday ?? []), ...(snapshot.recent ?? [])]) {
     const key = mealKey(meal)
     if (seen.has(key)) continue
