@@ -5,6 +5,7 @@ import {
   delVideoVedSvar, grundLydtype, kanDeleVedSvar, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
 import { vedVideoFejl } from './videoFejl2800.mjs'
+import { deltFokus } from './indbakke2.mjs'
 import { delEllerGem, eksporterTalesvar, forberedLyd, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
@@ -326,7 +327,8 @@ export async function aabnAtletTalesvar({ analysis, supabase, videoBucket = 'vid
   const gemStatus = el('div', { style: `color:${FARVE.mat};font-size:0.75rem;padding:0 0.75rem` })
   const gem = lavGemKnap({ videoUrl, audioUrl: lyd.data.signedUrl, talesvar, status: gemStatus })
   rod.append(el('div', { style: 'display:flex;align-items:center;gap:0.7rem;padding:0.6rem 0.75rem;flex-wrap:wrap' }, spil, gem, tid), gemStatus)
-  if (row.focus) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
+  // Ordre 2970: fokuslinjen går gennem det fælles ordfilter.
+  if (deltFokus(row.focus)) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
     el('div', { style: `color:${FARVE.cyan};font-size:0.72rem` }, 'Dit fokus til næste sæt'),
     el('div', { style: 'font-size:0.95rem;margin-top:0.2rem' }, row.focus)))
   document.body.append(rod)

@@ -1,3 +1,4 @@
+import { visibleRpeNote } from '../rpeEvidence.mjs'
 import { calendarTime } from '../athlete/kostNumbers.mjs'
 
 import { parseInputNumber, inputInteger, optionalInput } from '../inputValues.js'
@@ -349,7 +350,7 @@ export function lavAtletHandlinger({
           rpe_planned: log.rpe_planned,
           rpe_actual: log.rpe_actual,
           skipped: log.skipped,
-          note: log.note,
+          note: visibleRpeNote(log.note) || null,
         })
       }
 
