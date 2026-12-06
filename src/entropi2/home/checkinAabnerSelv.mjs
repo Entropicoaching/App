@@ -1,28 +1,9 @@
 // Ordre 2974 (Marc 6. dec.: "weekly check in skal også automatisk komme op når man har udfyldt det sidste
 // af ugens træning, så det kan give feedback"). Ren model: ingen læsning ved import.
-import { addCalendarDays } from '../../calendarDate.js'
-import { weekSessions } from '../session/weekSessions.mjs'
+// Kortets del, hentet med lazy import; den lette ugemodel ligger i checkinAabnerUge.mjs (bundleStoerrelse).
 import { WEEKLY } from '../checkin/weeklySend.mjs'
 import { draftKey } from '../checkin/weeklyDraft.mjs'
-
-// Programugen, der indeholder i dag, og om alle dens planlagte pas er adresseret (klaret eller sprunget).
-// null, når ugen ikke kan afgøres sikkert; så vises intet nyt.
-export function programUge(props = {}) {
-  if (props.enabled !== true || props.onHoliday || props.programLoading || props.programError ||
-      props.offlineSnapshotAt != null || !Array.isArray(props.allWeeks) || !Array.isArray(props.exerciseLogs)) return null
-  const today = weekSessions({ now: props.now }).today
-  if (!today) return null
-  const weeks = props.allWeeks.filter(w => typeof w?.start_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.start_date) &&
-    w.start_date <= today && today < addCalendarDays(w.start_date, 7))
-  if (weeks.length !== 1 || weeks[0].id == null) return null
-  const result = weekSessions({ week: weeks[0], exerciseLogs: props.exerciseLogs, athleteId: props.athleteId, now: props.now,
-    pendingSyncKeys: props.pendingSyncKeys, parkedSets: props.parkedSets })
-  if (result.dataMissing || !result.sessions.length || result.sessions.some(s => s.dataMissing || !(s.planned > 0))) return null
-  const addressed = result.sessions.filter(s => s.done === s.planned).length
-  const confirmed = result.sessions.filter(s => s.done === s.planned && s.confirmed > 0).length
-  return { weekId: weeks[0].id, start: result.start, end: result.end, today,
-    total: result.sessions.length, addressed, confirmed, allDone: addressed === result.sessions.length }
-}
+export { checkinVisning, programUge } from './checkinAabnerUge.mjs'
 
 // Det varige signal: atleten lukkede det automatisk åbnede check-in for ugen. Én nøgle pr. atlet og mandag.
 export function lukketKey(athleteId, weekStart) {
@@ -37,14 +18,6 @@ export function erLukket(athleteId, weekStart, storage) {
 export function saetLukket(athleteId, weekStart, storage) {
   const key = lukketKey(athleteId, weekStart)
   try { if (key) storageFor(storage).setItem(key, 'lukket') } catch { /* uden lager står linjen kun, til Hjem genindlæses */ }
-}
-
-// Hvad Hjem viser: 'aaben' (formen åbner selv), 'linje' ("Ugens check-in mangler") eller null.
-// sendt: true/false fra telefon og server; null betyder ukendt (læsning fejlede eller venter), og så vises intet.
-export function checkinVisning({ uge, sendt, lukket }) {
-  if (!uge || sendt !== false) return null
-  if (uge.allDone) return lukket ? 'linje' : 'aaben'
-  return uge.today === uge.end ? 'linje' : null
 }
 
 // Er ugens række allerede hos coachen? 'sendt' | 'ikke-sendt' | 'fejl'. Mangler tabellen, kan der ikke sendes: 'fejl'.
