@@ -22,7 +22,7 @@ async function kør(medSkabelon) {
   await klik(opg.first()); const d = p.getByRole('dialog'); await d.waitFor({ timeout: 10000 })
   const knap = d.getByRole('button', { name: SKABELON.name, exact: true })
   const synlig = await knap.count()
-  const fokus = d.locator('textarea[maxlength="600"]').nth(1)
+  const fokus = d.locator('label', { hasText: 'Atletens fokus' }).locator('textarea')
   let fokusEfterTryk = ''
   if (medSkabelon && synlig) { await klik(knap); await p.waitForTimeout(500); fokusEfterTryk = await fokus.inputValue() }
   for (const [l, v] of [['Det fungerer', 'god dybde'], ['Atletens fokus', 'bryst op'], ['Næste gang', 'pres gulvet']]) {
