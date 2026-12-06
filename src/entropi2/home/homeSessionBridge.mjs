@@ -95,6 +95,8 @@ export function mountHomeSession(root, latest, {
         return false
       })
     },
+    // Ordre 2988: det valgte pas, så Hjem kan åbne det igen, når videocoachen lukker efter "Film sættet".
+    chosen() { return selection && !dead ? { sessionId: selection.sessionId, weekId: selection.weekId } : null },
     update() {
       if (selection && !view && !current(selection)) { selection = null; stopLoading() }
       view?.update()
