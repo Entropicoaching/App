@@ -1,6 +1,7 @@
 import { createElement as h, useId, useState } from 'react'
 import { COMMENT_LIMIT, clearDraft, draftKey, emptyDraft, saveDraft, validDraft } from './weeklyDraft.mjs'
 import { loadSuggestedDraft } from './weeklySuggestions.mjs'
+import { rowFromDraft, sentDate } from './weeklySend.mjs'
 
 const styles = {
   page: { maxWidth: 480, margin: '0 auto', padding: 20, boxSizing: 'border-box',
@@ -12,6 +13,8 @@ const styles = {
   button: { minHeight: 48, minWidth: 48, padding: '12px 20px', font: 'inherit',
     border: '1px solid #929083', borderRadius: 8, cursor: 'pointer' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 12 },
+  primary: { background: '#edeae2', color: '#16160f', fontWeight: 700 },
+  small: { minHeight: 44, padding: '8px 14px', fontSize: 14, background: 'transparent', color: '#edeae2' },
   text: { lineHeight: 1.5 },
 }
 const scoreFields = [
@@ -22,29 +25,48 @@ const scoreFields = [
 
 // The host must explicitly enable and supply an authorized athlete id and the
 // Monday of the selected week. No flag, identity, clock or backend is read here.
+// Ordre 2949: med send (async draft => { state, sentAt }) bliver den primære knap "Send til coach";
+// kladden gemmes først på telefonen, så en fejlet afsendelse aldrig taber svarene. Uden send: kun kladde.
 export default function WeeklyCheckIn(props = {}) {
   if (props.enabled !== true) return null
   const { athleteId, weekStart, storage, showHeading = true, onSaved } = props
+  const send = typeof props.send === 'function' ? props.send : null
+  const sendStatus = send ? props.sendStatus ?? null : null
   const key = draftKey(athleteId, weekStart)
   if (!key) return h('p', { role: 'status' }, 'Vælg en atlet og en gyldig uge for at åbne check-in.')
   // A changed athlete/week remounts the inner form, preventing draft leakage.
-  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading, onSaved })
+  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading, onSaved, send, sendStatus })
 }
 
-function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading, onSaved }) {
+function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading, onSaved, send, sendStatus }) {
   const id = useId()
-  const initial = () => ({ ...loadSuggestedDraft(athleteId, weekStart, storage), storage })
+  const initial = () => ({ ...loadSuggestedDraft(athleteId, weekStart, storage), storage,
+    sentAt: sendStatus?.state === 'sent' ? sendStatus.at : null })
   const [state, setState] = useState(initial)
   // React retries this render with the new adapter before committing children.
   if (state.storage !== storage) {
     setState(initial())
     return null
   }
-  const { draft, status, previous, suggested } = state
+  const { draft, status, previous, suggested, sentAt } = state
   const update = (field, value) => {
     const next = { ...draft, [field]: value }
     setState({ ...state, draft: next, suggested: suggested.filter(name => name !== field),
       status: validDraft(next) ? 'dirty' : 'invalid' })
+  }
+  const sendNow = async event => {
+    event.preventDefault()
+    if (status === 'sending') return
+    if (!validDraft(draft)) return setState({ ...state, status: 'invalid' })
+    if (!rowFromDraft(athleteId, weekStart, draft)) return setState({ ...state, status: 'send-empty' })
+    const saved = saveDraft(draftStorageKey, draft, storage)
+    setState({ ...state, suggested: saved ? [] : suggested, status: 'sending' })
+    let result
+    try { result = await send(draft) } catch { result = { state: 'error' } }
+    const next = result?.state === 'sent' ? 'sent' : result?.state === 'missing' ? (saved ? 'saved' : 'unavailable') : 'send-failed'
+    setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: next,
+      sentAt: next === 'sent' ? result.sentAt ?? new Date().toISOString() : current.sentAt }))
+    if ((next === 'sent' || next === 'saved') && typeof onSaved === 'function') onSaved()
   }
   const submit = event => {
     event.preventDefault()
@@ -66,7 +88,14 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const inputProps = name => ({ id: `${id}-${name}`, name, value: draft[name], style: styles.input,
     'aria-describedby': `${id}-${name}-hint`, onChange: event => update(name, event.target.value) })
   const saveLabel = suggested.length ? 'Bekræft forslag og gem kladde' : 'Gem kladde'
-  const message = status === 'saved' ? 'Kladde gemt på denne enhed. Intet er sendt til din coach.'
+  // "4. dec." slutter allerede med punktum.
+  const sentText = sentAt ? `Sendt til din coach ${sentDate(sentAt)}`.replace(/([^.])$/, '$1.') : null
+  const message = status === 'sending' ? 'Sender til din coach …'
+    : status === 'sent' ? `${sentText} Kladden ligger stadig på denne enhed; ret og send igen, hvis noget ændrer sig.`
+    : status === 'send-failed' ? 'Ikke sendt endnu. Dine svar er gemt på denne enhed, og Send prøves igen, næste gang du åbner appen.'
+    : status === 'send-empty' ? 'Udfyld mindst ét felt, før du sender.'
+    : send && status === 'saved' ? `Kladde gemt på denne enhed.${sentText ? ` Sidst ${sentText.charAt(0).toLowerCase()}${sentText.slice(1)}` : ' Den er ikke sendt til din coach endnu.'}`
+    : status === 'saved' ? 'Kladde gemt på denne enhed. Intet er sendt til din coach.'
     : status === 'unavailable' ? `Kladden kunne ikke læses eller gemmes på enheden. Dine ændringer bliver kun her, mens formularen er åben. Prøv ${saveLabel} igen.`
       : status === 'invalid' ? 'Tjek felternes intervaller. Ændringerne er ikke gemt.'
         : status === 'clear-failed' ? 'Kladden kunne ikke slettes fra enheden. Dine svar er bevaret. Prøv igen.'
@@ -79,9 +108,10 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     'aria-label': showHeading ? undefined : 'Ugentligt check-in' },
     showHeading && h('h2', { id: `${id}-title`, style: styles.title }, 'Ugentligt check-in'),
     h('p', { style: styles.text }, `Ugen fra ${weekStart.split('-').reverse().join('.')}. Tænk på ugen som helhed.`),
-    h('p', { style: styles.text }, `Alle felter er valgfrie. Svar gemmes kun som kladde på denne enhed, når du trykker ${saveLabel}. De deles ikke med din coach. På en delt enhed kan andre have adgang til kladden.`),
+    send ? h('p', { style: styles.text }, 'Alle felter er valgfrie. Svarene ligger som kladde på denne enhed, indtil du trykker Send til coach. Du kan sende igen samme uge for at rette. På en delt enhed kan andre have adgang til kladden.')
+      : h('p', { style: styles.text }, `Alle felter er valgfrie. Svar gemmes kun som kladde på denne enhed, når du trykker ${saveLabel}. De deles ikke med din coach. På en delt enhed kan andre have adgang til kladden.`),
     h('p', { style: styles.text }, 'Forslag vises kun, hvis sidste uges kladde findes på denne enhed.'),
-    h('form', { onSubmit: submit },
+    h('form', { onSubmit: send ? sendNow : submit },
       label('sleep', 'Søvn (timer pr. nat)', 'Dit gennemsnit for ugen · 0–24 timer i halve timer.',
         h('input', { ...inputProps('sleep'), type: 'number', min: 0, max: 24, step: 0.5, inputMode: 'decimal' })),
       ...scoreFields.map(([name, title, min, max, hint]) => label(name, title, hint,
@@ -93,7 +123,11 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       label('comment', 'Kommentar', `Valgfrit · højst ${COMMENT_LIMIT} tegn.`,
         h('textarea', { ...inputProps('comment'), maxLength: COMMENT_LIMIT, rows: 4 })),
       h('p', { role: 'status', 'aria-live': 'polite', style: styles.text }, message),
-      h('div', { style: styles.actions },
-        h('button', { type: 'submit', style: styles.button }, saveLabel),
-        h('button', { type: 'button', style: styles.button, onClick: clear }, 'Slet kladde'))))
+      send ? h('div', { style: styles.actions },
+        h('button', { type: 'submit', style: { ...styles.button, ...styles.primary }, disabled: status === 'sending' }, 'Send til coach'),
+        h('button', { type: 'button', style: { ...styles.button, ...styles.small }, onClick: submit }, saveLabel),
+        h('button', { type: 'button', style: { ...styles.button, ...styles.small }, onClick: clear }, 'Slet kladde'))
+        : h('div', { style: styles.actions },
+          h('button', { type: 'submit', style: styles.button }, saveLabel),
+          h('button', { type: 'button', style: styles.button, onClick: clear }, 'Slet kladde'))))
 }

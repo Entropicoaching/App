@@ -2,9 +2,10 @@
 // Ren DOM uden React, indlæses først ved tryk (import() i knappen), så de låste prøve-loadere ikke ser en ny import.
 import {
   TALESVAR_BITRATE, TALESVAR_BUCKET, TALESVAR_FOKUS_MAX, TALESVAR_MAX_BYTES, TALESVAR_MAX_MS, TALESVAR_TABLE,
-  grundLydtype, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
+  delVideoVedSvar, grundLydtype, kanDeleVedSvar, lavOptager, talesvarSti, tegnForm, tilstandVed, vaelgLydtype,
 } from './videoTalesvar.mjs'
 import { vedVideoFejl } from './videoFejl2800.mjs'
+import { deltFokus } from './indbakke2.mjs'
 import { delEllerGem, eksporterTalesvar, forberedLyd, kanEksportere } from './videoTalesvarEksport.mjs'
 
 export const FARVE = { bg: '#0b0b09', panel: '#141410', tekst: '#edeae2', mat: '#7a7770', cyan: '#67dff5', guld: '#c8923a', rod: '#d77a6a' }
@@ -273,6 +274,7 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
     const fokusTekst = fokus.value.trim().slice(0, TALESVAR_FOKUS_MAX)
     try {
       if (!sti) throw new Error('Lydtypen kan ikke gemmes')
+      if (!kanDeleVedSvar(analysis)) throw new Error('Godkend målingen først, så kan svaret deles med atleten')
       const up = await supabase.storage.from(TALESVAR_BUCKET).upload(sti, blob, { contentType: mime, upsert: false })
       if (up.error) throw up.error
       const row = { id, analysis_id: analysis.id, athlete_id: athleteId, lift: analysis.lift || null, video_path: analysis.video_path, audio_path: sti, audio_mime: mime,
@@ -281,11 +283,9 @@ export async function aabnCoachTalesvar({ analysis, athleteId, videoUrl, supabas
       if (ins.error) throw ins.error
       const gammel = analysis.athlete_feedback && typeof analysis.athlete_feedback === 'object' ? analysis.athlete_feedback : {}
       const feedback = { ...gammel, talesvar: { id, duration_ms: row.duration_ms, focus: fokusTekst || null, at: new Date().toISOString() } }
-      const upd = await supabase.from('video_analyses').update({ athlete_feedback: feedback, status: 'shared' })
-        .eq('id', analysis.id).eq('athlete_id', athleteId).select('id,athlete_id,status,athlete_feedback').single()
-      if (upd.error) throw upd.error
+      const delt = await delVideoVedSvar({ supabase, analysis, athleteId, feedback })
       showFlash('Gennemgangen er sendt til atleten')
-      onSendt(upd.data)
+      onSendt(delt)
       luk()
     } catch (error) {
       send.disabled = false
@@ -327,7 +327,8 @@ export async function aabnAtletTalesvar({ analysis, supabase, videoBucket = 'vid
   const gemStatus = el('div', { style: `color:${FARVE.mat};font-size:0.75rem;padding:0 0.75rem` })
   const gem = lavGemKnap({ videoUrl, audioUrl: lyd.data.signedUrl, talesvar, status: gemStatus })
   rod.append(el('div', { style: 'display:flex;align-items:center;gap:0.7rem;padding:0.6rem 0.75rem;flex-wrap:wrap' }, spil, gem, tid), gemStatus)
-  if (row.focus) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
+  // Ordre 2970: fokuslinjen går gennem det fælles ordfilter.
+  if (deltFokus(row.focus)) rod.append(el('div', { style: `margin:0 0.75rem 1rem;border-left:2px solid ${FARVE.cyan};padding:0.4rem 0.6rem` },
     el('div', { style: `color:${FARVE.cyan};font-size:0.72rem` }, 'Dit fokus til næste sæt'),
     el('div', { style: 'font-size:0.95rem;margin-top:0.2rem' }, row.focus)))
   document.body.append(rod)

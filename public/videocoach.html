@@ -9777,6 +9777,43 @@ function buildCoachFeedback(lift, v = {}) {
 }
 // COACH_FEEDBACK_MODEL_END
 
+// ATLET_KONKRET_TEKST_START
+// ORDRE 2941 (Marc 4. dec.: "teksten er for generisk"): udkastet til atleten nævner løft, reps, belastning og
+// 1 til 2 tal fra målingen. Kun tal, der allerede står i feedbacklaget eller målingen; ingen nye påstande.
+function vcAtletKonkretTekst(feedback, set = {}) {
+  const fb = feedback || {}, athlete = fb.athlete || {};
+  const v = set.vals || {};
+  const n = x => x != null && x !== '' && Number.isFinite(+x) ? +x : null;
+  const komma = s => String(s || '').replace(/(\d)\.(\d)/g, '$1,$2');
+  const bevis = s => komma(String(s || '').split(' · ').filter(part => part && !/–\s*$/.test(part)).join(' · '));
+  const saetning = s => String(s || '').trim().replace(/[.\s]+$/, '');
+  const reps = Number.isInteger(set.reps) && set.reps > 0 ? set.reps : null;
+  const kg = n(set.kg) != null && n(set.kg) > 0 ? n(set.kg) : null;
+  const loeft = String(set.lift || '').trim() || 'Sættet';
+  const hoved = loeft + (reps ? `, ${reps} rep${reps === 1 ? '' : 's'}` : '') + (kg ? ` på ${komma(kg)} kg` : '');
+  const drift = n(v.driftCm), loss = n(v.lossPct), low = n(v.lowConfPct);
+  const brugt = String(fb.primary?.evidence || '') + ' · ' + String(fb.strength?.evidence || '');
+  const tal = [];
+  if (drift != null && set.lift !== 'Bænkpres' && !brugt.includes(`${drift.toFixed(1)} cm`))
+    tal.push(`stangen afveg ${komma(drift.toFixed(1))} cm vandret`);
+  if (loss != null && reps && reps > 1 && !brugt.includes(`${loss}% fartfald`))
+    tal.push(`farten faldt ${komma(loss)}% fra første til sidste rep`);
+  const maalt = tal.slice(0, 2).join(', og ');
+  const lille = s => s.charAt(0).toLocaleLowerCase('da-DK') + s.slice(1);
+  const works = fb.strength
+    ? `${hoved}: ${lille(saetning(fb.strength.athlete))} (${bevis(fb.strength.evidence)}).`
+    : maalt ? `${hoved}: ${maalt}.` : `${hoved} er målt i videoen.`;
+  const focus = fb.primary
+    ? `${saetning(fb.primary.athlete)} (${bevis(fb.primary.evidence)}).`
+    : low != null && low > 15 ? komma(athlete.focus)
+    : maalt && fb.strength ? `Ingen af målingerne peger på én ændring; ${maalt}.`
+    : `Ingen af målingerne peger på én ændring${reps ? ` i de ${reps} reps` : ''}.`;
+  const next = fb.primary ? komma(fb.primary.action)
+    : `Gentag samme plan på ${loeft === 'Sættet' ? 'næste sæt' : loeft.toLowerCase()} og sammenlign stanglinjen med dette sæt.`;
+  return { works, focus, next };
+}
+// ATLET_KONKRET_TEKST_END
+
 // COACH_FEEDBACK_EVIDENCE_START
 function vcV3FeedbackEvidence(feedback) {
   const text = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -10574,6 +10611,9 @@ function buildV3AnalysisPayload({ athleteId, athleteName, lift, variation,
   const prioritizedFeedback = buildCoachFeedback(lift, {
     ...(vals || {}), lowConfPct, variation,
   });
+  const atletTekst = vcAtletKonkretTekst(prioritizedFeedback, {
+    lift, reps: reps.length, kg: parsed.kg, vals: { ...(vals || {}), lowConfPct },
+  });
   return {
     schema_version: 3, client_analysis_id: clientId,
     athlete_id: athleteId || null, athlete_display_name: athleteName || null,
@@ -10599,11 +10639,11 @@ function buildV3AnalysisPayload({ athleteId, athleteName, lift, variation,
     metrics: v3Metrics, reps, bar_path: vcV3BarPath(path), skeleton: null,
     findings, coach_note: null,
     athlete_feedback: {
-      works: [{ text: prioritizedFeedback.athlete.works,
+      works: [{ text: atletTekst.works,
         evidence_refs: prioritizedFeedback.strength ? ['metrics'] : ['coach_feedback_model'] }],
-      focus: [{ text: prioritizedFeedback.athlete.focus,
+      focus: [{ text: atletTekst.focus,
         evidence_refs: prioritizedFeedback.primary ? ['metrics'] : ['coach_feedback_model'] }],
-      next_set: [{ text: prioritizedFeedback.athlete.next,
+      next_set: [{ text: atletTekst.next,
         evidence_refs: prioritizedFeedback.primary ? ['metrics'] : ['coach_feedback_model'] }],
     },
     ai_draft: null,

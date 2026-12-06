@@ -1,7 +1,8 @@
 // ORDRE 2820 (Marc 1. dec.: "jeg ønsker at bar tacker og analysen kommer med så det ikke er en nøgen video"):
-// atleten ser sin egen delte video med stangbanen tegnet ovenpå, reps og målte fund. Ren model uden imports;
-// AtletVideoTracker.jsx tegner den. Afbryderen (atletTrackerFlag i videoFeedbackPlayback.mjs) er slukket, indtil
+// atleten ser sin egen delte video med stangbanen tegnet ovenpå, reps og målte fund. Ren model; den eneste import er
+// det fælles ordfilter (ordre 2970). AtletVideoTracker.jsx tegner den. Afbryderen (atletTrackerFlag i videoFeedbackPlayback.mjs) er slukket, indtil
 // migrationen og workeren er live.
+import { udkastOrd } from './atletDeltTekst.mjs'
 
 const num = value => typeof value === 'number' && Number.isFinite(value)
 
@@ -62,8 +63,20 @@ export function measuredFindings(findings) {
   return findings
     .filter(item => item && (item.kind === 'works' || item.kind === 'focus') && typeof item.summary === 'string')
     .map(item => ({ kind: item.kind, text: item.summary.replace(/^(OK|FLAG|OBS|NOTE):\s*/i, '').trim().slice(0, 200) }))
-    .filter(item => item.text)
+    .filter(item => item.text && !udkastOrd(item.text))
     .slice(0, 4)
+}
+
+// ORDRE 2941 (Marc 4. dec.: "det var som i det skulle atleten ikke se"): atleten ser aldrig et udkast. Fund vises
+// kun, når coachen har delt; ellers én kort linje.
+// ORDRE 2970: delt afgøres af status, som kun coachen sætter, ikke af athlete_feedback (atletens kladde bærer også
+// athlete_feedback). Rækken fra get_my_video_playback_v1 har status efter udkastet 20261206120000; indtil da kommer
+// status fra kortets kilde, get_my_shared_video_analyses_v3 (WHERE status = 'shared'). Ukendt status er ikke delt.
+export const COACH_KIGGER = 'Din coach kigger på videoen.'
+export function atletFund(row, kildeStatus) {
+  const status = row && typeof row.status === 'string' ? row.status : kildeStatus
+  const delt = Boolean(row) && status === 'shared'
+  return delt ? { findings: measuredFindings(row.findings), waiting: null } : { findings: [], waiting: COACH_KIGGER }
 }
 
 // Adressen til klippet: først videolageret (R2), ellers Supabase-lageret for ældre klip. null betyder, at klippet ikke

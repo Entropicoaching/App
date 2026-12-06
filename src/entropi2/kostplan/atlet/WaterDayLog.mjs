@@ -1,8 +1,8 @@
 import * as React from 'react'
 const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 import { createWaterDayLog, waterLimits, waterQuantity } from './waterDayLogModel.mjs'
-import WaterGoal from './WaterGoal.mjs'
-import { readWaterGoal } from './waterGoalModel.mjs'
+import WaterGoal, { vandmaalTekst } from './WaterGoal.mjs'
+import { readWaterGoal, saveWaterGoal, waterGoalLimits, waterGoalValue } from './waterGoalModel.mjs'
 import { useDayRow, useWaterTarget } from '../../u7/useDayRow.mjs'
 import { u7Enabled } from '../../u7/flag.mjs'
 
@@ -26,6 +26,10 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
   const [syncFailed, setSyncFailed] = useState(false)
   const saveSeq = useRef(0)
   const pendingEdit = useRef(null)
+  // 2942: dagens eget vandmål kan sættes direkte i Kost i dag (felt og Gem mål); samme gemning som i laget.
+  const [maalUdkast, setMaalUdkast] = useState('')
+  const [maalBesked, setMaalBesked] = useState('')
+  const [, setMaalGemt] = useState(0)
   // U7: med tabellerne gemmes dagens total og væskemålet også i databasen; uden dem som i U6.
   const u7 = enabled === true && u7Enabled('dayData', u7DayData)
   const day = useDayRow({ enabled: u7, client, athleteId, date, storage })
@@ -93,6 +97,16 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
     let goal = target.status === 'ready' && target.goal ? target.goal : null
     if (!goal) { try { goal = readWaterGoal(storage === undefined ? globalThis.localStorage : storage, athleteId) } catch { goal = null } }
     const canAdd = !!s && s.entries.length < waterLimits.entries
+    const device = (() => { try { return storage === undefined ? globalThis.localStorage : storage } catch { return null } })()
+    const gemMaal = event => {
+      event.preventDefault()
+      if (waterGoalValue(maalUdkast) === null) { setMaalBesked(`Skriv et mål mellem ${mlTal(waterGoalLimits.min)} og ${mlTal(waterGoalLimits.max)} ml.`); return }
+      const saved = saveWaterGoal(device, athleteId, maalUdkast)
+      if (saved === null) { setMaalBesked('Målet kunne ikke gemmes på denne enhed. Prøv igen.'); return }
+      if (target.status === 'ready') void target.save(saved)
+      setMaalUdkast(''); setMaalBesked(''); setMaalGemt(n => n + 1)
+    }
+    const visMaalFelt = !!s && !goal && target.status !== 'loading'
     return React.createElement('div', { 'data-water-compact': '', style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 12 } },
       React.createElement('span', { style: { fontWeight: 600 } }, 'Vand'),
       React.createElement('span', { role: 'status', 'aria-live': 'polite', style: { flex: '1 1 auto' } },
@@ -100,6 +114,12 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
       React.createElement('span', { style: { display: 'flex', gap: 8 } },
         ...[250, 500].map(amount => React.createElement('button', { key: amount, type: 'button', style: { ...knapStil(!canAdd), padding: '8px 10px', whiteSpace: 'nowrap' }, disabled: !canAdd,
           'aria-label': `Drukket ${amount} ml vand`, onClick: () => update(() => controller.add(String(amount))) }, `+ ${amount} ml`))),
+      visMaalFelt && React.createElement('form', { 'data-water-compact-goal': '', onSubmit: gemMaal, style: { flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } },
+        React.createElement('input', { type: 'text', inputMode: 'numeric', value: maalUdkast, placeholder: 'Dit eget mål, ml', 'aria-label': 'Dagens væskemål i milliliter',
+          style: { ...knap, cursor: 'text', width: '11rem' }, onChange: event => { setMaalUdkast(event.currentTarget.value); setMaalBesked('') } }),
+        React.createElement('button', { type: 'submit', style: knapStil(false) }, 'Gem mål'),
+        React.createElement('small', { style: { flexBasis: '100%', opacity: 0.75 } }, vandmaalTekst(target.status === 'ready'))),
+      maalBesked && React.createElement('p', { role: 'alert', style: { flexBasis: '100%', margin: 0 } }, maalBesked),
       error && React.createElement('p', { role: 'alert', style: { flexBasis: '100%', margin: 0 } }, error))
   }
   // U1: the goal and the filling glass stay visible; the detailed log folds below.

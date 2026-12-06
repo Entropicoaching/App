@@ -16,7 +16,7 @@ const page = (...children) => h('section', { 'aria-label': 'Atletens stævnedag'
 const planMessage = (lift, plan) => h('p', { key: lift, role: plan.status === 'error' ? 'alert' : 'status' },
   plan.status === 'error' ? `Coachens plan for ${LIFTS[lift]} kunne ikke vises. Bed din coach kontrollere planen.` : `Ingen plan for ${LIFTS[lift]} endnu.`)
 
-// Strict opt-in before inspecting any other prop. No application wiring or backend.
+// Strict opt-in before inspecting any other prop. No backend here; the host may supply onSend (ordre 2958).
 export default function AthleteMeetDay(props = {}) {
   if (props.enabled !== true) return null
   if (props.error) return page(h('p', { role: 'alert' }, 'Stævneplanen kunne ikke indlæses. Prøv at hente den igen.'))
@@ -26,11 +26,23 @@ export default function AthleteMeetDay(props = {}) {
   const key = draftKey(props.athleteId, props.meetId, props.planRevision)
   if (!key) return page(h('p', { role: 'alert' }, 'Vælg en atlet, et stævne og en planversion for at åbne stævnedagen.'))
   const fingerprint = planFingerprint(plans)
-  return h(ScopedDay, { key: JSON.stringify([key, fingerprint]), draftStorageKey: key, fingerprint, plans, storage: props.storage })
+  return h(ScopedDay, { key: JSON.stringify([key, fingerprint]), draftStorageKey: key, fingerprint, plans, storage: props.storage,
+    onSend: typeof props.onSend === 'function' ? props.onSend : null })
 }
 
-function ScopedDay({ draftStorageKey, fingerprint, plans, storage }) {
+// Ordre 2958: svar fra onSend ({ status }) som rolig tekst; forsøgene bliver i kladden uanset svar.
+const SEND_TEXT = {
+  sending: 'Sender til din coach …',
+  sent: 'Sendt til din coach. Forsøgene bliver også her på telefonen; ret og send igen, hvis noget er forkert.',
+  empty: 'Markér mindst ét godkendt forsøg, før du sender.',
+  coach: 'Din coach har allerede registreret stævnet. Dine forsøg er gemt her på telefonen.',
+  unavailable: 'Afsendelse er ikke klar endnu. Dine forsøg er gemt som kladde på telefonen.',
+  error: 'Forsøgene kunne ikke sendes lige nu. De er gemt her på telefonen. Prøv igen om lidt.',
+}
+
+function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
   const prefix = useId()
+  const [send, setSend] = useState(null)
   const [state, setState] = useState(() => ({ ...loadDraft(draftStorageKey, fingerprint, storage), storage }))
   const [lift, setLift] = useState(() => Object.keys(LIFTS).find(name => plans[name].status === 'ready'))
   // Changing a supplied storage adapter cannot copy answers from the prior one.
@@ -41,9 +53,20 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage }) {
   const { results, status } = state
   const persist = next => setState({ results: next, storage,
     status: saveDraft(draftStorageKey, fingerprint, next, storage) ? 'saved' : 'unavailable' })
+  // Kladden gemmes før afsendelse og slettes ikke af svaret.
+  const sendToCoach = async () => {
+    if (!onSend || send === 'sending') return
+    persist(results)
+    setSend('sending')
+    let answer
+    try { answer = await onSend({ plans, results }) } catch { answer = null }
+    setSend(Object.hasOwn(SEND_TEXT, answer?.status) && answer.status !== 'sending' ? answer.status : 'error')
+  }
   const update = (index, outcome) => {
     if (!Object.hasOwn(OUTCOMES, outcome) || plans[lift].status !== 'ready') return
     persist({ ...results, [lift]: results[lift].map((value, i) => i === index ? outcome : value) })
+    // Et ændret forsøg efter afsendelse er ikke sendt endnu.
+    if (send !== 'sending') setSend(null)
   }
   const clear = () => {
     if (clearDraft(draftStorageKey, storage)) setState({ results: emptyResults(), status: 'cleared', storage })
@@ -61,7 +84,9 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage }) {
           : status === 'cleared' ? 'Kladden er slettet fra denne enhed.' : 'Ingen kladde gemt endnu.'
   const plan = plans[lift]
   return page(
-    h('p', null, 'Coachens valgte forsøg. Afgørelser gemmes automatisk som lokal kladde og sendes ikke til din coach. På en delt enhed kan andre se kladden.'),
+    h('p', null, onSend
+      ? 'Coachens valgte forsøg. Afgørelser gemmes automatisk som kladde på telefonen. Tryk Send til coach, når forsøgene er afgjort. På en delt enhed kan andre se kladden.'
+      : 'Coachens valgte forsøg. Afgørelser gemmes automatisk som lokal kladde og sendes ikke til din coach. På en delt enhed kan andre se kladden.'),
     h('p', { role: 'status', 'aria-label': 'Total', 'aria-live': 'polite' }, totalText),
     h('label', { htmlFor: `${prefix}-lift` }, 'Løft'),
     h('select', { id: `${prefix}-lift`, value: lift, style: { ...style.control, width: '100%' }, onChange: event => {
@@ -85,6 +110,10 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage }) {
               onChange: () => update(index, value) }), label)
         }))))),
     h('p', { role: status === 'unavailable' || status === 'clear-failed' ? 'alert' : 'status', 'aria-live': 'polite' }, message),
+    onSend && h('div', { 'data-staevne-send': '' },
+      h('button', { type: 'button', style: { ...style.control, width: '100%', borderColor: '#c8923a', fontWeight: 600 },
+        disabled: send === 'sending', onClick: sendToCoach }, 'Send til coach'),
+      send && h('p', { role: 'status', 'aria-live': 'polite' }, SEND_TEXT[send])),
     h('details', null, h('summary', { style: { ...style.control, cursor: 'pointer' } }, 'Kladde'),
       h('div', { style: style.options },
         h('button', { type: 'button', style: style.control, onClick: () => persist(results) }, 'Gem kladde'),
