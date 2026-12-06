@@ -57,7 +57,7 @@ async function athlete(page, mode, outDir, mock) {
 
 async function coach(page, mode, outDir) {
   await login(page, COACH_USER)
-  await page.getByText('Kræver dit blik').first().waitFor({ state: 'visible', timeout: 30000 })
+  await page.getByText(/Kræver di(g i dag|t blik)/).first().waitFor({ state: 'visible', timeout: 30000 })
   await page.waitForTimeout(2000)
   await page.locator('[data-coach-fold="mere"] > summary').click()
   const section = page.locator('section[aria-label="Signaler fra appen"]')
