@@ -119,7 +119,7 @@ async function main() {
     await cp.getByRole('heading', { name: 'Indbakke' }).waitFor({ state: 'visible', timeout: 20000 })
     const cl = cp.locator(`[data-coach-checkin="${ATHLETE_ID}"]`)
     await cl.waitFor({ state: 'visible', timeout: 15000 }).catch(async e => { await cp.screenshot({ path: join(OUT_DIR, '2990-fejl.png') }); console.log(JSON.stringify((await cp.locator('[data-entropi2-coach]').innerText()).slice(0, 600)), JSON.stringify(mock.table('weekly_checkin_v1'))); throw e })
-    assert.match(await cl.innerText(), /^Check-in uge \d+$/)
+    assert.match(await cl.innerText(), /Check-in uge \d+/)
     await cp.screenshot({ path: join(OUT_DIR, '2990-03-coach.png') })
     console.log(`OK coach ser: ${(await cl.innerText()).trim()}`)
     assert.deepEqual(fejl, [])
