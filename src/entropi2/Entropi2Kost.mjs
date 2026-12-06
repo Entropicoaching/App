@@ -15,6 +15,8 @@ export function mountKost(host, { athlete, date, client, foods, storage, contrac
   const mount = contracts ? mountExistingTracker : mountNutritionScreen
   return mount(host, {
     enabled: true, contracts, kompakt: true,
+    // 2942: med kostloggens checkin viser KostDayFrame Din uge øverst i Uge og indkøb; trackeren viser den så ikke igen.
+    ...(contracts ? { dinUgeUdenfor: true } : {}),
     entropi2: true, athlete, date, client, foods, storage,
     onNavigate: route => latest.current.onNavigate?.(route),
     onCoach: () => latest.current.onCoach?.(),

@@ -37,7 +37,7 @@ test('glasset fyldes op mod målet, og over målet står "Mål nået", ikke en l
   const fill = () => Number(all(dom.host, 'svg')[0].getAttribute('data-water-fill'))
   const click = async text => act(async () => { const n = button(dom.host, text); assert.ok(n, text); propsOf(n).onClick(); await tick() })
   assert.match(goal().textContent, /Sæt et dagligt mål/)
-  assert.match(goal().textContent, /Din coach sætter dit vandmål her/)
+  assert.match(goal().textContent, /Det er dit eget mål. Det gemmes kun på denne telefon./)
   assert.equal(fill(), 0)
   await act(async () => { propsOf(all(goal(), 'input')[0]).onChange({ currentTarget: { value: '2000' } }); await tick() })
   await act(async () => { propsOf(all(goal(), 'form')[0]).onSubmit({ preventDefault() {} }); await tick() })

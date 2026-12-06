@@ -39,8 +39,9 @@ const show = (t, extra) => {
   return view
 }
 
+// Ordre 2949: kladdekontrakten uden Send (checkinSend: false); Send er prøvet i checkin/homeCheckInSend2949.test.mjs.
 test('R2: real Home children keep one reminder, editable draft and namespace-only writes', t => {
-  const view = show(t), storage = view.props.storage
+  const view = show(t, { checkinSend: false }), storage = view.props.storage
   const checkin = () => find(view, node => Object.hasOwn(node.props, 'data-home-checkin'))
   const reminders = () => nodes(view).filter(node => Object.hasOwn(node.props, 'data-home-reminder') &&
     node.props['data-home-reminder'] !== undefined)

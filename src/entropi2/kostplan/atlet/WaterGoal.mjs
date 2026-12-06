@@ -22,6 +22,10 @@ export function WaterGlass({ fraction, reached }) {
 // Uden mål fyldes glasset mod 2 liter, så et tryk altid kan ses; teksten siger, at det ikke er et mål.
 export const GLAS_UDEN_MAAL_ML = 2000
 export const GLAS_ML = 250
+// 2942 (Marc 4. dec., fund 2 b): målet er atletens eget; teksten siger, hvor det gemmes.
+export const vandmaalTekst = iProfil => iProfil
+  ? 'Det er dit eget mål. Det gemmes på denne telefon og i din profil.'
+  : 'Det er dit eget mål. Det gemmes kun på denne telefon.'
 
 // Væskemål øverst i væskekortet. add(ml) er væskeloggens egen tilføjelse.
 export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, serverGoal, onGoalSaved }) {
@@ -51,7 +55,7 @@ export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, se
   const form = h('form', { onSubmit: save, style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' } },
     h('label', { style: { display: 'block' } }, 'Dagens væskemål (ml)',
       h('input', { type: 'text', inputMode: 'numeric', value: draft, 'aria-label': 'Dagens væskemål i milliliter',
-        placeholder: goal ? String(goal) : 'fx aftalt med din coach', style: { ...control, display: 'block', width: '12rem' },
+        placeholder: goal ? String(goal) : 'ml', style: { ...control, display: 'block', width: '12rem' },
         onChange: event => { setDraft(event.currentTarget.value); setMessage('') } })),
     h('button', { type: 'submit', style: control }, 'Gem mål'),
     goal && h('button', { type: 'button', style: control, onClick: () => { setEditing(false); setDraft(''); setMessage('') } }, 'Annuller'))
@@ -66,7 +70,8 @@ export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, se
     h('h2', { style: { color: '#edeae2', margin: '0 0 4px' } }, 'Dit væskemål'),
     !goal && !editing && h('div', null,
       h('p', null, `Du har drukket ${ml(p.total)} ml. Tryk på glasset for et glas (${GLAS_ML} ml). Sæt et dagligt mål, så fyldes glasset mod dit mål; indtil da viser det ${ml(GLAS_UDEN_MAAL_ML)} ml.`),
-      h('p', null, 'Din coach sætter dit vandmål her.')),
+      // 2942 (Marc 4. dec., fund 2 b): vandmålet er atletens eget.
+      h('p', null, vandmaalTekst(typeof onGoalSaved === 'function'))),
     goal && h('p', { role: 'status', 'aria-live': 'polite', style: { fontSize: '1.15em', margin: '4px 0' } },
       p.reached ? `Mål nået (${ml(goal)} ml).` : `${ml(p.total)} af ${ml(goal)} ml. ${ml(p.missing)} ml tilbage.`),
     (!goal || editing) && form,
