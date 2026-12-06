@@ -5,6 +5,7 @@ import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone
 import { readTodayMeals, copyYesterdayMeals, undoCopiedMeals, yesterdayToCopy, readLastWeights, readTodayPlan, planLine } from './todayRead.mjs'
 import { u6Enabled } from '../../u6/flag.mjs'
 import { planFirstSetPrefill } from '../../u6/planWeight.mjs'
+import DayFeeling from '../../u7/DayFeeling.mjs'
 
 // Hooks hentes via navnerummet, som i U3's kort: lukkede prøveharnesser kan erstatte 'react'
 // for forsiden. Kortet skriver kun gennem værtens eksisterende logWeight og saveReadiness:
@@ -114,7 +115,12 @@ export default function TodayCard(props) {
   const training = props.u5Training
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
     training: training ? { ...training, today: true } : null, meal: showMeals ? mealData : null }, { passKort: true })
-  if (!model.headline) return null
+  // Ordre 2991 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"): søvnkvalitet og smerte tastes her i
+  // dagsformen, ikke under Mere i dag. Samme DayFeeling og samme kolonner i tracking_daily_v1; værten giver
+  // u7DayFeeling ({ client, storage }), når søvn og smerte gælder for atleten. Rækken står, også når resten er logget.
+  const feelingProps = props.u7DayFeeling ? { key: 'feeling', athleteId, today, client: props.u7DayFeeling.client, storage: props.u7DayFeeling.storage } : null
+  const feeling = () => feelingProps ? h(DayFeeling, { ...feelingProps, inline: true }) : null
+  if (!model.headline) return feelingProps ? h(DayFeeling, feelingProps) : null
   // 2411: lige efter en gem i Kost monteres kortet igen; vent på måltider og plan, så "Klaret: mad" ikke mangler et øjeblik (kun efter en gem, så øvrige visninger er uændrede).
   const venterMad = showMeals && harNyKostGem(athleteId, today) && (!(meals?.athleteId === athleteId && meals?.day === today) || (typeof readPlan === 'function' && !(planLaest?.athleteId === athleteId && planLaest?.day === today)))
   if (venterMad && meals?.status !== 'error') return null
@@ -252,5 +258,6 @@ export default function TodayCard(props) {
     !model.missing.includes('meal') && model.free > 0 && h('p', { style: { ...hint, margin: '4px 0 0' }, 'data-u5-meal-free': '' }, `+ ${model.free} fri`),
     // 2353: lukkede kopien Mad-rækken, står Fortryd lige under overskriften, så den ses over folden på 390 px.
     !model.missing.includes('meal') && undoRow(),
-    ...shownOrder(model.missing).map(key => rows[key]?.()))
+    ...shownOrder(model.missing).map(key => rows[key]?.()),
+    feeling())
 }
