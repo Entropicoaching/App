@@ -32,7 +32,7 @@ test('summary: zero, partial, complete, no sets and frozen input', () => {
   Object.freeze(p.exerciseLogs); Object.freeze(session.exercises); Object.freeze(session); Object.freeze(p)
   assert.equal(read().done, 3)
   assert.ok(read().exercises.every(e => e.missing === 0))
-  assert.deepEqual(sessionSummary(null, [], {}, now), { done: 0, total: 0, exercises: [], highestRpe: null })
+  assert.deepEqual(sessionSummary(null, [], {}, now), { done: 0, skipped: 0, total: 0, exercises: [], highestRpe: null })
 })
 
 test('summary: daily decimal metrics omit old/future/skipped/invalid data; zero kg and zero RPE survive', () => {
@@ -44,7 +44,7 @@ test('summary: daily decimal metrics omit old/future/skipped/invalid data; zero 
   assert.equal(result.exercises[0].heaviest, '65,25 kg × 5')
   assert.equal(result.exercises[1].heaviest, '0 kg × 5')
   for (const extra of [{ logged_at: '2026-11-02T10:00:00Z' }, { logged_at: '2026-11-03T13:00:00Z' },
-    { logged_at: '2026-11-03' }, { logged_at: '2026-02-30T10:00:00Z' }, { skipped: true }]) {
+    { logged_at: '2026-11-03' }, { logged_at: '2026-02-30T10:00:00Z' }]) {
     result = sessionSummary(session, [row('a', 1, { weight: 999, rpe_actual: 10, ...extra })], p, now)
     assert.equal(result.done, 1); assert.equal(result.highestRpe, null); assert.equal(result.exercises[0].heaviest, null)
   }
@@ -52,6 +52,9 @@ test('summary: daily decimal metrics omit old/future/skipped/invalid data; zero 
     result = sessionSummary(session, [row('a', 1, { rpe_actual: value })], p, now)
     assert.equal(result.highestRpe, null)
   }
+  // Ordre 2980: et sprunget sæt bærer ingen målinger og tælles for sig, ikke som klaret.
+  result = sessionSummary(session, [row('a', 1, { weight: 999, rpe_actual: 10, skipped: true })], p, now)
+  assert.deepEqual([result.done, result.skipped, result.highestRpe, result.exercises[0].heaviest], [0, 1, null, null])
   result = sessionSummary(session, [row('a', 1, { logged_at: '2026-11-02T23:30:00Z', rpe_actual: 7 })], p, now)
   assert.equal(result.highestRpe, '7') // Copenhagen's current calendar day.
 })

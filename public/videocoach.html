@@ -5008,6 +5008,22 @@ function analyzeCleanPath(path) {
     }
     unseen.sort((p, q) => p.start - q.start);
   }
+  // ORDRE 2947 (Marc 4. dec.: "den cuttede sidste rep af"). Mister sporeren stangen, holder den sidste sikre punkt
+  // (billederne ugyldige). Ses stangen først igen ved gulvet, eller slet ikke før klippets slut, ligner hullet hvile:
+  // det bliver hverken en optur eller et usynligt løft ovenfor, og et løft kunne forsvinde i stilhed. Et sådant hul på
+  // mindst 0,5 s står i analysis.lost, så tabet meldes (kvalitetsflaget tracker_lost, coachens og atletens tekst).
+  // Huller inde i en talt optur er allerede meldt som usikker fart, og usete løft står i unseen.
+  const lost = [];
+  for (let index = 0, from = -1; index <= n; index++) {
+    if (index < n && !raw.valid[index]) { if (from < 0) from = index; continue; }
+    if (from < 0) continue;
+    const a = from, b = index - 1;
+    from = -1;
+    const seconds = raw.times[b] - raw.times[Math.max(0, a - 1)];
+    if (seconds < .5 || unseen.some(rep => rep.start <= b + 1 && rep.end >= a - 1)
+      || detected.some(rep => rep.start < a && rep.end > b)) continue;
+    lost.push({start:a,end:b,seconds:+seconds.toFixed(2)});
+  }
   const phase = (kind, startIndex, endIndex) => ({kind,
     start:Math.max(0, Math.min(n - 1, startIndex)),
     end:Math.max(0, Math.min(n - 1, Math.max(startIndex, endIndex)))});
@@ -5106,6 +5122,7 @@ function analyzeCleanPath(path) {
     visualPts:buildVisualBarPath(imagePts, raw.valid, raw.times),vel:velocity,reps,phases,
     camMaxPx:cam ? Math.max(0, ...cam.map(point => Math.hypot(point.x, point.y))) : null,
     unseen,   // ORDRE 2031v: løft, der ikke kunne ses (skiven dækket hele opturen), {start,end} i billeder
+    lost,     // ORDRE 2947: sporingen mistede stangen uden at et løft kunne ses, {start,end,seconds}
     rawCount:n,reviewStartTime:raw.start,reviewEndTime:raw.end,
     effPct:pathLength > 0 ? Math.round(range / pathLength * 100) : null,
     hystCm:downX.length > 3 && upX.length > 3
@@ -6149,6 +6166,18 @@ function rlInit(p0,radius,path){
   return usable?{ref,off,k:1,tryK:0,good:null,ok:null,low:0,pending:null}:null;
 }
 
+// ORDRE 2964 (Marc 16. nov.: "så skal videocoach dæleme også virke"). Loftet stoppede dødløftsporingen efter 10 s på
+// uret uden godkendt billede. Mens stangen er tabt, søges der dyrt i hvert billede, så på en langsom maskine var 10 s
+// kun 1 til 2,5 s video: i en triple med hvile bagefter stoppede sporingen 0,1 s før skiven kunne ses igen på gulvet
+// (målt i video:regression --saet=gulv), og resten af klippet blev aldrig sporet. Nu stopper loftet, når der ikke er
+// kommet et billede i 10 s (det, loftet blev lavet til: billedleveringen går i stå), når stangen har været tabt i 6 s
+// video (tilbagefangstens søgevindue, så ens på hurtige og langsomme maskiner), eller efter 40 s på uret uden
+// godkendt billede (coachen venter aldrig minutter). Genfindingen selv er uændret: kun et sikkert fund fortsætter banen.
+const VC_LOST_FRAME_MS=10000,VC_LOST_MEDIA_S=6,VC_LOST_WALL_MS=40000;
+function vcLostBudgetStop({sinceFrameMs,sinceAcceptedMs,lostMediaS=0}){
+  return sinceFrameMs>VC_LOST_FRAME_MS||sinceAcceptedMs>VC_LOST_WALL_MS||lostMediaS>=VC_LOST_MEDIA_S;
+}
+
 async function startMultipointTracking(p0, session = analysisSession || createAnalysisSession(), options = {}) {
   awaitBarClick=false;tracking=true;barBtn.textContent='⏹ Stop sporing';
   // ORDRE 43 · baseline: kun FØRSTE gang trackeren kører for denne analyse -
@@ -6283,7 +6312,7 @@ async function startMultipointTracking(p0, session = analysisSession || createAn
   // en coach hængende i minutter. Sporingen INDTIL tabet er uændret byte for
   // byte; dette stopper den kun, det ændrer intet ved selve søge- eller
   // accept/afvisnings-logikken.
-  const LOST_BUDGET_MS=10000;
+  // ORDRE 2964: loftets grænser står nu i vcLostBudgetStop (lige før startMultipointTracking).
   // ORDRE 225 · commit 2 (rettet) — en setTimeout ARMERET INDEFRA selve
   // processFrame (dvs. inde i requestVideoFrameCallback-kædens egen
   // kaldsstak) viste sig IKKE at fyre under det observerede hæng, selvom en
@@ -6296,7 +6325,7 @@ async function startMultipointTracking(p0, session = analysisSession || createAn
   // requestVideoFrameCallback-loopet starter (ikke inde i processFrame),
   // der blot LÆSER en almindelig variabel (lastAcceptedRealMs, en synkron
   // tildeling - ingen ny timer-registrering fra rVFC-konteksten).
-  let lastAcceptedRealMs=performance.now(),lostBudgetExceeded=false;
+  let lastAcceptedRealMs=performance.now(),lastFrameRealMs=lastAcceptedRealMs,lastAcceptedMediaT=null,lostBudgetExceeded=false;
   const onLostBudgetExceeded=()=>{
     if(!tracking||lostBudgetExceeded)return;
     lostBudgetExceeded=true;path.lostTimeoutAt=anchorTime;path.lostTimeoutRep=repInProgress;
@@ -6308,7 +6337,8 @@ async function startMultipointTracking(p0, session = analysisSession || createAn
   };
   const lostWatchdogInterval=deadliftMode?setInterval(()=>{
     if(!tracking||lostBudgetExceeded){clearInterval(lostWatchdogInterval);return;}
-    if(performance.now()-lastAcceptedRealMs>LOST_BUDGET_MS)onLostBudgetExceeded();
+    const now=performance.now();   // ORDRE 2964: se vcLostBudgetStop
+    if(vcLostBudgetStop({sinceFrameMs:now-lastFrameRealMs,sinceAcceptedMs:now-lastAcceptedRealMs}))onLostBudgetExceeded();
   },1000):null;
   if(features.length<5){
     tracking=false;path.lowConf=(path.lowConf||0)+1;path.superseded=true;path.rejectReason='features';
@@ -6739,6 +6769,11 @@ async function startMultipointTracking(p0, session = analysisSession || createAn
       }
     }
     if(deadliftMode&&accepted)lastAcceptedRealMs=performance.now();
+    if(deadliftMode){   // ORDRE 2964: loftet måler også tabet i video (se vcLostBudgetStop)
+      lastFrameRealMs=performance.now();
+      if(accepted||lastAcceptedMediaT==null)lastAcceptedMediaT=tNow;
+      else if(vcLostBudgetStop({sinceFrameMs:0,sinceAcceptedMs:0,lostMediaS:tNow-lastAcceptedMediaT}))onLostBudgetExceeded();
+    }
     let outputPoint={...cur};
     if(benchMode){
       // Trackeren beholder sit uredigerede center internt. Ved langsom bænk
@@ -10543,6 +10578,17 @@ function vcV3Findings(items, lowConfPct) {
   });
 }
 
+// ORDRE 2947: et tab, hvor sporingen mistede stangen uden at et løft kunne ses (analysis.lost), meldes også som
+// tracker_lost, selv når under 15 % af billederne var usikre (Marcs triple: to reps og quality_flags tom). Det samme
+// gælder, når sporingens loft stoppede den (lostTimeoutAt), efter at der allerede var talt reps.
+function vcV3QualityFlags({ lowConfPct, reps, vals, lost, stopped = false }) {
+  const flags = [];
+  if (lowConfPct > 15 || (Array.isArray(lost) && lost.length) || stopped) flags.push('tracker_lost');
+  if (!reps.length) flags.push('rep_segmentation_uncertain');
+  if (vals.positionModelQualityPct > 25) flags.push('position_measurement_uncertain');
+  return flags;
+}
+
 function buildV3AnalysisPayload({ athleteId, athleteName, lift, variation,
   parsed, path, vals, legacy, baselines = [], sourceMode = 'coach_web', forcedClientId = null }) {
   // ORDRE 57 · commit 2: fuldførelse af en afventende atlet-video skal ramme
@@ -10554,10 +10600,8 @@ function buildV3AnalysisPayload({ athleteId, athleteName, lift, variation,
   }
   const reps = vcV3Reps(path);
   const lowConfPct = legacy.low_conf_pct == null ? null : legacy.low_conf_pct;
-  const flags = [];
-  if (lowConfPct > 15) flags.push('tracker_lost');
-  if (!reps.length) flags.push('rep_segmentation_uncertain');
-  if (vals.positionModelQualityPct > 25) flags.push('position_measurement_uncertain');
+  const flags = vcV3QualityFlags({ lowConfPct, reps, vals, lost: path && path.analysis && path.analysis.lost,
+    stopped: !!path && path.lostTimeoutAt != null });
   const normalizedLift = vcV3Lift(lift);
   const normalizedVariation = vcV3Variation(lift, variation);
   const v3Metrics = vcV3Metrics(vals, lowConfPct);
@@ -12320,8 +12364,12 @@ if (ATHLETE) {
     const drift = instantRepDriftCm(path);
     // ORDRE 2031v: et løft, hvor skiven var dækket hele opturen, siges højt i stedet for stilhed.
     const unseen = path?.analysis?.unseen?.length || 0;
+    // ORDRE 2947: mistede sporingen stangen uden at et løft kunne ses, siges det, så reptallet ikke ser sikkert ud.
+    const lostS = (path?.analysis?.lost || []).reduce((sum, gap) => sum + gap.seconds, 0);
     athleteInstantHead.textContent = `${reps.length} rep${reps.length === 1 ? '' : 's'} fundet` +
-      (unseen ? ` · ${unseen} løft kunne ikke ses` : '');
+      (unseen ? ` · ${unseen} løft kunne ikke ses` : '') +
+      (lostS ? ` · sporingen mistede stangen i ${lostS.toFixed(1).replace('.', ',')} s, tjek reptallet`
+        : path?.lostTimeoutAt != null ? ` · sporingen mistede stangen ved ${path.lostTimeoutAt.toFixed(1).replace('.', ',')} s, tjek reptallet` : '');
     syncTailCutNote(path);
     athleteInstantRows.innerHTML = reps.map((rep, i) => {
       const cm = drift[i] != null ? `${drift[i]} cm sidelæns` : 'afvigelse ukendt';
