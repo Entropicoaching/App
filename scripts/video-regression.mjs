@@ -21,6 +21,8 @@ const FACIT = join(root, 'docs', 'videocoach', 'regression-facit.json')
 const args = process.argv.slice(2)
 const arg = (n, d = '') => (args.find(a => a.startsWith(`--${n}=`)) || `--${n}=${d}`).split('=').slice(1).join('=')
 const SKRIV = args.includes('--skriv-facit')
+const GULV = arg('saet') === 'gulv'
+const ANALYSE = arg('analyse') // fx --analyse=squat: mål klippene med et andet valgt løft
 const KUN = arg('kun')
 const UD = arg('ud')
 
@@ -63,16 +65,37 @@ export const KLIP = [
   k('squat-haand-grov-30', 'squat', 30, { kamera: 'haand-grov' }),
   k('squat-ryst-30', 'squat', 30, { kamera: 'ryst' }),
 ]
+// ORDRE 2940: dødløft fra gulvet, målt med det løft, atleten har valgt (analyse). Ikke i facit; --saet=gulv kræver,
+// at reptallet er det tegnede. hale: sekunder fra sidste nedsænkning til klippets slut (0.1 er tre frames ved 30 fps).
+const g = (navn, fps, optur, hale, ekstra = {}) => k(navn, 'doed', fps, { gulv: true, optur, hale, analyse: 'deadlift', ...ekstra })
+export const KLIP_GULV = [
+  g('doed-gulv-triple-30', 30, OPTUR.slice(0, 3), 0.1), g('doed-gulv-triple-60', 60, OPTUR.slice(0, 3), 0.1),
+  g('doed-gulv-triple-haand-30', 30, OPTUR.slice(0, 3), 0.1, { kamera: 'haand' }),
+  g('doed-gulv-single-30', 30, OPTUR.slice(0, 1), 0.1),
+  g('doed-gulv-triple-lockout-30', 30, OPTUR.slice(0, 3), -1.5), g('doed-gulv-triple-halvned-30', 30, OPTUR.slice(0, 3), -0.9),
+  g('doed-gulv-single-lockout-30', 30, OPTUR.slice(0, 1), -1.5),
+]
 
 // Tidslinjen er ren funktion af klippets definition, så siden og noden regner det samme.
 const glat = x => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c) }
 export function tidslinje(c) {
   const L = LIFT[c.lift], led = []
   let T = 1
+  if (c.gulv) return tidslinjeGulv(c, L)
   for (const o of c.optur) { led.push({ a: T, b: T + 1.1, fra: L.top, til: L.bund }); T += 1.1 + 0.3; led.push({ a: T, b: T + o, fra: L.bund, til: L.top, op: true }); T += o + 0.9 }
   const slut = T + 1
   const vinduer = led.filter(s => s.op).map(s => ({ start: s.a, end: s.b }))
   return { led, slut, vinduer, start: 0.5 }
+}
+
+// ORDRE 2940: dødløft fra gulvet (Marc 4. dec.: "satte en triplle ind på dødløft og den cuttede sidste rep af").
+// Stangen starter i bund, trækkes op, holdes, sænkes og hviler; klippet stopper c.hale sekunder efter sidste nedsænkning.
+function tidslinjeGulv(c, L) {
+  const led = []
+  let T = 1
+  for (const o of c.optur) { led.push({ a: T, b: T + o, fra: L.bund, til: L.top, op: true }); T += o + 0.6; led.push({ a: T, b: T + 1.0, fra: L.top, til: L.bund }); T += 1.0 + 1.0 }
+  const slut = T - 1.0 + c.hale
+  return { led, slut, vinduer: led.filter(s => s.op).map(s => ({ start: s.a, end: s.b })), start: 0.5 }
 }
 
 const SIDE_GEN = () => `<!doctype html><body><script>
@@ -93,9 +116,9 @@ for(let i=0;i<700;i++){const v=40+Math.floor(hash(i,1.5)*150);og.fillStyle='rgb(
 const kamera=(t,m)=>{if(m==='stativ')return{x:0,y:0};const s=m==='haand-grov'?2:1;
   if(m==='ryst')return{x:5*Math.sin(t*3.7*6.2832)+2*Math.sin(t*6.3*6.2832),y:5*Math.sin(t*4.3*6.2832+1)+2*Math.sin(t*7.1*6.2832)};
   return{x:s*(25*Math.sin(t/7.3*6.2832+.4)+4*Math.sin(t*4.3*6.2832)),y:s*(40*Math.sin(t/6.1*6.2832+1.2)+18*Math.sin(t/2.6*6.2832+.5)+4*Math.sin(t*3.7*6.2832+2)+1.5*Math.sin(t*6.3*6.2832))}};
-function tidslinje(c){const L=LIFT[c.lift],led=[];let T=1;for(const o of c.optur){led.push({a:T,b:T+1.1,fra:L.top,til:L.bund});T+=1.4;led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.9}return{led,slut:T+1}}
+function tidslinje(c){const L=LIFT[c.lift],led=[];let T=1;if(c.gulv){for(const o of c.optur){led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.6;led.push({a:T,b:T+1,fra:L.top,til:L.bund});T+=2}return{led,slut:T-1+c.hale}}for(const o of c.optur){led.push({a:T,b:T+1.1,fra:L.top,til:L.bund});T+=1.4;led.push({a:T,b:T+o,fra:L.bund,til:L.top});T+=o+.9}return{led,slut:T+1}}
 function tegn(c,tl,t){
-  const L=LIFT[c.lift];let y=L.top;for(const s of tl.led){if(t>=s.b)y=s.til;else if(t>=s.a){y=s.fra+(s.til-s.fra)*sm((t-s.a)/(s.b-s.a));break}else break}
+  const L=LIFT[c.lift];let y=tl.led[0].fra;for(const s of tl.led){if(t>=s.b)y=s.til;else if(t>=s.a){y=s.fra+(s.til-s.fra)*sm((t-s.a)/(s.b-s.a));break}else break}
   const cam=kamera(t,c.kamera),u=t/tl.slut;
   const R=L.r*(c.size==='vokser'?1+.3*sm(u):c.size==='skrumper'?1-.25*sm(u):1);
   g.save();g.setTransform(1,0,0,1,0,0);
@@ -188,7 +211,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'video-regression-'))
 const maalinger = {}
 let browser
 try {
-  const sat = KLIP.filter(c => c.navn.includes(KUN))
+  const sat = (GULV ? KLIP_GULV : KLIP).filter(c => c.navn.includes(KUN))
   if (!sat.length) throw new Error(`ingen klip matcher --kun=${KUN}`)
   browser = await chromium.launch({ headless: true, channel: 'msedge' })
   const gen = await browser.newPage({ viewport: { width: 400, height: 400 } })
@@ -207,7 +230,7 @@ try {
     const dims = await page.evaluate(() => ({ w: video.videoWidth, h: video.videoHeight }))
     await page.evaluate(([w, h, r]) => window.__init(w, h, r), [dims.w, dims.h, res.p0.r])
     const tl = tidslinje(c)
-    const m = await page.evaluate(([s, p0, l]) => window.koer(s, p0, l), [tl.start, res.p0, c.lift])
+    const m = await page.evaluate(([s, p0, l]) => window.koer(s, p0, l), [tl.start, res.p0, ANALYSE || c.analyse || c.lift])
     await page.close()
     maalinger[c.navn] = { forventedeReps: tl.vinduer.length, reps: m.reps.length, fart: m.reps.map(r => r.mcv), kameraFlyttet: m.reps.map(r => r.camMoved), punkter: m.pts, gyldige: m.gyldige, kameraMaalt: m.cam, camMaxPx: m.camMaxPx }
     console.log(`${c.navn}: ${m.reps.length}/${tl.vinduer.length} reps, fart ${m.reps.map(r => (+r.mcv).toFixed(3)).join(' ')} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
@@ -217,6 +240,11 @@ try {
   rmSync(tmp, { recursive: true, force: true })
 }
 if (UD) writeFileSync(UD, JSON.stringify(maalinger, null, 1) + '\n')
+if (GULV) {
+  const fejl = Object.entries(maalinger).filter(([, m]) => m.reps !== m.forventedeReps).map(([navn, m]) => `${navn}: ${m.reps} af ${m.forventedeReps} reps`)
+  console.log(fejl.length ? `FEJL (${fejl.length}):\n${fejl.join('\n')}` : `GRØN: ${Object.keys(maalinger).length} dødløftklip fra gulvet, alle reps talt.`)
+  process.exit(fejl.length ? 1 : 0)
+}
 
 if (SKRIV) {
   if (KUN) { console.error('--skriv-facit kræver hele sættet (ingen --kun)'); process.exit(1) }

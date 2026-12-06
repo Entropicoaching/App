@@ -28,7 +28,7 @@ async function kør(medAfvigelse) {
   await p.getByRole('button', { name: 'Log ind' }).click(); await p.locator('[data-coach-idag]').waitFor({ timeout: 20000 })
   const opg = p.getByRole('button', { name: /Video venter på feedback/ }); await opg.first().waitFor({ timeout: 15000 }); await opg.first().click()
   const d = p.getByRole('dialog'); await d.waitFor({ timeout: 30000 })
-  const felt = d.locator('textarea[maxlength="600"]').nth(2); await felt.waitFor({ timeout: 15000 }); await p.waitForTimeout(500)
+  const felt = d.locator('label', { hasText: 'Næste gang' }).locator('textarea'); await felt.waitFor({ timeout: 15000 }); await p.waitForTimeout(500)
   const foerst = await felt.inputValue()
   let rettet = '', slettet = 'x'
   if (foerst) { await felt.fill('Hold brystet oppe.'); rettet = await felt.inputValue(); await felt.fill(''); slettet = await felt.inputValue() }
