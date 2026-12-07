@@ -20,16 +20,16 @@ const four = [row('2026-11-02', 2000, 100), row('2026-11-03', 3000, 200),
 test('week averages: one line per calendar week, oldest first, empty week says no log, no goals shows no reached', async t => {
   const { list } = await lines(t, four)
   assert.deepEqual(list, ['Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt', 'Uge 46: ingen log',
-    'Uge 47: snit 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt', 'Uge 48: snit 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt'])
+    'Uge 47: 1 dag logget · 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt', 'Uge 48: 1 dag logget · 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt'])
 })
 
 test('week averages: with goals each line adds days reached', async t => {
   const { list } = await lines(t, four, { kcal_target: 2500, protein_target: 165 })
   assert.equal(list[0], 'Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 1 dag')
   assert.equal(list[1], 'Uge 46: ingen log')
-  assert.equal(list[2], 'Uge 47: snit 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 0 dage')
+  assert.equal(list[2], 'Uge 47: 1 dag logget · 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 0 dage')
   const one = await lines(t, four, { protein_target: 165 })
-  assert.equal(one.list[3], 'Uge 48: snit 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt · mål nået 1 dag')
+  assert.equal(one.list[3], 'Uge 48: 1 dag logget · 2.600 kcal · 170 g protein · 5 g kulhydrat · 2 g fedt · mål nået 1 dag')
 })
 
 test('week averages: existing trend line stays and paragraph count is unchanged', async t => {

@@ -1,6 +1,6 @@
 import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
-import { danskDato, shoppingWindow, grossLabel, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
+import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
@@ -38,7 +38,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   return h('section', { 'aria-label': 'Indkøb fra kostplanen', style: { padding: 16, width: '100%', maxWidth: '42rem', boxSizing: 'border-box', overflowWrap: 'anywhere', textAlign: 'left' } },
     !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
     ...krop(
-    h('p', null, grossLabel),
+    // 3170: skærmen forklarer bruttobehov i atletens ord; kopiteksten (grossLabel) er uændret.
+    h('p', null, 'Bruttobehov: hele mængden til de valgte dage. Det, du har hjemme, er ikke trukket fra.'),
     // Ordre 2127: forklaringen står åben, mens der ikke er nogen liste; med en liste ligger den foldet i "Om listen".
     !s?.complete && h('p', null, vaelgDage),
     h('fieldset', null, h('legend', null, 'Dage til indkøb'),

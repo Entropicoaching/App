@@ -43,7 +43,8 @@ function weekAverageText(week, macros) {
   if (!week.loggedDays) return label + 'ingen log'
   const { kcal, protein } = week.averages
   if (kcal === null || protein === null) return label + 'snit kan ikke vises'
-  const parts = [`snit ${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
+  // 3170: én logget dag er ikke et snit (weekText siger 'for få dage til et gennemsnit'); tallene står som dagens.
+  const parts = [`${week.loggedDays === 1 ? '1 dag logget · ' : 'snit '}${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
   if (macros) parts.push(`${displayNumber(macros.carb)} g kulhydrat`, `${displayNumber(macros.fat)} g fedt`)
   const reached = [['kcal-mål', week.reached.kcal], ['proteinmål', week.reached.protein]].filter(([, days]) => days !== null)
   const dayText = days => days + (days === 1 ? ' dag' : ' dage')
