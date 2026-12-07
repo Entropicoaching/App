@@ -45,8 +45,9 @@ async function main() {
     const dag = atlet.locator('section[aria-label="Atletens stævnedag"]')
     await dag.getByText('Squat · forsøg 1 · 140 kg').waitFor()
     const afgoer = async (lift, valg) => {
-      await dag.locator('select').selectOption(lift)
-      for (const [i, v] of valg.entries()) await dag.locator('fieldset').nth(i).getByLabel(v, { exact: true }).check()
+      // 2982: alle tre løft står på samme side, ingen løftvælger.
+      const base = ['squat', 'bench', 'deadlift'].indexOf(lift) * 3
+      for (const [i, v] of valg.entries()) await dag.locator('fieldset').nth(base + i).getByLabel(v, { exact: true }).check()
     }
     await afgoer('squat', ['Godkendt', 'Godkendt', 'Ikke godkendt'])
     await afgoer('bench', ['Godkendt', 'Ikke godkendt', 'Godkendt'])
