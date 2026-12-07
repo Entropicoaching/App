@@ -11,6 +11,13 @@ export function useState(initial) {
   }]
 }
 export const useRef = value => useState(() => ({ current: value }))[0]
+export function useCallback(callback, deps) {
+  const { slots } = active, index = active.index++
+  const prior = slots[index]
+  if (prior && deps.every((value, i) => Object.is(value, prior.deps[i]))) return prior.callback
+  slots[index] = { deps, callback }
+  return callback
+}
 export function useEffect(callback, deps) {
   const { slots, host } = active, index = active.index++
   const prior = slots[index]
