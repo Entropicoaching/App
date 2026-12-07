@@ -374,14 +374,16 @@ export function lavProgramHandlinger({
   async function addSession(weekId) {
     const week = weeks.find(w => w.id === weekId)
     const nextOrder = (week?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
-    const { error } = await supabase.from('sessions').insert({
+    const { data: ny, error } = await supabase.from('sessions').insert({
       week_id: weekId,
       title: sessionForm.title || 'Træning',
       session_order: nextOrder,
       weekday: sessionForm.weekday ?? null,
-    })
+    }).select().single()
     if (error) { visSkrivefejl('Træningen', error); return }
     setAddingSession(null)
+    // 3101: den nye træning åbner selv, så coachen kan tilføje øvelse uden et ekstra tryk.
+    if (ny?.id) setOpenSessionId?.(ny.id)
     setSessionForm({ title: '', weekday: null })
     fetchWeeks(selectedAthlete.id)
   }
