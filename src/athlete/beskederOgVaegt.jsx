@@ -80,8 +80,10 @@ export function lavBeskederOgVaegt({
     const todayStr = today()
     const existing = weightLogs.find(l => l.logged_at === todayStr)
     const ok = await runGuardedWrite(
+      // Ordre 3207: en rettelse, der rammer 0 rækker (RLS, slettet række), er en fejl, ikke "gemt".
       () => existing
-        ? supabase.from('weight_logs').update({ weight }).eq('id', existing.id)
+        ? supabase.from('weight_logs').update({ weight }).eq('id', existing.id).select('id')
+          .then(result => result.error || result.data?.length ? result : { ...result, error: new Error('Vægtrettelsen ramte ingen række') })
         : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: todayStr }),
       error => {
         logFrontendError('logWeight fejlede', error, athlete.id)

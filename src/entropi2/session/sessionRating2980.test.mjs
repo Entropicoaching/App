@@ -119,14 +119,23 @@ test('ingen vurdering uden skriver, med sæt tilbage eller når passet allerede 
 
 test('writeSessionRating skriver athlete_rating og athlete_comment på sessionen', async () => {
   const seen = []
-  const client = { from: table => ({ update: values => ({ eq: async (col, id) => { seen.push([table, values, col, id]); return { error: null } } }) }) }
+  const client = { from: table => ({ update: values => ({ eq: (col, id) => ({ select: async cols => {
+    seen.push([table, values, col, id, cols]); return { data: [{ id }], error: null } } }) }) }) }
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, comment: ' fin ', client }), true)
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 3, comment: '', client }), true)
-  assert.deepEqual(seen, [['sessions', { athlete_rating: 4, athlete_comment: 'fin' }, 'id', 's1'],
-    ['sessions', { athlete_rating: 3, athlete_comment: null }, 'id', 's1']])
-  const failing = { from: () => ({ update: () => ({ eq: async () => ({ error: { message: 'x' } }) }) }) }
+  assert.deepEqual(seen, [['sessions', { athlete_rating: 4, athlete_comment: 'fin' }, 'id', 's1', 'id'],
+    ['sessions', { athlete_rating: 3, athlete_comment: null }, 'id', 's1', 'id']])
+  const failing = { from: () => ({ update: () => ({ eq: () => ({ select: async () => ({ data: null, error: { message: 'x' } }) }) }) }) }
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: failing }), false)
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: { from() { throw new Error('x') } } }), false)
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 6, client }), false)
   assert.equal(await writeSessionRating({ rating: 4, client }), false)
+})
+
+// Ordre 3207: 0 opdaterede rækker (RLS, slettet pas) melder ikke "gemt".
+test('3207: vurdering, der rammer 0 rækker, er ikke gemt', async () => {
+  const rows = data => ({ from: () => ({ update: () => ({ eq: () => ({ select: async () => ({ data, error: null }) }) }) }) })
+  assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: rows([]) }), false)
+  assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: rows(null) }), false)
+  assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: rows([{ id: 's1' }]) }), true)
 })
