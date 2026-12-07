@@ -23,6 +23,8 @@ export function setEnkelVisning(athleteId, on, storage = globalThis.localStorage
     if (!storage || !athleteId) return false
     if (on) storage.setItem(enkelVisningKey(athleteId), '1')
     else storage.removeItem(enkelVisningKey(athleteId))
+    // Ordre 3239: Program følger valget med det samme, også når atleten går fra Mig direkte til Program uden om Hjem.
+    markerEnkelProgram(athleteId, on === true)
     return true
   } catch {
     return false
