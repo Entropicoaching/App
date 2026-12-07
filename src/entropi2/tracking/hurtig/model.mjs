@@ -41,6 +41,13 @@ export function weightValue(value) {
   return number
 }
 
+// Ordre 3234: kun nye skrivninger afvises uden for grænsen; gamle rækker skal stadig kunne vises.
+export function weightValueTilSkrivning(value) {
+  const number = weightValue(value)
+  if (number < 30 || number > 250) throw new TypeError('Tjek tallet. Skriv din vægt i kg mellem 30 og 250.')
+  return number
+}
+
 export function cleanMeal(row) {
   const value = mealTemplateItems([row])?.[0]
   if (!value) return null
