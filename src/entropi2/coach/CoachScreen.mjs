@@ -289,11 +289,12 @@ export function CoachView(input = {}) {
   // ligger nu i én lukket fold "Flere tal" under atletens række, uden navnet gentaget.
   const detailsFor = athlete => {
     const reportRow = report?.ready ? report.rows.find(r => r.athlete.id === athlete.id) : null
-    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow) : []
+    const startDay = typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined
+    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow, { startDay, day: report.day }) : []
     const kost = model.nutritionState === 'ready' && model.nutrition.get(athlete.id)?.text
     const summary = model.summaries.find(row => row.athlete.id === athlete.id)
     const lines = [
-      ...(team ? teamAthleteLines(team, athlete.id, typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined) : []), ...reportLines,
+      ...(team ? teamAthleteLines(team, athlete.id, startDay) : []), ...reportLines,
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
