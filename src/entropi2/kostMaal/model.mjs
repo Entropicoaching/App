@@ -39,8 +39,11 @@ export function planMaalIDag(planDays, today) {
 export function vaegtklasseLinje(weightClass, latest) {
   const klasse = positive(weightClass), vejet = positive(latest?.weight)
   if (klasse === null || vejet === null) return null
-  const diff = Math.round((vejet - klasse) * 10) / 10
-  const tekst = diff === 0 ? 'på klassegrænsen' : `${displayNumber(Math.abs(diff))} kg ${diff > 0 ? 'over' : 'under'}`
+  // Urundet mod grænsen: 83,04 kg mod 83 er over, vist som "under 0,1 kg over".
+  const raa = vejet - klasse, diff = Math.round(raa * 10) / 10
+  const tekst = Math.abs(raa) < 1e-9 ? 'på klassegrænsen'
+    : diff === 0 ? `under 0,1 kg ${raa > 0 ? 'over' : 'under'}`
+      : `${displayNumber(Math.abs(diff))} kg ${diff > 0 ? 'over' : 'under'}`
   return `Vægtklasse ${displayNumber(klasse)} kg · ${tekst}`
 }
 const target = value => { const n = positive(value); return Number.isSafeInteger(n) && n <= 2147483647 ? n : null }

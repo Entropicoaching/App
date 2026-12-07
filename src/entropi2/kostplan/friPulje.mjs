@@ -134,7 +134,7 @@ export function aabneLoggedeIds(logs, meals) {
 }
 const kcalTal = row => Number(String(row.kcal).replace(',', '.')) || 0
 export function friStatus({ friKcal, logs, planNavne }) {
-  const pulje = num(friKcal) !== null && friKcal > 0 ? friKcal : 0
+  const pulje = num(friKcal) !== null && friKcal >= 1 ? friKcal : 0
   const raekker = Array.isArray(logs) ? logs : []
   const brugt = [...raekker.filter(erFriRaekke), ...uplanlagteRaekker(raekker, planNavne)]
     .reduce((n, row) => n + kcalTal(row), 0)
@@ -143,7 +143,7 @@ export function friStatus({ friKcal, logs, planNavne }) {
 export function friPost(stoerrelse, kcal) {
   const valgt = FRI_STOERRELSER.find(item => item.id === stoerrelse)
   const antal = valgt ? valgt.kcal : typeof kcal === 'string' ? Number(kcal.replace(',', '.')) : kcal
-  if (typeof antal !== 'number' || !Number.isFinite(antal) || antal <= 0 || antal > 3000) return null
+  if (typeof antal !== 'number' || !Number.isFinite(antal) || antal < 0.5 || antal > 3000) return null
   const rundet = Math.round(antal)
   return { meal: `${FRI_PREFIX}${valgt ? valgt.id : `${rundet} kcal`}`, kcal: rundet, protein: 0, carb: 0, fat: 0 }
 }

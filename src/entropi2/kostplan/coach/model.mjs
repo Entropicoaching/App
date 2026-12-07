@@ -1,5 +1,6 @@
 import { calculateNutrition } from '../beregning.mjs'
 import { createFood, sumDay } from '../foedevarer/index.mjs'
+import { DANSKE_DAGLIGVARER } from '../realisme.mjs'
 
 // Isolated contract. No client, storage, clock, environment or default food data.
 export const NAMESPACE = 'entropi2:kostplan:coach:v1'
@@ -132,7 +133,7 @@ export function generateMeals(template, catalog, kcal) {
   const base = totals(meals)
   if (!base || base.kcal <= 0) return null
   for (const meal of meals) for (const item of meal.items)
-    item.grams = Math.max(1, Math.round(number(item.grams) * kcal / base.kcal))
+    item.grams = Math.max(1, DANSKE_DAGLIGVARER[item.food?.name?.trim()]?.minGram ?? 1, Math.round(number(item.grams) * kcal / base.kcal))
   return totals(meals) ? meals : null
 }
 export function normalizePlan(raw, athleteId) {
