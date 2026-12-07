@@ -31,6 +31,7 @@ import { unikkeRekorder } from '../personalRecords.js'
 import { loadOfflineSets, overlayQueuedSets, loadQueuedRatings, overlayQueuedRatings } from '../offlineSetQueue.js'
 import { browserSaysOffline, seemsOffline } from '../offlineSession.js'
 import { loadOfflineSnapshot, saveOfflineSnapshot, snapshotLogsForWeek } from './offlineSnapshot.js'
+import { noterKostPakkeLaest } from './kostPakkeLive.mjs'
 
 // Ordre 2172: PostgREST svarer PGRST204 (Postgres 42703), når en kolonne ikke findes; her kun kolonnen hunger.
 export const manglerSultKolonne = error => (error?.code === 'PGRST204' || error?.code === '42703') && /hunger/.test(String(error?.message ?? ''))
@@ -75,6 +76,8 @@ export async function laesKostPakke(client, athleteId, now = new Date()) {
 // Feltet sættes på den hentede række i stedet for en kopi: AthleteView nøgler trænings-lease'en
 // (createTrainingLifetime) på selve rækkens identitet, og rækken er frisk fra klienten her.
 export async function medKostPakke(client, athlete, now) {
+  // Ordre 3051: login-læsningen tæller med i grænsen for de levende læsninger (kostPakkeLive.mjs).
+  noterKostPakkeLaest(athlete?.id)
   const kostPakke = await laesKostPakke(client, athlete?.id, now)
   if (kostPakke !== undefined && athlete != null && typeof athlete === 'object') athlete.kostPakke = kostPakke
   return athlete

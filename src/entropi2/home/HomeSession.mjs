@@ -13,6 +13,7 @@ import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { writeSessionRating } from './homeSessionRating.mjs'
+import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 
 // Ordre 2974: kortet hentes først, når ugen giver grund til det (bundleStoerrelse). Fejler hentningen, vises intet.
 function HomeCheckinAabner(props) {
@@ -110,6 +111,24 @@ export default function HomeSession(props) {
       () => { if (active) setWarmupRead({ athleteId, templates: [], failed: true }) })
     return () => { active = false }
   }, [props.enabled, athleteId, warmupReader])
+  // Ordre 3051: en klient uden kostpakke får Kost og "Log mad", når coachen aktiverer første kostplan, uden genindlæsning.
+  // Læses ved skift til Hjem og når appen kommer i forgrunden (højst én læsning pr. 60 s). Kun atleten selv.
+  // Feltet sættes på den viste række; en kopi af logInputs får værten (AthleteView) til at tegne fanen igen.
+  const kostLive = props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true &&
+    typeof props.setLogInputs === 'function' && props.athlete?.kostPakke === false
+  useEffect(() => {
+    if (!kostLive || !athleteId) return undefined
+    let active = true
+    const opdater = () => {
+      const current = latest.current
+      if (!active || current.athlete?.id !== athleteId) return
+      opdaterKostPakke(current.athlete, { read: current.readKostPakke, client: current.kostPakkeClient,
+        onAktiveret: () => { if (active) latest.current.setLogInputs?.(prev => ({ ...prev })) } }).catch(() => {})
+    }
+    opdater()
+    const afmeld = lytTilForgrund(opdater)
+    return () => { active = false; afmeld() }
+  }, [kostLive, athleteId])
   const weekId = props.enabled === true ? props.currentWeek?.id : undefined
   useEffect(() => {
     if (props.enabled !== true) return
