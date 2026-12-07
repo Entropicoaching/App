@@ -98,10 +98,26 @@ async function readDailyNow({ client, athleteId, from, to }) {
 // Gem kun de felter, der er givet. Først UPDATE af dagens række (athlete_id og dato kan ikke
 // flyttes); findes rækken ikke, INSERT. Kommer en anden skrivning først (23505), UPDATE igen.
 // Nøglen (athlete_id, logged_date) gør, at der aldrig bliver to rækker for samme dag.
-export async function saveDaily(args) {
+async function saveDailyUnshared(args) {
   unshare(args?.client)
   try { return await saveDailyNow(args) } finally { unshare(args?.client) }
 }
+// 3211 (F11): skrivninger for samme dag sendes én ad gangen i den rækkefølge, de kom. Så kan
+// et sent svar for et ældre vandtryk aldrig lægge sig over et nyere tryks total.
+const dayQueues = new WeakMap()
+export function saveDaily(args) {
+  const { client, athleteId, date } = args ?? {}
+  if (!client || (typeof client !== 'object' && typeof client !== 'function')) return saveDailyUnshared(args ?? {})
+  let queues = dayQueues.get(client)
+  if (!queues) dayQueues.set(client, queues = new Map())
+  const key = `${athleteId}|${date}`
+  const run = (queues.get(key) ?? Promise.resolve()).then(() => saveDailyUnshared(args))
+  const tail = run.catch(() => 'error')
+  queues.set(key, tail)
+  tail.then(() => { if (queues.get(key) === tail) queues.delete(key) })
+  return run
+}
+
 async function saveDailyNow({ client, athleteId, date, patch }) {
   const data = cleanDaily(patch)
   if (!validId(athleteId) || !validDay(date) || !data) return 'error'
