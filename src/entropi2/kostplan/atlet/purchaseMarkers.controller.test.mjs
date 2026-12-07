@@ -56,7 +56,7 @@ for (const kind of ['date', 'version', 'plan', 'grams', 'preparation', 'source',
       extra.athleteId = 'synthetic-other'
       for (const table of [tableNames[0], tableNames[2]]) for (const row of f.data[table]) row.athlete_id = extra.athleteId
     }
-    if (kind === 'today') { extra.today = dates[0]; extra.dates = dates }
+    if (kind === 'today') { extra.today = dates[2]; extra.dates = [dates[2]] }
     const changed = open(f, storage, extra); t.after(changed.dispose)
     assert.equal(await changed.load(), true)
     assert.deepEqual(changed.snapshot().purchases.bought, [])

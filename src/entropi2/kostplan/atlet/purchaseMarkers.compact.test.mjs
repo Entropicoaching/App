@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import ApprovedPlanShopping from './ApprovedPlanShopping.mjs'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { foodKey, sumApprovedShopping, formatApprovedShopping } from './approvedShoppingModel.mjs'
-import { openPurchaseMarkers, purchaseScope, purchaseNamespace, maxPurchaseBytes } from './purchaseMarkers.mjs'
+import { openPurchaseMarkers, purchaseScope, purchaseNamespace, maxPurchaseBytes, weekStart } from './purchaseMarkers.mjs'
 import { createPlanSnapshot } from '../planSnapshot.mjs'
 import { historyFixture, uuid } from '../dailyReference.fixture.mjs'
 import { food, mealNames, tableNames, today, athleteId } from './approvedShopping.fixture.mjs'
@@ -49,7 +49,7 @@ function realistic() {
 const optionsFor = evidence => ({ athleteId, today, evidence,
   result: sumApprovedShopping(today, evidence.map(d => d.date), evidence) })
 // Independent old representation is an oracle for exact, lossless expansion.
-const expanded = o => [o.athleteId, o.today, [...o.result.dates].sort(),
+const expanded = o => [o.athleteId, weekStart(o.today), [...o.result.dates].sort(),
   [...o.evidence].sort((a, b) => a.date.localeCompare(b.date)).map(d => [d.date, d.planId,
     d.versionId, d.versionNumber, d.effectiveFrom,
     d.meals.map(m => m.portions.map(p => [foodKey(p.food), String(p.grams)]))]),
@@ -88,7 +88,7 @@ test('realistic 3/4-day scope is lossless, bounded and persistent through explic
       for (const kind of ['actor', 'today', 'date', 'plan', 'version', 'number', 'effective', 'id', 'source', 'verification', 'prep', 'order', 'grams', 'gross', 'same-gross-key']) {
         const change = structuredClone(o), d = change.evidence[0], p = d.meals[0].portions[0]
         if (kind === 'actor') change.athleteId += '-other'
-        if (kind === 'today') change.today = '2026-11-06'
+        if (kind === 'today') change.today = '2026-11-16'
         if (kind === 'date') { change.evidence.pop(); change.result = sumApprovedShopping(today, change.evidence.map(d => d.date), change.evidence) }
         if (kind === 'plan') d.planId = uuid(92002)
         if (kind === 'version') d.versionId = uuid(92003)

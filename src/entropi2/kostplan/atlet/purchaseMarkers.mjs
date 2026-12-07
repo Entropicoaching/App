@@ -12,14 +12,21 @@ const list = (value, max, valid) => Array.isArray(value) && value.length <= max 
 const text = value => typeof value === 'string'
 const day = value => text(value) && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const grams = value => text(value) && /^(?:\d+(?:\.\d+)?|\d+(?:\.\d+)?e[+-]?\d+)$/.test(value) && Number(value) > 0 && Number.isFinite(Number(value))
+// 3233: markeringerne hører til ugen, ikke til kalenderdagen. Scopet bærer ugens mandag i stedet for i dag,
+// og en gemt post fra samme uge flyttes over på ingrediensernes nøgle, når dagsvinduet glider.
+export const weekStart = value => {
+  if (!day(value)) return value
+  const t = Date.parse(`${value}T00:00:00Z`)
+  return Number.isNaN(t) ? value : new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10)
+}
 // Validate a prior scope too: a different selected date/version may be replaced
 // by a user action, but foreign actors, malformed arrays and arbitrary JSON may not.
 function validLegacyScope(raw, athleteId) {
   const s = JSON.parse(raw)
   return Array.isArray(s) && s.length === 5 && s[0] === athleteId && day(s[1])
-    && list(s[2], 4, day) && s[2].length > 0 && new Set(s[2]).size === s[2].length
+    && list(s[2], 7, day) && s[2].length > 0 && new Set(s[2]).size === s[2].length
     && JSON.stringify(s[2]) === JSON.stringify([...s[2]].sort())
-    && list(s[3], 4, d => Array.isArray(d) && d.length === 6 && day(d[0]) && id(d[1]) && id(d[2])
+    && list(s[3], 7, d => Array.isArray(d) && d.length === 6 && day(d[0]) && id(d[1]) && id(d[2])
       && Number.isSafeInteger(d[3]) && d[3] > 0 && day(d[4])
       && list(d[5], 30, meal => list(meal, 100, p => Array.isArray(p) && p.length === 2
         && (text(p[0]) || (Number.isInteger(p[0]) && p[0] >= 0 && p[0] < s[4]?.length)) && grams(p[1]))))
@@ -149,6 +156,17 @@ function validScope(raw, athleteId) {
 // Called only after the controller has confirmed every selected approved day.
 // One bounded record per athlete; no enumeration, removal or other app keys.
 // Indices refer to the exact ordered ingredient identities in this scope.
+function scopeDays(evidence, ingredients) {
+  return [...evidence].sort((a, b) => a.date.localeCompare(b.date)).map(day => [day.date, day.planId,
+    day.versionId, day.versionNumber, day.effectiveFrom,
+    day.meals.map(meal => meal.portions.map(p => {
+      const identity = foodKey(p.food)
+      return [ingredients.get(identity) ?? identity, String(p.grams)]
+    }))])
+}
+// Dagens indhold med ingrediensreferencer foldet ud til nøgler, så to scopes kan sammenlignes dag for dag.
+const resolveDay = (d, keys) => JSON.stringify([...d.slice(0, 5),
+  d[5].map(meal => meal.map(([ref, g]) => [typeof ref === 'number' ? keys[ref] : ref, g]))])
 export function purchaseScope({ athleteId, today, result, evidence }) {
   if (!id(athleteId) || result?.complete !== true) throw TypeError('Unconfirmed shopping evidence')
   // The ordered gross items already contain each full foodKey exactly once.
@@ -157,18 +175,31 @@ export function purchaseScope({ athleteId, today, result, evidence }) {
   // from a literal identity; retain an unmatched identity verbatim rather than
   // allowing inconsistent evidence to alias an existing ingredient's marks.
   const ingredients = new Map(result.items.map((item, index) => [item.key, index]))
-  const legacy = JSON.stringify([athleteId, today, [...result.dates].sort(),
-    [...evidence].sort((a, b) => a.date.localeCompare(b.date)).map(day => [day.date, day.planId,
-      day.versionId, day.versionNumber, day.effectiveFrom,
-      day.meals.map(meal => meal.portions.map(p => {
-        const identity = foodKey(p.food)
-        return [ingredients.get(identity) ?? identity, String(p.grams)]
-      }))]),
+  const days = scopeDays(evidence, ingredients)
+  const legacy = JSON.stringify([athleteId, weekStart(today), [...result.dates].sort(), days,
     result.items.map(item => [item.key, item.grams, item.preparation])])
   // Preserve every supported legacy scope byte-for-byte; no read migration.
   if (bytes(legacy) <= maxPurchaseBytes / 2 || legacy.length > maxExpanded || bytes(legacy) > maxExpanded) return legacy
   const compact = pack(legacy)
   return compact !== null && bytes(compact) <= maxPurchaseBytes / 2 ? compact : legacy
+}
+
+// Samme uge og samme dage i overlappet: kun et glidende vindue (forbigåede dage ud, senere dage ind) må føre markeringer med.
+function sameOverlap(before, scope, result, today) {
+  const after = validScope(scope, before[0])
+  if (!after) return false
+  // Samme liste, kun gammel dagsnøgle i stedet for ugens mandag: behold alle markeringer.
+  if (JSON.stringify([before[0], weekStart(before[1]), ...before.slice(2)]) === JSON.stringify(after)) return true
+  // Uændret dagsvalg med andet scope er ændret grundlag, ikke et glidende vindue.
+  if (before[2].join() === [...result.dates].sort().join()) return false
+  // Kun forbigåede dage må være faldet ud af valget; et andet dagsvalg er en ny liste.
+  if (!before[2].every(d => result.dates.includes(d) || d < today)) return false
+  if (!result.dates.every(d => before[2].includes(d) || d > before[2].at(-1))) return false
+  const plans = rows => [...new Set(rows.map(d => d[1]))].sort().join()
+  const keys = [before[4].map(i => i[0]), result.items.map(i => i.key)]
+  const prior = new Map(before[3].map(d => [d[0], resolveDay(d, keys[0])]))
+  const overlap = after[3].filter(d => prior.has(d[0]))
+  return overlap.every(d => prior.get(d[0]) === resolveDay(d, keys[1])) && (overlap.length > 0 || plans(before[3]) === plans(after[3]))
 }
 
 export function openPurchaseMarkers({ athleteId, today, result, evidence, storage = browserStorage }) {
@@ -195,6 +226,10 @@ export function openPurchaseMarkers({ athleteId, today, result, evidence, storag
       if (value.scope === scope) {
         if (value.bought.some(i => i >= result.items.length)) throw Error('Foreign ingredient')
         bought = new Set(value.bought)
+      } else if (weekStart(checkedScope[1]) === weekStart(today) && sameOverlap(checkedScope, scope, result, today)) {
+        // Behold afkrydsningen på de ingredienser, der stadig er på listen.
+        const now = new Map(result.items.map((item, index) => [item.key, index]))
+        bought = new Set(value.bought.map(i => now.get(checkedScope[4][i][0])).filter(i => i !== undefined))
       }
     }
     persistent = true
