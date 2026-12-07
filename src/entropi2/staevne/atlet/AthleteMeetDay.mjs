@@ -1,7 +1,7 @@
 import { createElement as h, useId, useState } from 'react'
 import { LIFTS } from '../meetModel.mjs'
 import { OUTCOMES, emptyResults, planFingerprint, readPlans, summarize } from './athleteMeetModel.mjs'
-import { clearDraft, draftKey, loadDraft, saveDraft } from './athleteMeetDraft.mjs'
+import { clearDraft, draftKey, loadDraft, moveLegacyDraft, saveDraft } from './athleteMeetDraft.mjs'
 
 const kgText = value => String(value).replace('.', ',')
 const style = {
@@ -23,10 +23,12 @@ export default function AthleteMeetDay(props = {}) {
   const plans = readPlans(props.plans)
   if (!Object.keys(LIFTS).some(lift => plans[lift].status === 'ready'))
     return page(...Object.keys(LIFTS).map(lift => planMessage(lift, plans[lift])))
-  const key = draftKey(props.athleteId, props.meetId, props.planRevision)
-  if (!key) return page(h('p', { role: 'alert' }, 'Vælg en atlet, et stævne og en planversion for at åbne stævnedagen.'))
+  // Ordre 3212: planversionen er ikke en del af kladdenøglen; den bruges kun til at flytte en gammel kladde.
+  const key = draftKey(props.athleteId, props.meetId)
+  if (!key) return page(h('p', { role: 'alert' }, 'Vælg en atlet og et stævne for at åbne stævnedagen.'))
   const fingerprint = planFingerprint(plans)
   return h(ScopedDay, { key: JSON.stringify([key, fingerprint]), draftStorageKey: key, fingerprint, plans, storage: props.storage,
+    legacy: [props.athleteId, props.meetId, props.planRevision],
     onSend: typeof props.onSend === 'function' ? props.onSend : null })
 }
 
@@ -40,13 +42,14 @@ const SEND_TEXT = {
   error: 'Forsøgene kunne ikke sendes lige nu. De er gemt her på telefonen. Prøv igen om lidt.',
 }
 
-function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
+function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend, legacy }) {
   const prefix = useId()
   const [send, setSend] = useState(null)
-  const [state, setState] = useState(() => ({ ...loadDraft(draftStorageKey, fingerprint, storage), storage }))
+  const open = () => { moveLegacyDraft(...legacy, storage); return { ...loadDraft(draftStorageKey, fingerprint, storage), storage } }
+  const [state, setState] = useState(open)
   // Changing a supplied storage adapter cannot copy answers from the prior one.
   if (state.storage !== storage) {
-    setState({ ...loadDraft(draftStorageKey, fingerprint, storage), storage })
+    setState(open())
     return null
   }
   const { results, status } = state
@@ -76,11 +79,15 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend }) {
     : total.status === 'provisional-total' ? `Foreløbig total: ${kgText(total.sum)} kg`
       : total.status === 'partial' ? `Foreløbig sum: ${kgText(total.sum)} kg. Total kræver et godkendt forsøg i alle tre løft.`
         : total.status === 'no-total' ? 'Ingen total: mindst ét løft er uden godkendte forsøg.' : 'Ingen godkendte forsøg endnu.'
-  const message = status === 'saved' ? 'Kladde gemt på denne enhed.'
-    : status === 'unavailable' ? 'Kladden kunne ikke læses eller gemmes. Ændringer bliver kun her, mens visningen er åben. Prøv Gem kladde igen.'
-      : status === 'changed' ? 'Coachens plan er ændret. Tidligere afgørelser er lagt til side; registrér dem igen.'
-        : status === 'clear-failed' ? 'Kladden kunne ikke slettes. Afgørelserne er bevaret. Prøv igen.'
-          : status === 'cleared' ? 'Kladden er slettet fra denne enhed.' : 'Ingen kladde gemt endnu.'
+  const message = {
+    saved: 'Kladde gemt på denne enhed.',
+    unavailable: 'Kladden kunne ikke læses eller gemmes. Ændringer bliver kun her, mens visningen er åben. Prøv Gem kladde igen.',
+    replanned: 'Coachen har rettet planen, dine forsøg er bevaret.',
+    'replanned-partial': 'Coachen har rettet planen, dine forsøg er bevaret. Forsøg med ændret vægt eller fjernet løft er lagt til side.',
+    changed: 'Coachens plan er ændret. Tidligere afgørelser er lagt til side; registrér dem igen.',
+    'clear-failed': 'Kladden kunne ikke slettes. Afgørelserne er bevaret. Prøv igen.',
+    cleared: 'Kladden er slettet fra denne enhed.',
+  }[status] ?? 'Ingen kladde gemt endnu.'
   // Lifts without a plan (not in the meet type) are hidden; a broken plan still says so.
   const shown = Object.keys(LIFTS).filter(lift => plans[lift].status !== 'empty')
   const current = shown.find(lift => plans[lift].status === 'ready' && results[lift].includes('pending'))

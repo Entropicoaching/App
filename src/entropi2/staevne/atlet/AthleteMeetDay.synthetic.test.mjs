@@ -62,7 +62,37 @@ test('synthetic: interactions autosave, reload and correct a result on one page 
   choose(again, 0, 'pending')
   assert.match(total(again), /Foreløbig sum: 95 kg/)
   assert.match(textContent(again.tree), /Kladde gemt på denne enhed/)
-  assert.ok(again.props.storage.calls.every(([, key]) => key === draftKey(again.props.athleteId, again.props.meetId, again.props.planRevision)))
+  // 3212: kun den faste nøgle skrives; den gamle planversionsnøgle læses højst, før den nye findes.
+  const legacy = 'entropi2:staevne:atlet:v1:synthetic-athlete:synthetic-meet:v1'
+  assert.ok(again.props.storage.calls.every(([op, key]) => key === draftKey(again.props.athleteId, again.props.meetId) || (op === 'get' && key === legacy)))
+})
+
+test('synthetic 3212: the coach revising the plan on meet day keeps the athlete\'s decisions', () => {
+  const host = setup(); choose(host, 0, 'good'); choose(host, 1, 'miss'); choose(host, 0, 'good', 'bench')
+  const plans = structuredClone(host.props.plans); plans.squat.attempts[2] += 2.5
+  host.render({ ...host.props, planRevision: 'v2', plans })
+  assert.equal(radio(host, 0, 'good').props.checked, true)
+  assert.equal(radio(host, 1, 'miss').props.checked, true)
+  assert.equal(radio(host, 0, 'good', 'bench').props.checked, true)
+  assert.match(textContent(host.tree), /Coachen har rettet planen, dine forsøg er bevaret\./)
+  assert.doesNotMatch(textContent(host.tree), /lagt til side/)
+  const removed = { squat: plans.squat, deadlift: plans.deadlift }
+  host.render({ ...host.props, planRevision: 'v3', plans: removed })
+  assert.equal(radio(host, 0, 'good').props.checked, true)
+  assert.match(textContent(host.tree), /fjernet løft er lagt til side/)
+  assert.doesNotMatch(textContent(host.tree), /Bænkpres/)
+})
+
+test('synthetic 3212: a draft saved under the old revision key opens after the update and is moved once', () => {
+  const storage = memoryStorage(), plans = fixture().plans
+  const results = { squat: ['good', 'miss', 'pending'], bench: ['pending', 'pending', 'pending'], deadlift: ['pending', 'pending', 'pending'] }
+  const legacy = 'entropi2:staevne:atlet:v1:synthetic-athlete:synthetic-meet:v1'
+  storage.data.set(legacy, JSON.stringify({ version: 1, plan: planFingerprint(readPlans(plans)), results }))
+  const host = setup({ storage })
+  assert.equal(radio(host, 0, 'good').props.checked, true)
+  assert.equal(radio(host, 1, 'miss').props.checked, true)
+  assert.equal(storage.data.has(legacy), false)
+  assert.ok(storage.data.has(draftKey('synthetic-athlete', 'synthetic-meet')))
 })
 
 test('synthetic: all misses never produce a zero total; hidden or broken lifts have no result controls', () => {
@@ -95,9 +125,9 @@ test('synthetic: failed saves keep current results, retry saves; failed clear ke
   assert.equal(storage.data.get('unrelated-key'), 'preserved')
 })
 
-test('synthetic: athlete, meet, revision, changed weights and storage adapter never carry old outcomes forward', () => {
+test('synthetic: athlete, meet, changed weights and storage adapter never carry old outcomes forward', () => {
   for (const change of [props => ({ ...props, athleteId: 'synthetic-other' }), props => ({ ...props, meetId: 'synthetic-other' }),
-    props => ({ ...props, planRevision: 'v2' }), props => ({ ...props, storage: memoryStorage() }),
+    props => ({ ...props, storage: memoryStorage() }),
     props => { const plans = structuredClone(props.plans); plans.squat.attempts[0] = 177.5; return { ...props, plans } }]) {
     const host = setup(); choose(host, 0, 'good')
     const writes = host.props.storage.calls.filter(([op]) => op === 'set').length
