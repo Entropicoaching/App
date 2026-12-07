@@ -1,5 +1,5 @@
 // ORDRE 3102: Din uge staar oeverst i Uge og indkoeb; maaler hvor langt atleten skal rulle til den (mock, syntetisk atlet, 390x844).
-// Koersel: E2E_VITE_PORT=5302 E2E_MOCK_PORT=8902 VITE_SUPABASE_URL=http://127.0.0.1:8902 node e2e/kost-din-uge-oeverst-3102.spec.mjs
+// Koersel: E2E_VITE_PORT=5302 E2E_MOCK_PORT=8902 VITE_SUPABASE_URL=http://127.0.0.1:8902 node e2e/kost-din-uge-under-vandkortet-3102.spec.mjs
 // Med FOER=1 males kun tallet. Efter: Din uge ligger under 900 px og vandkortet staar under Din uge, med og uden gemt vandmaal.
 import assert from 'node:assert/strict'
 import { ATHLETE_USER, ATHLETE_ID, buildSeed, kostPakkeTilAtlet } from './fixtures.mjs'
