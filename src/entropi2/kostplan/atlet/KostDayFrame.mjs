@@ -86,15 +86,15 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
   return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
     weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, onSeen, nyUge: nyUge === true && !preview, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
-    dates.length > 1 && React.createElement('label', { style: { display: 'block', padding: 16 } }, 'Vælg plandato',
+    // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
+    ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
+    // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.
+    ...(foodDayAvailable && checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
+    dates.length > 1 && React.createElement('label', { key: 'plandato', style: { display: 'block', padding: 16 } }, 'Vælg plandato',
       React.createElement('select', { value: selected, 'aria-label': 'Vælg plandato', style: { ...control, display: 'block', marginTop: 8, maxWidth: '100%' },
         onChange: selectDate }, ...dates.map(day => React.createElement('option', { key: day, value: day },
         `${dayLabel(date, day)} · ${new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))}`)))),
-    // U1: today's habit card sits right above the "Log mad" entry; the full diary stays below.
     ...(foodDayAvailable ? [
-      ...(checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
-      // 2942 (fund 3): Din uge står før Log mad, indkøbslisten og kostplanen.
-      ...(checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
       React.createElement(FoodLogEntry, { key: 'food-entry', entry: foodEntry, gateRef: foodGate, trackerFold })] : []),
     // 2862 (fund 4): indkøbslisten står øverst i Uge og indkøb (efter kostvanekortet og Log mad), før kostplan og kostlog.
     ...(shopping ? [shopping] : []),
