@@ -492,10 +492,17 @@ export function lavSaetSkrivning({
 
   // E2-OFFLINE-SAET1: save adapter begin
   // Entropi 2 opts in per invocation; legacy logSet remains unchanged.
-  async function logSessionOnly(exerciseId, setNumber, payload, realId) {
+  // Ordre 3230 (F15 i plan 3181): rekorden skrives i personal_records efter samme
+  // regel som den gamle fane (ordre 456): rekordForSaet ved godkendelse, rækken
+  // følger sættet ind i køen (pr) og skrives først, når serveren har sættet
+  // (confirm, også et sent svar). gemRekordRaekke slår op før INSERT: gem igen
+  // giver ingen dublet. Køens runde sender køpostens pr (replayPr).
+  async function logSessionOnly(exerciseId, setNumber, payload, realId, { replayPr } = {}) {
     const key = `${exerciseId}_${setNumber}`, storage = sessionStorage()
     const exerciseName = allWeeks.flatMap(w => w.sessions || []).flatMap(s => s.exercises || []).find(e => e.id === exerciseId)?.name || null
-    return saveSessionSet({ athleteId: athlete.id, exerciseId, setNumber, payload, exerciseName, realId,
+    const pr = replayPr !== undefined ? replayPr
+      : exerciseName && rekordForSaet(exerciseId, key, exerciseName, payload) ? { exercise_name: exerciseName, weight: payload.weight, reps: payload.reps_completed } : null
+    return saveSessionSet({ athleteId: athlete.id, exerciseId, setNumber, payload, exerciseName, realId, pr,
       knownClientId: setWriteRef.current[key]?.clientId, storage, send: persistSetLog,
       notify: () => setPendingSyncCount(countOfflineSets(athlete.id, storage)),
       confirm(row) {
@@ -503,6 +510,7 @@ export function lavSaetSkrivning({
           (l.athlete_id == null || l.athlete_id === athlete.id))), row])
         setSetConfirm(prev => ({ ...prev, [key]: 'saved' }))
         fetchExerciseLogs(athlete.id, currentWeek)
+        if (pr) gemRekordRaekke(pr)
       },
     })
   }
@@ -562,7 +570,7 @@ export function lavSaetSkrivning({
           let found
           try { found = await withSlowNetCutoff(findSetRow(exerciseId, setNumber)) } catch { break }
           if (found?.error) break
-          const result = await logSessionOnly(exerciseId, setNumber, payload, found?.data?.[0]?.id)
+          const result = await logSessionOnly(exerciseId, setNumber, payload, found?.data?.[0]?.id, { replayPr: entry.pr || null })
           if (result.phase !== 'saved') break
           continue
         }
