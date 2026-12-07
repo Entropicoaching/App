@@ -34,7 +34,11 @@ export function vaegtMaalLinje({ rows, date, version }) {
   if (!trend) return null
   const latest = rows.filter(r => trend.dates.includes(r.date)).sort((a, b) => b.date.localeCompare(a.date))[0]
   if (!latest) return null
-  const observedPct = trend.weeklyKg / latest.kg * 100
+  // Nævneren er ugens snit (de seneste 7 dage i trendens egne målinger); en enkeltvejning vejer kun, hvis ugen ikke har flere.
+  const weekStart = new Date(Date.parse(`${date}T00:00:00Z`) - 6 * 864e5).toISOString().slice(0, 10)
+  const week = rows.filter(r => trend.dates.includes(r.date) && r.date >= weekStart && r.date <= date)
+  const nevner = week.length ? week.reduce((n, r) => n + r.kg, 0) / week.length : latest.kg
+  const observedPct = trend.weeklyKg / nevner * 100
   const error = maal.targetPct - observedPct
   const onTrack = Math.abs(error) <= POLICY.trendTolerancePct + 1e-9
   const direction = maal.targetPct < 0 ? -1 : 1
@@ -44,6 +48,6 @@ export function vaegtMaalLinje({ rows, date, version }) {
   const label = { 'paa-sporet': 'På sporet', hurtigere: 'Hurtigere end målet', langsommere: 'Langsommere end målet',
     over: 'Højere end målet', under: 'Lavere end målet' }[status]
   const kg = Math.abs(trend.weeklyKg) < 0.05 ? 'Vægten er uændret' : `Vægten ${trend.weeklyKg < 0 ? 'falder' : 'stiger'} ${fmt(Math.abs(trend.weeklyKg))} kg pr. uge`
-  return { status, label, weeklyKg: trend.weeklyKg, count: trend.count,
+  return { status, label, weeklyKg: trend.weeklyKg, observedPct, count: trend.count,
     text: `${kg} de seneste ${VINDUE_DAGE} dage. ${label}.` }
 }
