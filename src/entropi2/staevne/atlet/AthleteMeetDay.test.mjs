@@ -86,8 +86,10 @@ test('real React: a saved draft shows only approved weights in the total and res
   const html = render(props)
   assert.match(html, /Total: 532,5 kg/)
   assert.match(html, /Kladde gemt på denne enhed/)
-  props.plans.squat.attempts[1] = 190
+  // 3212: ny planversion og en ændret vægt lægger kun det ene godkendte forsøg til side.
+  props.plans.squat.attempts[1] = 190; props.planRevision = 'v2'
   const changed = render(props)
-  assert.match(changed, /plan er ændret/); assert.match(changed, /Ingen godkendte forsøg endnu/)
-  assert.doesNotMatch(changed, /Total: 532,5/)
+  assert.match(changed, /Coachen har rettet planen, dine forsøg er bevaret/)
+  assert.match(changed, /Foreløbig sum: 340 kg/); assert.doesNotMatch(changed, /Total: 532,5/)
+  assert.equal((changed.match(/checked="" value="good"/g) ?? []).length, 2)
 })
