@@ -3,6 +3,7 @@ import { runGuardedRead } from '../../athleteReadGuard.js'
 import { calendarTime } from '../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
+import { clientMealId, isNetworkError, queueMeal, rememberMealClient } from './maaltidKoe.mjs'
 
 // Same meal_logs fields and guards as lavKostHandlinger. No client singleton.
 // The assembly supplies its existing authenticated client; tests supply a fake.
@@ -34,17 +35,23 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
     },
     // Preserve save's boolean contract for existing consumers. The nutrition
     // controller uses this insert-returning path for safe five-second undo.
-    async saveWithIdentity(row) {
+    // 3202: rækken får sit id fra telefonen. Svarer serveren ikke, ligger den i
+    // maaltidKoe og sendes igen med samme id; svaret er da { queued: true }.
+    async saveWithIdentity(row, { queue = true } = {}) {
       const items = mealTemplateItems([row])
       if (!row?.athlete_id || calendarTime(row.date) === null || !items || isDayReceipt({ meal: items[0].meal.trimStart() })) return { ok: false, id: null }
-      let id = null
+      let id = null, writeError = null
+      const clientId = typeof row.client_id === 'string' && row.client_id.length >= 8 ? row.client_id : clientMealId()
+      const insert = { id: clientId, athlete_id: row.athlete_id, date: row.date, ...items[0] }
+      rememberMealClient(row.athlete_id, client)
       const ok = await runGuardedWrite(async () => {
-        const query = client.from('meal_logs').insert({ athlete_id: row.athlete_id, date: row.date, ...items[0] })
+        const query = client.from('meal_logs').insert(insert)
         const result = await (typeof query?.select === 'function' ? query.select('id') : query)
         const value = result?.data?.[0]?.id
         if (Array.isArray(result?.data) && result.data.length === 1 && typeof value === 'string' && value.trim() && !value.startsWith('local:')) id = value
         return result
-      }, onWriteError)
+      }, error => { writeError = error; onWriteError(error) })
+      if (ok !== true && queue && isNetworkError(writeError) && queueMeal(client, insert)) return { ok: false, id: null, queued: true, clientId }
       return { ok: ok === true, id: ok === true ? id : null }
     },
     async save(row) {

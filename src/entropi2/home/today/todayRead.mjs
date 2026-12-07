@@ -77,7 +77,8 @@ export async function copyYesterdayMeals({ athleteId, today, meals, client, with
     for (const meal of meals || []) {
       const row = { ...meal, athlete_id: athleteId, date: today }
       if (withIds) {
-        const result = await contracts.saveWithIdentity(row)
+        // 3202: Hjems gruppe har sin egen Prøv igen for resten; den må ikke også ligge i køen.
+        const result = await contracts.saveWithIdentity(row, { queue: false })
         if (result?.ok !== true) break
         if (result.id) ids.push(result.id)
       } else if (await contracts.save(row) !== true) break

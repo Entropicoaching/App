@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { syntheticTables, tableNames } from '../coach/activation.fixture.mjs'
 import { createPlanSnapshot } from '../planSnapshot.mjs'
+import { utenTelefonId } from '../../nutrition/telefonId.fixture.mjs'
 
 export const athleteId = 'synthetic-day-athlete', date = '2026-11-05'
 export const flush = () => new Promise(resolve => setImmediate(resolve))
@@ -15,7 +16,7 @@ export function fixture(options = {}) {
       eq(key, value) { call.filters.push([key, 'eq', value]); return q },
       gte(key, value) { call.filters.push([key, 'gte', value]); return q },
       lte(key, value) { call.filters.push([key, 'lte', value]); return q },
-      insert(value) { call.action = 'insert'; call.value = structuredClone(value); return q },
+      insert(value) { call.action = 'insert'; call.id = value?.id; call.value = utenTelefonId(structuredClone(value)); return q },
       update(value) { call.action = 'update'; call.value = structuredClone(value); return q },
       delete() { call.action = 'delete'; return q },
       then(resolve, reject) {
@@ -25,7 +26,9 @@ export function fixture(options = {}) {
           let found = rows.filter(row => call.filters.every(([key, op, value]) => op === 'eq' ? row[key] === value : op === 'gte' ? row[key] >= value : row[key] <= value))
           if (call.action === 'insert') {
             assert.equal(call.value.athlete_id, athleteId)
-            const row = { ...call.value, id: `synthetic-diary-${++sequence}` }; rows.push(row); found = [row]
+            // 3202: keepIds beholder telefonens id og afviser en dublet som Postgres (23505).
+            if (options.keepIds && rows.some(row => row.id === call.id)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "meal_logs_pkey"' } }
+            const row = { ...call.value, id: options.keepIds && call.id ? call.id : `synthetic-diary-${++sequence}` }; rows.push(row); found = [row]
             if (options.lostInsert) throw Error('Synthetic lost insert response')
           }
           if (call.action === 'update') found.forEach(row => Object.assign(row, call.value))

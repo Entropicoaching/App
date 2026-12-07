@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createKostDaySession } from './daySession.mjs'
+import { utenTelefonId } from '../../nutrition/telefonId.fixture.mjs'
 
 function review(extra = {}) {
   const athleteId = 'review-day', date = '2028-02-29'
@@ -26,7 +27,7 @@ function review(extra = {}) {
       select(columns) { call.columns = columns; return q }, order() { return q },
       eq(key, value) { call.filters.push([key, value]); return q },
       lte() { return q }, gte() { return q }, in() { return q }, limit(n) { call.limit = n; return q },
-      insert(row) { assert.equal(table, 'meal_logs'); call.insert = structuredClone(row); return q },
+      insert(row) { assert.equal(table, 'meal_logs'); call.insert = utenTelefonId(structuredClone(row)); return q },
       then(resolve, reject) {
         return Promise.resolve().then(() => {
           if (table === 'kostplan_v1_approvals' && call.columns.split(',').includes('id')) return { data: null, error: { code: '42703' } }

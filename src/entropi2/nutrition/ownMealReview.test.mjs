@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mountNutritionScreen } from './index.mjs'
 import { createNutritionController } from './controller.mjs'
 import { syntheticHost, find, flush } from './synthetic-dom.mjs'
+import { utenTelefonId } from './telefonId.fixture.mjs'
 
 test('review: strict OFF never touches host or dependencies', () => {
   for (const entropi2 of [undefined, false, 1, 'true']) {
@@ -24,7 +25,7 @@ test('review: actual mounted contracts save local favorite, remount, then insert
     assert.equal(table, 'meal_logs')
     const q = { select() { return q }, eq() { return q }, gte() { return q }, lte() { return q },
       async order() { return { data: rows.map(r => ({ ...r })), error: null } },
-      async insert(p) { inserts.push(p); rows.push({ ...p, id: 'saved-row' }); return { error: null } },
+      async insert(p) { inserts.push(utenTelefonId(p)); rows.push({ ...p, id: 'saved-row' }); return { error: null } },
     }; return q
   } }
   const options = { entropi2: true, athlete: { id }, date, storage, client }
