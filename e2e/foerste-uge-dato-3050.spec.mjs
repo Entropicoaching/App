@@ -1,6 +1,7 @@
 // ORDRE 3050: ny klient, første uge starter næste mandag; Hjem viser dag og dato ved passet og "Din første uge starter ..." (mock, 390x844, lys).
 // Samme forløb som ny-klient-helt-pas-2701 uden UGE_I_DAG. Bygger ugen med coachens "+ Ny uge" og læser datoen fra mocken.
-// Egen koersel: E2E_VITE_PORT=5297 E2E_MOCK_PORT=8997 VITE_SUPABASE_URL=http://127.0.0.1:8997 node e2e/foerste-uge-dato-3050.spec.mjs
+// Ur: spec'en sætter selv klokken (E2E_DAG 0-6 = mandag-søndag i uge 50 2026, standard mandag), så den er grøn alle ugedage.
+// Egen koersel: E2E_DAG=0 E2E_VITE_PORT=5297 E2E_MOCK_PORT=8997 VITE_SUPABASE_URL=http://127.0.0.1:8997 node e2e/foerste-uge-dato-3050.spec.mjs
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
 import { COACH_USER, buildSeed } from './fixtures.mjs'
@@ -11,6 +12,8 @@ const MAIL = 'klient@e2e.test'
 const KODE = 'e2e-pass-klient-1'
 const DAGE = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag']
 const MDR = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
+const DAG = Number(process.env.E2E_DAG ?? 0)
+const FAST = new Date(Date.UTC(2026, 11, 7 + DAG, 10, 0, 0))
 const dagDato = iso => `${DAGE[(new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7]} ${Number(iso.slice(8))}. ${MDR[Number(iso.slice(5, 7)) - 1]}`
 
 async function main() {
@@ -23,6 +26,7 @@ async function main() {
   try {
     const cctx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
     const coach = await cctx.newPage(); coach.setDefaultTimeout(9000); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
+    await coach.clock.setFixedTime(FAST)
     await coach.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ } })
     await coach.goto(APP_URL)
     await coach.locator('#athlete-auth-email').fill(COACH_USER.email)
@@ -40,7 +44,9 @@ async function main() {
     await coach.getByRole('button', { name: '+ Ny uge' }).first().click()
     await coach.getByRole('button', { name: 'Tilføj uge', exact: true }).click()
     await coach.getByText(/Uge 1/i).first().waitFor({ timeout: 10000 })
-    await coach.getByRole('button', { name: /^UGE 1/i }).first().click()
+    // En uge, der starter i dag (mandag), åbner af sig selv; et tryk lukker den. Tryk kun, hvis rækken er lukket.
+    const ugeRaekke = coach.getByRole('button', { name: /^UGE 1/i }).first()
+    if ((await ugeRaekke.getAttribute('aria-expanded')) !== 'true') await ugeRaekke.click()
     await coach.getByRole('button', { name: '+ Tilføj træning' }).first().click()
     await coach.getByLabel('Titel').fill('Dag 1 Squat')
     await coach.getByRole('button', { name: 'Tilføj', exact: true }).click()
@@ -55,7 +61,7 @@ async function main() {
 
     const uger = mock.table('weeks')
     const start = uger[0]?.start_date
-    const iDag = new Date().toISOString().slice(0, 10)
+    const iDag = FAST.toISOString().slice(0, 10)
     if (uger.length !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(String(start))) throw new Error(`forventede én uge med dato, fandt ${JSON.stringify(uger.map(w => w.start_date))}`)
     // Coachens "+ Ny uge" lægger ugen fra næste mandag; er det i dag mandag, flyttes ugen en uge frem, så den ikke er begyndt.
     if (start <= iDag) { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); uger[0].start_date = d.toISOString().slice(0, 10) }
@@ -63,6 +69,7 @@ async function main() {
 
     const actx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
     const atlet = await actx.newPage(); atlet.setDefaultTimeout(9000); atlet.on('pageerror', e => fejl.push(`atlet: ${e.message}`))
+    await atlet.clock.setFixedTime(FAST)
     await atlet.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ } })
     await atlet.goto(APP_URL)
     await atlet.getByText('Opret her').click({ timeout: 15000 })
