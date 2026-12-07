@@ -52,7 +52,7 @@ function whenReady(sources, ms = 10000) {
   })
 }
 
-export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, onCustom, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false }) {
+export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, onCustom, nyPlan, customNote, client, skjulVaegt = false, lagAaben = false, ingenPlan = false }) {
   const t = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || noneState, tracker?.snapshot || noneState)
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
@@ -318,7 +318,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     (open.length > 0 || eaten.length > 0 || loggedeAlt.length > 0) && h('p', { style: label }, 'Fra din kostplan'),
     open.length > 1 && h('small', { style: { display: 'block', opacity: 0.75, fontSize: 12, margin: '0 0 6px' } }, 'Tryk på ét måltid, eller på Alt som planlagt for alle på én gang.'),
     open.length > 0 && h('div', { style: row },
-      ...open.map(meal => h('span', { key: meal.id, style: { display: 'inline-flex', flexDirection: 'column', gap: 2, maxWidth: '100%' } },
+      // 3155: med laget åbent står de enkelte planmåltider kun i laget; Alt som planlagt bliver her.
+      ...(lagAaben ? [] : open).map(meal => h('span', { key: meal.id, style: { display: 'inline-flex', flexDirection: 'column', gap: 2, maxWidth: '100%' } },
       h('button', { type: 'button', style: open.length > 1 ? control : primary,
         disabled: busy(meal.name) || meal.canSave === false,
         'aria-label': `${meal.name}: spist som planlagt`,
@@ -459,8 +460,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
 
     water,
 
-    h('p', { style: label }, h('label', { htmlFor: `kost-i-dag-nyt-${athleteId}` }, 'Nyt måltid')),
-    h('input', { id: `kost-i-dag-nyt-${athleteId}`, type: 'search', value: query, autoComplete: 'off',
+    // 3155: Nyt måltid står i kortet, når laget er lukket; åbent laget har sin egen kostlog.
+    !lagAaben && h('p', { style: label }, h('label', { htmlFor: `kost-i-dag-nyt-${athleteId}` }, 'Nyt måltid')),
+    !lagAaben && h('input', { id: `kost-i-dag-nyt-${athleteId}`, type: 'search', value: query, autoComplete: 'off',
       placeholder: 'Skriv fx skyr, banan eller kylling', 'aria-label': 'Nyt måltid',
       style: { ...control, cursor: 'text', width: '100%', marginTop: 8 },
       onChange: event => { setQuery(event.currentTarget.value); setChosen(null) } }),
@@ -472,7 +474,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => onCustom?.() },
         valg.meals.length || valg.foods.length ? 'Egne tal' : 'Ikke fundet: notér med egne tal')),
     customNote && h('p', { role: 'status', style: { margin: '8px 0 0' } }, customNote),
-    valgt && h('div', { ref: mangdeRef, role: 'group', 'aria-label': `Mængde: ${valgt.name}`, style: { ...row, alignItems: 'center' } },
+    !lagAaben && valgt && h('div', { ref: mangdeRef, role: 'group', 'aria-label': `Mængde: ${valgt.name}`, style: { ...row, alignItems: 'center' } },
       h('input', { type: 'text', inputMode: 'decimal', value: valgt.amount, 'aria-label': `Mængde ${valgt.name}`,
         style: { ...control, cursor: 'text', width: '5.5rem' },
         onChange: event => setChosen({ ...valgt, amount: event.currentTarget.value }) }),
@@ -534,7 +536,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
-    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
+    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, lagAaben: layerOpen && !preview, skjulVaegt: layerOpen && !preview, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,

@@ -166,6 +166,20 @@ test('Vis detaljer: åbner laget med alt det gamle og huskes pr. atlet', async t
   assert.ok(button(r.host, 'Skjul detaljer'))
 })
 
+test('Vis detaljer 3155: med laget åbent står vægtfelt, planmåltidsknapper og Nyt måltid kun ét sted', async t => {
+  const r = await mount(t)
+  const iKortet = () => ({
+    vaegt: all(r.card(), 'input').filter(n => n.getAttribute('aria-label') === 'Vægt i kg').length,
+    plan: all(r.card(), 'button').filter(n => /: spist som planlagt$/.test(n.getAttribute('aria-label') || '')).length,
+    nyt: all(r.card(), 'input').filter(n => n.getAttribute('aria-label') === 'Nyt måltid').length })
+  assert.deepEqual(iKortet(), { vaegt: 1, plan: 2, nyt: 1 }, 'lukket lag: hurtigknapperne står i kortet')
+  await r.press(button(r.host, 'Uge og indkøb'))
+  assert.deepEqual(iKortet(), { vaegt: 0, plan: 0, nyt: 0 }, 'åbent lag: handlingerne findes kun i laget')
+  assert.ok(button(r.card(), 'Alt som planlagt (2)'), 'Alt som planlagt bliver i kortet')
+  await r.press(button(r.host, 'Skjul detaljer'))
+  assert.deepEqual(iKortet(), { vaegt: 1, plan: 2, nyt: 1 }, 'lukket igen: hurtigknapperne er tilbage')
+})
+
 test('Vis detaljer: et husket åbent lag står åbent ved næste besøg og kan lukkes igen', async t => {
   const s = await mount(t, { open: true })
   assert.equal(s.layer().getAttribute('hidden') !== null, false)
