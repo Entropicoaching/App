@@ -239,16 +239,18 @@ export function lavProgramHandlinger({
 
   async function addWeek() {
     const nextNum = weeks.length > 0 ? Math.max(...weeks.map(w => w.week_number)) + 1 : 1
-    const { error } = await supabase.from('weeks').insert({
+    const { data: ny, error } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
       week_number: weekForm.week_number ? parseInt(weekForm.week_number) : nextNum,
       block_name: weekForm.block_name || null,
       coach_note: weekForm.coach_note || null,
       block_description: weekForm.block_description || null,
       start_date: weekForm.start_date || null,
-    })
+    }).select().single()
     if (error) { visSkrivefejl('Ugen', error); return }
     setAddingWeek(false)
+    // 3097: den nye uge åbner selv, så coachen kan tilføje træning uden et ekstra tryk.
+    if (ny?.id) setOpenWeekId(ny.id)
     setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '', start_date: '' })
     fetchWeeks(selectedAthlete.id)
   }
