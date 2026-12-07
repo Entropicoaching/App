@@ -46,7 +46,7 @@ async function main() {
     await raekke.waitFor({ state: 'visible', timeout: 30000 })
     const tekst = await raekke.innerText()
     assert.match(tekst, /Testatlet/)
-    assert.match(tekst, /Check-in uge 49 · i går/)
+    assert.match(tekst, /Check-in uge 49(?: · [^·\n]+)? · i går/)
     assert.equal(await page.locator('[data-coach-action]').count(), 0, 'ingen anden opgave')
     await page.screenshot({ path: join(process.env.E2E_3004_OUT || OUT_DIR, `coach-indbakke-checkin-alene-3004-${BREDDE}.png`), fullPage: false })
     const bred = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

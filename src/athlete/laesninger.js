@@ -660,6 +660,11 @@ export function lavLaesninger({
     const activeWeek = weeks[activeIdx]
     setCurrentWeek(activeWeek)
     rememberForOffline({ week: activeWeek })
+    // Ordre 3106: med port svarer ugerne straks efter setAthlete, før værtens exerciseLogsReadRef kender atleten;
+    // uden ventetid afviser fetchExerciseLogs læsningen, og et klaret pas står som 0 af 3 efter genindlæsning.
+    if (port && exerciseLogsReadRef) {
+      for (let i = 0; i < 40 && mountedRef?.current !== false && exerciseLogsReadRef.current?.athleteId !== athleteId; i++) await new Promise(r => setTimeout(r, 25))
+    }
     fetchExerciseLogs(athleteId, activeWeek, { program: true })
     fetchLastLogs(athleteId, activeWeek)
     fetchExerciseHistory(athleteId)
