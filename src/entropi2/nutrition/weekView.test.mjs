@@ -49,7 +49,7 @@ test('week wiring: update/remove redraw from existing history without an additio
   assert.ok(find(week(), 'p', 'Seneste 7 dage: 2 af 7 dage logget · snit 200 kcal · 20 g protein · 5 g kulhydrat · 2 g fedt pr. logget dag.'))
   await controller.remove('synthetic-edit', 'remove', true)
   assert.ok(find(week(), 'p', 'Seneste 7 dage: 1 af 7 dage logget · for få dage til et gennemsnit.'))
-  assert.ok(find(week(), 'p', 'Loggede dage pr. kalenderuge: 0 → 0 → 0 → 1 · ældste først, denne uge indtil nu.'))
+  assert.ok(!week().querySelectorAll('p').some(p => /Loggede dage pr\. kalenderuge/.test(p.textContent)), 'én uge med log: ingen trendlinje (3194)')
   assert.deepEqual(calls, { reads: 1, writes: 2, storage: 0 })
 })
 
