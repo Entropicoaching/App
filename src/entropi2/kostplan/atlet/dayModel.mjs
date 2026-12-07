@@ -1,7 +1,7 @@
 import { calendarTime, parseInputNumber, roundNutrition } from '../../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
 import { retainedNutrition, plannedMicronutrients } from './plannedMicronutrients.mjs'
-import { friProcent, friKcalAf, skalerMaaltider, erFriRaekke } from '../friPulje.mjs'
+import { friProcent, friKcalAf, skalerMaaltider, erFriRaekke, uplanlagteRaekker } from '../friPulje.mjs'
 
 export const namespace = 'entropi2:kostplan:atlet:v1'
 export const metrics = ['kcal', 'protein', 'carb', 'fat']
@@ -84,8 +84,12 @@ export function readAthletePlan(value, athleteId, date) {
   const dagKcal = targets.kcal
   if (friPct > 0 && dagKcal > 0) {
     const scaled = skalerMaaltider(meals, friPct)
-    const sumMacro = key => Math.round(scaled.meals.flatMap(meal => meal.foods)
-      .reduce((n, food) => n + (food[key + '100'] ?? 0) * food.grams / 100, 0))
+    // 3185: ukendt indhold er ikke 0; mangler en vare tallet, er dagens mål for den makro ukendt (null).
+    const sumMacro = key => {
+      const foods = scaled.meals.flatMap(meal => meal.foods)
+      return foods.some(food => food[key + '100'] === null) ? null
+        : Math.round(foods.reduce((n, food) => n + food[key + '100'] * food.grams / 100, 0))
+    }
     const friKcal = friKcalAf(dagKcal, friPct)
     const planned_ = plannedMicronutrients(scaled.meals)
     return { id: value.id, revision: value.revision, athlete_id: athleteId, date, meals: scaled.meals, portionGuidance,
@@ -163,7 +167,11 @@ export function createAthleteDay(options = {}) {
       return [key, values.some(value => value === null) || !Number.isFinite(sum) ? null : sum]
     }))
     // 2137: fri mad (kcal) hører til puljen og trækkes ikke fra basens kcal.
-    const friBrugt = plan?.friPct ? data.logs.filter(erFriRaekke).reduce((n, row) => n + (row.kcal ?? 0), 0) : 0
+    // 3185: uplanlagte rækker (2193) er også pulje; samme regel som friStatus, så en vare ikke trækkes både fra basen og puljen.
+    const friBrugt = plan?.friPct
+      ? [...data.logs.filter(erFriRaekke), ...uplanlagteRaekker(data.logs, plan.meals.map(meal => meal.name))]
+        .reduce((n, row) => n + (row.kcal ?? 0), 0)
+      : 0
     const remaining = Object.fromEntries(metrics.map(key => [key,
       plan?.targets[key] > 0 && totals[key] !== null
         ? Math.max(0, plan.targets[key] - totals[key] + (key === 'kcal' ? friBrugt : 0)) : null]))

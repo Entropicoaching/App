@@ -276,3 +276,14 @@ test('seventy percent coverage is inclusive, and diary period excludes data befo
   assert.equal(result.weekly.action, 'hold')
   assert.equal(calculateNutrition(base({ ...history, dietDays: history.dietDays.slice(1), currentPlan })).maintenanceSource, 'coach-estimate')
 })
+
+test('3185: protein and fat floors are exact tenths; float noise never adds 0.1 g', () => {
+  for (const [weightKg, goal, protein, fat] of [[85, 'cut', 187, 68], [90, 'cut', 198, 72], [100, 'cut', 220, 80], [110, 'cut', 242, 88], [70, 'maintain', 140, 56], [82.5, 'bulk', 165, 66]]) {
+    const result = calculateNutrition(base({ weightKg, goal, maintenanceKcal: weightKg * 35 }))
+    assert.equal(result.targets.protein, protein, `${weightKg} kg ${goal}`)
+    assert.equal(result.limits.fatFloor, fat, `${weightKg} kg fedtgulv`)
+    assert.equal(Math.round(result.targets.protein * 10) / 10, result.targets.protein)
+  }
+  const odd = calculateNutrition(base({ weightKg: 77.3, goal: 'cut', maintenanceKcal: 2700 }))
+  assert.equal(odd.targets.protein, 170.1, '77,3 * 2,2 = 170,06 rundes op til 170,1')
+})
