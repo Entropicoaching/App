@@ -57,34 +57,46 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
   }, [scope, enabled, athleteId, date, client, storage, currentDay, gateRef])
   const matches = enabled === true && record?.scope === scope
   const controller = matches ? record.controller : null, s = matches ? record.snapshot : null
-  // Ny telefon: er dagen tom her, men har databasen vand for i dag, lægges tallet ind én gang.
-  const serverMl = shared ? day.row?.water_ml : null
+  // Ordre 1873: "i din profil" står kun, når serveren har gemt. Det lokale tal ændres aldrig; et sent svar for en anden dag eller en nyere skrivning ignoreres.
+  // 3211: day.save sender én ad gangen pr. dag (saveDaily), så det nyeste tryks total er den sidste skrivning.
+  const send = total => {
+    const seq = ++saveSeq.current
+    Promise.resolve(day.save({ water_ml: Math.min(total, 50000) })).catch(() => 'error').then(result => {
+      if (live.current === scope && saveSeq.current === seq) setSyncFailed(result !== 'saved')
+    })
+  }
+  // 3211: første synk pr. dag. Har databasen mere vand end telefonen (en anden enhed), lægges
+  // forskellen ind her; har telefonen mere, sendes telefonens total. Ingen af dem taber vand.
+  const serverMl = shared ? (day.row?.water_ml ?? 0) : null
   useEffect(() => {
-    if (!(serverMl > 0) || !controller?.isCurrent() || seeded.current === scope) return
+    if (serverMl == null || !controller?.isCurrent() || seeded.current === scope) return
     const snap = controller.snapshot()
-    if (snap.status !== 'ready' || snap.entries.length) return
+    if (snap.status !== 'ready' && snap.status !== 'saved') return
     seeded.current = scope
-    // Over 10.000 ml lægges tallet ind i flere poster, så totalen ikke bliver mindre end databasens.
-    let rest = serverMl, added = false
+    // Over 10.000 ml lægges forskellen ind i flere poster, så totalen ikke bliver mindre end databasens.
+    let rest = serverMl - snap.totalMl, added = false
     while (rest > 0 && controller.snapshot().entries.length < waterLimits.entries) {
       const ml = Math.min(rest, waterLimits.ml)
       if (!controller.add(String(ml))) break
       added = true; rest -= ml
     }
     if (added) setRecord({ scope, controller, snapshot: controller.snapshot() })
+    else if (snap.totalMl > serverMl) send(snap.totalMl)
   }, [serverMl, controller, scope])
+  // 3211: kunne totalen ikke sendes (intet net), sendes den igen, når telefonen er online.
+  useEffect(() => {
+    const w = globalThis.window
+    if (!syncFailed || !shared || !controller || typeof w?.addEventListener !== 'function') return undefined
+    const retry = () => { if (live.current === scope && controller.isCurrent()) send(controller.snapshot().totalMl) }
+    w.addEventListener('online', retry)
+    return () => w.removeEventListener('online', retry)
+  }, [syncFailed, shared, controller, scope])
   if (enabled !== true) return null
   const update = action => {
     if (live.current !== scope || !controller?.isCurrent()) return false
     const changed = action(), snapshot = controller.snapshot()
     setRecord({ scope, controller, snapshot })
-    if (changed && shared) {
-      // Ordre 1873: "i din profil" står kun, når serveren har gemt. Det lokale tal ændres aldrig; et sent svar for en anden dag eller en nyere skrivning ignoreres.
-      const seq = ++saveSeq.current
-      Promise.resolve(day.save({ water_ml: snapshot.totalMl })).catch(() => 'error').then(result => {
-        if (live.current === scope && saveSeq.current === seq) setSyncFailed(result !== 'saved')
-      })
-    }
+    if (changed && shared) send(snapshot.totalMl)
     setError(changed ? '' : snapshot.status === 'conflict'
       ? 'Registreringen er ændret eller fjernet i den lokale lagring. Rettelsen er ikke gemt. Genåbn visningen for at læse den aktuelle log.'
       : snapshot.status === 'unconfirmed'
