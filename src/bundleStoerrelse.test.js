@@ -22,7 +22,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3223: faerdig for i dag i maaltidskoeen og fast id for planmaaltidet vokser samlet til 1016544 (+762 over 1015782); tallet haeves 968000 -> 969000.
 // ORDRE 3233: indkøbsmarkeringer pr. uge i stedet for pr. dag (purchaseMarkers) vokser samlet med ca. 0,1 %; tallet haeves 968000 -> 969000.
 // ORDRE 3234: den fælles vægtgrænse (30 til 250 kg, ét ekstra tryk over 3 kg) i Kost, Hjem og hurtiglog vokser samlet til 1016666 (+0,03 % over grænsen); tallet haeves 968000 -> 969000.
-const TAL = { samletGzipJs: 969000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3237: 3233, 3234 og 3235 samlet oven på samlet-3232 maaltes til 1018327 (+1783 over 1016544, +0,18 %); tallet haeves 969000 -> 970000.
+const TAL = { samletGzipJs: 970000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
