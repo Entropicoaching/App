@@ -72,12 +72,27 @@ export function warmup(n, input) {
 export function createSessionController(latest, changed = () => {}) {
   let selection = null, open = false, finished = false, error = '', dead = false, lifetime = 0
   const writes = new Map(), notes = new Map(), edits = new Map()
+  // Ordre 3086: sæt gemmes i baggrunden, ét ad gangen og i den rækkefølge, atleten trykkede.
+  let chain = Promise.resolve(), order = 0, queueLength = 0
   let feelingScope = null, feelingDraft = {}, skipConfirm = null, skipWrite = null
   function confirmed(p) {
     return (p.exerciseLogs || []).filter(l => !l._optimistic &&
       !queued(p, `${l.exercise_id}_${l.set_number}`) && !parked(p, `${l.exercise_id}_${l.set_number}`) &&
       (l.athlete_id == null || l.athlete_id === p.athleteId) &&
       writes.get(`${programStamp(p)}:${l.exercise_id}_${l.set_number}`)?.phase !== 'saving')
+  }
+  // A cancelled set returns to not done; the approved numbers stay in its fields.
+  function cancel(write) {
+    if (writes.get(`${write.stamp}:${write.key}`) === write) writes.delete(`${write.stamp}:${write.key}`)
+    write.phase = 'cancelled'
+    if (dead) return
+    const { weight, reps, rpe = '', note } = write.input
+    try { latest().setLogInputs?.(prev => ({ ...prev, [write.key]: { ...(prev?.[write.key] || {}), weight, reps, rpe, ...(note != null ? { note } : {}) } })) } catch { /* Fields fall back to the plan. */ }
+    changed()
+  }
+  function saving(p) {
+    const stamp = programStamp(p)
+    return [...writes.values()].filter(w => w.phase === 'saving' && w.row && w.stamp === stamp).map(w => w.row)
   }
   function resolve(p) {
     if (dead || !selection || selection.stamp !== programStamp(p)) return null
@@ -202,9 +217,12 @@ export function createSessionController(latest, changed = () => {}) {
   function state() {
     const p = latest(), session = resolve(p), logs = confirmed(p)
     const day = !dead && programStamp(p) ? findDagensPas(p.allWeeks, p.currentWeek, logs) : null
-    const next = session ? nextSetInSession(session, logs) : null
+    // Ordre 3086: et godkendt sæt, der stadig gemmes, står som klaret, så næste sæt kan trykkes straks.
+    // Er det passets sidste sæt, venter passet på svaret som før (opsummeringen tæller kun bekræftede sæt).
+    const ahead = saving(p), withAhead = [...logs, ...ahead]
+    const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, logs) : null
     const key = setKey(next), phase = key ? status(p, key) : 'idle'
-    const suggestion = setSuggestion(p, next, logs)
+    const suggestion = setSuggestion(p, next, withAhead)
     const input = defaults(p, next, suggestion, edits.get(`${selection?.stamp}:${key}`))
     // Completion is optional and local. Queued/parked/optimistic rows cannot unlock it.
     const canFeel = !!session && !next && sessionSetTotal(session) > 0 &&
@@ -227,6 +245,7 @@ export function createSessionController(latest, changed = () => {}) {
         : skipWrite.keys.some(k => queued(p, k)) ? 'Spring over venter på net. Ikke bekræftet gemt.'
         : 'Afventer bekræftelse af spring over. Kontrollér sættene før du fortsætter.' : '' }
     return { open: open && !!session, selection, session, next, key, phase, error, skip,
+      saving: ahead.map(row => `${row.exercise_id}_${row.set_number}`),
       feeling: scope ? { scope, draft: scope === feelingScope ? { ...feelingDraft } : {} } : null,
       summary: !!session && (finished || (!next && sessionSetTotal(session) > 0)),
       canStart: !!session || !!day?.next, day, input, approveLabel: quickSetLabel(input, suggestion),
@@ -302,29 +321,46 @@ export function createSessionController(latest, changed = () => {}) {
       if (typeof p.onLogSet !== 'function' || typeof p.parsePlannedRpe !== 'function') {
         error = 'Registrering er ikke tilgængelig.'; changed(); return false
       }
-      const id = `${selection.stamp}:${s.key}`, startedIn = lifetime
-      const write = { key: s.key, phase: 'saving' }
+      const id = `${selection.stamp}:${s.key}`, startedIn = lifetime, n = s.next
+      const write = { key: s.key, stamp, seq: ++order, phase: 'saving', input,
+        row: { exercise_id: n.exercise.id, set_number: n.setNumber, athlete_id: p.athleteId,
+          weight: input.weight, reps_completed: input.reps, skipped: false } }
+      const before = chain, waits = queueLength > 0
+      let release
+      chain = new Promise(done => { release = done }); queueLength++
       writes.set(id, write); error = ''; changed()
-      // Re-read after notifications as well: no retained exercise or callback crosses a plan change.
-      const current = latest(), valid = state()
-      if (current.readOnly === true || !valid.open || valid.summary || valid.selection.stamp !== stamp || !valid.next || valid.key !== expected || !resolve(current)) {
-        writes.delete(id); if (!dead) changed(); return false
-      }
       let storageFailed = false
+      // The write is still this view's: same lifetime, plan and open session, and not rolled back.
+      const own = () => !dead && lifetime === startedIn && write.phase === 'saving' && writes.get(id) === write &&
+        latest().readOnly !== true && programStamp(latest()) === stamp && !!resolve(latest())
       try {
-        const n = valid.next, plannedRpe = current.parsePlannedRpe(n.exercise.intensity)
-        // A supplied parser may synchronously invalidate/dispose this view too.
-        const ready = state()
-        if (dead || lifetime !== startedIn || latest().readOnly === true || !ready.open || ready.summary || ready.key !== expected || ready.selection.stamp !== stamp) { writes.delete(id); if (!dead) changed(); return false }
-        const result = await current.onLogSet(n.exercise, n.setNumber, n.totalSets,
-          Number(input.reps), plannedRpe, input, { preserveMissingRpe: true, sessionOnly: true })
-        // The pinned callback resolves undefined on both success and handled error.
-        // Never infer success from resolution, an optimistic row, or setConfirm=saved.
-        write.phase = ['saved', 'queued', 'parked', 'error'].includes(result?.phase) ? result.phase : result === false ? 'error' : 'settled'
-        storageFailed = result?.storageFailed
-      } catch {
-        write.phase = 'error'
-      }
+        // An earlier set is still being saved: this one waits its turn in the background.
+        if (waits) await before
+        // Re-read after notifications and waiting: no retained exercise or callback crosses a plan change.
+        const current = latest(), valid = state(), row = rowFor(current, expected)
+        // A set that waited was already approved in an open session; closing the dialog does not drop it.
+        if (!own() || (!waits && (!valid.open || valid.summary)) || valid.selection?.stamp !== stamp ||
+            (row && !row._optimistic) || queued(current, expected) || parked(current, expected) ||
+            typeof current.onLogSet !== 'function' || typeof current.parsePlannedRpe !== 'function') {
+          cancel(write); return false
+        }
+        try {
+          const plannedRpe = current.parsePlannedRpe(n.exercise.intensity)
+          // A supplied parser may synchronously invalidate/dispose this view too.
+          if (!own() || (!waits && (!state().open || state().summary))) { cancel(write); return false }
+          const result = await current.onLogSet(n.exercise, n.setNumber, n.totalSets,
+            Number(input.reps), plannedRpe, input, { preserveMissingRpe: true, sessionOnly: true })
+          // The pinned callback resolves undefined on both success and handled error.
+          // Never infer success from resolution, an optimistic row, or setConfirm=saved.
+          write.phase = ['saved', 'queued', 'parked', 'error'].includes(result?.phase) ? result.phase : result === false ? 'error' : 'settled'
+          storageFailed = result?.storageFailed
+        } catch {
+          write.phase = 'error'
+        }
+        // A set that is not confirmed saved rolls back every later set waiting behind it.
+        if (write.phase !== 'saved') for (const later of [...writes.values()])
+          if (later.phase === 'saving' && later.stamp === stamp && later.seq > write.seq) cancel(later)
+      } finally { queueLength--; release() }
       // The host still owns an already-started write; only its stale UI response is revoked.
       if (dead || lifetime !== startedIn || !resolve(latest())) return false
       if (storageFailed) error = 'Sættet kunne ikke gemmes lokalt. Behold passet åbent og prøv igen, når der er net.'
