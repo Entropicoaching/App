@@ -82,10 +82,10 @@ test('idle, saving, waiting, queued and error preserve locks, readable status an
   assert.ok(button(f.root, 'Som planlagt'))
   f.root.querySelector('[data-step="rpe-8"]').click(); f.view.update()
   const s = state(), save = f.view.controller.approve(s.key, state().input, s.selection.stamp)
-  assert.equal(state().phase, 'saving'); locks(true)
-  assert.ok(button(f.root, 'Afventer svar').disabled)
-  assert.match(f.root.querySelector('[data-announce]').textContent, /Gemmer sættet. Vent på svar/)
-  assert.equal(f.root.querySelector('[data-step="rpe-8"]').getAttribute('aria-pressed'), 'true')
+  // Ordre 3086: sættet står som klaret straks; næste sæt kan bruges, mens det gemmes i baggrunden.
+  assert.notEqual(state().key, s.key); assert.deepEqual(state().saving, [s.key])
+  assert.equal(state().phase, 'idle'); locks(false)
+  assert.doesNotMatch(f.root.querySelector('[data-announce]').textContent, /Vent på svar/)
   settle(undefined); await save
   assert.equal(state().phase, 'waiting'); locks(true)
   assert.match(f.root.querySelector('[data-announce]').textContent, /Afventer bekræftelse/)
