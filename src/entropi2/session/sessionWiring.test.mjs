@@ -81,7 +81,9 @@ test('invalid input and rejected save retain note and numbers; busy and retained
     assert.match(t.root.querySelector('[role="alert"]').textContent, /Skriv vægt/)
     assert.equal(t.root.querySelector('textarea').value.length, 140)
     const pending = t.approve()
-    assert.equal(t.root.querySelector('textarea').disabled, true)
+    // Ordre 3086: næste sæts note kan bruges straks; den gemte note hører til det første sæt.
+    assert.deepEqual(t.view.controller.state().saving, [s.key])
+    assert.equal(t.root.querySelector('textarea').disabled, false)
     old.click(); assert.equal(t.view.controller.state().note.choice, '')
     resolve(false); await pending
     assert.equal(t.root.querySelector('textarea').disabled, false)

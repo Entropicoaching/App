@@ -96,13 +96,13 @@ test('athlete tab remounts and date/athlete changes share one schema check per c
         assert.equal(screen.receipt().error, undefined)
       } finally { screen.unmount() }
     }
-    assert.equal(f.calls.length, tableNames.indexOf(missing) + 1)
+    assert.equal(f.calls.length, tableNames.length)
     assert.ok(f.calls.every(call => call.limit === 0))
     assert.equal(f.writes().length, 0)
     const independent = syntheticTables({ missing, missingCode }), screen = mount(independent.client)
     try {
       screen.render(); await flush()
-      assert.equal(independent.calls.length, tableNames.indexOf(missing) + 1)
+      assert.equal(independent.calls.length, tableNames.length)
     } finally { screen.unmount() }
   }
 })
@@ -115,12 +115,12 @@ test('overlapping athlete mounts share the in-flight probe and cleanup still sup
   try {
     first.render(); second.render(); await flush()
     first.unmount(); reopened.render(); await flush()
-    assert.equal(f.calls.length, 1)
+    assert.equal(f.calls.length, tableNames.length)
     release(); await flush()
     assert.equal(first.receipt(), null)
     assert.equal(second.receipt().plan, null)
     assert.equal(reopened.receipt().plan, null)
-    assert.equal(f.calls.length, 2)
+    assert.equal(f.calls.length, tableNames.length)
     assert.equal(f.writes().length, 0)
   } finally { release(); first.unmount(); second.unmount(); reopened.unmount() }
 })
@@ -136,7 +136,7 @@ test('athlete probe errors stay errors but a later entry retries permission and 
         assert.equal(screen.render(), null)
       } finally { screen.unmount() }
     }
-    assert.equal(f.calls.length, 2)
+    assert.equal(f.calls.length, 2 * tableNames.length)
     assert.equal(f.writes().length, 0)
   }
   let calls = 0

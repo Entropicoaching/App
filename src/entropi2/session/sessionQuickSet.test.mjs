@@ -101,11 +101,17 @@ test('double and retained submits, busy edits, OFF, read-only and changed plans 
   const f = setup(t), form = f.root.querySelector('form')
   let settle
   f.p.onLogSet = (...args) => { f.calls.push(args); return new Promise(r => { settle = r }) }
-  const first = f.submit(); await f.submit()
-  assert.equal(f.calls.length, 1)
-  assert.equal(f.root.querySelector('.approve').disabled, true)
-  f.edit('weight', '100'); assert.equal(f.p.logInputs['quick-a_1'], undefined)
-  settle({ phase: 'error' }); await first; await Promise.resolve()
+  // Ordre 3086: andet tryk godkender næste sæt, der venter bag det første og aldrig sendes, hvis det første fejler.
+  const c = f.view.controller, stamp = c.state().selection.stamp
+  await f.submit(); assert.equal(c.state().key, 'quick-a_2')
+  assert.equal(f.root.querySelector('.approve').disabled, false)
+  await f.submit()
+  assert.equal(f.calls.length, 1); assert.deepEqual(c.state().saving, ['quick-a_1', 'quick-a_2'])
+  c.edit('quick-a_1', 'weight', '100', stamp); assert.equal(f.p.logInputs['quick-a_1'], undefined)
+  assert.equal(await c.approve('quick-a_1', c.state().input, stamp), false)
+  settle({ phase: 'error' }); for (let i = 0; i < 5; i++) await Promise.resolve()
+  assert.equal(f.calls.length, 1); assert.deepEqual(c.state().saving, [])
+  assert.equal(c.state().key, 'quick-a_1')
   assert.equal(f.field('weight').value, '80'); assert.ok(button(f.root, 'Som planlagt'))
   for (const change of [() => { f.p.readOnly = true }, () => { f.p.readOnly = false; f.exercise.recommended_weight = 85 }, () => { f.p.enabled = false }]) {
     change(); f.view.update(); form.dispatch('submit'); await Promise.resolve()

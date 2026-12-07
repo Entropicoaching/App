@@ -51,7 +51,14 @@ async function koer(browser, viewport, navn) {
     assert.equal(await kort.getByLabel('Søvn (timer pr. nat)').inputValue(), '8', 'søvn fra dagsformen')
     assert.equal(await kort.getByLabel('Energi').inputValue(), '4', 'energi fra dagsformen')
     assert.match(await kort.innerText(), /Pas: 1 af 1 klaret/)
-    await kort.scrollIntoViewIfNeeded()
+    // Ordre 3052: én kort linje før felterne; Søvn og Energi står over folden, når kortet står øverst.
+    // Toplinjen og bundmenuen dækker hver ca. 60 px; kortet rulles til lige under toplinjen.
+    await kort.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 64))
+    const energi = await kort.getByLabel('Energi').boundingBox()
+    const soevn = await kort.getByLabel('Søvn (timer pr. nat)').boundingBox()
+    assert.ok(soevn.y >= 60 && energi.y + energi.height <= viewport.height - 60,`Søvn og Energi over folden (${Math.round(energi.y + energi.height)} px)`)
+    assert.equal(await kort.locator('[data-checkin-om-kladden]').evaluate(el => el.open), false, 'Om kladden er lukket')
+    assert.doesNotMatch(await kort.innerText(), /delt enhed|Dine svar er ikke gemt/)
     await page.screenshot({ path: join(OUT_DIR, `checkin-aabner-selv-2974-${navn}-01-aaben.png`) })
     console.log(`OK ${navn} åbner selv`)
 

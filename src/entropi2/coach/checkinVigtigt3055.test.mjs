@@ -29,8 +29,10 @@ function fixture() {
     coachMorningData: { messages: { state: 'ready', day, ids, rows: [] }, videos: { state: 'ready', day, ids, rows: [] } },
     coachNutrition: { ...p.coachNutrition, day, athleteIds: ids, rows: [], through: day } }
 }
-const linjer = html => [...html.matchAll(/data-coach-checkin="([^"]+)"[^>]*aria-label="([^"]+)"[^>]*>([^<]+)</g)]
-  .map(([, id, label, tekst]) => ({ id, label, tekst }))
+// 3004 gav rækken avatar og navn foran teksten; teksten læses efter navnet.
+const linjer = html => [...html.matchAll(/data-coach-checkin="([^"]+)"[^>]*aria-label="([^"]+)"[^>]*>.*?<\/strong><span[^>]*> · ([^<]+)</g)]
+  // Rækken ender med ventetid (3004), fx " · i går"; den ligger uden for check-in-teksten, som aria-label bærer.
+  .map(([, id, label, tekst]) => ({ id, label, tekst: tekst.startsWith(label.split(' fra ')[0]) ? label.split(' fra ')[0] : tekst }))
 
 test('smerte 6 står først med tekst, 0 af 3 logget bagefter med tekst, smerte 2 og fuld log uændret', () => {
   const ud = linjer(render(h(CoachView, { ...fixture(), checkinSignaler: signaler() })))

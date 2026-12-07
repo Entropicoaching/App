@@ -4,8 +4,14 @@ import { weeklyReportModel, hasWeeklyReportData } from './weeklyReportModel.mjs'
 
 const displayDate = day => day.split('-').reverse().join('.')
 
+// Ordre 3133: en klient oprettet inde i de 7 dage tælles kun fra sin første dag, som kostlinjen (3067).
+const kostNaevner = ({ startDay, day } = {}) => {
+  const dato = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN
+  const dage = (dato(day) - dato(startDay)) / 86400000 + 1
+  return Number.isInteger(dage) && dage >= 1 && dage < 7 ? dage : 7
+}
 // Ordre 1692: atletens ugerapport uden navn, til rækken i Dine atleter.
-export function weeklyReportLines({ training: t, nutrition: n }) {
+export function weeklyReportLines({ training: t, nutrition: n }, kostVindue) {
   return [
     t.start && h('p', null, 'Programuge fra ', h('time', { dateTime: t.start }, displayDate(t.start))),
     t.holidayUntil && h('p', null, `På ferie til ${Number(t.holidayUntil.slice(8))}/${Number(t.holidayUntil.slice(5, 7))}, ugen tæller ikke som tabt`),
@@ -14,7 +20,7 @@ export function weeklyReportLines({ training: t, nutrition: n }) {
       t.planned !== null && h('p', null, `Pas planlagt: ${t.planned}`),
     t.rpe !== null && h('p', null,
       `Seneste pas · RPE-snit: ${t.rpe.toFixed(1).replace('.', ',')} (${t.rpeCount} sæt med RPE)`),
-    n && h('p', null, `Kostdage logget: ${n.logged}/7`),
+    n && h('p', null, `Kostdage logget: ${n.logged}/${kostNaevner(kostVindue)}`),
     n && n.plan && h('p', null,
       `Proteinmål nået mod kostplan: ${n.plan.reached} af ${n.plan.logged} ${antalOrd(n.plan.logged, 'logget dag', 'loggede dage')} (seneste 7 dage)`),
     n && n.plan && (n.plan.carb || n.plan.fat) && h('p', null,

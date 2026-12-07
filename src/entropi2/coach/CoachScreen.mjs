@@ -264,7 +264,7 @@ export function CoachView(input = {}) {
   // Ordre 3055: smerte 5 eller mere først, så lav logning, så resten i dagens orden (sort er stabil).
   const checkinAlene = !inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !raekkeIds.has(row.athlete.id))
     .map(row => ({ athlete: row.athlete, vigtigt: checkinFor(row.athlete.id) })).filter(row => row.vigtigt)
-    .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst }))
+    .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst, sentAt: props.checkinSignaler[athlete.id].sent_at }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const idagRows = inbox ? [] : idagVisible(model.idag)
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag, også når atleten ikke står i Kræver dig i forvejen.
@@ -289,11 +289,12 @@ export function CoachView(input = {}) {
   // ligger nu i én lukket fold "Flere tal" under atletens række, uden navnet gentaget.
   const detailsFor = athlete => {
     const reportRow = report?.ready ? report.rows.find(r => r.athlete.id === athlete.id) : null
-    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow) : []
+    const startDay = typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined
+    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow, { startDay, day: report.day }) : []
     const kost = model.nutritionState === 'ready' && model.nutrition.get(athlete.id)?.text
     const summary = model.summaries.find(row => row.athlete.id === athlete.id)
     const lines = [
-      ...(team ? teamAthleteLines(team, athlete.id, typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined) : []), ...reportLines,
+      ...(team ? teamAthleteLines(team, athlete.id, startDay) : []), ...reportLines,
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
@@ -343,11 +344,15 @@ export function CoachView(input = {}) {
       rows.length > 0 && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
       rows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...shownRows.map((row, index) => rowButton(row, index))) :
         calm && !checkinAlene.length && h('p', null, 'Intet venter på dig lige nu.'),
-      // Ordre 2990: en atlet, der kun har sendt check-in (ingen række i Indbakken), står med samme linje uden egen række.
-      checkinAlene.length > 0 && h('ul', { 'data-coach-checkin-alene': true, style: { listStyle: 'none', padding: 0 } }, ...checkinAlene.map(({ athlete, text }) =>
-        h('li', { key: athlete.id }, h('strong', null, athlete.name), h('button', { type: 'button', 'data-coach-checkin': athlete.id, disabled: !available,
-          'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, margin: '4px 4px 8px', display: 'block' },
-          onClick: available ? () => props.openProfile(athlete, 'oversigt', 'inbox') : undefined }, text)))),
+      // Ordre 3004 (Marc 6. dec.): en atlet, der kun har sendt check-in, får sin egen række i Indbakken: navn · Check-in uge NN · ventetid.
+      // Ét tryk åbner Oversigt (samme markør som linjen under en eksisterende række). Rækken tæller ikke i "N opgaver i alt".
+      checkinAlene.length > 0 && h('ul', { 'data-coach-checkin-alene': true, style: { listStyle: 'none', padding: 0 } }, ...checkinAlene.map(({ athlete, text, sentAt }) =>
+        h('li', { key: `checkin:${athlete.id}` }, h('button', { type: 'button', 'data-coach-checkin': athlete.id, 'data-coach-checkin-raekke': true, disabled: !available,
+          'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, width: '100%', marginBlock: 6, display: 'flex', alignItems: 'center', minHeight: 56, paddingBlock: 8 },
+          onClick: available ? () => props.openProfile(athlete, 'oversigt', 'inbox') : undefined },
+        h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(athlete.name)),
+        h('span', { style: { flex: 1, minWidth: 0 } }, h('span', { 'data-u11-linje': '', style: twoLines },
+          h('strong', null, athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', text, ventetidTekst(sentAt, model.day)))))))),
       firstRows.length < rows.length && h('button', { type: 'button', style: button,
         disabled: typeof onShowMoreInbox !== 'function', onClick: onShowMoreInbox }, 'Vis 10 flere')) :
       // Ordre 2005a (Marc 20. nov.: "husk jeg er pt den eneste træner, kan vi arbejde på at optimere mit orkflow"):

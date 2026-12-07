@@ -31,7 +31,7 @@ test('K-FUND2: empty evidence fold fails before and passes after in every status
 test('K-FUND3: profile task occurs twice before and once after, both widths',async()=>{
  const Old=await before('ProfilHoved.jsx'),Final=await load('ProfilHoved.jsx')
  for(const isMobile of [false,true]) {
-  const p={...common,isMobile,coachRyd:true,profilePriorityContext:{summary:'Unik opgavekontekst',detail:'Unikt belæg',label:'Svar',color:'#fff'}}
+  const p={...common,isMobile,coachRyd:true,priorityQueueContext:{state:'open',remainingCount:1,currentOpen:true},profilePriorityContext:{summary:'Unik opgavekontekst',detail:'Unikt belæg',label:'Svar',color:'#fff'}}
   const check=tree=>assert.equal(text(tree).split('Unik opgavekontekst').length-1,1)
   assert.equal(text(Old(p)).split('Unik opgavekontekst').length-1,2)
   assert.throws(()=>check(Old(p)),assert.AssertionError);check(Final(p))
@@ -69,18 +69,19 @@ test('counterexample: absent context gets guidance, null suppresses it, handlers
  assert.ok(!text(ProfileActions({athlete,task:null,go:noop})).includes(hint))
  const Profile=await load('ProfilHoved.jsx'),calls=[]
  for(const context of [undefined,{summary:'Aktuel sag',label:'Svar',color:'#fff'}]) {
-  const tree=Profile({...common,coachRyd:true,profilePriorityContext:context,setActiveTab:x=>calls.push(x),setEditing:x=>calls.push(x),setNavMenuOpen:x=>calls.push(x)})
+  const tree=Profile({...common,coachRyd:true,priorityQueueContext:{state:'open',remainingCount:1,currentOpen:true},profilePriorityContext:context,setActiveTab:x=>calls.push(x),setEditing:x=>calls.push(x),setNavMenuOpen:x=>calls.push(x)})
   for(const label of ['Plan','Log','Svar']) button(tree,label).props.onClick()
   assert.equal(text(tree).includes(hint),!context)
  }
  assert.deepEqual(calls,Array(2).fill(['program',null,false,'log',null,false,'beskeder',null,false]).flat())
 })
 
+// Ordre 3075: ProfilHoved viser koeteksten kun med begge kontekster; den aeldre baseline gjorde ikke, saa udfyldt sammenlignes med tilstanden 'last', hvis tekst er ens i begge.
 test('counterexample: OFF and absent flag match newest baseline with empty or populated data',async()=>{
  for(const name of ['ForsideView','ProfilHoved','VideoReviewModal']) {
   const Final=await load(name+'.jsx'),Base=await baseline(name+'.jsx')
   for(const isMobile of [false,true]) for(const flag of [undefined,false]) for(const filled of [false,true]) {
-   const props=name==='VideoReviewModal'?video('draft',isMobile,filled?{strength:{title:'God start',evidence:'Testgrundlag'}}:undefined):{...common,isMobile,profilePriorityContext:filled?{summary:'En sag',label:'Svar',color:'#fff'}:undefined}
+   const props=name==='VideoReviewModal'?video('draft',isMobile,filled?{strength:{title:'God start',evidence:'Testgrundlag'}}:undefined):{...common,isMobile,...(filled?{...(name==='ProfilHoved'?{priorityQueueContext:{state:'last'}}:{}),profilePriorityContext:{summary:'En sag',label:'Svar',color:'#fff'}}:{})}
    assert.deepEqual(normalized(Final({...props,coachRyd:flag})),normalized(Base({...props,coachRyd:flag})))
   }
  }

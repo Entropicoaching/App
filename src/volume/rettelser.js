@@ -68,6 +68,8 @@ function skrivAlleLokalt(liste, storage) {
 // ---------------------------------------------------------------------
 
 const tabelFindesCache = new WeakMap()
+// Tabellen findes ikke endnu: et stabilt svar, der ikke skal hentes igen.
+const TABEL_MANGLER = new Set(['42P01', 'PGRST205'])
 
 /**
  * Findes tabellen, og er der en coach at scope til? Cachet pr. klient, så
@@ -77,14 +79,22 @@ const tabelFindesCache = new WeakMap()
  */
 async function klarTilSupabase({ client, coachId }) {
   if (!client || !coachId) return false
+  // Promisen gemmes før await, så samtidige kald deler ét netkald. Fejler
+  // kaldet, fjernes den igen, så næste forsøg kan hente.
   if (tabelFindesCache.has(client)) return tabelFindesCache.get(client)
-  const findes = await client
+  const promise = client
     .from(TABELNAVN)
     .select('id', { head: true, count: 'exact' })
-    .then(({ error }) => !error)
-    .catch(() => false)
-  tabelFindesCache.set(client, findes)
-  return findes
+    .then(({ error }) => {
+      if (error && !TABEL_MANGLER.has(error.code)) tabelFindesCache.delete(client)
+      return !error
+    })
+    .catch(() => {
+      tabelFindesCache.delete(client)
+      return false
+    })
+  tabelFindesCache.set(client, promise)
+  return promise
 }
 
 async function laesAlleSupabase(client, coachId) {
