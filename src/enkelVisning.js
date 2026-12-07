@@ -1,0 +1,46 @@
+// Ordre 3190 (Marc 7. dec.: "en version i appen ligeosm man kan ændre om man vil have timer eller ej, men hvor man kun
+// ser sit program i overview og så antager den bare man har løftet de vægte der stod").
+// Atletens eget valg: enkel visning til eller fra. Huskes pr. atlet i localStorage, samme mønster som
+// restTimerVisning.js (storage sendes eksplicit, enhver fejl sluger sig selv). Ingen migration. Standard: fra.
+// Coachens valg pr. atlet kræver en ny kolonne; udkastet ligger i plan\3190\MIGRATION.md (Dhurva kører det).
+const ENKEL_VISNING_PREFIX = 'entropi_enkel_visning'
+
+function enkelVisningKey(athleteId) {
+  return `${ENKEL_VISNING_PREFIX}:${athleteId}`
+}
+
+export function isEnkelVisning(athleteId, storage = globalThis.localStorage) {
+  try {
+    if (!storage || !athleteId) return false
+    return storage.getItem(enkelVisningKey(athleteId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setEnkelVisning(athleteId, on, storage = globalThis.localStorage) {
+  try {
+    if (!storage || !athleteId) return false
+    if (on) storage.setItem(enkelVisningKey(athleteId), '1')
+    else storage.removeItem(enkelVisningKey(athleteId))
+    return true
+  } catch {
+    return false
+  }
+}
+
+// "Ret" fra Hjem åbner passet i Program: ét signal i sessionStorage, læst og slettet én gang (som "Se ugen", ordre 2909).
+export const ENKEL_RET_SIGNAL = 'entropi-enkel-ret-3190'
+const sessionLager = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
+
+export function sendRetSignal(sessionId, storage = sessionLager()) {
+  try { storage?.setItem(ENKEL_RET_SIGNAL, String(sessionId)); return true } catch { return false }
+}
+
+export function laesRetSignal(storage = sessionLager()) {
+  try {
+    const id = storage?.getItem(ENKEL_RET_SIGNAL) ?? null
+    if (id !== null) storage.removeItem(ENKEL_RET_SIGNAL)
+    return id
+  } catch { return null }
+}

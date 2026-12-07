@@ -12,6 +12,8 @@ import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
+import { isEnkelVisning, sendRetSignal } from '../../enkelVisning.js'
+import { homeGem } from '../enkel/enkelPas.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 
@@ -24,6 +26,17 @@ function HomeCheckinAabner(props) {
     return () => { active = false }
   }, [])
   return Kort ? h(Kort, props) : null
+}
+
+// Ordre 3190: listen hentes først, når atleten har slået enkel visning til (bundleStoerrelse). Fejler hentningen, vises intet.
+function EnkelUge(props) {
+  const [Liste, setListe] = useState(null)
+  useEffect(() => {
+    let active = true
+    import('../enkel/EnkelUge.mjs').then(mod => { if (active) setListe(() => mod.default) }, () => {})
+    return () => { active = false }
+  }, [])
+  return Liste ? h(Liste, props) : null
 }
 
 // Functional opt-in entry, entirely within the home namespace.
@@ -101,6 +114,10 @@ export default function HomeSession(props) {
     return () => { active = false; afmeld() }
   }, [kostLive, athleteId])
   const weekId = props.enabled === true ? props.currentWeek?.id : undefined
+  // Ordre 3190: enkel visning (atletens valg under Mig): ugens pas som en ren liste med "Pas lavet" i stedet for Hjems kort.
+  // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
+  const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
+    typeof props.onLogSet === 'function' && isEnkelVisning(athleteId, props.storage)
   useEffect(() => {
     if (props.enabled !== true) return
     const dispose = subscribeSessionRecordCelebrations(() => latest.current, globalThis,
@@ -108,14 +125,14 @@ export default function HomeSession(props) {
     return () => { dispose(); records.current.clear() }
   }, [props.enabled, athleteId, weekId])
   useEffect(() => {
-    if (props.enabled !== true) return
+    if (props.enabled !== true || enkel) return
     let active = true
     setLoading(false)
     bridge.current = mountHomeSession(root.current, () => latest.current, {
       onLoadingChange: value => { if (active) setLoading(value) },
     })
     return () => { active = false; bridge.current.dispose(); bridge.current = null }
-  }, [props.enabled])
+  }, [props.enabled, enkel])
   useEffect(() => { bridge.current?.update() })
   if (props.enabled !== true) return null
   const ready = typeof props.onLogSet === 'function' && typeof props.setLogInputs === 'function' &&
@@ -137,9 +154,15 @@ export default function HomeSession(props) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
       typeof props.onLogSet === 'function' && checkinKanVises(props) &&
       h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
+    // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
+    enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
+      parsePlannedRpe: props.parsePlannedRpe,
+      tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
+      gem: saet => homeGem(latest.current.onLogSet)(saet),
+      onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
-    h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
+    : h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
       onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }))
 }

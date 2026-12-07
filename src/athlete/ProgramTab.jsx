@@ -6,6 +6,7 @@ import OpvarmStige from './WarmupLadderView.mjs'
 import { upcomingProgramWeek, programDayPreview, vaelgNaestePas } from './programNaesteUge.mjs'
 import IntensityExplanation from './IntensityExplanation.jsx'
 import { createElement } from 'react'
+import ProgramEnkel from '../entropi2/enkel/ProgramEnkel.mjs'
 import { blockWeeks, renderProgramBlockOverview, DEFAULT_ENTROPI2 } from './programBlockOverview.mjs'
 import RestDays from './RestDays.jsx'
 import { isRestSession } from './restDays.mjs'
@@ -373,7 +374,13 @@ export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'unde
   return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
 }
 
-export default function ProgramTab({
+// Ordre 3190: enkel visning (atletens valg under Mig) viser ugens pas som en ren liste med "Pas lavet";
+// "Ret" åbner denne almindelige visning. Slået fra er alt som før.
+export default function ProgramTab(props) {
+  return createElement(ProgramEnkel, { Fuld: ProgramTabFuld, props })
+}
+
+function ProgramTabFuld({
   readOnly = false, opvarmStige = false, hviledageListe = false, restMobility, programIntensityHelp = false, programUgeFoerst = false, programNaesteUge = false, programBlokOversigt = false, fetchProgramBlockLogs,
   WEEKDAYS_LONG, allWeeks, applyWarmupCorrection, askConfirm, athlete, autoCompleteSession,
   calcWarmupSets, computeActiveWeekIdx, currentWeek, dismissedFeedback, exWarmupExpanded,
