@@ -8,6 +8,8 @@ import { draftKey, loadDraft } from '../checkin/weeklyDraft.mjs'
 import WeeklyCheckIn from '../checkin/WeeklyCheckIn.mjs'
 import { loadSendStatus, sendOgHusk, sentDate } from '../checkin/weeklySend.mjs'
 import { friendlyReminders } from '../paamindelser/reminderRules.mjs'
+import { checkinForslag } from './checkinAabnerSelv.mjs'
+import { readHomeReadiness } from './homeTrackingRead.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 
 export const MERE_GRUPPE = 'mere-i-dag-aaben'
@@ -17,12 +19,12 @@ export default function HomeCheckIn(props = {}) {
   const scope = homeCheckInScope(props)
   if (!scope) return null
   return h(ScopedCheckIn, { key: scope.key, ...scope, athleteId: props.athleteId, storage: props.storage,
-    sendEnabled: props.sendEnabled === true, client: props.client })
+    sendEnabled: props.sendEnabled === true, client: props.client, readReadiness: props.readHomeReadiness })
 }
 
 // Ordre 2949: Send skriver til weekly_checkin_v1. Status står som varig linje i kortets overskrift (Hjem viser ingen toast).
 // "pending" på telefonen betyder, at sidste Send ikke nåede frem; så sendes den gemte kladde igen, når Hjem åbner.
-function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client }) {
+function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client, readReadiness }) {
   const [sendStatus, setSendStatus] = useState(() => sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null)
   const send = async draft => {
     const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage })
@@ -39,6 +41,19 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     if (saved.status === 'saved') void send(saved.draft).catch(() => {})
   }, [retryOnOpen])
   const [open, setOpen] = useState(false)
+  // Ordre 3105 (Marc 6. dec.): når kortet åbnes, læses ugens dagsform én gang med Hjems egen læsning, og søvnens
+  // snit står som forslag, så længe ugens kladde er tom. Uden dagsform, eller hvis læsningen fejler, er feltet som før.
+  const [dagsform, setDagsform] = useState(null)
+  useEffect(() => {
+    if (!open || !sendEnabled || dagsform !== null) return
+    let active = true
+    const read = readReadiness ?? readHomeReadiness
+    Promise.resolve().then(() => read({ athleteId, today, ...(client ? { client } : {}) }))
+      .then(value => value ?? { status: 'error' }, () => ({ status: 'error' }))
+      .then(value => { if (active) setDagsform(value) })
+    return () => { active = false }
+  }, [open, dagsform])
+  const soevn = dagsform ? checkinForslag({ readiness: dagsform, weekStart }).draft.sleep : undefined
   const [snapshot, setSnapshot] = useState(() => ({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage }))
   if (snapshot.storage !== storage) {
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
@@ -64,5 +79,6 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     setOpen(false)
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
   },
+    ...(soevn ? { prefill: { draft: { sleep: soevn } } } : {}),
     ...(sendEnabled ? { send, sendStatus } : {}) }))
 }
