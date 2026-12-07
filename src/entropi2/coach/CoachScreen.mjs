@@ -73,11 +73,10 @@ function ClockedCoach(props) {
       .then(fraDb => gemKvitteringDb(props.notesClient, coachId, athleteId, fraDb ? fletKvitteringer(fraDb, next) : next), () => {})
   }
   // Ordre 2969: "Check-in uge NN" i Indbakkens række, når atleten har sendt check-in efter coachens sidste åbning.
-  // Kun på Indbakken; mangler tabellen, eller fejler læsningen, vises intet.
+  // Ordre 3067: læses også til forsidens Kræver dig i dag. Mangler tabellen, eller fejler læsningen, vises intet.
   const [checkins, setCheckins] = useState({})
   const checkinIds = (props.readContext?.athleteIds ?? []).join(',')
   useEffect(() => {
-    if (props.tab !== 'inbox') return undefined
     let active = true
     hentCheckinSignaler(props.notesClient, coachId, checkinIds ? checkinIds.split(',') : []).then(fundet => { if (active) setCheckins(fundet ?? {}) }, () => {})
     return () => { active = false }
@@ -268,6 +267,10 @@ export function CoachView(input = {}) {
     .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const idagRows = inbox ? [] : idagVisible(model.idag)
+  // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag, også når atleten ikke står i Kræver dig i forvejen.
+  const idagIds = new Set((Array.isArray(model.idag) ? model.idag : []).map(row => row.athlete?.id))
+  const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !idagIds.has(row.athlete.id) && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
+    .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
@@ -290,7 +293,7 @@ export function CoachView(input = {}) {
     const kost = model.nutritionState === 'ready' && model.nutrition.get(athlete.id)?.text
     const summary = model.summaries.find(row => row.athlete.id === athlete.id)
     const lines = [
-      ...(team ? teamAthleteLines(team, athlete.id) : []), ...reportLines,
+      ...(team ? teamAthleteLines(team, athlete.id, typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined) : []), ...reportLines,
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
@@ -360,7 +363,11 @@ export function CoachView(input = {}) {
           // Ordre 2921: én kort linje om i går, så coachen ikke åbner hver profil for at se, hvem der trænede.
           model.traenede && h('p', { 'data-coach-traenede': model.traenede.count, style: { margin: '0 0 8px', color: '#b9b4a8', overflowWrap: 'anywhere' } }, model.traenede.text),
           idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRows.map((row, index) => rowButton(row, index, true, true))) :
-            calm && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
+            calm && !checkinIdag.length && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
+          checkinIdag.length > 0 && h('ul', { 'data-coach-checkin-idag': true, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...checkinIdag.map(({ athlete, text }) =>
+            h('li', { key: athlete.id }, h('strong', null, athlete.name), h('button', { type: 'button', 'data-coach-checkin': athlete.id, disabled: !available,
+              'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, margin: '4px 4px 8px', display: 'block' },
+              onClick: available ? () => props.openProfile(athlete, 'oversigt', 'forside') : undefined }, text)))),
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
             h('summary', { style: foldSummary }, arrow, `Vis alle (${idagRows.length + idagRest.length})`),
             h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRest.map(row => rowButton(row, -1, true, true))))),
