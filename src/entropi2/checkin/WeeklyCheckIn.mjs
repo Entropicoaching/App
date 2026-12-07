@@ -22,6 +22,13 @@ const scoreFields = [
   ['stress', 'Stress', 1, 5, '1 = meget lidt stress · 5 = meget høj stress'],
   ['pain', 'Smerte', 0, 10, '0 = ingen smerte · 10 = værst tænkelige smerte'],
 ]
+const ugedage = ['søn.', 'man.', 'tirs.', 'ons.', 'tors.', 'fre.', 'lør.']
+const maaneder = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
+// "2026-12-07" -> "man. 7. dec."; uden Intl, så teksten er ens på alle telefoner.
+const ugeDato = weekStart => {
+  const [y, m, d] = weekStart.split('-').map(Number)
+  return `${ugedage[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}. ${maaneder[m - 1]}`
+}
 
 // The host must explicitly enable and supply an authorized athlete id and the
 // Monday of the selected week. No flag, identity, clock or backend is read here.
@@ -58,7 +65,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     setState(initial())
     return null
   }
-  const { draft, status, previous, suggested, sentAt, prefilled = [] } = state
+  const { draft, status, previous, suggested, sentAt, prefilled = [], sendFailed = false } = state
   const facts = Array.isArray(prefill?.facts) ? prefill.facts.filter(f => typeof f === 'string' && f.trim()) : []
   const update = (field, value) => {
     const next = { ...draft, [field]: value }
@@ -76,6 +83,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     try { result = await send(draft) } catch { result = { state: 'error' } }
     const next = result?.state === 'sent' ? 'sent' : result?.state === 'missing' ? (saved ? 'saved' : 'unavailable') : 'send-failed'
     setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: next,
+      sendFailed: next === 'sent' ? false : current.sendFailed || next === 'send-failed',
       sentAt: next === 'sent' ? result.sentAt ?? new Date().toISOString() : current.sentAt }))
     if ((next === 'sent' || next === 'saved') && typeof onSaved === 'function') onSaved()
   }
@@ -93,8 +101,9 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const label = (name, title, hint, input) => h('div', { key: name, style: styles.field },
     h('label', { htmlFor: `${id}-${name}` }, title),
     h('small', { id: `${id}-${name}-hint`, style: styles.text }, hint,
-      suggested.includes(name) ? prefilled.includes(name) ? ' Forslag fra din dagsform denne uge · ikke gemt.'
-        : ' Forslag fra sidste uges lokale kladde · ikke gemt.' : ''), input,
+      // Ordre 3052: med Send gemmes svarene ved afsendelse, så "ikke gemt" står kun i kladde-tilstanden.
+      suggested.includes(name) ? prefilled.includes(name) ? ` Forslag fra din dagsform denne uge${send ? '.' : ' · ikke gemt.'}`
+        : ` Forslag fra sidste uges lokale kladde${send ? '.' : ' · ikke gemt.'}` : ''), input,
     previous && previous[name] !== '' ? h('button', { type: 'button', style: styles.button,
       'aria-label': `Samme som sidst: ${title}`, onClick: () => update(name, previous[name]) }, 'Samme som sidst') : null)
   const inputProps = name => ({ id: `${id}-${name}`, name, value: draft[name], style: styles.input,
@@ -112,21 +121,26 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       : status === 'invalid' ? 'Tjek felternes intervaller. Ændringerne er ikke gemt.'
         : status === 'clear-failed' ? 'Kladden kunne ikke slettes fra enheden. Dine svar er bevaret. Prøv igen.'
           : status === 'cleared' ? 'Kladden er slettet fra denne enhed.'
+            : status === 'dirty' && send && !sendFailed ? ''
             : status === 'dirty' ? `Dine svar er ikke gemt. De bliver kun her, mens formularen er åben. Tryk ${saveLabel} for at bekræfte dem.`
               : prefilled.length ? 'Forslag fra din dagsform. Svar på resten, og send til din coach.'
                 : suggested.length ? 'Forslag fra sidste uges lokale kladde. Tjek svarene, og bekræft med ét tryk for at gemme dem for denne uge.'
                   : 'Ingen kladde gemt endnu.'
+  const suggestionText = prefilled.length ? 'Forslag kommer fra din dagsform denne uge. Ret dem, hvis ugen føltes anderledes.'
+    : 'Forslag vises kun, hvis sidste uges kladde findes på denne enhed.'
+  const pasFact = facts.find(fact => fact.startsWith('Pas:'))
+  const otherFacts = facts.filter(fact => fact !== pasFact)
   return h('section', { style: styles.page,
     'aria-labelledby': showHeading ? `${id}-title` : undefined,
     'aria-label': showHeading ? undefined : 'Ugentligt check-in' },
     showHeading && h('h2', { id: `${id}-title`, style: styles.title }, 'Ugentligt check-in'),
-    h('p', { style: styles.text }, `Ugen fra ${weekStart.split('-').reverse().join('.')}. Tænk på ugen som helhed.`),
-    send ? h('p', { style: styles.text }, 'Alle felter er valgfrie. Svarene ligger som kladde på denne enhed, indtil du trykker Send til coach. Du kan sende igen samme uge for at rette. På en delt enhed kan andre have adgang til kladden.')
-      : h('p', { style: styles.text }, `Alle felter er valgfrie. Svar gemmes kun som kladde på denne enhed, når du trykker ${saveLabel}. De deles ikke med din coach. På en delt enhed kan andre have adgang til kladden.`),
-    facts.length ? h('ul', { style: { ...styles.text, paddingInlineStart: 20 }, 'aria-label': 'Det ved appen allerede', 'data-checkin-fakta': '' },
-      ...facts.map(fact => h('li', { key: fact }, fact))) : null,
-    h('p', { style: styles.text }, prefilled.length ? 'Forslag kommer fra din dagsform denne uge. Ret dem, hvis ugen føltes anderledes.'
-      : 'Forslag vises kun, hvis sidste uges kladde findes på denne enhed.'),
+    // Ordre 3052: med Send står kun én linje før første felt; kladdeteksten ligger i en lukket fold under knapperne.
+    send ? h('p', { style: { ...styles.text, marginBottom: 16 }, 'data-checkin-linje': '' },
+      [`Uge fra ${ugeDato(weekStart)}`, pasFact, 'alle felter er valgfrie'].filter(Boolean).join(' · ')) : null,
+    send ? null : h('p', { style: styles.text }, `Ugen fra ${weekStart.split('-').reverse().join('.')}. Tænk på ugen som helhed.`),
+    send ? null : h('p', { style: styles.text }, `Alle felter er valgfrie. Svar gemmes kun som kladde på denne enhed, når du trykker ${saveLabel}. De deles ikke med din coach. På en delt enhed kan andre have adgang til kladden.`),
+    send ? null : factList(facts),
+    send ? null : h('p', { style: styles.text }, suggestionText),
     h('form', { onSubmit: send ? sendNow : submit },
       label('sleep', 'Søvn (timer pr. nat)', 'Dit gennemsnit for ugen · 0–24 timer i halve timer.',
         h('input', { ...inputProps('sleep'), type: 'number', min: 0, max: 24, step: 0.5, inputMode: 'decimal' })),
@@ -145,5 +159,13 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
         h('button', { type: 'button', style: { ...styles.button, ...styles.small }, onClick: clear }, 'Slet kladde'))
         : h('div', { style: styles.actions },
           h('button', { type: 'submit', style: styles.button }, saveLabel),
-          h('button', { type: 'button', style: styles.button, onClick: clear }, 'Slet kladde'))))
+          h('button', { type: 'button', style: styles.button, onClick: clear }, 'Slet kladde'))),
+    send ? h('details', { style: { ...styles.text, marginTop: 16 }, 'data-checkin-om-kladden': '' },
+      h('summary', { style: { cursor: 'pointer', minHeight: 48 } }, 'Om kladden'),
+      h('p', null, 'Svarene ligger som kladde på denne enhed, indtil du trykker Send til coach. Du kan sende igen samme uge for at rette. På en delt enhed kan andre have adgang til kladden.'),
+      factList(otherFacts),
+      suggested.length || prefilled.length ? h('p', null, suggestionText) : null) : null)
 }
+
+const factList = facts => facts.length ? h('ul', { style: { ...styles.text, paddingInlineStart: 20 }, 'aria-label': 'Det ved appen allerede', 'data-checkin-fakta': '' },
+  ...facts.map(fact => h('li', { key: fact }, fact))) : null
