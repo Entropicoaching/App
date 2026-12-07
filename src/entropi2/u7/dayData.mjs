@@ -35,6 +35,27 @@ export function tableState(client, table) {
 }
 export const forgetTableState = client => { if (client) probes.delete(client) }
 
+// Læsninger med samme klient og nøgle deler ét svar i 5 s (også samtidige kald). Svar uden
+// state 'ready' fjernes straks. En skrivning tømmer delingen før og efter, så en læsning
+// startet under skrivningen ikke deles bagefter.
+const SHARE_MS = 5000
+const shared = new WeakMap()
+function share(client, key, read) {
+  if (!client || (typeof client !== 'object' && typeof client !== 'function')) return read()
+  if (!shared.has(client)) shared.set(client, new Map())
+  const cache = shared.get(client)
+  const hit = cache.get(key)
+  if (hit && Date.now() - hit.at < SHARE_MS) return hit.promise
+  const entry = { at: Date.now(), promise: null }
+  entry.promise = read().then(result => {
+    if (result?.state !== 'ready' && cache.get(key) === entry) cache.delete(key)
+    return result
+  }, error => { if (cache.get(key) === entry) cache.delete(key); throw error })
+  cache.set(key, entry)
+  return entry.promise
+}
+const unshare = client => { if (client && (typeof client === 'object' || typeof client === 'function')) shared.delete(client) }
+
 const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 128
 const validDay = day => typeof day === 'string' && calendarDay(day) === day
 
@@ -52,8 +73,11 @@ export function cleanDaily(patch = {}) {
   return Object.keys(out).length ? out : null
 }
 
-export async function readDaily({ client, athleteId, from, to }) {
-  if (!validId(athleteId) || !validDay(from) || !validDay(to)) return { state: 'error', rows: [] }
+export function readDaily({ client, athleteId, from, to }) {
+  if (!validId(athleteId) || !validDay(from) || !validDay(to)) return Promise.resolve({ state: 'error', rows: [] })
+  return share(client, `d|${athleteId}|${from}|${to}`, () => readDailyNow({ client, athleteId, from, to }))
+}
+async function readDailyNow({ client, athleteId, from, to }) {
   const state = await tableState(client, DAILY)
   if (state !== 'ready') return { state, rows: [] }
   try {
@@ -68,7 +92,11 @@ export async function readDaily({ client, athleteId, from, to }) {
 // Gem kun de felter, der er givet. Først UPDATE af dagens række (athlete_id og dato kan ikke
 // flyttes); findes rækken ikke, INSERT. Kommer en anden skrivning først (23505), UPDATE igen.
 // Nøglen (athlete_id, logged_date) gør, at der aldrig bliver to rækker for samme dag.
-export async function saveDaily({ client, athleteId, date, patch }) {
+export async function saveDaily(args) {
+  unshare(args?.client)
+  try { return await saveDailyNow(args) } finally { unshare(args?.client) }
+}
+async function saveDailyNow({ client, athleteId, date, patch }) {
   const data = cleanDaily(patch)
   if (!validId(athleteId) || !validDay(date) || !data) return 'error'
   const state = await tableState(client, DAILY)
@@ -88,9 +116,12 @@ export async function saveDaily({ client, athleteId, date, patch }) {
   } catch { return 'error' }
 }
 
-export async function readTargets({ client, athleteIds }) {
+export function readTargets({ client, athleteIds }) {
   const ids = [...new Set((Array.isArray(athleteIds) ? athleteIds : [athleteIds]).filter(validId))]
-  if (!ids.length) return { state: 'error', rows: [] }
+  if (!ids.length) return Promise.resolve({ state: 'error', rows: [] })
+  return share(client, `t|${ids.join(',')}`, () => readTargetsNow({ client, ids }))
+}
+async function readTargetsNow({ client, ids }) {
   const state = await tableState(client, TARGETS)
   if (state !== 'ready') return { state, rows: [] }
   try {
@@ -115,7 +146,11 @@ export function targetOn(rows, athleteId, day, field) {
   return best ? { value: Number(best[field]), from: best.effective_from } : null
 }
 
-export async function appendTarget({ client, athleteId, day, fields }) {
+export async function appendTarget(args) {
+  unshare(args?.client)
+  try { return await appendTargetNow(args) } finally { unshare(args?.client) }
+}
+async function appendTargetNow({ client, athleteId, day, fields }) {
   const row = { athlete_id: athleteId, effective_from: day }
   for (const field of ['kcal', 'protein_g', 'water_ml']) {
     if (fields?.[field] == null) continue

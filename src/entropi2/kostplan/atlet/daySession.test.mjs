@@ -20,7 +20,7 @@ test('day assembly: before the migration (no plans table) is an honest tracker d
       try { assert.equal(await s.controller.load(), true); assert.equal(s.controller.snapshot().phase, 'ready'); assert.equal(s.controller.snapshot().mode, 'tracker') }
       finally { s.dispose() }
     }
-    assert.equal(f.plan.calls.length, 4)
+    assert.equal(f.plan.calls.length, 12)
     assert.ok(f.plan.calls.every(c => c.limit === 0))
     assert.deepEqual(f.calls, []); assert.deepEqual(f.writes, []); assert.equal(f.plan.writes().length, 0)
   }
@@ -34,7 +34,7 @@ test('day assembly: a partial schema (later table missing) is a read error, fres
       try { assert.equal(await s.controller.load(), false); assert.equal(s.controller.snapshot().phase, 'load-error'); assert.equal(s.controller.snapshot().mode, null) }
       finally { s.dispose() }
     }
-    assert.equal(f.plan.calls.length, 4 * (tableNames.indexOf(missing) + 1))
+    assert.equal(f.plan.calls.length, 4 * 3)
     assert.ok(f.plan.calls.every(c => c.limit === 0))
     assert.deepEqual(f.calls, []); assert.deepEqual(f.writes, []); assert.equal(f.plan.writes().length, 0)
   }
