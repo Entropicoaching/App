@@ -34,6 +34,10 @@ import { loadOfflineSets, overlayQueuedSets, loadQueuedRatings, overlayQueuedRat
 import { browserSaysOffline, seemsOffline } from '../offlineSession.js'
 import { loadOfflineSnapshot, saveOfflineSnapshot, snapshotLogsForWeek } from './offlineSnapshot.js'
 import { noterKostPakkeLaest } from './kostPakkeLive.mjs'
+import { startHistorikDagsvagt } from './historikDagsskift.mjs'
+
+// Ordre 3208: een vagt ad gangen; hvert programkald overtager den (fabrikken laves paa ny ved hver visning).
+let stopHistorikDagsvagt = () => {}
 
 // Ordre 2172: PostgREST svarer PGRST204 (Postgres 42703), når en kolonne ikke findes; her kun kolonnen hunger.
 export const manglerSultKolonne = error => (error?.code === 'PGRST204' || error?.code === '42703') && /hunger/.test(String(error?.message ?? ''))
@@ -704,6 +708,16 @@ export function lavLaesninger({
     fetchLastLogs(athleteId, activeWeek)
     fetchExerciseHistory(athleteId)
     fetchWeeklyTonnage(athleteId)
+    stopHistorikDagsvagt()
+    stopHistorikDagsvagt = startHistorikDagsvagt({
+      aktiv: () => mountedRef?.current !== false,
+      hent: () => {
+        fetchLastLogs(athleteId, activeWeek)
+        fetchExerciseHistory(athleteId)
+        fetchWeeklyTonnage(athleteId)
+        fetchPRs(athleteId)
+      },
+    })
   }
 
   // Ugentlig tonnage (sum af vægt × reps) + ugentligt bedste e1RM pr. hovedløft
