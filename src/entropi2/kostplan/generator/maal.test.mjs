@@ -12,10 +12,12 @@ const meals = [
 ].map(([name, items], i) => ({ id: 'm' + i, name, items: items.map(sel) }))
 const targets = { kcal: 2083, protein: 160, carb: 251.1, fat: 44.6 }
 
-test('generatoren rammer kcal og protein inden for 5 % uden at bryde portionsgrænser', () => {
+test('generatoren rammer kcal inden for 5 % og kulhydrat inden for tolerancen uden at bryde portionsgrænser', () => {
   const plan = generateGramPlan({ targets, mealCount: meals.length, meals })
   assert.ok(Math.abs(plan.deviation.kcal.percent) <= 5, String(plan.deviation.kcal.percent))
-  assert.ok(Math.abs(plan.deviation.protein.percent) <= 5, String(plan.deviation.protein.percent))
+  // Ordre 3227: justeringen accepteres kun, når også fedt og kulhydrat er inden for tolerancen. Denne dag har ingen sådan
+  // justering, så protein kan ligge uden for 5 %; fedt og kulhydrat skubbes ikke længere ud for at redde protein.
+  assert.ok(plan.deviation.carb.withinTolerance, String(plan.deviation.carb.percent))
   for (const meal of plan.meals) for (const item of meal.items) {
     assert.ok(item.grams >= item.minGrams && item.grams <= item.maxGrams && item.grams % 5 === 0, `${item.foodId} ${item.grams}`)
   }
