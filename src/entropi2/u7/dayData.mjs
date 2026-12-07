@@ -78,11 +78,17 @@ export function readDaily({ client, athleteId, from, to }) {
   return share(client, `d|${athleteId}|${from}|${to}`, () => readDailyNow({ client, athleteId, from, to }))
 }
 async function readDailyNow({ client, athleteId, from, to }) {
-  const state = await tableState(client, DAILY)
-  if (state !== 'ready') return { state, rows: [] }
+  // Ordre 3135: er tabellen ikke prøvet endnu, er selve læsningen prøven (ingen ekstra kald i serie).
+  const cache = client && probes.get(client)
+  const known = cache?.get(DAILY)
+  if (known && await known !== 'ready') return { state: await known, rows: [] }
   try {
     const result = await client.from(DAILY).select(DAILY_COLUMNS).eq('athlete_id', athleteId)
       .gte('logged_date', from).lte('logged_date', to).order('logged_date').limit(DAILY_CAP + 1)
+    if (result?.error && tableMissing(result.error)) {
+      if (client && typeof client === 'object') { if (!probes.has(client)) probes.set(client, new Map()); probes.get(client).set(DAILY, Promise.resolve('missing')) }
+      return { state: 'missing', rows: [] }
+    }
     // Over loftet er svaret ufuldstændigt; så hellere intet end en flytning, der tror en dag er tom.
     if (result?.error || !Array.isArray(result?.data) || result.data.length > DAILY_CAP) return { state: 'error', rows: [] }
     return { state: 'ready', rows: result.data.filter(r => r?.athlete_id === athleteId && validDay(r.logged_date)) }

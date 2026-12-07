@@ -57,8 +57,9 @@ test('one readiness query whitelists fields and fetches complete trailing days o
     const columns = f.calls.find(c => c[0] === table && c[1] === 'select')[2]
     assert.doesNotMatch(columns, /\*|cycle|notes|sore_zones|user_id/)
   }
-  assert.ok(f.calls.some(c => c.join('|') === 'readiness_logs|gte|logged_date|2026-10-07'))
-  assert.ok(f.calls.some(c => c.join('|') === 'readiness_logs|lte|logged_date|2026-11-03'))
+  assert.ok(f.calls.some(c => c.join('|') === 'readiness_logs|gte|logged_date|2026-09-30'))  // ordre 3135: 35 dage, delt med ugekortet; udsnittet på 28 dage tages efter læsningen
+  // ordre 3135: ingen lte i selve læsningen; udsnittet til og med i går tages efter læsningen
+  assert.ok(!f.calls.some(c => c[1] === 'lte'))
   assert.deepEqual(f.calls.filter(c => c[1] === 'order'),
     [['readiness_logs', 'order', 'logged_date'], ['readiness_logs', 'order', 'id']])
 })

@@ -32,12 +32,14 @@ export function meetRows(rows) {
     .slice(0, MEET_LIMIT)
 }
 
-export function useMeetResults({ client, athleteId }) {
+// Ordre 3135: giver værten stævneresultaterne (hentet ved login), læses de ikke igen; meetRows tager de nyeste 5.
+export function useMeetResults({ client, athleteId, rows: known }) {
   const [state, setState] = React.useState(null)
   // Klienten kan være et nyt objekt ved hver gengivelse; læsningen hører til atleten.
   const clientRef = React.useRef(client)
   clientRef.current = client
-  const live = athleteId != null && typeof client?.from === 'function'
+  const given = Array.isArray(known)
+  const live = !given && athleteId != null && typeof client?.from === 'function'
   React.useEffect(() => {
     if (!live) return undefined
     let current = true
@@ -45,6 +47,7 @@ export function useMeetResults({ client, athleteId }) {
       .then(rows => { if (current) setState({ athleteId, rows }) }, () => { if (current) setState(null) })
     return () => { current = false }
   }, [live, athleteId])
+  if (given) return meetRows(known)
   return live && state?.athleteId === athleteId ? meetRows(state.rows) : []
 }
 
@@ -81,6 +84,6 @@ export function MeetList({ rows }) {
         meetChange(row, rows[i + 1]) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, rows[i + 1]))))))
 }
 
-export default function StaevnerView({ client, athleteId }) {
-  return React.createElement(MeetList, { rows: useMeetResults({ client, athleteId }) })
+export default function StaevnerView({ client, athleteId, rows }) {
+  return React.createElement(MeetList, { rows: useMeetResults({ client, athleteId, rows }) })
 }

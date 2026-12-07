@@ -87,11 +87,11 @@ export default function Analysis(props = {}) {
       width: '100%', boxSizing: 'border-box', overflowWrap: 'anywhere', fontFamily: "'IBM Plex Sans', Arial, sans-serif" } },
   // Ordre 2035f: samme overskriftsstørrelse som Hjem (designretning A).
   h('h1', { style: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, lineHeight: '32px', margin: '8px 0 20px' } }, 'Din analyse'),
-  ...(u3 ? [h(AthleteWeekCard, { client: props.u3Client, athlete: props.athlete, now, weightLogs: props.weightLogs })] : []),
+  ...(u3 ? [h(AthleteWeekCard, { client: props.u3Client, athlete: props.athlete, now, weightLogs: props.weightLogs, allWeeks: props.allWeeks, historicalMealLogs: props.historicalMealLogs })] : []),
   // Ordre 2867: stævneresultater staar oeverst, saa atleten ser dem uden at rulle forbi diagrammerne.
   // Ordre 1705: stævneresultater, coachen har registreret; kun læsning med atletens id, intet uden rækker.
   // Under U3-flaget som ugekortet og blokkene, så slukket flag giver uændret Analysis og ingen læsning.
-  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id })] : []),
+  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id, rows: props.meetResults })] : []),
   // U3b: retningen pr. hovedløft står i "Din udvikling", så e1RM kun vises ét sted.
   !kostklient && h(DevelopmentView, { ...props, now, ...(trends ? { u3Trends: trends } : {}) }),
   // Ordre 1713: coachens startmaks fra atletens egen række; foldet som udgangspunkt, når egne e1RM findes.
