@@ -10,6 +10,7 @@ import { mealLabel } from './mealLabel.mjs'
 import { mealProtein, eveningProtein } from './dailyProtein.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
+import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../vaegtGraense.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { manualFields, manualDraftErrors } from './manualDraft.mjs'
 import { foodChoices, foodIdentity } from './foodSearch.mjs'
@@ -83,7 +84,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
   let sequence = 0, destroyed = false, manual = {}, selection = null, amount = '100', unit = '0', foodQuery = ''
   let manualAttempted = false, manualOpen = false
   amount = String(controller.foodAmount(0))
-  let weightPending = false, weightReadPending = false, weightError = ''
+  let weightPending = false, weightReadPending = false, weightError = '', weightAsk = ''
   let planHost, planKey, currentPlanFold, disposePlan = () => {}, planMounted = false
   const clearPlan = () => {
     disposePlan(); disposePlan = () => {}; planHost = undefined; planKey = undefined
@@ -495,13 +496,20 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         weightProps.onWeightInput(value)
       })
       input.disabled = weightPending || weightProps.savingWeight === true
-      const save = button(form, input.disabled ? 'Gemmer vægt…' : 'Gem vægt', () => {}, input.disabled)
+      const save = button(form, input.disabled ? 'Gemmer vægt…' : weightAsk && weightAsk === String(weightProps.weightInput) ? VAEGT_SPOERG_TEKST : 'Gem vægt', () => {}, input.disabled)
       save.className += ' cta-primary'; save.type = 'submit'; save.setAttribute('data-focus', 'save-weight')
       form.addEventListener('submit', async e => {
         e.preventDefault()
         if (destroyed || weightPending || weightProps.savingWeight === true || s.date !== calendarDay(clock())) return
         const value = parseInputNumber(weightProps.weightInput)
         if (!(value > 0)) { weightError = 'Angiv en gyldig vægt over 0 kg.'; draw(); return }
+        // Ordre 3234: under 30 eller over 250 kg gemmes ikke; over 3 kg fra sidste vejning spørges ét tryk ("Gem alligevel?").
+        const vurdering = vaegtVurdering(value, sidsteVaegt(weightProps.weightLogs, s.date))
+        if (vurdering === 'tjek') { weightAsk = ''; weightError = `${VAEGT_TJEK_TEKST}. Vægten skal være mellem 30 og 250 kg.`; draw(); return }
+        if (vurdering === 'spoerg' && weightAsk !== String(weightProps.weightInput)) {
+          weightAsk = String(weightProps.weightInput); weightError = `${displayNumber(value)} kg er langt fra sidst. ${VAEGT_SPOERG_TEKST}`; draw(); return
+        }
+        weightAsk = ''
         weightPending = true; weightError = ''; draw()
         try {
           // Existing logWeight is zero-argument and returns void, even on failure.

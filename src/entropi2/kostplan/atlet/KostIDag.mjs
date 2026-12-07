@@ -1,3 +1,4 @@
+import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
 import { flushMealQueue, mealQueueCount, readMealQueue, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
@@ -298,7 +299,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     event.preventDefault()
     const value = String(weightInput).trim()
     if (!kanVeje || !value || savingWeight === true || vaegt?.phase === 'saving') return
-    if (!(Number(value.replace(',', '.')) > 0)) { setVaegt({ phase: 'invalid', value }); return }
+    const tal = Number(value.replace(',', '.'))
+    if (!(tal > 0)) { setVaegt({ phase: 'invalid', value }); return }
+    // Ordre 3234: under 30 eller over 250 kg gemmes ikke (feltet beholder tallet); over 3 kg fra sidste vejning spørges ét tryk.
+    const vurdering = vaegtVurdering(tal, sidsteVaegt(weight.weightLogs, date))
+    if (vurdering === 'tjek') { setVaegt({ phase: 'tjek', value }); return }
+    if (vurdering === 'spoerg' && !(vaegt?.phase === 'spoerg' && vaegt.value === value)) { setVaegt({ phase: 'spoerg', value }); return }
     setVaegt({ phase: 'saving', value })
     try { await logWeight() } catch { /* ejeren viser fejlen; feltet er bevaret */ }
     if (alive.current) setVaegt({ phase: 'checking', value })
@@ -306,7 +312,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const vaegtTekst = vaegt?.phase === 'saving' || vaegt?.phase === 'checking' ? `Gemmer ${vaegt.value} kg…`
     : vaegt?.phase === 'saved' ? `Vægt gemt: ${vaegt.value} kg.`
       : vaegt?.phase === 'error' ? 'Vægten blev ikke gemt. Prøv igen.'
-        : vaegt?.phase === 'invalid' ? 'Skriv en vægt over 0 kg.' : ''
+        : vaegt?.phase === 'invalid' ? 'Skriv en vægt over 0 kg.'
+          : vaegt?.phase === 'tjek' ? VAEGT_TJEK_TEKST : vaegt?.phase === 'spoerg' ? `${vaegt.value} kg er langt fra sidst. ${VAEGT_SPOERG_TEKST}` : ''
 
   // 2461: mens dagen og planen hentes, vises en rolig pladsholder i stedet for "0 af ... kcal" og en tom liste.
   const henter = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
@@ -535,8 +542,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('input', { id: `kost-i-dag-vaegt-${athleteId}`, type: 'text', inputMode: 'decimal', value: weightInput, placeholder: 'kg',
         'aria-label': 'Vægt i kg', disabled: savingWeight === true, style: { ...control, cursor: 'text', width: '6rem' },
         onChange: event => { onWeightInput(event.currentTarget.value); if (vaegt && vaegt.phase !== 'saving' && vaegt.phase !== 'checking') setVaegt(null) } }),
-      h('button', { type: 'submit', style: control, disabled: savingWeight === true }, 'Gem vægt'),
-      vaegtTekst && h('span', { role: vaegt?.phase === 'error' || vaegt?.phase === 'invalid' ? 'alert' : 'status' }, vaegtTekst)))
+      h('button', { type: 'submit', style: control, disabled: savingWeight === true }, vaegt?.phase === 'spoerg' ? VAEGT_SPOERG_TEKST : 'Gem vægt'),
+      vaegtTekst && h('span', { role: ['error', 'invalid', 'tjek', 'spoerg'].includes(vaegt?.phase) ? 'alert' : 'status' }, vaegtTekst)))
 }
 
 export const INGEN_PLAN_TEKST = 'Ingen kostplan fra din coach i dag. Du kan stadig logge mad og vand.'

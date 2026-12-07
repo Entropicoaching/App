@@ -1,3 +1,4 @@
+import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
@@ -38,6 +39,7 @@ export default function TodayCard(props) {
   const { athlete, today } = props
   const athleteId = athlete?.id
   const [typed, setTyped] = React.useState(null)
+  const [askedWeight, setAskedWeight] = React.useState(null)
   const [pending, setPending] = React.useState(null)
   const [grace, setGrace] = React.useState(null)
   const [weightCheck, setWeightCheck] = React.useState(null)
@@ -184,9 +186,13 @@ export default function TodayCard(props) {
   const fieldText = typed ?? (last != null ? formatKg(last) : '')
   const parsed = parseKgText(fieldText)
   const badWeight = typed != null && !parsed.kg
+  // Ordre 3234: over 3 kg fra sidste vejning kræver ét ekstra tryk ("Gem alligevel?"); et nyt tal nulstiller spørgsmålet.
+  const vurdering = parsed.kg ? vaegtVurdering(parsed.kg, sidsteVaegt(props.weightLogs, today)) : 'ok'
+  const spoerger = vurdering === 'spoerg' && askedWeight !== formatKg(parsed.kg)
   const saveWeight = () => {
     const text = formatKg(parsed.kg)
     if (!text || busy || !canWeight) return
+    if (spoerger) { setAskedWeight(text); return }
     latest.current.setWeightInput(text)
     setPending({ kind: 'weight', value: text })
   }
@@ -207,12 +213,13 @@ export default function TodayCard(props) {
         onChange: event => setTyped(event.target.value) }),
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null),
     h('button', { type: 'button', style: { ...primary, marginTop: 8 }, disabled: busy || !parsed.kg, onClick: saveWeight },
-      pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? `Gem ${formatKg(parsed.kg)} kg` : 'Gem vægt'),
+      pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt'),
     offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
       h('p', { role: 'alert', style: hint }, `${offlineValue} kg er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
       h('button', { type: 'button', style: { ...s.secondary, marginTop: 8 }, disabled: busy, onClick: resendWeight }, 'Prøv igen')) : null,
     badWeight
-      ? h('p', { role: 'alert', style: hint }, `Skriv din vægt i kg mellem ${KG_MIN} og ${KG_MAX}, fx 82,5.`)
+      ? h('p', { role: 'alert', style: hint }, `${VAEGT_TJEK_TEKST}. Skriv din vægt i kg mellem ${KG_MIN} og ${KG_MAX}, fx 82,5.`)
+      : vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? h('p', { role: 'alert', style: hint }, `${formatKg(parsed.kg)} kg er langt fra sidst (${formatKg(last)} kg). ${VAEGT_SPOERG_TEKST}`)
       : last != null && typed == null ? h('p', { style: hint }, 'Samme som sidst. Skriv en ny vægt, eller ret med ±0,1.')
         : last != null ? h('p', { style: hint }, `Sidst ${formatKg(last)} kg`) : null)
 

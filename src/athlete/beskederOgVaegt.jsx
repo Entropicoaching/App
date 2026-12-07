@@ -81,6 +81,9 @@ export function lavBeskederOgVaegt({
     if (!weightInput || !athlete) return
     const weight = parseInputNumber(weightInput)
     if (weight === null || weight <= 0) return
+    // Ordre 3234 (F27): en tastefejl som 850 kg gemmes aldrig; værdien bliver i feltet, så atleten kan rette den.
+    // Grænserne står her og ikke som import: lukkede prøve-loadere tillader ingen ny import (samme tal som src/vaegtGraense.mjs).
+    if (weight < 30 || weight > 250) { showFlash('Tjek tallet. Vægten skal være mellem 30 og 250 kg.', 'error'); return }
     if (vaegtSkrivninger.has(athlete.id)) return
     vaegtSkrivninger.add(athlete.id)
     setSavingWeight(true)
@@ -144,12 +147,22 @@ export function lavBeskederOgVaegt({
   // også de delte målinger (athlete_seen_at), så coachen kan se at feedback er set.
   async function markTrackRead(track) {
     if (!athlete) return
-    await supabase.from('messages')
-      .update({ read_at: new Date().toISOString() })
-      .eq('athlete_id', athlete.id)
-      .eq('sender_role', 'coach')
-      .eq('category', track)
-      .is('read_at', null)
+    // Ordre 3234 (F27): en fejl her må ikke give atleten rå fejltekst; rækkerne står uden read_at og prøves igen næste gang sporet åbnes.
+    try {
+      const { error } = await supabase.from('messages')
+        .update({ read_at: new Date().toISOString() })
+        .eq('athlete_id', athlete.id)
+        .eq('sender_role', 'coach')
+        .eq('category', track)
+        .is('read_at', null)
+      if (error) {
+        logFrontendError('markTrackRead fejlede', error, athlete.id)
+        return
+      }
+    } catch (error) {
+      logFrontendError('markTrackRead fejlede', error, athlete.id)
+      return
+    }
     fetchAthleteMessages(athlete.id)
   }
 

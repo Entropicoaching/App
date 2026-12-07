@@ -1,5 +1,5 @@
 import { dayNumber, requireId } from '../trackingDates.mjs'
-import { buildQuickModel, preferenceKey, readinessValue, weightValue } from './model.mjs'
+import { buildQuickModel, preferenceKey, readinessValue, weightValueTilSkrivning } from './model.mjs'
 
 export const UNDO_MS = 5000
 const freeze = value => {
@@ -136,7 +136,7 @@ export function createQuickController(options = {}) {
       try {
         if (!sameDay()) throw new TypeError('Dagen er skiftet. Åbn dagens log igen.')
         if (kind === 'readiness') payload = { athlete_id: athleteId, logged_date: date, ...readinessValue(draft.readiness, kortDagsform === true) }
-        if (kind === 'weight') payload = { athlete_id: athleteId, logged_at: date, weight: weightValue(draft.weight) }
+        if (kind === 'weight') payload = { athlete_id: athleteId, logged_at: date, weight: weightValueTilSkrivning(draft.weight) }
         if (kind === 'meal') {
           const meal = model.meals.find(item => item.key === selectedMeal)
           if (!meal) throw new TypeError('Vælg et måltid.')
