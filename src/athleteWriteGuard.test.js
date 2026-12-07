@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { runGuardedWrite } from './athleteWriteGuard.js'
+import { runGuardedWrite, WRITE_TIMEOUT_MS } from './athleteWriteGuard.js'
 
 test('en vellykket skrivning kalder ikke onError og returnerer true', async () => {
   let errorCalls = 0
@@ -17,11 +17,55 @@ test('en fejlet skrivning kalder onError med fejlen og returnerer false', async 
   assert.deepEqual(seen, [fakeError])
 })
 
-test('en kastet fejl fra run() propagerer ikke stille — kalderen skal selv fange den', async () => {
-  // runGuardedWrite antager `run` returnerer { error }, som queueWrite og alle
-  // rå supabase-kald gør. Den sluger ikke en throw — det er bevidst: en throw
-  // er en programmeringsfejl, ikke en transient netværksfejl, og skal fejle højt.
-  await assert.rejects(() => runGuardedWrite(async () => { throw new Error('boom') }, () => {}))
+// ORDRE 3199 (F34): et kast fra run() må ikke efterlade kalderens pending
+// stående. Det går nu gennem onError og giver false som en almindelig fejl.
+test('en kastet fejl fra run() går gennem onError og giver false, og næste skrivning lykkes', async () => {
+  const seen = []
+  const boom = new Error('syntetisk netfejl')
+  const ok = await runGuardedWrite(async () => { throw boom }, (e) => seen.push(e))
+  assert.equal(ok, false)
+  assert.deepEqual(seen, [boom])
+  assert.equal(await runGuardedWrite(async () => ({ error: null }), () => seen.push('igen')), true)
+  assert.equal(seen.length, 1)
+})
+
+test('et svar uden { error }-form tæller som fejl, ikke som gemt', async () => {
+  const seen = []
+  assert.equal(await runGuardedWrite(async () => undefined, (e) => seen.push(e)), false)
+  assert.equal(seen.length, 1)
+})
+
+test('onError kaldes kun én gang, også når den selv kaster', async () => {
+  let calls = 0
+  await assert.rejects(() => runGuardedWrite(async () => ({ error: { message: 'x' } }), () => { calls++; throw new Error('ui') }))
+  assert.equal(calls, 1)
+})
+
+// ORDRE 3199 (F14): et kald, der aldrig svarer, låste før vagten for altid.
+test('et kald, der aldrig svarer, afgøres efter loftet (falske timere), og næste skrivning lykkes', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const seen = []
+  const hanging = runGuardedWrite(() => new Promise(() => {}), (e) => seen.push(e))
+  await Promise.resolve()
+  t.mock.timers.tick(WRITE_TIMEOUT_MS - 1)
+  await Promise.resolve()
+  assert.equal(seen.length, 0, 'må ikke give op før loftet')
+  t.mock.timers.tick(1)
+  assert.equal(await hanging, false)
+  assert.equal(seen.length, 1)
+  assert.match(seen[0].message, /svarede ikke/)
+  t.mock.timers.reset()
+  assert.equal(await runGuardedWrite(async () => ({ data: [{ id: 'n' }], error: null }), () => seen.push('igen')), true)
+  assert.equal(seen.length, 1)
+})
+
+test('loftet ligger over supabase.js-fetchens 12 s, og en vellykket skrivning efterlader ingen timer', async (t) => {
+  assert.ok(WRITE_TIMEOUT_MS > 12000)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const seen = []
+  assert.equal(await runGuardedWrite(async () => ({ error: null }), (e) => seen.push(e)), true)
+  t.mock.timers.tick(WRITE_TIMEOUT_MS * 2)
+  assert.equal(seen.length, 0)
 })
 
 // ORDRE 64 — "de stille fejl, runde 2": F4-F7 fra ordre 41's fundliste (afsnit
