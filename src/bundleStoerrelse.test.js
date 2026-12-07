@@ -19,7 +19,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3210: PASS-grenene 3183, 3185, 3202, 3206 og 3208 (datatab, kostregning, lokal maaltidskoe, opdateringsvagt,
 // historik over midnat) vokser samlet til 1014817 (+5,3 % over 963810); tallet haeves 963810 -> 967000 (+0,3 %).
 // ORDRE 3216: 3211 til 3214 oven på samlet-3210 vokser samlet til 1015782 (+0,1 % over 1014817); tallet haeves 967000 -> 968000.
-const TAL = { samletGzipJs: 968000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3223: faerdig for i dag i maaltidskoeen og fast id for planmaaltidet vokser samlet til 1016544 (+762 over 1015782); tallet haeves 968000 -> 969000.
+const TAL = { samletGzipJs: 969000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

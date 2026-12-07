@@ -2,7 +2,21 @@ import { createNutritionController } from '../../nutrition/controller.mjs'
 import { mountNutrition } from '../../nutrition/view.mjs'
 import { createAthleteDay, mealKey } from './dayModel.mjs'
 import { trackerReceipts, sameLoggedMeal } from './trackerReceipts.mjs'
-import { clientMealId, isMealQueued } from '../../nutrition/maaltidKoe.mjs'
+import { isMealQueued } from '../../nutrition/maaltidKoe.mjs'
+
+// 3223: fast uuid-formet id for ét planmåltid på én dag (nøglen rummer atlet, dato, plan,
+// revision og måltid). Samme tal på alle enheder; to indsættelser giver 23505, aldrig to rækker.
+// Formen er som telefonens øvrige id'er (v4-form), så kø, prøver og uuid-kolonnen tager imod det.
+export function planRowId(key) {
+  const text = 'entropi-planmaaltid:' + key
+  const part = seed => {
+    let h = seed >>> 0
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0 }
+    return h.toString(16).padStart(8, '0')
+  }
+  const hex = part(2166136261) + part(3735928559) + part(305419896) + part(2654435769)
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${'89ab'[parseInt(hex[16], 16) & 3]}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
 
 // Reuse the whole existing kcal tracker, including its log, update/remove,
 // food portions, favorites and failure UI. Persistence functions are injected.
@@ -116,20 +130,53 @@ export function createTrackedAthleteDay(options = {}) {
     if (JSON.stringify(existing) !== seen.get(payload.key) || existing?.state === 'pending'
       || (existing && loadedLogs.some(row => row.id === existing.log_id && row.date === date)))
       throw new Error('Måltidet skal kontrolleres i kostloggen')
+    const rowId = planRowId(payload.key)
     // 3202: rækkens id dannes her og står i kvitteringen, så en række, der først
     // sendes senere fra køen, kan genkendes ved næste hentning.
     const entry = { key: payload.key, meal_id: payload.meal_id, plan_id: payload.plan_id,
-      plan_revision: payload.plan_revision, state: 'pending', client_id: clientMealId(), foods: payload.foods.map(({ id, grams }) => ({ id, grams })),
+      plan_revision: payload.plan_revision, state: 'pending', client_id: rowId, foods: payload.foods.map(({ id, grams }) => ({ id, grams })),
       log: { ...payload.log } }
     const next = entries.filter(item => item.key !== payload.key)
     // Reserve on the athlete's click, BEFORE the existing tracker insert. A
     // failed reservation performs no diary write and is safe to retry.
     try { receipts.write([...next, entry]) } catch { return false }
-    const result = await contracts.saveWithIdentity({ athlete_id: athleteId, date, ...payload.log, client_id: entry.client_id })
+    // 3223 (F13): kvitteringen ligger kun på denne telefon. Planmåltidets række har derfor et fast
+    // id ud fra atlet, dato, plan og måltid (planRowId), og meal_logs læses efter reservationen og
+    // før indsættelsen. Har en anden enhed allerede indsat netop den række, markeres måltidet spist
+    // uden ny række. Kun det id tæller; en manuel række med samme navn gættes aldrig til at være
+    // planmåltidet. Uden svar (dårligt net) går trykket videre som før til 3202's kø.
+    let fresh = null
+    try { fresh = await scopedLogs() } catch { fresh = null }
+    const found = fresh?.find(row => row.id === rowId && row.date === date)
+    if (found) {
+      // Anden mængde på den anden enhed: kvitteringen bliver stående til kontrol, ingen ny række.
+      if (!sameLoggedMeal(found, payload)) throw new Error('Måltidet skal kontrolleres i kostloggen')
+      const linked = { ...entry, state: 'confirmed', log_id: found.id }
+      const current = receipts.read()
+      if (JSON.stringify(current.find(item => item.key === entry.key)) !== JSON.stringify(entry)
+        || current.some(item => item.state === 'confirmed' && item.log_id === found.id)) throw new Error('Kvitteringen er ændret')
+      receipts.write(current.map(item => item.key === entry.key ? linked : item))
+      const counted = loadedLogs.some(row => row.id === found.id)
+      if (!disposed) {
+        seen.set(linked.key, JSON.stringify(linked))
+        if (!counted) loadedLogs = [...loadedLogs, { ...found }]
+      }
+      // Talte dagen allerede rækken med, må modellen ikke lægge den til en gang til.
+      return counted ? { linked: found.id } : true
+    }
+    let result = await contracts.saveWithIdentity({ athlete_id: athleteId, date, ...payload.log, client_id: entry.client_id })
     // Intet net: rækken ligger i køen med kvitteringens id og sendes én gang senere.
     if (result?.queued === true && result.clientId === entry.client_id) return true
     // The production contract cannot distinguish a lost response from a rejected
     // insert. Keep pending on any unconfirmed result; never automatically retry.
+    // 3223: står rækken med planmåltidets faste id nu i kostloggen (mistet svar, eller 23505
+    // fordi en anden enhed kom først), er måltidet logget præcis én gang og bekræftes.
+    if (result?.ok !== true) {
+      let again = null
+      try { again = await scopedLogs() } catch { again = null }
+      const row = again?.find(item => item.id === rowId && item.date === date && sameLoggedMeal(item, payload))
+      if (row && !loadedLogs.some(item => item.id === rowId)) result = { ok: true, id: rowId }
+    }
     if (result?.ok !== true || typeof result.id !== 'string' || !result.id.trim()
       || result.id.length > 200 || result.id.startsWith('local:')
       || loadedLogs.some(row => row.id === result.id)) throw new Error('Gemningen er uafklaret')
