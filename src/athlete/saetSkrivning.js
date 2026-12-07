@@ -12,6 +12,7 @@ import { nextAthleteSetInput } from '../athleteTrainingInputs.js'
 import { anbefaletVaegt } from '../setLogDefaults.js'
 import { runGuardedWrite } from '../athleteWriteGuard.js'
 import { recordSilentFail } from '../athleteSilentFailLog.js'
+import { noterBekraeftet } from './bekraeftedeSaet.mjs'
 import { applySetEdit } from '../editLoggedSet.js'
 import { restSecondsForExercise } from '../restBetweenSets.js'
 import { isSessionDone } from '../nextSet.js'
@@ -234,11 +235,16 @@ export function lavSaetSkrivning({
       if (ref.realId) {
         const upd = await queueWrite(() => supabase.from('exercise_logs').update(payload).eq('id', ref.realId).select('id'), writeOpts)
         if (upd.error) return upd                                   // transient fejl → lad kalderen vise fejl/retry (ingen dublet)
-        if (Array.isArray(upd.data) && upd.data.length) return upd  // rækken blev opdateret
+        if (Array.isArray(upd.data) && upd.data.length) {           // rækken blev opdateret
+          noterBekraeftet(athlete?.id, exerciseId, setNumber)
+          return upd
+        }
         ref.realId = null                                           // rækken findes ikke mere (fx slettet) → INSERT nedenfor
       }
       const res = await queueWrite(() => insertSetLog(exerciseId, setNumber, payload, ref.clientId, { lookupFirst }), writeOpts)
       if (res?.data?.id) ref.realId = res.data.id
+      // Ordre 3222 (F19): en læsning startet før dette svar må ikke vise sættet som før.
+      if (res && !res.error) noterBekraeftet(athlete?.id, exerciseId, setNumber)
       return res
     })
     // Hold kæden i live selv hvis en skrivning fejler/kaster.
@@ -572,7 +578,7 @@ export function lavSaetSkrivning({
           let markSent
           const sent = new Promise((resolve) => { markSent = resolve })
           const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('exercise_logs').delete().eq('id', clientId).eq('athlete_id', athlete.id), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
-          if (!error) clearOfflineSetIfSame(athlete.id, key, entry)
+          if (!error) { clearOfflineSetIfSame(athlete.id, key, entry); noterBekraeftet(athlete.id, exerciseId, setNumber) }
           else if (seemsOffline()) break
           continue
         }
@@ -658,6 +664,7 @@ export function lavSaetSkrivning({
         return
       }
       clearOfflineSetIfSame(athlete.id, key, tombstone)
+      noterBekraeftet(athlete.id, exerciseId, setNumber)
       if (ref?.realId === idToDelete) ref.realId = null
     })
     if (ref) ref.chain = task.then(() => {}, () => {})
@@ -789,6 +796,7 @@ export function lavSaetSkrivning({
       () => showFlash('Sættet kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
     if (!ok) return
+    noterBekraeftet(athlete.id, exerciseId, setNumber)
     if (pasFaerdigtEfter(exerciseId, setNumber)) { clearRestPause(athlete.id); setRestPause(null) }
     fetchExerciseLogs(athlete.id, currentWeek)
   }
@@ -833,6 +841,7 @@ export function lavSaetSkrivning({
       () => showFlash('Kunne ikke fortryde spring over. Tjek din forbindelse og prøv igen.', 'error'),
     )
     if (!ok) return
+    noterBekraeftet(athlete.id, exerciseId, setNumber)
     fetchExerciseLogs(athlete.id, currentWeek)
   }
 

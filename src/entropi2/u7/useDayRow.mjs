@@ -10,16 +10,30 @@ export function useDayRow({ enabled, client, athleteId, date, storage }) {
   const [state, setState] = React.useState({ key: null, status: 'off', row: null })
   const latest = React.useRef(null)
   latest.current = key
+  // Ordre 3222 (F23): gemte rettelser for dagen i rækkefølge. En læsning husker, hvor mange
+  // der var, da den startede, og lægger de senere oven på sit svar: nyeste skrivning vinder.
+  const saved = React.useRef({ key: null, patches: [] })
+  if (saved.current.key !== key) saved.current = { key, patches: [] }
   React.useEffect(() => {
     if (!key) return undefined
     let active = true
-    readDaily({ client, athleteId, from: date, to: date }).then(async result => {
-      if (!active) return
-      setState({ key, status: result.state, row: result.rows.find(r => r.logged_date === date) ?? null })
+    const writes = saved.current
+    const read = async () => {
+      const begun = writes.patches.length
+      const result = await readDaily({ client, athleteId, from: date, to: date })
+      const later = writes.patches.slice(begun)
+      if (result.state !== 'ready') return { result, row: null, keep: later.length > 0 }
+      const found = result.rows.find(r => r.logged_date === date) ?? null
+      const row = later.length ? Object.assign({ ...(found ?? { athlete_id: athleteId, logged_date: date }) }, ...later) : found
+      return { result, row, keep: false }
+    }
+    read().then(async ({ result, row, keep }) => {
+      if (!active || keep) return
+      setState({ key, status: result.state, row })
       if (result.state !== 'ready') return
       if (await moveLocalOnce({ client, athleteId, storage, today: date }) !== 'moved' || !active) return
-      const again = await readDaily({ client, athleteId, from: date, to: date })
-      if (active && again.state === 'ready') setState({ key, status: 'ready', row: again.rows.find(r => r.logged_date === date) ?? null })
+      const again = await read()
+      if (active && again.result.state === 'ready') setState({ key, status: 'ready', row: again.row })
     })
     return () => { active = false }
   }, [key, client, athleteId, date, storage])
@@ -28,8 +42,11 @@ export function useDayRow({ enabled, client, athleteId, date, storage }) {
   const save = async patch => {
     if (!key) return 'off'
     const result = await saveDaily({ client, athleteId, date, patch })
-    if (result === 'saved' && latest.current === key)
-      setState(s => s.key === key ? { ...s, status: 'ready', row: { ...(s.row ?? { athlete_id: athleteId, logged_date: date }), ...patch } } : s)
+    if (result === 'saved' && latest.current === key) {
+      if (saved.current.key === key) saved.current.patches.push(patch)
+      // Også før første læsning har svaret: det gemte vises med det samme.
+      setState(s => ({ key, status: 'ready', row: { ...((s.key === key ? s.row : null) ?? { athlete_id: athleteId, logged_date: date }), ...patch } }))
+    }
     return result
   }
   return { status: current.status, row: current.row, save }
