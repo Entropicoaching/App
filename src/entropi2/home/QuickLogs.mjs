@@ -4,6 +4,7 @@ import { homeStyles as s } from './homeStyles.mjs'
 import { homeReadinessSuggestion, quickLogStatus, confirmedReadinessEnergy } from './quickLogModel.mjs'
 import { createQuickController } from '../tracking/hurtig/controller.mjs'
 import { readinessValue, weightValue } from '../tracking/hurtig/model.mjs'
+import { saetDagsformAaben } from './today/dagsformAabenSignal.mjs'
 
 const fields = [['energy', 'Energi', 'Lav', 'Høj'], ['motivation', 'Motivation', 'Lav', 'Høj'],
   ['stress', 'Stress', 'Lav', 'Høj'], ['soreness_level', 'Ømhed', 'Ingen', 'Meget']]
@@ -66,6 +67,9 @@ export default function QuickLogs(props) {
   // The full heading mounts when the fast form expands, even if open is unchanged.
   // Score edits leave both dependencies unchanged and keep focus on the button.
   useEffect(() => { if (open && !quick) heading.current?.focus() }, [open, quick])
+  // 3063: kortet "I dag" skjuler sin "Udfyld dagsform", mens den fulde dagsform er åben her.
+  const dagsformAaben = open === 'readiness'
+  useEffect(() => { saetDagsformAaben(dagsformAaben); return () => saetDagsformAaben(false) }, [dagsformAaben])
   useEffect(() => {
     if (control.current?.snapshot().phase === 'loading' && trackingData?.status !== 'loading') relaunch.current?.()
   }, [trackingData])

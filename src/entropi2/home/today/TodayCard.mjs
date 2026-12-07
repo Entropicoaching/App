@@ -6,6 +6,7 @@ import { readTodayMeals, copyYesterdayMeals, undoCopiedMeals, yesterdayToCopy, r
 import { u6Enabled } from '../../u6/flag.mjs'
 import { planFirstSetPrefill } from '../../u6/planWeight.mjs'
 import DayFeeling from '../../u7/DayFeeling.mjs'
+import { erDagsformAaben, lytDagsformAaben } from './dagsformAabenSignal.mjs'
 
 // Hooks hentes via navnerummet, som i U3's kort: lukkede prøveharnesser kan erstatte 'react'
 // for forsiden. Kortet skriver kun gennem værtens eksisterende logWeight og saveReadiness:
@@ -38,6 +39,9 @@ export default function TodayCard(props) {
   const [copy, setCopy] = React.useState(null)
   const [lastByName, setLastByName] = React.useState(null)
   const undoTimer = React.useRef(null)
+  // 3063: er den fulde dagsform åben i QuickLogs, står "Udfyld dagsform" ikke over den.
+  const [dagsformAaben, setDagsformAaben] = React.useState(erDagsformAaben)
+  React.useEffect(() => { setDagsformAaben(erDagsformAaben()); return lytDagsformAaben(setDagsformAaben) }, [])
   React.useEffect(() => () => { clearTimeout(timer.current); clearTimeout(undoTimer.current) }, [])
   const showMeals = !props.sessionReadOnly && !!athleteId && !!today && props.visKost !== false
   const readMeals = props.u5ReadMeals ?? readTodayMeals
@@ -195,7 +199,7 @@ export default function TodayCard(props) {
           onClick: () => pick(value) }, String(value)))),
       h('p', { style: hint }, `1 lav, 5 høj. Resten som ${shortDate(suggestion.from)}`))
       : h('div', null,
-        h('button', { type: 'button', style: primary, disabled: busy, onClick: openFull }, 'Udfyld dagsform'),
+        !dagsformAaben && h('button', { type: 'button', style: primary, disabled: busy, onClick: openFull }, 'Udfyld dagsform'),
         h('p', { style: hint }, props.kortDagsform === true ? 'Tre korte svar: søvn, energi og sult.' : 'Fire korte svar. Næste gang er det ét tryk.')))
 
   const repeatYesterday = async () => {
