@@ -1,4 +1,4 @@
-import { harNyKostGem } from '../../kostplan/atlet/kostGemSignal.mjs'
+import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
 import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone, readinessDone, readinessSuggestion, todayItems, planTally, firstSetPrefill } from './todayModel.mjs'
@@ -282,13 +282,21 @@ export default function TodayCard(props) {
     : copy?.undoResult === 'partial' ? h('p', { key: 'meal-undone', role: 'alert', style: hint }, `${copy.undone} af ${copy.ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Kost.`) : null
   // Ordre 2370 (fund 3 og 5): kostklientens Hjem har allerede Åbn kost i kortet over; Log mad var kun en vejviser dertil.
   const mealVejviserSkjult = props.kortDagsform === true && !copyList.length
-  const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
+  // 3178 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"): dagens næste åbne planmåltid i ét tryk. Knappen bestiller
+  // måltidet og åbner Kost, hvor Kost i dag gemmer det med sin egen "spist som planlagt" (kvittering og Fortryd som der).
+  const planIDag = planNames && mealData && !copy ? [...(mealData.todayNames ?? [])] : null
+  const naestePlan = planIDag ? planNames.find((navn, i) => String(navn ?? '').trim() && planTally(planNames.slice(0, i + 1), planIDag).logged < i + 1) : null
+  const naesteKnap = () => naestePlan && typeof props.setTab === 'function' ? h('button', { type: 'button', style: primary, 'data-hjem-et-tryk-plan': '',
+    'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
+    onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
+  const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
+    naesteKnap(),
     copyList.length && !copy?.undoResult
       ? h('button', { type: 'button', style: primary, disabled: copy?.running || copy?.undoing, onClick: repeatYesterday },
         copy?.running ? `Logger ${copy.saved + 1} af ${copy.total}…`
           : `Jeg spiste som i går (${copyList.length} ${copyList.length === 1 ? 'måltid' : 'måltider'})`)
-      : mealVejviserSkjult ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
+      : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
     copy?.undoResult ? undoResultLine()
       : copy && !copy.running && copy.saved < copy.total
