@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { readWaterGoal, saveWaterGoal, waterGoalLimits, waterGoalValue, waterProgress } from './waterGoalModel.mjs'
+import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalLimits, waterGoalValue, waterProgress } from './waterGoalModel.mjs'
 
 const h = React.createElement
 const { useEffect, useMemo, useState } = React
@@ -29,6 +29,8 @@ export const vandmaalTekst = iProfil => iProfil
 
 // Væskemål øverst i væskekortet. add(ml) er væskeloggens egen tilføjelse.
 export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, serverGoal, onGoalSaved }) {
+  // 3219: et skævt servermål (under 500, over 10.000 ml, ikke et tal) svarer til intet servermål.
+  serverGoal = serverWaterGoal(serverGoal)
   const device = useMemo(() => {
     try { return storage === undefined ? globalThis.localStorage : storage } catch { return null }
   }, [storage])

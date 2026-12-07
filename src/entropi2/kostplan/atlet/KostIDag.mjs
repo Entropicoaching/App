@@ -219,8 +219,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     ? loggetIDag(log, row => planRows.has(row.id) || planNames.has(String(row.meal ?? '').trim())) : []
   const retItem = ret && logget.find(item => item.id === ret.id)
   const retNy = retItem ? nyMaengde(log, retItem, ret.amount) : null
+  // 3219: en makro uden tal er ukendt; rettelsen gemmes ikke med et opfundet 0.
+  const retUkendt = retNy?.ukendt?.map(k => ({ kcal: 'kcal', protein: 'protein', carb: 'kulhydrat', fat: 'fedt' })[k]).join(', ')
   const gemRet = () => {
-    if (!retNy) return
+    if (!retNy || retUkendt) return
     const { id, row } = retItem, nyt = retNy
     // Kun forskellen vises som ventende, så dagens tal følger med straks.
     run(nyt.meal, { kcal: nyt.kcal - (Number(row.kcal) || 0), protein: nyt.protein - (Number(row.protein) || 0) },
@@ -498,8 +500,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('input', { type: 'text', inputMode: 'decimal', value: ret.amount, 'aria-label': `Ny mængde ${retItem.name}`,
         style: { ...control, cursor: 'text', width: '5.5rem' }, onChange: event => setRet({ ...ret, amount: event.currentTarget.value }) }),
       h('span', null, 'g'),
-      h('button', { type: 'button', style: primary, disabled: !retNy || pending.length > 0, 'aria-label': `Gem ${retItem.name}`, onClick: gemRet },
-        retNy ? `Gem · ${fmt(retNy.kcal)} kcal` : 'Gem'),
+      h('button', { type: 'button', style: primary, disabled: !retNy || !!retUkendt || pending.length > 0, 'aria-label': `Gem ${retItem.name}`, onClick: gemRet },
+        retUkendt ? `Ukendt ${retUkendt}: ret med egne tal` : retNy ? `Gem · ${fmt(retNy.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Fortryd')),
 
     water,
