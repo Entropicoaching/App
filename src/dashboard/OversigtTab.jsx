@@ -67,7 +67,7 @@ export default function OversigtTab({
                 )
               })()}
               {/* Ordre 2949: Parathed i dag og under den atletens seneste ugentlige check-in som tal (weekly_checkin_v1). */}
-              <div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
               {(() => {
                 if (coachTabState(athleteReadiness, a.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={athleteReadiness} athleteId={a.id} enabled={coachTabCleanup} label="Dagens check-in" />
                 const todayStr = calendarDay()
