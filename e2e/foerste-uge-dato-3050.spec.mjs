@@ -51,7 +51,9 @@ async function main() {
     await coach.getByLabel('Titel').fill('Dag 1 Squat')
     await coach.getByRole('button', { name: 'Tilføj', exact: true }).click()
     await coach.getByText('Dag 1 Squat').first().waitFor({ timeout: 10000 })
-    await coach.getByRole('button', { name: /^Dag 1 Squat/ }).first().click()
+    // 3101: en ny træning åbner sig selv; tryk kun, hvis den er lukket.
+    const tilfoejOevelse = coach.getByRole('button', { name: '+ Tilføj øvelse' }).first()
+    if (!(await tilfoejOevelse.isVisible())) await coach.getByRole('button', { name: /^Dag 1 Squat/ }).first().click()
     await coach.getByRole('button', { name: '+ Tilføj øvelse' }).first().click()
     await coach.getByLabel('Navn', { exact: true }).fill('Squat')
     await coach.getByLabel('Sæt', { exact: true }).fill('3')
