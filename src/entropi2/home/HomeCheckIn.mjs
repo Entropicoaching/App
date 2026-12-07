@@ -80,10 +80,6 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     setOpen(false)
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
   },
-<<<<<<< HEAD
     ...(soevn ? { prefill: { draft: { sleep: soevn } } } : {}),
-    ...(sendEnabled ? { send, sendStatus } : {}) }))
-=======
     ...(sendEnabled ? { send, sendStatus, onCleared: () => setSendStatus(loadSendStatus(athleteId, weekStart, storage)) } : {}) }))
->>>>>>> f80e1595
 }
