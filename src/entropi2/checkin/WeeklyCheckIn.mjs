@@ -65,6 +65,15 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     setState(initial())
     return null
   }
+  // Ordre 3105: dagsformen kan nå frem, efter formen er vist (check-in under Mere); den udfyldes stadig kun i en tom,
+  // urørt kladde, så atletens egne svar aldrig skrives over.
+  if (state.status === 'empty' && !state.prefilled?.length && prefill?.draft) {
+    const late = withPrefill(state, prefill)
+    if (late.prefilled.length) {
+      setState(late)
+      return null
+    }
+  }
   const { draft, status, previous, suggested, sentAt, prefilled = [], sendFailed = false } = state
   const facts = Array.isArray(prefill?.facts) ? prefill.facts.filter(f => typeof f === 'string' && f.trim()) : []
   const update = (field, value) => {
