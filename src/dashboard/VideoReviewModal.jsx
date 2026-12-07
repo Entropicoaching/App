@@ -1,7 +1,8 @@
 // u8d: lukkede prøve-loadere tillader ingen ny import; samme regel som danskTal.mjs.
 const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
 // Ordre 2578: kendte quality_flags fra videocoachen som dansk tekst; ukendte vises ikke.
-const KVALITETSFLAG = { tracking_coverage_low: 'Sporingen dækker ikke hele løftet', tracking_confidence_low: 'Usikker sporing' }
+// Ordre 2947: tracker_lost (videocoachen mistede stangen) vises også, så et forkert reptal ikke ser sikkert ud.
+const KVALITETSFLAG = { tracking_coverage_low: 'Sporingen dækker ikke hele løftet', tracking_confidence_low: 'Usikker sporing', tracker_lost: 'Sporingen mistede stangen, tjek reptallet' }
 import VideoMarkerTemplates from './VideoMarkerTemplates.mjs'
 import { videoFeedbackPlaybackEnabled } from '../athlete/videoFeedbackPlayback.mjs'
 import { markerRepliesEnabled } from '../videoMarkerReplies.mjs'

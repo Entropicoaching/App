@@ -89,7 +89,7 @@ async function main() {
   const results = {}
   try {
     const rowsFor = async () => (await (await fetch(`${mockUrl}/__e2e/table?name=video_analyses`)).json())
-      .filter(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'awaiting_analysis')
+      .filter(r => r.athlete_id === ATHLETE_ID && r.source_mode === 'athlete_submission')
     const supabaseKeys = async () => (await fetch(`${mockUrl}/__e2e/storage-keys`)).json()
 
     for (const [who, user] of [['atlet', ATHLETE_USER], ['coach', COACH_USER]]) {

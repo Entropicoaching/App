@@ -13,10 +13,10 @@ function isToday(value, now) {
     at <= now && calendar.format(at) === calendar.format(now)
 }
 export function sessionSummary(session, logs, p, now) {
-  let done = 0, total = 0, highestRpe = null
+  let done = 0, skipped = 0, total = 0, highestRpe = null
   const exercises = (session?.exercises || []).map(ex => {
     const count = Number.isSafeInteger(ex.sets) && ex.sets > 0 ? ex.sets : 0
-    let completed = 0, heaviest = null
+    let completed = 0, skips = 0, heaviest = null
     for (let set = 1; set <= count; set++) {
       const key = `${ex.id}_${set}`
       if ((p.pendingSyncKeys || []).includes(key) || (p.parkedSets || []).some(s => s.exerciseId === ex.id && s.setNumber === set)) continue
@@ -24,16 +24,18 @@ export function sessionSummary(session, logs, p, now) {
       const row = (logs || []).find(l => l.exercise_id === ex.id && l.set_number === set && !l._optimistic &&
         (l.athlete_id == null || l.athlete_id === p.athleteId))
       if (!row) continue
+      // Ordre 2980: et sprunget sæt er løst, men tælles for sig og aldrig som klaret.
+      if (row.skipped) { skips++; continue }
       completed++
-      if (row.skipped || !Number.isFinite(now) || !isToday(row.logged_at, now)) continue
+      if (!Number.isFinite(now) || !isToday(row.logged_at, now)) continue
       const rpe = number(row.rpe_actual), weight = number(row.weight), reps = number(row.reps_completed)
       if (rpe != null && rpe <= 10) highestRpe = Math.max(highestRpe ?? 0, rpe)
       if (weight != null && Number.isSafeInteger(reps) && reps > 0 && (!heaviest || weight > heaviest.weight))
         heaviest = { weight, reps }
     }
-    done += completed; total += count
-    return { name: ex.name, total: count, done: completed, missing: count - completed,
+    done += completed; skipped += skips; total += count
+    return { name: ex.name, total: count, done: completed, skipped: skips, missing: count - completed - skips,
       heaviest: heaviest ? `${decimal.format(heaviest.weight)} kg × ${heaviest.reps}` : null }
   })
-  return { done, total, exercises, highestRpe: highestRpe == null ? null : decimal.format(highestRpe) }
+  return { done, skipped, total, exercises, highestRpe: highestRpe == null ? null : decimal.format(highestRpe) }
 }

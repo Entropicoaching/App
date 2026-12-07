@@ -1,4 +1,5 @@
 import { hovedloeftFamilie } from '../../exerciseProgress.js'
+import { isCheckinReply } from '../checkin/checkinSvar.mjs'
 // Ordre 1669: antal ulæste coachbeskeder til linjen på Hjem. Samme regel som fanens prik
 // (coach, ingen read_at), minus de beskeder, samtalen har meldt som set via unreadHost.
 const seenByConversation = new Map()
@@ -11,10 +12,20 @@ export function noteReadMessages(athleteId, ids) {
   seenByConversation.set(athleteId, seen)
 }
 
-export function unreadCoachCount(messages, athleteId) {
-  if (!Array.isArray(messages)) return 0
+function unreadCoachMessages(messages, athleteId) {
+  if (!Array.isArray(messages)) return []
   const seen = seenByConversation.get(athleteId)
-  return messages.filter(m => m?.sender_role === 'coach' && !m.read_at && !seen?.has(m.id)).length
+  return messages.filter(m => m?.sender_role === 'coach' && !m.read_at && !seen?.has(m.id))
+}
+
+export function unreadCoachCount(messages, athleteId) {
+  return unreadCoachMessages(messages, athleteId).length
+}
+
+// Ordre 2985: sand, når alle ulæste coachbeskeder er svar på et check-in (teksten foran fra checkinSvar.mjs).
+export function unreadAreCheckinReplies(messages, athleteId) {
+  const unread = unreadCoachMessages(messages, athleteId)
+  return unread.length > 0 && unread.every(isCheckinReply)
 }
 
 // Ordre 1671: coachens svar på en video er en delt video_analyses-række uden athlete_seen_at, ikke en besked.
@@ -53,8 +64,10 @@ export function unreadVideoCount(athleteId) {
 }
 
 // Teksten på Hjems ene linje: samme linje som 1669, kun ordene skifter, når coachen har svaret på en video.
-export function unreadCoachLabel(messages, videos) {
+// Ordre 2985: er den ene ulæste besked coachens svar på et check-in, siger linjen det.
+export function unreadCoachLabel(messages, videos, { checkinSvar = false } = {}) {
   if (messages + videos === 0) return null
+  if (videos === 0 && messages === 1 && checkinSvar) return 'Coachen har svaret på dit check-in'
   if (videos === 0) return messages === 1 ? 'Ny besked fra din coach' : `${messages} nye beskeder fra din coach`
   if (messages === 0) return videos === 1 ? 'Coachen har svaret på din video' : `Coachen har svaret på ${videos} af dine videoer`
   return `${messages + videos} nye svar fra din coach`

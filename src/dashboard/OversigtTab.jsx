@@ -9,7 +9,7 @@ import { s, readinessSignal } from '../dashboardShared.js'
 import LazyBoundary from '../LazyBoundary.jsx'
 import { entropi2Enabled } from '../entropi2/flag.mjs'
 import { shouldShowPainHistory } from '../entropi2/tracking/smerte/painRead.mjs'
-import { dayPainOn } from '../entropi2/u7/coachDayPain.mjs'
+import { dayPainOn, dayNumbersOn } from '../entropi2/u7/coachDayPain.mjs'
 import CoachWeeklyCheckin from '../entropi2/checkin/CoachWeeklyCheckin.mjs'
 
 // Dansk dato for seneste check-in: "i går" eller "fre. 14. nov." (dato uden klokkeslæt, regnet som kalenderdag).
@@ -67,7 +67,7 @@ export default function OversigtTab({
                 )
               })()}
               {/* Ordre 2949: Parathed i dag og under den atletens seneste ugentlige check-in som tal (weekly_checkin_v1). */}
-              <div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
               {(() => {
                 if (coachTabState(athleteReadiness, a.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={athleteReadiness} athleteId={a.id} enabled={coachTabCleanup} label="Dagens check-in" />
                 const todayStr = calendarDay()
@@ -101,6 +101,8 @@ export default function OversigtTab({
                 }
                 // Ordre 1683: dagstjekkets smerte samme dag står i stedet for ømheden (ét tal, ingen modsigelse).
                 const dagssmerte = seneste ? null : dayPainOn(athleteReadiness.dayPain, a.id, latestR.logged_date)
+                // Ordre 2965: søvnkvalitet, vand, kost færdig og sult samme dag som én linje (smerte står allerede i rækken).
+                const dagstal = seneste ? null : dayNumbersOn(athleteReadiness.dayPain, latestR, a.id, latestR.logged_date)
                 const params = [
                   latestR.sleep_hours != null && ['Søvn', `${latestR.sleep_hours}t`],
                   latestR.energy != null && ['Energi', `${latestR.energy}/5`],
@@ -135,6 +137,12 @@ export default function OversigtTab({
                       <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
                         <div style={s.fieldLabel}>Smertested</div>
                         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: '#7a7770' }}>{dagssmerte.location}</div>
+                      </div>
+                    )}
+                    {dagstal && (
+                      <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+                        <div style={s.fieldLabel}>Dagstal</div>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: '#7a7770' }}>{dagstal}</div>
                       </div>
                     )}
                     {latestR.sore_zones?.length > 0 && (

@@ -12,7 +12,8 @@ const hint = { ...s.text, fontSize: 14, margin: '6px 0 0' }
 const pick = pressed => ({ ...s.secondary, marginTop: 0, minWidth: 0, padding: 0, minHeight: 48,
   ...(pressed ? { background: '#edeae2', color: '#16160f', fontWeight: 700 } : {}) })
 
-export default function DayFeeling({ athleteId, today, client, storage }) {
+// Ordre 2991: inline står som en række i dagsformens kort "I dag" (TodayCard) i stedet for som eget kort under Mere i dag.
+export default function DayFeeling({ athleteId, today, client, storage, inline = false }) {
   const [resolved, setResolved] = React.useState(client ?? null)
   React.useEffect(() => {
     if (client) { setResolved(client); return undefined }
@@ -34,8 +35,8 @@ export default function DayFeeling({ athleteId, today, client, storage }) {
     setMessage(result === 'saved' ? 'Gemt. Din coach kan se tallene.' : 'Det blev ikke gemt. Prøv igen.')
   }
   const placeText = place ?? day.row?.pain_location ?? ''
-  return h('section', { style: { ...s.card, padding: 16 }, 'aria-label': 'Søvn og smerte', 'data-u7-day-feeling': '' },
-    h('p', { style: { ...s.eyebrow, margin: 0 } }, 'Søvn og smerte i dag'),
+  return h('section', { style: inline ? row : { ...s.card, padding: 16 }, 'aria-label': 'Søvn og smerte', 'data-u7-day-feeling': inline ? 'i-dag' : '' },
+    h('p', { style: inline ? label : { ...s.eyebrow, margin: 0 } }, inline ? 'Dagsform · søvn og smerte' : 'Søvn og smerte i dag'),
     h('div', { style: { ...row, borderTop: 0, marginTop: 6, paddingTop: 0 } },
       h('p', { style: label }, 'Søvnkvalitet i nat'),
       h('div', { role: 'group', 'aria-label': 'Søvnkvalitet, 1 dårlig og 5 god',

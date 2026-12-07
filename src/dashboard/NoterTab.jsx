@@ -1,4 +1,4 @@
-import { visibleCoachNotes, saveCoachNoteText } from '../athlete/coachMobility.mjs'
+import { visibleCoachNotes, saveCoachNoteTextTable } from '../athlete/coachMobility.mjs'
 import { WARMUP_BASE } from '../athlete/mobilityCatalog.mjs'
 import CoachNotesPage from './CoachNotesPage.mjs'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
@@ -17,7 +17,7 @@ export default function NoterTab({ coachNotesEnabled = false, onAddNote,
     if (mobilitetCoach !== true) return saveEdit()
     setSaving(true)
     try {
-      const result = await saveCoachNoteText({ enabled: true, client: mobilityClient, coachId: mobilityCoachId, athlete: a, noteText: editData.notes, library: WARMUP_BASE })
+      const result = await saveCoachNoteTextTable({ enabled: true, client: mobilityClient, coachId: mobilityCoachId, athlete: a, noteText: editData.notes, library: WARMUP_BASE })
       if (result.error) showFlash(result.error, 'error')
       else { onMobilitySaved(result.athlete); setEditing(null) }
     } finally { setSaving(false) }
