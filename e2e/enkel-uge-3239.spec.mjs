@@ -68,7 +68,9 @@ async function main() {
       // Punkt 4: valget slås til under Mig, og atleten går direkte til Program uden om Hjem.
       await klik(page.getByRole('button', { name: 'Tilbage', exact: true }).first())
       await page.waitForTimeout(2500)
-      console.log('PROGRAM FOERSTE GANG ENKEL:', (await page.locator('[data-enkel-visning]').count()) > 0)
+      const enkelPaaProgram = (await page.locator('[data-enkel-visning]').count()) > 0
+      console.log('PROGRAM FOERSTE GANG ENKEL:', enkelPaaProgram)
+      if (!enkelPaaProgram) throw new Error('Program viser ikke enkel visning efter valget under Mig')
       console.log((await page.locator('body').innerText()).slice(0, 800))
       await page.screenshot({ path: join(OUT_DIR, 'enkel-uge-3239-390-04-program-direkte.png') })
       return
