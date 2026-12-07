@@ -16,8 +16,9 @@ const html = (date, extra) => renderToStaticMarkup(h(Home, props(date, extra)))
 const forekomster = (markup, re) => (markup.match(re) || []).length
 
 test('0, 1 og 23 dage giver rigtig tekst, én knap, mindst 44 px', () => {
+  // Ordre 2981: på selve stævnedagen er Entropi 2-kortet (HomeStaevnedag) den ene indgang; det gamle kort vises kun uden det (readOnly).
   for (const [date, tekst] of [['2026-11-17', 'Stævne i dag'], ['2026-11-18', '1 dag til stævne'], ['2026-12-10', '23 dage til stævne']]) {
-    const markup = html(date)
+    const markup = html(date, date === '2026-11-17' ? { readOnly: true } : undefined)
     assert.equal(forekomster(markup, /data-staevne-home/g), 1, date)
     assert.equal(forekomster(markup, new RegExp(tekst, 'g')), 1, date)
     assert.match(markup, /Ugens fokus: Styrke/)
@@ -41,7 +42,8 @@ test('ingen dato, ugyldig dato og dato i fortiden skjuler knappen; uden blokkens
 
 test('dage regnes i dansk dato, ikke UTC', () => {
   // 23:30 UTC 17. nov. er 00:30 18. nov. i København: stævne 18. nov. er i dag.
-  assert.match(html('2026-11-18', { now: new Date('2026-11-17T23:30:00Z') }), /Stævne i dag/)
+  assert.match(html('2026-11-18', { now: new Date('2026-11-17T23:30:00Z'), readOnly: true }), /Stævne i dag/)
+  assert.doesNotMatch(html('2026-11-18', { now: new Date('2026-11-17T23:30:00Z') }), /data-staevne-home/)
 })
 
 test('tryk åbner Stævne-fanen med setTab', async () => {

@@ -90,8 +90,8 @@ async function main() {
       if (/uge 50 til uge 50/.test(tk) === false) stop(2, 'uge-for-uge-periode', 'Uge for uge viser ikke perioden uge 50')
       if (/står stille over 4 uger/.test(tk)) stop(1, 'uge-for-uge-fokus', 'Uge for uge siger "står stille over 4 uger" efter én uge')
       // Ugerapport: programugen er udloebet, saa pas tælles ikke; kost er de seneste 7 dage (10.-16. dec.: 2 dage).
-      if (!/Kost 2026-12-10 – 2026-12-16: 2\/7 dage registreret/.test(tk)) stop(1, 'ugerapport-kost', 'forsiden viser ikke kost 2/7 for de seneste 7 dage')
-      if (!/Træningslog 2026-12-07 – 2026-12-16: 3\/10 dage registreret/.test(tk)) stop(1, 'ugerapport-traening', 'forsiden viser ikke træningslog 3/10')
+      if (!/Kost 10\.12\.2026 – 16\.12\.2026: 2\/7 dage registreret/.test(tk)) stop(1, 'ugerapport-kost', 'forsiden viser ikke kost 2/7 for de seneste 7 dage')
+      if (!/Træningslog 07.12.2026 – 16.12.2026: 3\/10 dage registreret/.test(tk)) stop(1, 'ugerapport-traening', 'forsiden viser ikke træningslog 3/10')
       if (!/Programmet er udløbet/.test(tk)) stop(2, 'ugerapport-udloebet', 'forsiden siger ikke, at programmet er udløbet')
       await coach.screenshot({ path: join(OUT_DIR, '2699-forside.png'), fullPage: true })
     })
