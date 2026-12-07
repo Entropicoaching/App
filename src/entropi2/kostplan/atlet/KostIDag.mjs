@@ -1,4 +1,4 @@
-import { markerKostGem } from './kostGemSignal.mjs'
+import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
@@ -125,6 +125,24 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     if (!plannavn) return logMeal(meal)
     run(plannavn, post, intent => tracker.log(post, intent), { gemt: `Gemt som ${plannavn}` })
   }
+  const spisPlan = meal => run(meal.name, meal.values, async () => {
+    if (await controller.markEaten(meal.id) === true) return true
+    // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
+    const now = controller.snapshot()
+    return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
+      retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
+  })
+  // 3178: Hjems "<måltid> som planlagt" er bestilt; når dagen og planen er hentet, gemmes det her med samme knap-vej.
+  const planKlar = log.loaded === true && !planHenter && s?.mode === 'plan' && readyPhase(s.phase) && !s.pending && planMeals.length > 0
+  useEffect(() => {
+    if (!planKlar) return
+    const navn = tagPlanBestilling(athleteId, date)
+    if (!navn) return
+    const meal = open.find(item => String(item.name ?? '').trim() === navn && item.canSave !== false && !busy(item.name))
+    if (meal) spisPlan(meal)
+    else if (planMeals.some(item => String(item.name ?? '').trim() === navn && (item.eaten || loggedeIds.has(item.id)))) setNote({ text: `${navn} er allerede logget i dag.` })
+    else setNote({ error: true, text: `${navn} blev ikke gemt. Tryk på måltidet herunder.` })
+  }, [planKlar, athleteId, date])
   const friNu = s?.mode === 'plan' && s.friKcal > 0 ? s.friKcal : 0
   const friVentende = pending.filter(item => erFriRaekke({ meal: item.navn })).reduce((n, item) => n + (Number(item.values?.kcal) || 0), 0)
   const fri = friNu ? (status => ({ ...status, brugt: status.brugt + friVentende, tilbage: status.tilbage - friVentende,
@@ -306,13 +324,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: open.length > 1 ? control : primary,
         disabled: busy(meal.name) || meal.canSave === false,
         'aria-label': `${meal.name}: spist som planlagt`,
-        onClick: () => run(meal.name, meal.values, async () => {
-          if (await controller.markEaten(meal.id) === true) return true
-          // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
-          const now = controller.snapshot()
-          return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
-            retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
-        }) },
+        onClick: () => spisPlan(meal) },
       busy(meal.name) ? `Gemmer ${meal.name}…` : `${meal.name} som planlagt`),
       // 2369: hvad der skal spises, uden at åbne Vis detaljer.
       planVarerLinje(meal) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, planVarerLinje(meal)))),

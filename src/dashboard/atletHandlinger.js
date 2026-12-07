@@ -3,6 +3,7 @@ import { calendarTime } from '../athlete/kostNumbers.mjs'
 
 import { parseInputNumber, inputInteger, optionalInput } from '../inputValues.js'
 import { calendarDay } from '../calendarDate.js'
+import { danskFejl } from '../danskFejl.js'
 
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Skrivning om en atlet: stævneplan, opvarmning, opret/ret/fjern atlet,
@@ -61,7 +62,7 @@ export function lavAtletHandlinger({
       updated_at: new Date().toISOString(),
     }
     const { error } = await supabase.from('meet_plans').upsert(payload, { onConflict: 'athlete_id' })
-    if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + error.message, 'error'); setSavingMeetPlan(false); return }
+    if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + danskFejl(error, 'prøv igen.'), 'error'); setSavingMeetPlan(false); return }
     await fetchMeetPlan(athleteId)
     setSavingMeetPlan(false)
   }
@@ -80,7 +81,7 @@ export function lavAtletHandlinger({
         steps,
       }))
     }
-    if (error) { showFlash('Kunne ikke gemme opvarmningen: ' + error.message, 'error'); return }
+    if (error) { showFlash('Kunne ikke gemme opvarmningen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
     fetchWarmupTemplates(selectedAthlete.id)
     setEditingWarmup(null)
     setWarmupNewStep('')
@@ -88,7 +89,7 @@ export function lavAtletHandlinger({
 
   async function deleteWarmupTemplate(templateId) {
     const { error } = await supabase.from('warmup_templates').delete().eq('id', templateId)
-    if (error) { showFlash('Kunne ikke slette opvarmningen: ' + error.message, 'error'); return }
+    if (error) { showFlash('Kunne ikke slette opvarmningen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
     fetchWarmupTemplates(selectedAthlete.id)
   }
 
@@ -140,7 +141,7 @@ export function lavAtletHandlinger({
         start_date: nextWeekStartDate([]) })
       showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
     } else {
-      showFlash('Kunne ikke oprette atlet: ' + error.message, 'error')
+      showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
     setSaving(false)
   }
@@ -274,7 +275,7 @@ export function lavAtletHandlinger({
   function deleteMeetResult(id) {
     askConfirm('Slet dette stævneresultat?', async () => {
       const { error } = await supabase.from('meet_results').delete().eq('id', id)
-      if (error) { showFlash('Kunne ikke slette resultatet: ' + error.message, 'error'); return }
+      if (error) { showFlash('Kunne ikke slette resultatet: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
       setMeetResults(prev => prev.coachRead ? Object.assign(prev.filter(m => m.id !== id), { coachRead: prev.coachRead }) : prev.filter(m => m.id !== id))
       showFlash('Resultat slettet', 'success')
     })
@@ -282,7 +283,7 @@ export function lavAtletHandlinger({
 
   async function deleteAthlete() {
     const { error } = await supabase.from('athletes').delete().eq('id', selectedAthlete.id)
-    if (error) { showFlash('Kunne ikke slette atleten: ' + error.message, 'error'); return }
+    if (error) { showFlash('Kunne ikke slette atleten: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
     setAthletes(prev => prev.filter(a => a.id !== selectedAthlete.id))
     setShowDeleteModal(false)
     setView('list')

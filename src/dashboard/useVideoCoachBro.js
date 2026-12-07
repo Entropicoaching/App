@@ -10,6 +10,7 @@ import { attachVideoReferences } from '../videoEvidence.mjs'
 import { useEffect } from 'react'
 import { videoCoachBridgeConfig, VIDEOCOACH_V3_PREFIX, validateVideoCoachV3Row } from './coachVideoHjaelp.js'
 import { supabase } from '../supabase.js'
+import { danskFejl } from '../danskFejl.js'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion.js'
 import { sanitizeVideoCoachFeedbackEvidence } from '../videoCoachFeedbackEvidence.js'
 import { saveVideoCoachDraft } from '../videoCoachSubmission.js'
@@ -119,7 +120,7 @@ export function useVideoCoachBro({
           .eq('baseline_version', VIDEOCOACH_BASELINE_VERSION)
           .order('last_analyzed_at', { ascending: false })
         if (error) {
-          reply({ ok: false, error: error.message || 'Baseline kunne ikke hentes' })
+          reply({ ok: false, error: danskFejl(error, 'Baseline kunne ikke hentes') })
           return
         }
         let references = []
@@ -167,7 +168,7 @@ export function useVideoCoachBro({
           .order('analyzed_at', { ascending: false })
           .limit(1)
         if (error) {
-          reply({ ok: false, error: error.message || 'Tidligere opsætning kunne ikke hentes' })
+          reply({ ok: false, error: danskFejl(error, 'Tidligere opsætning kunne ikke hentes') })
           return
         }
         const row = (data || [])[0]
@@ -224,7 +225,7 @@ export function useVideoCoachBro({
           { updateClientAnalysisId: pendingCompletion.clientAnalysisId })
         : await saveVideoCoachDraft(supabase, safeRow)
       if (result.error) {
-        reply({ ok: false, error: result.error.message || 'Databasen afviste analysen' })
+        reply({ ok: false, error: danskFejl(result.error, 'Databasen afviste analysen') })
         return
       }
       reply({ ok: true, data: result.data })

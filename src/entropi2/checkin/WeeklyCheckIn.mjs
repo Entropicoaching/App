@@ -1,7 +1,7 @@
 import { createElement as h, useId, useState } from 'react'
 import { COMMENT_LIMIT, clearDraft, draftKey, emptyDraft, saveDraft, validDraft } from './weeklyDraft.mjs'
 import { loadSuggestedDraft } from './weeklySuggestions.mjs'
-import { rowFromDraft, sentDate } from './weeklySend.mjs'
+import { clearPendingSend, rowFromDraft, sentDate } from './weeklySend.mjs'
 
 const styles = {
   page: { maxWidth: 480, margin: '0 auto', padding: 20, boxSizing: 'border-box',
@@ -36,13 +36,13 @@ const ugeDato = weekStart => {
 // kladden gemmes først på telefonen, så en fejlet afsendelse aldrig taber svarene. Uden send: kun kladde.
 export default function WeeklyCheckIn(props = {}) {
   if (props.enabled !== true) return null
-  const { athleteId, weekStart, storage, showHeading = true, onSaved, prefill } = props
+  const { athleteId, weekStart, storage, showHeading = true, onSaved, onCleared, prefill } = props
   const send = typeof props.send === 'function' ? props.send : null
   const sendStatus = send ? props.sendStatus ?? null : null
   const key = draftKey(athleteId, weekStart)
   if (!key) return h('p', { role: 'status' }, 'Vælg en atlet og en gyldig uge for at åbne check-in.')
   // A changed athlete/week remounts the inner form, preventing draft leakage.
-  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading, onSaved, send, sendStatus, prefill })
+  return h(ScopedDraft, { key, draftStorageKey: key, athleteId, weekStart, storage, showHeading, onSaved, onCleared, send, sendStatus, prefill })
 }
 
 // Ordre 2974: prefill ({ draft, facts }) er det, appen allerede ved om ugen. Felterne udfyldes kun, når ugens
@@ -55,7 +55,7 @@ function withPrefill(loaded, prefill) {
   return { ...loaded, draft, suggested: [...new Set([...loaded.suggested, ...fields])], prefilled: fields }
 }
 
-function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading, onSaved, send, sendStatus, prefill }) {
+function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeading, onSaved, onCleared, send, sendStatus, prefill }) {
   const id = useId()
   const initial = () => ({ ...withPrefill(loadSuggestedDraft(athleteId, weekStart, storage), prefill), storage,
     sentAt: sendStatus?.state === 'sent' ? sendStatus.at : null })
@@ -90,7 +90,9 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     setState({ ...state, suggested: saved ? [] : suggested, status: 'sending' })
     let result
     try { result = await send(draft) } catch { result = { state: 'error' } }
-    const next = result?.state === 'sent' ? 'sent' : result?.state === 'missing' ? (saved ? 'saved' : 'unavailable') : 'send-failed'
+    // Ordre 3198 (F32): en tom kladde er ikke et fejlet Send.
+    const next = result?.state === 'sent' ? 'sent' : result?.state === 'missing' ? (saved ? 'saved' : 'unavailable')
+      : result?.state === 'empty' ? 'send-empty' : 'send-failed'
     setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: next,
       sendFailed: next === 'sent' ? false : current.sendFailed || next === 'send-failed',
       sentAt: next === 'sent' ? result.sentAt ?? new Date().toISOString() : current.sentAt }))
@@ -104,8 +106,12 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     if (saved && typeof onSaved === 'function') onSaved()
   }
   const clear = () => {
-    if (clearDraft(draftStorageKey, storage)) setState({ ...state, draft: emptyDraft(), suggested: [], status: 'cleared' })
-    else setState({ ...state, status: 'clear-failed' })
+    if (clearDraft(draftStorageKey, storage)) {
+      // Ordre 3198 (F32): et ventende Send forsvinder med kladden.
+      if (send) clearPendingSend(athleteId, weekStart, storage)
+      setState({ ...state, draft: emptyDraft(), suggested: [], status: 'cleared' })
+      if (typeof onCleared === 'function') onCleared()
+    } else setState({ ...state, status: 'clear-failed' })
   }
   const label = (name, title, hint, input) => h('div', { key: name, style: styles.field },
     h('label', { htmlFor: `${id}-${name}` }, title),

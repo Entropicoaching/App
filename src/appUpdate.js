@@ -3,6 +3,8 @@
 // Sammen med service-workerens network-first-navigation (public/sw.js) giver
 // det en pålidelig opdateringssti uden serverstyrede cache-headers.
 
+import { hasPendingGuardedWrite } from './athleteWriteGuard.js'
+
 const CURRENT_BUILD_ID = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : null
 const RELOAD_GUARD_KEY = 'entropi_update_reloaded_for'
 
@@ -26,6 +28,64 @@ export async function nudgeServiceWorker(container) {
   } catch { /* sw endnu ikke klar, ignorér */ }
 }
 
+// ORDRE 3206 (F21): en ny build-id genindlæste straks, også midt i atletens
+// besked, måltid, vægt eller parathed. Nu udsættes genindlæsningen, så længe en
+// vagtet skrivning er i gang (athleteWriteGuard.js) eller et fokuseret tekstfelt
+// har ugemt indhold. Den sker, når begge er frie, eller når siden skjules.
+// Skrivningen har højst én udsættelse (DEFER_MAX_MS); vagtens egen timeout gør,
+// at den aldrig hænger. Et felt med tekst venter til tomt, sendt eller skjult.
+export const DEFER_MAX_MS = 30000
+const RECHECK_MS = 1000
+
+// Ét generelt tjek: det fokuserede felt (besked, note, vægt) har tekst, der ikke er sendt.
+export function hasUnsavedFocusedField(doc) {
+  const el = doc?.activeElement
+  return !!el && !el.readOnly && !el.disabled && /^(TEXTAREA|INPUT)$/.test(el.tagName)
+    && !/^(checkbox|radio|range|button|submit|reset|hidden|file|color)$/.test(el.type)
+    && String(el.value ?? '').trim() !== ''
+}
+
+// Ren og testbar med falske timere: request() ved ny build, pageHidden() ved skjul.
+// Tjekket hvert sekund fanger både frigivet skrivning og tømt eller sendt felt.
+export function createReloadGate({ reload, isWritePending, hasUnsavedField, timers = globalThis, maxDeferMs = DEFER_MAX_MS }) {
+  let requested = false, done = false, deadlinePassed = false, deadline, ticker
+  const fire = () => {
+    if (done) return
+    done = true
+    timers.clearTimeout(deadline)
+    timers.clearInterval(ticker)
+    reload()
+  }
+  const check = () => { if ((deadlinePassed || !isWritePending()) && !hasUnsavedField()) fire() }
+  return {
+    request() {
+      if (requested) return
+      requested = true
+      check()
+      if (done) return
+      deadline = timers.setTimeout(() => { deadlinePassed = true; check() }, maxDeferMs)
+      ticker = timers.setInterval(check, RECHECK_MS)
+    },
+    // Atleten har forladt skærmen, så genindlæs nu.
+    pageHidden() { if (requested) fire() },
+  }
+}
+
+let reloadGate
+function requestReload() {
+  reloadGate ||= createReloadGate({
+    reload: () => location.reload(),
+    isWritePending: hasPendingGuardedWrite,
+    hasUnsavedField: () => hasUnsavedFocusedField(document),
+  })
+  reloadGate.request()
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'hidden') reloadGate?.pageHidden()
+  else checkForUpdate()
+}
+
 async function checkForUpdate() {
   if (!CURRENT_BUILD_ID || document.visibilityState !== 'visible') return
   // Skub også service-workeren til at tjekke efter en ny version af sig selv.
@@ -41,7 +101,7 @@ async function checkForUpdate() {
   // udløser uendelige genindlæsninger.
   if (sessionStorage.getItem(RELOAD_GUARD_KEY) === latest) return
   sessionStorage.setItem(RELOAD_GUARD_KEY, latest)
-  location.reload()
+  requestReload()
 }
 
 export function setupAppUpdate() {
@@ -55,10 +115,10 @@ export function setupAppUpdate() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!shouldReloadOnControllerChange(hadController, refreshing)) return
       refreshing = true
-      location.reload()
+      requestReload()
     })
   }
-  document.addEventListener('visibilitychange', checkForUpdate)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('focus', checkForUpdate)
   window.addEventListener('online', checkForUpdate)
   checkForUpdate()

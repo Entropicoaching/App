@@ -15,7 +15,7 @@ const overview = scope => all(scope, 'details').find(n => all(n, 'summary')[0]?.
 const progress = scope => all(overview(scope).parentNode, 'p').find(n => n.getAttribute('role') === 'status')
 const rows = scope => all(overview(scope), 'li').map(n => all(n, 'span').map(s => s.textContent))
 const text = (eaten, unregistered, uncertain) =>
-  `Registreringer · Spist: ${eaten} · Ikke registreret: ${unregistered} · Registrering uafklaret: ${uncertain}`
+  `${eaten} af ${eaten + unregistered + uncertain} spist${uncertain ? ` · ${uncertain} skal tjekkes` : ''}`
 const meals = () => Array.from({ length: 6 }, (_, i) => ({ id: 'synthetic-' + i, name: 'Måltid ' + i }))
 const toggle = async (fold, open) => act(async () => { fold.open = open; fold.dispatch('toggle'); await tick() })
 const effects = f => JSON.stringify({ writes: f.writes, rows: f.rows, storage: [...f.values],

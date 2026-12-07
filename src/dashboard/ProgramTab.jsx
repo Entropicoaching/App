@@ -23,7 +23,7 @@ import VideoCoachNote from './VideoCoachNote.jsx'
 import CoachProgramTools from '../entropi2/coach/blokplan/CoachProgramTools.mjs'
 import CoachAtletUgeStatus from '../entropi2/coach/CoachAtletUgeStatus2626.mjs'
 import * as Entropi2 from '../entropi2/flag.mjs'
-import { vaelgAutoAabning } from './programAutoAabning3005.mjs'
+import { vaelgAutoAabning, danskUgedag } from './programAutoAabning3005.mjs'
 import { findKopieretUge } from './programKopiFokus3069.mjs'
 
 function coachTabState(value, athleteId, enabled) {
@@ -139,7 +139,7 @@ export default function ProgramTab({
     if (!id || autoAabnet.current === id || openWeekId || !Array.isArray(allWeeks) || !allWeeks.length) return
     if (allWeeks.some(w => w.athlete_id && w.athlete_id !== id)) return
     // Ordre 3005: er ugen slut (søndag eller alt logget), åbnes næste uge. Alt-logget kræver hentede logs.
-    const iDag = (new Date().getDay() + 6) % 7
+    const iDag = danskUgedag()
     const logsKlar = coachTabState(athleteLogs, id, coachTabCleanup) === 'ready'
     if (!logsKlar && iDag !== 6 && coachTabState(athleteLogs, id, coachTabCleanup) === 'loading') return
     const valg = vaelgAutoAabning({ weeks: allWeeks, aktuelNr: currentWeekNo(allWeeks), iDag, erLogget: x => logsKlar && sessionLogStatus(x).kind === 'done' })

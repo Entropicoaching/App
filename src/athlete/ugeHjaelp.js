@@ -2,6 +2,7 @@
 // uaendret ud af AthleteView.jsx (ordre 373). Delt af AthleteView, forsidens
 // komponenter og handler-fabrikkerne (ProgramTab faar nogle af dem som props).
 import { supabase } from '../supabase'
+import { calendarDay, addCalendarDays } from '../calendarDate.js'
 
 function parsePlannedRpe(intensity) {
   if (!intensity) return null
@@ -33,29 +34,25 @@ function logFrontendError(message, error, athleteId) {
 //    lander på en tom planlagt uge). En uge uden start_date får sin dato udledt fra den
 //    tidligste daterede uge og vinder aldrig over en dateret uge; er ingen uger
 //    daterede, er den første uge den aktive.
-function computeActiveWeekIdx(weeks) {
+// Ordre 3179: i dag er den danske kalenderdag (Europe/Copenhagen), ikke telefonens egen tidszone.
+// En telefon på UTC så søndag kl. 23:30 UTC (mandag 00:30 i Danmark) stadig sidste uge i Program.
+function computeActiveWeekIdx(weeks, now = new Date()) {
   if (!weeks || !weeks.length) return 0
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = calendarDay(now)
+  if (!today) return 0
   // Egen startdato, ellers udledt fra den tidligste daterede uge (anker + 7 dage pr. uge),
   // samme princip som weekStartDate. Uden nogen dato er den første uge den aktive.
-  const anchor = [...weeks].sort((a, b) => a.week_number - b.week_number).find(w => w.start_date)
+  const anchor = [...weeks].sort((a, b) => a.week_number - b.week_number).find(w => w.start_date && calendarDay(w.start_date))
   if (!anchor) return 0
   const starts = weeks.map(w => {
-    if (w.start_date) return new Date(w.start_date + 'T00:00:00')
+    if (w.start_date) return calendarDay(w.start_date)
     const n = w.week_number
     if (typeof n !== 'number' || typeof anchor.week_number !== 'number') return null
-    const d = new Date(anchor.start_date + 'T00:00:00')
-    d.setDate(d.getDate() + (n - anchor.week_number) * 7)
-    return d
+    return addCalendarDays(calendarDay(anchor.start_date), (n - anchor.week_number) * 7)
   })
   let containing = -1
   starts.forEach((d, i) => {
-    if (!d) return
-    d.setHours(0, 0, 0, 0)
-    const end = new Date(d.getTime())
-    end.setDate(end.getDate() + 7)
-    if (d <= today && today < end) containing = i
+    if (d && d <= today && today < addCalendarDays(d, 7)) containing = i
   })
   if (containing >= 0) return containing
   let active = -1
