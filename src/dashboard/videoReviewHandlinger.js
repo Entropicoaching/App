@@ -7,6 +7,7 @@ import { createSaveApproveShareHandler, createSendReplyHandler } from './videoSa
 import { videoCoachFeedbackQuality } from '../videoCoachFeedbackQuality.js'
 import { videoCoachPersonalBaselineOptions, videoCoachPersonalBaselineSelection } from '../videoCoachPersonalFeedback.js'
 import { supabase } from '../supabase.js'
+import { danskFejl } from '../danskFejl.js'
 import { videoCoachFeedbackPayload, videoCoachFeedbackDraft } from './coachVideoHjaelp.js'
 import { VIDEOCOACH_UPLOAD_BUCKET } from '../videoCoachUpload.js'
 import { createVideoReviewStatusHandler } from './videoReviewStatus.mjs'
@@ -68,7 +69,7 @@ export function lavVideoReviewHandlinger({
       athleteFeedback = videoCoachFeedbackPayload(analysis.athlete_feedback,
         videoAnalysisFeedbackDraft, selectedBaseline)
     } catch (error) {
-      showFlash(error.message || 'Feedbacken kunne ikke gemmes', 'error')
+      showFlash(danskFejl(error, 'Feedbacken kunne ikke gemmes'), 'error')
       return
     }
     setVideoAnalysisUpdatingId(analysis.id)
@@ -105,7 +106,7 @@ export function lavVideoReviewHandlinger({
       showFlash('Feedback gemt', 'success')
       if (confirmed) return true
     } catch (error) {
-      setVideoAnalysisReviewError(error.message || 'Feedbacken kunne ikke gemmes')
+      setVideoAnalysisReviewError(danskFejl(error, 'Feedbacken kunne ikke gemmes'))
       showFlash('Feedbacken kunne ikke gemmes', 'error')
     } finally {
       setVideoAnalysisUpdatingId(null)
@@ -168,7 +169,7 @@ export function lavVideoReviewHandlinger({
       }
       openVideoCoachV3()
     } catch (error) {
-      showFlash(error.message || 'Videoen kunne ikke åbnes', 'error')
+      showFlash(danskFejl(error, 'Videoen kunne ikke åbnes'), 'error')
     } finally {
       setVideoAnalysisReviewLoadingId(null)
     }
@@ -196,7 +197,7 @@ export function lavVideoReviewHandlinger({
           fetchVideoCoachHistory?.(); fetchVideoReviewQueue?.()
         } })
     } catch (error) {
-      showFlash(error?.message || 'Videoen kunne ikke åbnes', 'error')
+      showFlash(danskFejl(error, 'Videoen kunne ikke åbnes'), 'error')
     }
   }
 
@@ -212,7 +213,7 @@ export function lavVideoReviewHandlinger({
           fetchVideoCoachHistory?.(); fetchVideoReviewQueue?.()
         } })
     } catch (error) {
-      showFlash(error?.message || 'Videosvaret kunne ikke åbnes', 'error')
+      showFlash(danskFejl(error, 'Videosvaret kunne ikke åbnes'), 'error')
     }
   }
 
@@ -238,7 +239,7 @@ export function lavVideoReviewHandlinger({
       setVideoAnalysisFeedbackDirty(false)
       setVideoAnalysisCloseWarning(false)
     } catch (error) {
-      setVideoAnalysisReviewError(error.message || 'Målingen kunne ikke åbnes')
+      setVideoAnalysisReviewError(danskFejl(error, 'Målingen kunne ikke åbnes'))
     } finally {
       setVideoAnalysisReviewLoadingId(null)
     }

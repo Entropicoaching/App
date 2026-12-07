@@ -13,7 +13,7 @@ import { recordSilentFail, attachPendingSilentFails, clearPendingSilentFails, ma
 import { flushVideoCoachDraftQueue, isRetryableVideoCoachError,
   queueVideoCoachDraft, saveVideoCoachDraft } from '../videoCoachSubmission'
 import { applyTrackedAnalysis, buildAwaitingAnalysisRow, buildVideoUploadPath, validateVideoUploadRequest,
-  videoSendCoachLoginReason, videoSendRaekkeFejl, videoUploadAlreadyExistsError, videoUploadMaxBytes, videoUploadReserveFejl, videoUploadReserveMulig, VIDEOCOACH_UPLOAD_BUCKET } from '../videoCoachUpload'
+  videoSendCoachLoginReason, videoSendRaekkeFejl, videoUploadAlreadyExistsError, videoUploadMaxBytes, videoUploadReserveFejl, videoUploadReserveMulig, VIDEOCOACH_UPLOAD_BUCKET, danskFejl } from '../videoCoachUpload'
 import { ATHLETE_VIDEOCOACH_PREFIX, ATHLETE_VIDEOCOACH_QUEUE_CHANGED,
   validateAthleteVideoCoachRow } from './videoCoachBro'
 
@@ -159,7 +159,7 @@ export function useVideoCoachBro({
                     .some(key => videoSetRef.current.selected[key] !== selectedSetContent[key]))))
               throw Error('Videoens atlet eller saet er aendret. Proev igen.')
             mimeType = file.type.split(';')[0].trim().toLowerCase()
-          } catch (error) { reply({ ok: false, error: error.message }); return }
+          } catch (error) { reply({ ok: false, error: danskFejl(error, 'Videoen kunne ikke gøres klar. Prøv igen.') }); return }
           finally { optagPending.delete(preparation); if (athleteVideoUploadAbortsRef.current.get(message.requestId) === preparation) athleteVideoUploadAbortsRef.current.delete(message.requestId) }
         }
         const requestError = validateVideoUploadRequest({
@@ -236,7 +236,7 @@ export function useVideoCoachBro({
           // ORDRE 2399v (2367v fund 3): reservens engelske netfejl bliver til lagerets danske tekst.
           upload = { ...upload, error: videoUploadReserveFejl(upload.error, lagerFejl) }
           if (!videoUploadAlreadyExistsError(upload.error)) {
-            reply({ ok: false, error: coachLoginReason(`Video kunne ikke uploades: ${upload.error.message || 'ukendt fejl'}`, upload.error) })
+            reply({ ok: false, error: coachLoginReason(`Video kunne ikke uploades: ${danskFejl(upload.error, 'prøv igen.')}`, upload.error) })
             return
           }
         }
@@ -323,7 +323,7 @@ export function useVideoCoachBro({
             athlete_id: currentAthlete.id, status: 'draft', queued: true } })
           return
         }
-        reply({ ok: false, error: result.error.message || 'Analysen kunne ikke sendes' })
+        reply({ ok: false, error: danskFejl(result.error, 'Analysen kunne ikke sendes') })
         return
       }
       clearPendingSilentFails(currentAthlete.id)

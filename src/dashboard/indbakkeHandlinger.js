@@ -1,4 +1,5 @@
 import { formatMessageTime } from '../messageTime.js'
+import { danskFejl } from '../danskFejl.js'
 
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Coach Briefing og beskeder: "Set" på et punkt, automatiseringsfejl,
@@ -76,7 +77,7 @@ export function lavIndbakkeHandlinger({
     }, { onConflict: 'coach_id,athlete_id,detector' })
     setTrainingSignalUpdatingKey(null)
     if (error) {
-      showFlash(error.message || 'Signalet kunne ikke opdateres', 'error')
+      showFlash(danskFejl(error, 'Signalet kunne ikke opdateres'), 'error')
       return
     }
     setTrainingSignals(current => current.filter(item =>
@@ -146,7 +147,7 @@ export function lavIndbakkeHandlinger({
 
   async function togglePin(messageId, currentPinned) {
     const { error } = await supabase.from('messages').update({ pinned: !currentPinned }).eq('id', messageId)
-    if (error) { showFlash('Kunne ikke ændre fastgørelsen: ' + error.message, 'error'); return }
+    if (error) { showFlash('Kunne ikke ændre fastgørelsen: ' + danskFejl(error, 'Prøv igen.'), 'error'); return }
     fetchMessages(selectedAthlete.id)
   }
 

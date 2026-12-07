@@ -17,6 +17,7 @@ import { smerteNoter } from '../coachFremgang.js'
 import { smerteStopFor, historikSomLogs } from '../saetSmerte.js'
 import { supabase as database, withRetry, queueWrite } from '../supabase.js'
 import { mergeAthleteSetInputs } from '../athleteTrainingInputs.js'
+import { danskFejl } from '../danskFejl.js'
 import { guideGennemfoert, huskGuide } from './guideHuskLokalt.mjs'
 import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
@@ -263,7 +264,7 @@ export function lavLaesninger({
       p_offset: 0,
     })
     if (error) {
-      setSharedVideoError(error.message || 'Dine analyser kunne ikke hentes')
+      setSharedVideoError(danskFejl(error, 'Dine analyser kunne ikke hentes'))
       setSharedVideoLoading(false)
       return
     }
