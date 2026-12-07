@@ -1,4 +1,4 @@
-// Local explicit ingredient contract. Only documented g/kg mass is converted.
+// Local explicit ingredient contract. Mass (g, kg) and volume (ml, cl, dl, l) are normalised, see massIngredient.
 // Preparation and provenance are supplied facts; no title/macro/catalog guessing.
 export const ingredientText = value => typeof value === 'string'
   ? value.normalize('NFC').replace(/\p{Cc}/gu, ' ').trim().replace(/\s+/g, ' ') : ''
@@ -36,10 +36,24 @@ export function readIngredients(value) {
     return item
   })
 }
+// Én normalisering: masse til gram, rumfang til ml. Rumfang bliver kun til gram,
+// når fødevaren har en kendt massefylde (g pr. ml); ellers står det som ml.
+const MASSE = { g: 1, gram: 1, gr: 1, kg: 1000, kilo: 1000, kilogram: 1000 }
+const RUMFANG = { ml: 1, milliliter: 1, cl: 10, centiliter: 10, dl: 100, deciliter: 100, l: 1000, liter: 1000 }
+const MASSEFYLDE = { vand: 1, mælk: 1, minimælk: 1, skummetmælk: 1, sødmælk: 1, letmælk: 1, olie: .92, olivenolie: .92, rapsolie: .92, solsikkeolie: .92 }
+export function massefylde(name) {
+  const words = ingredientText(name).toLocaleLowerCase('da-DK').split(/[^\p{L}]+/u)
+  for (const word of words) if (Object.hasOwn(MASSEFYLDE, word)) return MASSEFYLDE[word]
+  return null
+}
 export function massIngredient(item) {
-  const quantity = item.quantity * (item.unit === 'kg' ? 1000 : 1)
+  const gram = MASSE[item.unit], ml = RUMFANG[item.unit]
+  if (gram === undefined && ml === undefined) return item
+  let quantity = item.quantity * (gram ?? ml), unit = gram === undefined ? 'ml' : 'g'
+  const density = unit === 'ml' ? massefylde(item.name) : null
+  if (density !== null) { quantity *= density; unit = 'g' }
   if (!Number.isFinite(quantity)) throw new TypeError('Mængden er for stor')
-  return { ...item, quantity, unit: item.unit === 'kg' ? 'g' : item.unit }
+  return { ...item, quantity, unit }
 }
 export function ingredientKey(item) {
   return JSON.stringify([item.foodId ?? null,

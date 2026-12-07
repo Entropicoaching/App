@@ -190,3 +190,18 @@ test('svind: gulerod 1,1, tomat og champignon 1,05 rundes op til nok pakker', ()
   assert.equal(indkoebAf('Champignon', 240).antal, 2)
   assert.equal(indkoebAf('Champignon', 237).antal, 1)
 })
+
+test('3224: pakninger i ml regnes med massefylde, ikke som gram', () => {
+  assert.equal(PAKNINGER['Soja sauce'].ml, 150)
+  assert.ok(Math.abs(PAKNINGER['Soja sauce'].g - 172.5) < 1e-9)
+  assert.equal(PAKNINGER['Olivenolie'].g, 460)
+  assert.equal(PAKNINGER['Rapsolie'].g, 920)
+  for (const [navn, pak] of Object.entries(PAKNINGER)) {
+    if (pak.ml) assert.ok(Math.abs(pak.g - pak.ml * pak.massefylde) < 1e-9, navn)
+  }
+  // 160 g soja fylder mere end én pakke på 150 ml (172,5 g), 172 g gør ikke.
+  const dag = (gram) => [{ personer: { p: { maaltider: Object.fromEntries(SLOTS.map((s, i) => [s, { recipeId: 'x' + s,
+    items: i === 0 ? [{ vare: 'Soja sauce', name: 'Soja sauce', grams: gram }] : [] }])) } } }]
+  assert.equal(bygIndkoeb(dag(172)).find(r => r.key === 'Soja sauce').antal, 1)
+  assert.equal(bygIndkoeb(dag(173)).find(r => r.key === 'Soja sauce').antal, 2)
+})

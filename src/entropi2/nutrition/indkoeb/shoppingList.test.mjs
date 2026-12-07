@@ -15,7 +15,7 @@ test('selected own meals sum matching names/units, normalize g/kg and retain inc
   assert.equal(result.selectedCount, 2)
   assert.equal(result.items.length, 2)
   assert.ok(Math.abs(result.items[0].quantity - 1000.3) < 1e-12)
-  assert.deepEqual(result.items.slice(1), [{ name: 'Mælk', quantity: 2, unit: 'dl' }])
+  assert.deepEqual(result.items.slice(1), [{ name: 'Mælk', quantity: 200, unit: 'g' }]) // 3224: mælk har kendt massefylde (1,0)
   result.items[0].name = 'changed'
   assert.equal(meals[0].ingredients[0].name, ' Havre ')
 })
