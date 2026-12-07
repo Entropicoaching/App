@@ -23,9 +23,10 @@ const GOALS = Object.freeze({
   cut: { light: [-0.05, -0.25], moderate: [-0.1, -0.5], aggressive: [-0.15, -0.75] },
 })
 
-// Duplicate dates are excluded entirely. Invalid/future/out-of-window entries
-// count as rejected; they never become zero, nor extra evidence for a day.
-function dailyRows(rows, end, windowDays, valid) {
+// Duplicate dates are excluded entirely, unless `pick` chooses one entry (3225:
+// weights keep the day's lowest, the morning weigh-in). Invalid/future/out-of-window
+// entries count as rejected; they never become zero, nor extra evidence for a day.
+function dailyRows(rows, end, windowDays, valid, pick = null) {
   if (rows == null) rows = []
   if (!Array.isArray(rows)) throw new TypeError('Historik skal være en liste')
   const groups = new Map()
@@ -42,13 +43,15 @@ function dailyRows(rows, end, windowDays, valid) {
   const result = []
   for (const entries of groups.values()) {
     if (entries.length === 1) result.push(entries[0])
+    else if (pick) { result.push(pick(entries)); rejected += entries.length - 1 }
     else rejected += entries.length
   }
   return { rows: result.sort((a, b) => a.date.localeCompare(b.date)), rejected }
 }
 
 function weightEvidence(weights, end, windowDays) {
-  const { rows, rejected } = dailyRows(weights, end, windowDays, r => finite(r.kg, 25, 350))
+  const { rows, rejected } = dailyRows(weights, end, windowDays, r => finite(r.kg, 25, 350),
+    entries => entries.reduce((low, r) => (r.kg < low.kg ? r : low)))
   const spanDays = rows.length ? (end - day(rows[0].date)) / DAY + 1 : 0
   const first = rows.filter(r => day(r.date) < day(rows[0].date) + 7 * DAY)
   const last = rows.filter(r => day(r.date) >= end - 6 * DAY)
@@ -149,7 +152,11 @@ export function calculateNutrition(input) {
   if (input.competition != null) {
     const event = day(input.competition.date), weightClassKg = input.competition.weightClassKg
     if (!finite(weightClassKg, 25, 350)) throw new TypeError('Ugyldig vægtklasse')
-    const daysUntil = (event - end) / DAY
+    const weighInHours = input.competition.weighInHours
+    if (weighInHours != null && weighInHours !== 2 && weighInHours !== 24) throw new TypeError('Vejning skal være 2 eller 24 timer før stævnet')
+    // 3225: review counts days to the weigh-in (24 h weigh-in = the day before), like staevne/model.mjs.
+    const weighDay = event - (weighInHours === 24 ? DAY : 0)
+    const daysUntil = (weighDay - end) / DAY
     const requiredWeeklyPct = daysUntil > 0 ? (weightClassKg - weightKg) / weightKg * 100 * 7 / daysUntil : null
     competition = { date: input.competition.date, weightClassKg, daysUntil, requiredWeeklyPct,
       requiresCoachReview: daysUntil >= 0 && (daysUntil <= 14 || requiredWeeklyPct < -0.75 || (weightKg > weightClassKg && input.goal !== 'cut')) }

@@ -55,15 +55,18 @@ test('missing training never becomes rest evidence; high load prevents reduction
   }
 })
 
-test('missing, sparse, incomplete, duplicate, stale and future evidence never invents a usable week', () => {
+test('missing, sparse, incomplete, stale and future evidence never invents a usable week', () => {
   for (const patch of [{ weights: [] }, { dietDays: [] }, { weights: nutrition().weights.slice(0, 8) },
     { dietDays: nutrition().dietDays.map(d => ({ ...d, complete: false })) },
-    { weights: nutrition().weights.flatMap(d => [d, { ...d }]) },
     { weights: [{ date: ago(40), kg: 80 }, { date: ago(-1), kg: 80 }] }]) {
     const result = evaluateAdjustment(setup({}, patch))
     assert.equal(result.phase, 'hold'); assert.equal(result.deltaKcal, 0)
     assert.throws(() => decide(result, setup({}, patch)), TypeError)
   }
+  // 3225: a second weigh-in on the same day no longer blocks the week; the day counts once, as its lowest.
+  const doubled = evaluateAdjustment(setup({}, { weights: nutrition().weights.flatMap(d => [{ ...d, kg: d.kg + 0.6 }, d]) }))
+  assert.deepEqual({ ...doubled.evidence.trend, rejected: 0 }, evaluateAdjustment(setup({}, {})).evidence.trend)
+  assert.equal(doubled.evidence.trend.rejected, 28)
   assert.equal(evaluateAdjustment(setup({}, { weights: [] })).evidence.trend.weeklyKg, null)
   assert.equal(evaluateAdjustment(setup({}, { dietDays: [] })).evidence.diet.meanKcal, null)
 })

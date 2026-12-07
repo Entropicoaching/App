@@ -64,16 +64,16 @@ test('positive and negative response calibrate symmetrically; incomplete diary n
   assert.equal(calculateNutrition(base({ ...data(0.2), dietDays: data().dietDays.map(r => ({ ...r, complete: false })) })).evidence.diet.meanKcal, null)
 })
 
-test('duplicate dates excluded entirely; invalid, old and future evidence rejected', () => {
+test('duplicate diet dates excluded entirely; duplicate weights keep the lowest; invalid, old and future evidence rejected', () => {
   const history = data()
   history.weights.push({ ...history.weights[0] }, { date: iso(-1), kg: 80 }, { date: '2026-02-30', kg: 80 }, { date: iso(30), kg: 80 }, { date: iso(3), kg: Infinity })
   history.dietDays.push({ ...history.dietDays[0] }, { date: iso(-1), complete: true, kcal: 9000 })
   const result = calculateNutrition(base(history))
-  assert.equal(result.evidence.trend.count, 27)
-  assert.equal(result.evidence.trend.rejected, 6)
+  assert.equal(result.evidence.trend.count, 28)
+  assert.equal(result.evidence.trend.rejected, 5)
   assert.equal(result.evidence.diet.completeDays, 27)
   assert.equal(result.evidence.diet.rejected, 3)
-  assert.ok(!result.evidence.trend.dates.includes(iso(27)))
+  assert.ok(result.evidence.trend.dates.includes(iso(27)))
 })
 
 test('fewer than fourteen days, one sparse endpoint and stale weights do not permit adjustment', () => {
@@ -286,4 +286,30 @@ test('3185: protein and fat floors are exact tenths; float noise never adds 0.1 
   }
   const odd = calculateNutrition(base({ weightKg: 77.3, goal: 'cut', maintenanceKcal: 2700 }))
   assert.equal(odd.targets.protein, 170.1, '77,3 * 2,2 = 170,06 rundes op til 170,1')
+})
+
+test('3225: two weigh-ins on one day count as the lowest, not a discarded day', () => {
+  const history = data(), first = history.weights[10]
+  history.weights.push({ date: first.date, kg: first.kg - 0.8 }, { date: first.date, kg: first.kg + 0.5 })
+  const result = calculateNutrition(base(history))
+  assert.equal(result.evidence.trend.count, 28)
+  assert.equal(result.evidence.trend.rejected, 2)
+  assert.ok(result.evidence.trend.dates.includes(first.date))
+  const many = data()
+  for (let i = 0; i < 6; i++) many.weights.push({ ...many.weights[i * 2 + 1], kg: many.weights[i * 2 + 1].kg + 1 })
+  const adjust = calculateNutrition(base({ goal: 'cut', ...many, currentPlan }))
+  assert.equal(adjust.evidence.trend.count, 28)
+  assert.equal(adjust.evidence.trend.sufficient, true)
+})
+
+test('3225: competition review counts days to the weigh-in, not the meet', () => {
+  const meet = iso(-15), review = c => calculateNutrition(base({ goal: 'cut', competition: { date: meet, weightClassKg: 79, ...c }, ...data(), currentPlan })).evidence.competition
+  assert.equal(review({}).daysUntil, 15)
+  assert.equal(review({}).requiresCoachReview, false)
+  assert.equal(review({ weighInHours: 2 }).daysUntil, 15)
+  assert.equal(review({ weighInHours: 24 }).daysUntil, 14)
+  assert.equal(review({ weighInHours: 24 }).requiresCoachReview, true)
+  assert.throws(() => review({ weighInHours: 5 }), TypeError)
+  const eve = calculateNutrition(base({ competition: { date: iso(-1), weightClassKg: 80, weighInHours: 24 } })).evidence.competition
+  assert.equal(eve.daysUntil, 0)
 })
