@@ -167,3 +167,26 @@ test('hver uge har mindst 180 g fed fisk pr. person (syntetisk lille løfter), o
   assert.ok(!HUSSTAND_OPSKRIFTER.some(r => r.ingredients.some(i => byId.get(i.foodId).name === 'Mandler')))
   assert.ok(HUSSTAND_OPSKRIFTER.some(r => r.ingredients.some(i => byId.get(i.foodId).name === 'Græskarkerner')))
 })
+
+// Ordre 3214 (F3185 fund 9): svind for løg, gulerod, tomat og champignon.
+const indkoebAf = (key, grams) => {
+  const maaltid = { recipeId: 'prøve', items: [{ vare: key, name: key, grams }] }
+  const tom = { recipeId: 'tom', items: [] }
+  const maaltider = Object.fromEntries(SLOTS.map(slot => [slot, tom]))
+  maaltider.aftensmad = maaltid
+  return bygIndkoeb([{ personer: { a: { maaltider } } }]).find(r => r.key === key)
+}
+
+test('svind: 980 g løg giver 2 poser, 900 g giver 1', () => {
+  assert.equal(indkoebAf('Løg', 980).antal, 2)
+  assert.equal(indkoebAf('Løg', 900).antal, 1)
+})
+
+test('svind: gulerod 1,1, tomat og champignon 1,05 rundes op til nok pakker', () => {
+  assert.equal(indkoebAf('Gulerod', 980).antal, 2)
+  assert.equal(indkoebAf('Gulerod', 900).antal, 1)
+  assert.equal(indkoebAf('Tomat', 480).antal, 2)
+  assert.equal(indkoebAf('Tomat', 470).antal, 1)
+  assert.equal(indkoebAf('Champignon', 240).antal, 2)
+  assert.equal(indkoebAf('Champignon', 237).antal, 1)
+})
