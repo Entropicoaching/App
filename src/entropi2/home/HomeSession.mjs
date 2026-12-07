@@ -12,7 +12,7 @@ import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
-import { isEnkelVisning, sendRetSignal } from '../../enkelVisning.js'
+import { isEnkelVisning, sendRetSignal, markerEnkelProgram } from '../../enkelVisning.js'
 import { homeGem } from '../enkel/enkelPas.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
@@ -118,6 +118,9 @@ export default function HomeSession(props) {
   // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
   const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
     typeof props.onLogSet === 'function' && isEnkelVisning(athleteId, props.storage)
+  // Program følger samme valg; det lægges i hukommelsen her, så Program ikke selv læser lageret.
+  useEffect(() => { if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true) markerEnkelProgram(athleteId, enkel) },
+    [props.enabled, props.readOnly, props.coachOwnTraining, athleteId, enkel])
   useEffect(() => {
     if (props.enabled !== true) return
     const dispose = subscribeSessionRecordCelebrations(() => latest.current, globalThis,

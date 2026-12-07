@@ -373,27 +373,29 @@ export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'unde
   return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
 }
 
-// Ordre 3190: enkel visning (atletens valg under Mig, nøglen fra src/enkelVisning.js) viser ugens pas som en ren liste
-// med "Pas lavet"; "Ret" åbner denne almindelige visning. Listen hentes først, når valget er slået til; slået fra,
-// eller fejler hentningen, er alt som før.
-const ENKEL_VISNING_PREFIX = 'entropi_enkel_visning:'
+// Ordre 3190: enkel visning (atletens valg under Mig) viser ugens pas som en ren liste med "Pas lavet"; "Ret" åbner denne
+// almindelige visning. Hjem lægger valget i hukommelsen (markerEnkelProgram i src/enkelVisning.js), så Program hverken læser
+// lageret eller får nye hooks, når valget er slået fra. Listen hentes først, når valget er slået til; fejler det, er alt som før.
+const ENKEL_PROGRAM_GLOBAL = '__entropiEnkelProgram3190'
 function enkelVisningTil(athleteId) {
-  try { return !!athleteId && globalThis.localStorage?.getItem(ENKEL_VISNING_PREFIX + athleteId) === '1' } catch { return false }
+  const valg = globalThis[ENKEL_PROGRAM_GLOBAL]
+  return !!athleteId && !!valg && valg[athleteId] === true
 }
 export default function ProgramTab(props) {
-  const enkel = props.readOnly !== true && enkelVisningTil(props.athlete?.id)
+  if (props.readOnly !== true && enkelVisningTil(props.athlete?.id)) return createElement(ProgramEnkelLaster, { props })
+  return ProgramTabFuld(props)
+}
+function ProgramEnkelLaster({ props }) {
   const [enkelModul, setEnkelModul] = useState(null)
   useEffect(() => {
-    if (!enkel || enkelModul) return undefined
     let active = true
     import('../entropi2/enkel/ProgramEnkel.mjs').then(
       mod => { if (active) setEnkelModul({ Enkel: mod.default }) },
       () => { if (active) setEnkelModul({ fejl: true }) })
     return () => { active = false }
-  }, [enkel, enkelModul])
-  if (enkel && enkelModul?.Enkel) return createElement(enkelModul.Enkel, { Fuld: ProgramTabFuld, props })
-  if (enkel && !enkelModul) return null
-  return createElement(ProgramTabFuld, props)
+  }, [])
+  if (enkelModul?.Enkel) return createElement(enkelModul.Enkel, { Fuld: ProgramTabFuld, props })
+  return enkelModul?.fejl ? createElement(ProgramTabFuld, props) : null
 }
 
 function ProgramTabFuld({

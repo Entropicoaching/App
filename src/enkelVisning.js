@@ -44,3 +44,11 @@ export function laesRetSignal(storage = sessionLager()) {
     return id
   } catch { return null }
 }
+
+// Program (ProgramTab.jsx) læser valget fra hukommelsen, ikke fra lageret: slået fra må Program ingen lager-IO have.
+// Kun Hjem (HomeSession) sætter det, og Hjem og Program er aldrig monteret samtidig, så Program skifter ikke midt i en visning.
+export const ENKEL_PROGRAM_GLOBAL = '__entropiEnkelProgram3190'
+export function markerEnkelProgram(athleteId, on) {
+  if (!athleteId) return
+  try { globalThis[ENKEL_PROGRAM_GLOBAL] = { ...(globalThis[ENKEL_PROGRAM_GLOBAL] || {}), [athleteId]: on === true } } catch { /* intet */ }
+}
