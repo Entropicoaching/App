@@ -38,6 +38,8 @@ export function useDashboardEffekter({
     // Entropi 2: coachskærmen (list og inbox) bygger på kalenderlæsningen, også ved direkte åbning af indbakken.
     if ((view === 'calendar' || view === 'list' || (entropi2 === true && view === 'inbox')) && athletes.length) {
       const ids = athletes.map(a => a.id)
+      // ORDRE 3138: skift mellem forside og Indbakke genlæser ikke kalenderen, når grundlaget er under 30 s gammelt.
+      if (entropi2 === true && refreshCoachInbox.frisk?.(ids)) return
       fetchCalendarWeeks(ids)
       fetchCalendarProgress(ids)
     }
@@ -147,7 +149,7 @@ export function useDashboardEffekter({
       if (document.visibilityState === 'visible') refreshCoachInbox()
     }
 
-    refreshCoachInbox()
+    refreshCoachInbox({ hvisFrisk: true })
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     // U2: hvert minut i stedet for hvert 5., så en ny video eller besked ses hurtigt.
