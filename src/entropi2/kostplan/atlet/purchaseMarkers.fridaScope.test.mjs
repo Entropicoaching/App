@@ -12,10 +12,10 @@ import { FRIDA_FOODS } from '../foedevarer/frida55.mjs'
 import { supportedPlanSnapshot } from '../sqlSnapshot.mjs'
 import { uuid, athleteId } from '../dailyReference.fixture.mjs'
 import { foodKey, sumApprovedShopping, formatApprovedShopping } from './approvedShoppingModel.mjs'
-import { purchaseScope, openPurchaseMarkers, purchaseNamespace, maxPurchaseBytes } from './purchaseMarkers.mjs'
+import { purchaseScope, openPurchaseMarkers, purchaseNamespace, maxPurchaseBytes, weekStart } from './purchaseMarkers.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
 // Independent oracle for the accepted, untagged v2 scope grammar.
-const oldScope = o => JSON.stringify([o.athleteId, o.today, [...o.result.dates].sort(),
+const oldScope = (o, start = weekStart(o.today)) => JSON.stringify([o.athleteId, start, [...o.result.dates].sort(),
   [...o.evidence].sort((a, b) => a.date.localeCompare(b.date)).map(d => [d.date, d.planId,
     d.versionId, d.versionNumber, d.effectiveFrom, d.meals.map(m => m.portions.map(p => {
       const identity = foodKey(p.food), i = o.result.items.findIndex(v => v.key === identity)
@@ -95,7 +95,7 @@ test('actual original-product-written v2 witness is unchanged on repeated reads'
   const store = { getItem(k) { reads.push(k); assert.equal(k, legacyKey); return raw },
     setItem(k, v) { writes.push([k,v]); raw = v } }
   assert.equal(purchaseScope(o), oldScope(o))
-  assert.equal(JSON.parse(raw).scope, oldScope(o))
+  assert.equal(JSON.parse(raw).scope, oldScope(o, o.today)) // skrevet foer 3233 med dagsnoegle
   for (let i=0;i<3;i++) assert.deepEqual(openPurchaseMarkers({ ...o, storage: () => store }).snapshot(), { bought: [1], persistent: true })
   assert.equal(raw, originalV2Raw); assert.equal(writes.length, 0); assert.equal(reads.length, 3)
   const c = structuredClone(o); c.evidence[0].meals[0].portions[0].food.nutrientsPer100g.proteinG += .125
@@ -113,7 +113,7 @@ test('same gross provenance and ordered evidence and actor/date/version mutation
     if (kind === 'order') d.meals[0].portions.reverse()
     if (kind === 'grams') { p.grams += .125; d.meals[0].portions[1].grams -= .125 }
     if (kind === 'actor') c.athleteId += '-other'
-    if (kind === 'date') c.today = '2026-11-07'
+    if (kind === 'date') c.today = '2026-11-16'
     if (kind === 'version') d.versionId = uuid(999)
     if (kind === 'effective') d.effectiveFrom = '2026-11-07'
     if (kind === 'number') d.versionNumber++

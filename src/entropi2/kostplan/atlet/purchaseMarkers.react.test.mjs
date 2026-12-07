@@ -86,7 +86,7 @@ for (const changed of ['athlete', 'client', 'today', 'midnight', 'OFF', 'readOnl
     newFixture.options.before = async call => { if (call.limit === 2 && !blocked) { blocked = true; await g.promise } }
     if (changed === 'athlete') r.props.athleteId = 'synthetic-other'
     if (changed === 'client') r.props.client = newFixture.client
-    if (changed === 'today') r.props.today = dates[0]
+    if (changed === 'today') r.props.today = dates[2]
     if (changed === 'midnight') { r.props.currentDay = () => day; await r.render(); day = dates[0] }
     if (changed === 'OFF') r.props.enabled = false
     if (changed === 'readOnly') r.props.readOnly = true
