@@ -73,11 +73,12 @@ function ClockedCoach(props) {
       .then(fraDb => gemKvitteringDb(props.notesClient, coachId, athleteId, fraDb ? fletKvitteringer(fraDb, next) : next), () => {})
   }
   // Ordre 2969: "Check-in uge NN" i Indbakkens række, når atleten har sendt check-in efter coachens sidste åbning.
-  // Kun på Indbakken; mangler tabellen, eller fejler læsningen, vises intet.
+  // Ordre 3085: samme læsning bruges nu også på forsiden, så et sendt, ubesvaret check-in tæller med i Kræver dig i dag
+  // (ellers sagde forsiden "Ingen kræver dig", mens Indbakken viste check-in'en). Ingen ny læsning, kun den eksisterende.
+  // Mangler tabellen, eller fejler læsningen, vises intet.
   const [checkins, setCheckins] = useState({})
   const checkinIds = (props.readContext?.athleteIds ?? []).join(',')
   useEffect(() => {
-    if (props.tab !== 'inbox') return undefined
     let active = true
     hentCheckinSignaler(props.notesClient, coachId, checkinIds ? checkinIds.split(',') : []).then(fundet => { if (active) setCheckins(fundet ?? {}) }, () => {})
     return () => { active = false }
@@ -260,9 +261,18 @@ export function CoachView(input = {}) {
   const checkinAlene = !inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !raekkeIds.has(row.athlete.id) && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
     .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
-  const idagRows = inbox ? [] : idagVisible(model.idag)
+  // Ordre 3085: et sendt, ubesvaret check-in er en grund i Kræver dig i dag. Atleter med en række får den som "Også"; andre får en række sidst.
+  const idagAlle = inbox || !Array.isArray(model.idag) ? model.idag : (() => {
+    const tekst = id => checkinTekst(props.checkinSignaler?.[id])
+    const med = model.idag.map(row => tekst(row.athlete.id) ? { ...row, reasons: [...(row.reasons ?? [row.reason]), tekst(row.athlete.id)] } : row)
+    const har = new Set(med.map(row => row.athlete.id))
+    const nye = (model.summaries ?? []).filter(row => row.athlete?.id && !har.has(row.athlete.id) && tekst(row.athlete.id))
+      .map(row => ({ key: `idag-checkin-${row.athlete.id}`, athlete: row.athlete, rank: 2, tab: 'oversigt', reason: tekst(row.athlete.id), reasons: [tekst(row.athlete.id)] }))
+    return [...med, ...nye]
+  })()
+  const idagRows = inbox ? [] : idagVisible(idagAlle)
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
-  const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
+  const idagRest = inbox || !Array.isArray(idagAlle) ? [] : idagAlle.slice(IDAG_MAX)
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
   const fold = { marginBlock: 16, borderTop: '1px solid #414139', paddingTop: 8 }
   const foldSummary = { cursor: 'pointer', minHeight: 48, display: 'flex', alignItems: 'center', minWidth: 0, overflowWrap: 'anywhere' }

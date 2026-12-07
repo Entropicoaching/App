@@ -53,7 +53,7 @@ async function koer(besvaret) {
     await aabnOversigt(page)
     const kort = page.locator('[data-coach-weekly-checkin]')
     const knap = kort.getByRole('button', { name: 'Send svar', exact: true })
-    const dagens = page.getByText(/Ingen check-in logget i dag endnu|Seneste check-in:/).first()
+    const dagens = page.getByText(/Ingen dagsform logget i dag endnu|Seneste check-in:/).first()
     const kortY = (await kort.boundingBox()).y
     if (besvaret) {
       assert.equal(await kort.getAttribute('data-coach-weekly-checkin'), '', 'besvaret kort er ikke markeret usvaret')

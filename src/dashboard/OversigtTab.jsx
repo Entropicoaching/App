@@ -75,7 +75,7 @@ export default function OversigtTab({
                 const prevR = athleteReadiness.find(r => r.logged_date < todayStr)
                 if (!todayR && !prevR) return (
                   <div style={{ ...s.card, marginBottom: '1.5rem', color: '#7a7770', fontSize: '0.78rem' }}>
-                    Ingen check-in logget i dag endnu.
+                    Ingen dagsform logget i dag endnu.
                   </div>
                 )
                 // Ingen række i dag: vis den seneste, dæmpet og med datoen. Ældre end 7 dage kun med datoen.
