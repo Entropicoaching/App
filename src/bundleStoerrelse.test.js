@@ -16,7 +16,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ligger nu i egne filer, der kun hentes ved brug eller forhentes).
 // ORDRE 3008: main var over grænsen uden 2991 (1002251 mod 1001746) efter 2969, 2982 og 2985; samlet hævet 954044 -> 960000 (+0,6 %).
 // ORDRE 3100: de samlede PASS-grene (3050 til 3094) vokser samlet til 1008669; tallet hæves 960000 -> 963810 som i 3011p (+0,4 %).
-const TAL = { samletGzipJs: 963810, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3210: PASS-grenene 3183, 3185, 3202, 3206 og 3208 (datatab, kostregning, lokal maaltidskoe, opdateringsvagt,
+// historik over midnat) vokser samlet til 1014817 (+5,3 % over 963810); tallet haeves 963810 -> 967000 (+0,3 %).
+const TAL = { samletGzipJs: 967000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

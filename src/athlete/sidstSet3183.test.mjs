@@ -12,9 +12,10 @@ test('last_seen-kæden i laesninger.js afsluttes med .then, så requesten sendes
   const linjer = kilde.split('\n')
   const i = linjer.findIndex(l => l.includes("from('profiles').update({ last_seen"))
   assert.ok(i >= 0, 'kæden findes')
-  const kaede = linjer[i] + linjer[i + 1]
+  const kaede = linjer[i] + linjer[i + 1] + linjer[i + 2]
   assert.match(kaede, /\.eq\('id', session\.user\.id\)\s*\.then\(/)
-  assert.match(kaede, /, \(\) => \{\}\)/, 'afvisning fanges, så en netfejl ikke vælter indlæsningen')
+  // 3210: efter fletning med 3197 logges afvisningen (fejl => logFrontendError) i stedet for at blive sluget.
+  assert.match(kaede, /,\s*(?:\(\) => \{\}|fejl => )/, 'afvisning fanges, så en netfejl ikke vælter indlæsningen')
 })
 
 test('falsk PostgREST-kæde: uden .then udføres intet, med .then udføres skrivningen og fejl logges', async () => {
