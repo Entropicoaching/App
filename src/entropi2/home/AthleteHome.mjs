@@ -12,6 +12,7 @@ import HomeCheckIn, { MERE_GRUPPE } from './HomeCheckIn.mjs'
 import QuickLogs from './QuickLogs.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { renderStaevneHome } from '../../athlete/staevneHome.mjs'
+import { isMeetDay } from './HomeStaevnedag.mjs'
 import { readHomeReadiness, homeWeekSnapshot } from './homeTrackingRead.mjs'
 import AthleteWeek from '../tracking/ugeatlet/AthleteWeek.mjs'
 import { buildAthleteWeek } from '../tracking/ugeatlet/athleteWeekModel.mjs'
@@ -231,11 +232,14 @@ export default function AthleteHome(props) {
   }
   const ugeNoteTekst = typeof props.currentWeek?.coach_note === 'string' ? props.currentWeek.coach_note.trim() : ''
   const ugeNote = ugeNoteTekst && !programLoading && !programError ? coachMessageParts(ugeNoteTekst, 110) : null
+  // Ordre 2981: på stævnedagen er Entropi 2-kortet (HomeStaevnedag, monteret af HomeSession) den ene stævneindgang;
+  // det gamle kort skjules, og dagens pas får en almindelig knap. Uden kortet (skrivebeskyttet, coachens egen træning) som før.
+  const meetEntry = Boolean(athlete?.id) && props.readOnly !== true && props.coachOwnTraining !== true && isMeetDay(athlete, now)
   const link = (route, text, style = s.secondary) => h('button', { key: route, type: 'button', style,
     disabled: typeof setTab !== 'function', onClick: go(route) }, text)
   return h('main', { style: s.page, 'aria-label': 'Hjem', 'data-entropi2-home': '' },
     // Nedtælling til stævne øverst (genbruger den gamle Hjems staevneHome, ingen ny regnemåde). Skjult uden dato eller efter datoen.
-    !props.coachOwnTraining && renderStaevneHome(h, { enabled: true, athlete, currentWeek: props.currentWeek, now, setTab }),
+    !props.coachOwnTraining && !meetEntry && renderStaevneHome(h, { enabled: true, athlete, currentWeek: props.currentWeek, now, setTab }),
     // Marc 3. nov.: datoen stod tre gange (topbjaelke, her og i kortet). Topbjaelken viser datoen;
     // her kun ugen, og kortet siger "I dag" eller en dansk dato.
     !programLoading && !programError && props.offlineSnapshotAt == null && (target?.week || props.currentWeek)?.week_number != null && h('p', { style: s.eyebrow }, ugeTekst(target?.week || props.currentWeek)),
@@ -271,7 +275,7 @@ export default function AthleteHome(props) {
         : target?.session.title || (target ? 'Træning' : holiday ? `Du er på ferie til ${holiday.until}` : labels[model.kind] || labels.missing)),
       target ? h('div', null,
         model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
-        !props.sessionReadOnly && h('button', { type: 'button', style: s.primary, disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
+        !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text }, retryWeek
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
