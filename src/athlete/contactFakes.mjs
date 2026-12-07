@@ -4,7 +4,10 @@ export const today = () => '2026-10-27'
 let backend = null, guardedRead = null
 export const setBackend = (client, read = null) => { backend = client; guardedRead = read }
 export const supabase = new Proxy({}, { get(target, key) { if (backend) return backend[key]; throw Error('Backend forbidden') } })
-export function runGuardedWrite() { throw Error('Write forbidden') }
+// Ordre 3181: en prøve kan vælge en syntetisk skrivevagt; uden valg er skrivning forbudt som før.
+let guardedWrite = null
+export const setWriteGuard = write => { guardedWrite = write }
+export function runGuardedWrite(...args) { if (guardedWrite) return guardedWrite(...args); throw Error('Write forbidden') }
 export function runGuardedRead(...args) { if (guardedRead) return guardedRead(...args); throw Error('Read forbidden') }
 export function recordSilentFail() { throw Error('Storage write forbidden') }
 let playbackOn = false
