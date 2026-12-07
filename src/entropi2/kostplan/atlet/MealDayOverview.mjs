@@ -9,7 +9,8 @@ export default function MealDayOverview({ meals, readOnly = false, uncertain = f
   const count = status => statuses.filter(value => value === status).length
   const progress = readOnly
     ? `${meals.length} ${meals.length === 1 ? 'planlagt måltid' : 'planlagte måltider'} · kun læsning`
-    : `Registreringer · Spist: ${count('Spist')} · Ikke registreret: ${count('Ikke registreret')} · Registrering uafklaret: ${count('Registrering uafklaret')}`
+    // 3170: én linje i atletens ord i stedet for tre tællere; uafklarede nævnes kun, når der er nogen.
+    : `${count('Spist')} af ${meals.length} spist${count('Registrering uafklaret') ? ` · ${count('Registrering uafklaret')} skal tjekkes` : ''}`
   return h('div', { style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } },
     h('details', { style: { minWidth: 0, marginTop: 16, overflowWrap: 'anywhere' } },
     h('summary', { style: { minHeight: 44, boxSizing: 'border-box', paddingBlock: 12,
