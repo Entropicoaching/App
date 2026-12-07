@@ -18,7 +18,7 @@ import { useKostKlienter } from './useKostKlienter.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { alsoLine, ATTENTION_UNAVAILABLE, groupInboxByAthlete, inboxOpenLabel } from './coachAttention.mjs'
 import { idagVisible, IDAG_MAX } from './coachIDag.mjs'
-import { hentCheckinSignaler, gemCheckinSet, checkinTekst } from './checkinSignal.mjs'
+import { hentCheckinSignaler, gemCheckinSet, checkinVigtigt, checkinLogTal } from './checkinSignal.mjs'
 import { fletKvitteringer, gemKvitteringDb, gemKvitteringer, hentKvitteringerDb, indlaesKvitteringer, medKvittering } from './smerteKvittering.mjs'
 import { adaptCoachState } from './coachModel.mjs'
 import TeamPatternsView from './TeamPatternsView.mjs'
@@ -220,6 +220,11 @@ export function CoachView(input = {}) {
   // Ordre 2566m: en kompakt række (Kræver dig) er én linje: navn og kort grund (løft fra videoen i samme linje), uden avatar.
   // Detaljerne åbnes med "⋯" yderst i linjen, så fem rækker ikke bliver ti.
   const kvitterSynlig = row => row.smerte && typeof props.onKvitterSmerte === 'function'
+  // Ordre 3055: check-in-linjen med smerte og manglende logs; null, når der intet check-in er.
+  const checkinFor = id => {
+    const signal = props.checkinSignaler?.[id]
+    return signal ? checkinVigtigt(signal, checkinLogTal(id, signal, model.calendarReady ? model.plans?.[id] : null, model.logs)) : null
+  }
   const rowButton = (row, index, plain = false, kompakt = false) => h('li', { key: row.key, ...(kompakt ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
@@ -245,7 +250,7 @@ export function CoachView(input = {}) {
     // Ordre 2969: ét kort tryk på check-in'en åbner atleten på Oversigt. Ingen ny række og intet tal i tællerne.
     inbox && (text => text && h('button', { type: 'button', 'data-coach-checkin': row.athlete.id, disabled: !available,
       'aria-label': `${text} fra ${row.athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, margin: '0 4px 8px' },
-      onClick: available ? () => props.openProfile(row.athlete, 'oversigt', 'inbox') : undefined }, text))(checkinTekst(props.checkinSignaler?.[row.athlete.id])),
+      onClick: available ? () => props.openProfile(row.athlete, 'oversigt', 'inbox') : undefined }, text))(checkinFor(row.athlete.id)?.tekst),
     // Ordre 2925: de øvrige opgaver for atleten i Indbakken er ét tryk væk, uden ⋯.
     inbox && row.andre && h('div', { 'data-coach-inbox-andre': row.athlete.id, style: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 0 8px', paddingInline: 4 } },
       ...row.andre.map(a => h('button', { key: a.key, type: 'button', disabled: !available, 'data-coach-action': a.key,
@@ -257,8 +262,10 @@ export function CoachView(input = {}) {
   // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
   const raekkeIds = new Set(rows.map(row => row.athlete?.id))
-  const checkinAlene = !inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !raekkeIds.has(row.athlete.id) && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
-    .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
+  // Ordre 3055: smerte 5 eller mere først, så lav logning, så resten i dagens orden (sort er stabil).
+  const checkinAlene = !inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !raekkeIds.has(row.athlete.id))
+    .map(row => ({ athlete: row.athlete, vigtigt: checkinFor(row.athlete.id) })).filter(row => row.vigtigt)
+    .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const idagRows = inbox ? [] : idagVisible(model.idag)
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
