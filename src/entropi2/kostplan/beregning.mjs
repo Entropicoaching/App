@@ -159,9 +159,11 @@ export function calculateNutrition(input) {
   }
   const extraFloor = input.minKcal ?? POLICY.minKcal
   if (!finite(extraFloor, POLICY.minKcal, 20000)) throw new TypeError('Coachens energigulv må kun hæve standardgrænsen')
-  const protein = Math.ceil(weightKg * (input.goal === 'cut' ? POLICY.cutProteinPerKg : POLICY.proteinPerKg) * 10) / 10
+  // 3185: flydende støj (85 * 2,2 * 10 = 1870,0000000000002) må ikke løfte målet et tiendedel gram; rund til mg først.
+  const tenth = value => Math.ceil(Math.round(value * 1000) / 100) / 10
+  const protein = tenth(weightKg * (input.goal === 'cut' ? POLICY.cutProteinPerKg : POLICY.proteinPerKg))
   const carbFloor = weightKg * (training.volume === 'high' || training.intensity === 'high' ? 4 : training.volume === 'rest' ? 2 : 3)
-  const fatFloor = Math.ceil(weightKg * POLICY.fatPerKg * 10) / 10
+  const fatFloor = tenth(weightKg * POLICY.fatPerKg)
   const baseMinKcal = Math.ceil(Math.max(extraFloor, weightKg * POLICY.minKcalPerKg,
     protein * 4 + fatFloor * 9 + weightKg * 2 * 4))
   // Training is added after protecting the basis. A raised individual floor

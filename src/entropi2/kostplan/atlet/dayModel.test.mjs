@@ -196,3 +196,29 @@ test('stale loads and disposal suppress late responses and old session writes', 
   assert.equal(await write, false); assert.equal(events, count)
   assert.equal(await g.model.markEaten('snack'), false); assert.equal(await g.model.load(), false)
 })
+
+// 3185: en uplanlagt række (2193) er pulje og trækkes ikke også fra basens "Tilbage i dag".
+test('3185: uplanlagt mad og Fri-rækker trækkes kun fra puljen, planmåltidsrækker fra basen', async () => {
+  const value = source(); value.plan.friPct = 15 // dagKcal 2200, pulje 330, base 1870
+  value.logs.push({ id: 'aeble', athlete_id: athleteId, date, meal: 'Æble ekstra', kcal: 100, protein: 0, carb: 12, fat: 0 })
+  value.logs.push({ id: 'kage', athlete_id: athleteId, date, meal: 'Fri: kage', kcal: 200, protein: 2, carb: 30, fat: 8 })
+  const f = setup({ value }); await f.model.load()
+  const s = f.model.snapshot()
+  assert.equal(s.friKcal, 330); assert.equal(s.targets.kcal, 1870)
+  assert.equal(s.totals.kcal, 300)
+  assert.equal(s.remaining.kcal, 1870, 'hverken æblet eller kagen rører basen')
+  const base = source(); base.plan.friPct = 15
+  base.logs.push({ id: 'mellem', athlete_id: athleteId, date, meal: 'Mellemmåltid', kcal: 50, protein: 0, carb: 12, fat: 0 })
+  const g = setup({ value: base }); await g.model.load()
+  assert.equal(g.model.snapshot().remaining.kcal, 1820, 'en række med planmåltidets navn er base')
+})
+
+test('3185: fri-plan carb/fat targets are unknown, never zero, when a food lacks the value', async () => {
+  const value = source(); value.plan.friPct = 15
+  value.plan.meals[1].foods[0].carb100 = null
+  const f = setup({ value }); await f.model.load()
+  const s = f.model.snapshot()
+  assert.equal(s.targets.carb, null, 'ukendt kulhydrat giver ukendt mål')
+  assert.ok(s.targets.fat > 0, 'fedt kendes stadig')
+  assert.equal(s.remaining.carb, null)
+})
