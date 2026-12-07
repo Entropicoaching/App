@@ -4,7 +4,7 @@ import { foodChoices } from '../../nutrition/foodSearch.mjs'
 // 1899 (Marc 19. nov.: "rigtig simpelt og overskueligt at indtaste"): ren model
 // for kortet "Kost i dag". Ingen ny tabel eller læsning; kun kostloggens og
 // dagsplanens egne snapshots.
-const fmt = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 }).format(value)
+const fmt = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(value)
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
 // Én linje: dagens tal mod mål. Ventende måltider tælles med og markeres.
@@ -29,7 +29,7 @@ export function manglerLinje(snapshot, pending = []) {
   const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
     .filter(([maal]) => maal)
   if (!dele.length) return null
-  const mangler = dele.map(([maal, nu, enhed]) => [Math.round(maal - nu), enhed]).filter(([rest]) => rest > 0)
+  const mangler = dele.map(([maal, nu, enhed]) => [Math.round((maal - nu) * 10) / 10, enhed]).filter(([rest]) => rest > 0)
   if (!mangler.length) return dele.length === 2 ? 'Dagens kcal og protein er nået.' : `Dagens ${dele[0][2] === 'kcal' ? 'kcal' : 'protein'} er nået.`
   return `${mangler.map(([rest, enhed]) => `${fmt(rest)} ${enhed}`).join(' og ')} mangler.`
 }

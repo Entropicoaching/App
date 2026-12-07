@@ -85,10 +85,11 @@ export function readAthletePlan(value, athleteId, date) {
   if (friPct > 0 && dagKcal > 0) {
     const scaled = skalerMaaltider(meals, friPct)
     // 3185: ukendt indhold er ikke 0; mangler en vare tallet, er dagens mål for den makro ukendt (null).
+    // 3228: loggens rækker rundes pr. måltid (mealValues); målet er derfor summen af de samme afrundede måltider, ellers giver 3 x 10,4 g "1 g mangler".
     const sumMacro = key => {
       const foods = scaled.meals.flatMap(meal => meal.foods)
       return foods.some(food => food[key + '100'] === null) ? null
-        : Math.round(foods.reduce((n, food) => n + food[key + '100'] * food.grams / 100, 0))
+        : scaled.meals.reduce((n, meal) => n + roundNutrition(meal.foods.reduce((m, food) => m + food[key + '100'] * food.grams / 100, 0)), 0)
     }
     const friKcal = friKcalAf(dagKcal, friPct)
     const planned_ = plannedMicronutrients(scaled.meals)

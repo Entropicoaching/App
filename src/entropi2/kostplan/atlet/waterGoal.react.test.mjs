@@ -74,7 +74,7 @@ test('tryk på glasset er et glas vand og fylder det, også uden mål; ny dag st
   assert.equal(glas().getAttribute('disabled'), null)
   assert.equal(fill(), 0)
   await tryk()
-  assert.equal(fill(), 13, '250 af 2 liter uden mål')
+  assert.equal(fill(), 12, '250 af 2 liter uden mål (3228: Math.floor)')
   assert.match(goal().textContent, /Du har drukket 250 ml/)
   await tryk()
   assert.equal(fill(), 25)

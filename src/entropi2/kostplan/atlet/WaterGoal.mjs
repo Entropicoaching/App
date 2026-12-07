@@ -12,8 +12,8 @@ const ml = value => new Intl.NumberFormat('da-DK').format(Math.round(value))
 export function WaterGlass({ fraction, reached }) {
   const height = 112, top = 8, fill = Math.round(height * Math.max(0, Math.min(1, fraction)))
   return h('svg', { width: 72, height: 132, viewBox: '0 0 72 132', role: 'img',
-    'aria-label': reached ? 'Glasset er fyldt: mål nået' : `Glasset er fyldt ${Math.round(fraction * 100)} procent`,
-    'data-water-fill': String(Math.round(fraction * 100)), style: { flex: '0 0 auto', display: 'block' } },
+    'aria-label': reached ? 'Glasset er fyldt: mål nået' : `Glasset er fyldt ${Math.floor(fraction * 100)} procent`,
+    'data-water-fill': String(Math.floor(fraction * 100)), style: { flex: '0 0 auto', display: 'block' } },
   h('defs', null, h('clipPath', { id: 'e2-water-glass' }, h('path', { d: 'M8 8 L64 8 L58 124 L14 124 Z' }))),
   h('rect', { x: 0, y: top + height - fill, width: 72, height: fill, clipPath: 'url(#e2-water-glass)', style: { fill: reached ? '#5fb38a' : '#4a90c8' } }),
   h('path', { d: 'M8 8 L64 8 L58 124 L14 124 Z', strokeWidth: 3, strokeLinejoin: 'round', style: { fill: 'none', stroke: '#edeae2' } }))

@@ -41,7 +41,7 @@ for (const skaev of [100, 12000, 'tekst']) {
     assert.doesNotMatch(r.dom.host.textContent, /Mål nået/)
     assert.doesNotMatch(r.dom.host.textContent, /NaN/)
     assert.match(r.dom.host.textContent, /Du har drukket 250 ml/)
-    assert.equal(r.fill(), '13', '250 af standardglassets 2.000 ml')
+    assert.equal(r.fill(), '12', '250 af standardglassets 2.000 ml')
   })
 
   test(`servermål ${skaev} i Kost i dag: linjen viser ikke målet`, async t => {
