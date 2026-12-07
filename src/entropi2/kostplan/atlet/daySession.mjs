@@ -9,6 +9,10 @@ export function createKostDaySession(options = {}) {
   const { athleteId, date, client, storage, currentDay, onDiaryChanged } = options
   const existing = nutritionContracts({ client })
   let disposed = false, dirty = false, scheduled = false
+  // 3129: efter en bekræftet log genlæses kun meal_logs. En log ændrer ikke planen
+  // (plan, versions, approvals), så den sidst læste deles, til en ny load ikke
+  // kommer fra refresh. Fejl og tomme svar deles aldrig.
+  let reusePlan = false, sharedPlan = null
   const refresh = () => {
     if (disposed || !dirty || scheduled) return
     scheduled = true
@@ -16,6 +20,7 @@ export function createKostDaySession(options = {}) {
       scheduled = false
       if (disposed || !dirty || controller.snapshot().pending || controller.snapshot().phase === 'loading') return
       dirty = false
+      reusePlan = sharedPlan !== null
       void controller.load()
     })
   }
@@ -36,6 +41,8 @@ export function createKostDaySession(options = {}) {
   } }
   const controller = createTrackedAthleteDay({ enabled: true, athleteId, date, storage, currentDay,
     contracts: planContracts, loadPlan: async () => {
+      if (reusePlan && sharedPlan) { reusePlan = false; return structuredClone(sharedPlan) }
+      reusePlan = false; sharedPlan = null
       // loadActive caches schema probes by client identity and returns null for
       // missing tables. Give each read its own facade and reject failed probes,
       // so only a completed active-plan query can confirm an empty day. These
@@ -53,7 +60,9 @@ export function createKostDaySession(options = {}) {
           return result
         } }
       } }) }
-      return createPlanAdapter({ enabled: true, athleteId, date, client: readClient }).loadActive()
+      const plan = await createPlanAdapter({ enabled: true, athleteId, date, client: readClient }).loadActive()
+      if (plan?.active === true) sharedPlan = plan
+      return plan
     } })
   // A read-only channel owned by this exact client/athlete/day session. Never
   // persist or share it across owners, and never issue another plan query for
