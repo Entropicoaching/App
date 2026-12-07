@@ -90,7 +90,7 @@ export function lavBeskederOgVaegt({
       if (!existing) existing = await dagensVaegtRaekke(athlete.id, todayStr)
       const ok = await runGuardedWrite(
         () => existing
-          ? supabase.from('weight_logs').update({ weight }).eq('id', existing.id)
+          ? vaegtRettelse(existing.id, weight)
           : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: todayStr }),
         error => {
           logFrontendError('logWeight fejlede', error, athlete.id)
@@ -105,6 +105,14 @@ export function lavBeskederOgVaegt({
       vaegtSkrivninger.delete(athlete.id)
       setSavingWeight(false)
     }
+  }
+
+  // Ordre 3183 (fund F17 i 3181): update uden select meldte "gemt" ved 0 rørte rækker (RLS, slettet række).
+  // Nu hentes id på de rørte rækker, og et tomt svar behandles som fejl, så atleten ser "ikke gemt".
+  async function vaegtRettelse(id, weight) {
+    const svar = await supabase.from('weight_logs').update({ weight }).eq('id', id).select('id')
+    if (!svar?.error && Array.isArray(svar?.data) && svar.data.length === 0) return { error: new Error('ingen vægtrække opdateret') }
+    return svar
   }
 
   async function dagensVaegtRaekke(athleteId, todayStr) {

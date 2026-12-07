@@ -37,6 +37,10 @@ import { noterKostPakkeLaest } from './kostPakkeLive.mjs'
 // Ordre 2172: PostgREST svarer PGRST204 (Postgres 42703), når en kolonne ikke findes; her kun kolonnen hunger.
 export const manglerSultKolonne = error => (error?.code === 'PGRST204' || error?.code === '42703') && /hunger/.test(String(error?.message ?? ''))
 
+// Ordre 3183 (fund F1 i 3181): dagsformen må ikke give to rækker samme dag. Vagten ligger på modulniveau,
+// fordi fabrikken bygges hver render; den gælder pr. atlet og frigives, når skrivningen er afgjort.
+const parathedSkrivninger = new Set()
+
 // ORDRE 397: svarer serveren ikke inden da (browseren siger online, men
 // kælderens net er dødt), vises øjebliksbilledet. Under AthleteView's 10 s-
 // grænse for "Kunne ikke indlæse", og langt over et normalt svar.
@@ -218,7 +222,10 @@ export function lavLaesninger({
         setOfflineSnapshotAt(null)
         rememberForOffline({ athlete: data })
         if (!coachAthleteId) {
+          // Ordre 3183 (fund F6): PostgREST-kæden sendes først, når den awaites eller får .then. Uden .then blev
+          // last_seen aldrig opdateret, og coachens "sidst set" stod stille. Svaret ventes ikke; fejl logges kun.
           supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
+            .then(svar => { if (svar?.error) logFrontendError('last_seen kunne ikke opdateres', svar.error, data?.id) }, () => {})
           setOnboardingDone(guideGennemfoert(data, session?.user?.id))
         }
         setAthlete(data)
@@ -559,6 +566,9 @@ export function lavLaesninger({
     // Ordre 2172: sult gemmes kun i den korte Dagsform og kun når den er valgt (valgfri, 1 til 5).
     const hunger = kort && !optionalInput(readinessInput.hunger) ? parseInputNumber(readinessInput.hunger) : null
     if (hunger !== null && !(Number.isInteger(hunger) && hunger >= 1 && hunger <= 5)) { setReadinessError('Vælg sult fra 1 til 5, eller lad den stå tom.'); return }
+    // Ordre 3183 (F1): dobbelttryk, Enter eller to faner for samme atlet giver kun én skrivning ad gangen.
+    if (parathedSkrivninger.has(athlete.id)) return
+    parathedSkrivninger.add(athlete.id)
     setSavingReadiness(true)
     setReadinessError(null)
     const score = calcReadinessScore(kort ? { sleep: readinessInput.sleep, energy: readinessInput.energy } : readinessInput)
@@ -574,16 +584,30 @@ export function lavLaesninger({
       readiness_score: score,
     }
     if (hunger !== null) payload.hunger = hunger
-    let { error } = await trainingDatabase.from('readiness_logs').insert(payload)
-    // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
-    // Dagens log her i appen beholder sulten, så Hjems bekræftelse matcher det, atleten valgte.
-    if (error && 'hunger' in payload && manglerSultKolonne(error)) {
-      logFrontendError('saveReadiness: kolonnen hunger mangler, gemt uden sult', error, athlete.id)
-      const udenSult = { ...payload }
-      delete udenSult.hunger
-      ;({ error } = await trainingDatabase.from('readiness_logs').insert(udenSult))
+    let error
+    try {
+      // Ordre 3183 (F1): findes dagens række allerede (anden enhed, eller læsningen fejlede, så formularen
+      // blev vist igen), opdateres den i stedet for at indsætte en ny. Slår opslaget fejl, indsættes som før.
+      const dagensId = await dagensParathedId(athlete.id, payload.logged_date)
+      const skriv = rows => dagensId
+        ? trainingDatabase.from('readiness_logs').update(rows).eq('id', dagensId)
+        : trainingDatabase.from('readiness_logs').insert(rows)
+      ;({ error } = await skriv(payload))
+      // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
+      // Dagens log her i appen beholder sulten, så Hjems bekræftelse matcher det, atleten valgte.
+      if (error && 'hunger' in payload && manglerSultKolonne(error)) {
+        logFrontendError('saveReadiness: kolonnen hunger mangler, gemt uden sult', error, athlete.id)
+        const udenSult = { ...payload }
+        delete udenSult.hunger
+        ;({ error } = await skriv(udenSult))
+      }
+    } catch (kastet) {
+      // Fund F28: et kast efterlod savingReadiness sand; nu ender alle veje i finally.
+      error = kastet
+    } finally {
+      parathedSkrivninger.delete(athlete.id)
+      setSavingReadiness(false)
     }
-    setSavingReadiness(false)
     if (error) {
       // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
       // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
@@ -595,6 +619,16 @@ export function lavLaesninger({
       // ikke genindsætter data der allerede er logget.
       clearReadinessDraft(athlete.id, today())
     }
+  }
+
+  // Ordre 3183 (F1): id på dagens parathedsrække, eller null når den ikke findes eller opslaget fejler.
+  async function dagensParathedId(athleteId, dato) {
+    try {
+      const { data, error } = await trainingDatabase.from('readiness_logs').select('id')
+        .eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
+      if (error || !Array.isArray(data)) return null
+      return data[0]?.id ?? null
+    } catch { return null }
   }
 
   // Ordre 2380: Dagsform gemmes med det samme; Fortryd fjerner dagens række igen. Kun literal true betyder, at rækken er væk.

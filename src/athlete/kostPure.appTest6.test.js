@@ -27,10 +27,12 @@ function copies(k = kost, s = shared, w = weight) {
   const units = between(s, 'const PORTION_UNITS =', '\nexport const s =').replace('export function', 'function')
   const parse = between(k, '  function parseLoggedGrams(', '\n  function startEditLog(')
   const add = between(k, '  async function addFromSearch(', '\n  async function quickAddSearchFood(')
-  const portion = between(add, '    const amt = parseInputNumber(amount)', '    const ok = await runGuardedWrite(')
+  // Ordre 3183: skrivningen er pakket i sendOnce (vagt mod dobbelttryk).
+  const portion = between(add, '    const amt = parseInputNumber(amount)', '    const ok = await sendOnce(')
   const payload = between(add, '        kcal: nutrients.kcal', '\n      }),')
   const customFunction = between(k, '  async function saveCustomFood(', '\n  async function deleteLog(')
-  const custom = between(customFunction, '    const nutrients =', '\n    const { data } =')
+  // Ordre 3183: fejlen tjekkes nu efter insert; kopien slutter ved kommentaren før skrivningen.
+  const custom = between(customFunction, '    const nutrients =', '\n    // Ordre 3183')
   const edit = between(k, '    const parsed = parseLoggedGrams(l.meal)\n    let update', '    const ok = await runGuardedWrite(')
   const totals = between(k, '  const totKcal =', '\n  const tdeeEstimate =')
   const energy = between(k, '  const tdeeEstimate =', '\n  return {\n    fetchLogs,')

@@ -6,7 +6,7 @@ export function reset(data = [], error = null) {
 export const supabase = {
   from(table) {
     const query = {
-      select() { return this }, eq() { return this }, order() { return this },
+      select() { return this }, eq() { return this }, order() { return this }, maybeSingle() { return this },
       insert(payload) { state.inserts.push({ table, payload }); return this },
       then(resolve, reject) { return Promise.resolve({ data: state.data, error: state.error }).then(resolve, reject) },
     }

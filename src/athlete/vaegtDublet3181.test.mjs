@@ -6,7 +6,7 @@ import { contactModules } from './contactHarness.mjs'
 import { setBackend, setWriteGuard } from './contactFakes.mjs'
 
 // Syntetisk PostgREST-kæde: registrerer inserts og updates; select på weight_logs svarer med serverens rækker.
-function syntheticBackend({ serverRows = [], delayMs = 0 } = {}) {
+function syntheticBackend({ serverRows = [], delayMs = 0, tomUpdate = false } = {}) {
   const writes = []
   return { writes, from(table) {
     const call = { table, method: 'GET', filters: [] }
@@ -19,7 +19,7 @@ function syntheticBackend({ serverRows = [], delayMs = 0 } = {}) {
       limit() { return chain },
       then(resolve) {
         const answer = () => {
-          if (call.method !== 'GET') { writes.push(call); return resolve({ data: null, error: null }) }
+          if (call.method !== 'GET') { writes.push(call); return resolve({ data: tomUpdate && call.method === 'PATCH' ? [] : null, error: null }) }
           const rows = serverRows.filter(r => call.filters.every(([c, v]) => r[c] === v))
           return resolve({ data: rows, error: null })
         }
@@ -30,17 +30,17 @@ function syntheticBackend({ serverRows = [], delayMs = 0 } = {}) {
   } }
 }
 
-async function byg({ serverRows, weightLogs = [], delayMs = 0 }) {
-  const backend = syntheticBackend({ serverRows, delayMs })
+async function byg({ serverRows, weightLogs = [], delayMs = 0, tomUpdate = false }) {
+  const backend = syntheticBackend({ serverRows, delayMs, tomUpdate })
   setBackend(backend, async fn => { await fn(); return { data: [], ok: true } })
   setWriteGuard(async run => { const { error } = await run(); return !error })
-  const saving = [], inputs = []
+  const saving = [], inputs = [], flash = []
   const { lavBeskederOgVaegt } = await contactModules()
   // contactFakes' parseInputNumber er Number, så tallet skrives med punktum her.
   const { logWeight } = lavBeskederOgVaegt({ athlete: { id: 'syn-atlet' }, weightInput: '82.5', weightLogs,
     setSavingWeight: v => saving.push(v), setWeightInput: v => inputs.push(v), setWeightLogs() {}, setWeightStatus() {},
-    weightReadRef: { current: 0 }, onReadError: () => () => {}, showFlash() {}, sharedVideoAnalyses: [], setSharedVideoAnalyses() {} })
-  return { logWeight, backend, saving, inputs }
+    weightReadRef: { current: 0 }, onReadError: () => () => {}, showFlash: (...x) => flash.push(x), sharedVideoAnalyses: [], setSharedVideoAnalyses() {} })
+  return { logWeight, backend, saving, inputs, flash }
 }
 
 test('ordre 3181: Enter og tryk før gen-rendering giver én insert, ikke to', async () => {
@@ -83,5 +83,18 @@ test('ordre 3181: en fejlet skrivning frigiver vagten og bevarer feltet', async 
     setWriteGuard(async run => { const { error } = await run(); return !error })
     await logWeight()
     assert.equal(backend.writes.filter(w => w.method === 'POST').length, 1, 'andet forsøg kan gemme')
+  } finally { setBackend(null); setWriteGuard(null) }
+})
+
+test('ordre 3183 (F17): update, der rører 0 rækker (RLS eller slettet række), melder "ikke gemt" og bevarer feltet', async () => {
+  const { logWeight, backend, inputs } = await byg({ serverRows: [], weightLogs: [{ id: 'vaek', logged_at: '2026-10-27', weight: 81 }], tomUpdate: true })
+  const fejl = []
+  setWriteGuard(async run => { const { error } = await run(); if (error) fejl.push(error); return !error })
+  try {
+    await logWeight()
+    assert.deepEqual(backend.writes.map(w => w.method), ['PATCH'])
+    assert.deepEqual(inputs, [], 'input bevares')
+    assert.equal(fejl.length, 1, 'tomt svar er en fejl for skrivevagten')
+    assert.match(String(fejl[0]?.message), /ingen vægtrække/)
   } finally { setBackend(null); setWriteGuard(null) }
 })

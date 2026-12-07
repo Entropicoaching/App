@@ -117,6 +117,8 @@ test('one-tap Home uses actual readiness handler with all four scores, undo and 
       submit(); await time.advance(4999); view.render(); click('Fortryd')
       await time.advance(10000); assert.equal(writes.length, 0)
       submit(); await time.advance(5000); view.render(); await time.advance(0); view.render()
+      // Ordre 3183: saveReadiness slår dagens række op på serveren før skrivningen, så den ligger ét løfte længere ude.
+      await time.advance(0); view.render()
       const saved = writes.filter(w => w.table === 'readiness_logs')
       assert.equal(saved.length, 1)
       assert.deepEqual(Object.fromEntries(['athlete_id', 'logged_date', 'sleep_hours', 'energy', 'motivation', 'stress',

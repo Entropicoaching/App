@@ -156,13 +156,18 @@ test('ingen vurdering uden skriver, med sæt tilbage eller når passet allerede 
 
 test('writeSessionRating skriver athlete_rating og athlete_comment på sessionen', async () => {
   const seen = []
-  const client = { from: table => ({ update: values => ({ eq: async (col, id) => { seen.push([table, values, col, id]); return { error: null } } }) }) }
+  // Ordre 3183 (F17): kæden slutter med select('id'); svaret er de rørte rækker.
+  const klient = svar => ({ from: table => ({ update: values => ({ eq: (col, id) => ({ select: async () => { seen.push([table, values, col, id]); return svar } }) }) }) })
+  const client = klient({ data: [{ id: 's1' }], error: null })
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, comment: ' fin ', client }), true)
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 3, comment: '', client }), true)
   assert.deepEqual(seen, [['sessions', { athlete_rating: 4, athlete_comment: 'fin' }, 'id', 's1'],
     ['sessions', { athlete_rating: 3, athlete_comment: null }, 'id', 's1']])
-  const failing = { from: () => ({ update: () => ({ eq: async () => ({ error: { message: 'x' } }) }) }) }
+  const failing = klient({ error: { message: 'x' } })
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: failing }), false)
+  // Ordre 3183 (F17): 0 rørte rækker (RLS eller slettet pas) er "ikke gemt", ikke "gemt".
+  assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: klient({ data: [], error: null }) }), false)
+  assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: klient({ data: null, error: null }) }), true, 'klient uden rækker i svaret regnes stadig som gemt')
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 4, client: { from() { throw new Error('x') } } }), false)
   assert.equal(await writeSessionRating({ sessionId: 's1', rating: 6, client }), false)
   assert.equal(await writeSessionRating({ rating: 4, client }), false)

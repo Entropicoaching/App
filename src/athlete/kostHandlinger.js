@@ -9,6 +9,9 @@ import { dataAllowed, dataMessage } from '../dataEnough.mjs'
 import { supabase as database } from '../supabase.js'
 import { runGuardedWrite } from '../athleteWriteGuard.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
+// Ordre 3183 (fund F2 i 3181): den gamle kostfane indsatte måltider uden vagt mod dobbelttryk; to tryk før
+// gen-rendering gav to rækker. Nøglen er atlet, dato og handling, så andre handlinger og dage ikke spærres.
+import { sendOnce } from '../sendOnce.mjs'
 import { delKald } from '../sammeKald.js'
 import { shiftDate, unitsForFood } from '../athleteShared.js'
 import { mealTemplateItems } from './kostSkabeloner.mjs'
@@ -96,13 +99,13 @@ export function lavKostHandlinger({
 
   async function quickLogFood(f) {
     if (!athlete) return
-    const ok = await runGuardedWrite(
+    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:hyppig:${f?.meal}`, () => runGuardedWrite(
       () => supabase.from('meal_logs').insert({
         athlete_id: athlete.id, date: kostDate,
         meal: f.meal, kcal: f.kcal, protein: f.protein, carb: f.carb, fat: f.fat,
       }),
       () => showFlash('Måltidet blev ikke logget. Tjek din forbindelse og prøv igen.', 'error'),
-    )
+    ))
     if (ok) fetchLogs(athlete.id)
   }
 
@@ -124,19 +127,22 @@ export function lavKostHandlinger({
   }
 
   async function copyYesterday() {
-    const yStr = shiftDate(kostDate, -1) // dagen før den viste dag
-    const { data } = await supabase
-      .from('meal_logs')
-      .select('meal, kcal, protein, carb, fat')
-      .eq('athlete_id', athlete.id)
-      .eq('date', yStr)
-    if (!data || data.length === 0) return
-    const ok = await runGuardedWrite(
-      () => supabase.from('meal_logs').insert(
-        data.map(item => ({ ...item, athlete_id: athlete.id, date: kostDate }))
-      ),
-      () => showFlash('Måltiderne kunne ikke kopieres. Tjek din forbindelse og prøv igen.', 'error'),
-    )
+    // Ordre 3183 (F2): nøglen dækker også læsningen, så to tryk ikke begge når frem til insert.
+    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:kopier`, async () => {
+      const yStr = shiftDate(kostDate, -1) // dagen før den viste dag
+      const { data } = await supabase
+        .from('meal_logs')
+        .select('meal, kcal, protein, carb, fat')
+        .eq('athlete_id', athlete.id)
+        .eq('date', yStr)
+      if (!data || data.length === 0) return false
+      return runGuardedWrite(
+        () => supabase.from('meal_logs').insert(
+          data.map(item => ({ ...item, athlete_id: athlete.id, date: kostDate }))
+        ),
+        () => showFlash('Måltiderne kunne ikke kopieres. Tjek din forbindelse og prøv igen.', 'error'),
+      )
+    })
     if (ok) fetchLogs(athlete.id)
   }
 
@@ -158,12 +164,12 @@ export function lavKostHandlinger({
     if (!athlete) return
     const items = mealTemplateItems(template?.items)
     if (!items) return
-    const ok = await runGuardedWrite(
+    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:skabelon:${template?.id ?? template?.name}`, () => runGuardedWrite(
       () => supabase.from('meal_logs').insert(
         items.map(item => ({ ...item, athlete_id: athlete.id, date: kostDate }))
       ),
       () => showFlash('Skabelonen kunne ikke logges. Tjek din forbindelse og prøv igen.', 'error'),
-    )
+    ))
     if (!ok) return
     fetchLogs(athlete.id)
     setShowTemplates(false)
@@ -229,7 +235,7 @@ export function lavKostHandlinger({
     const label = unit.label === 'g'
       ? `${selectedFood.name} · ${Math.round(grams)} g`
       : `${selectedFood.name} · ${amt} ${unit.label} (${Math.round(grams)} g)`
-    const ok = await runGuardedWrite(
+    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:foedevare:${label}`, () => runGuardedWrite(
       () => supabase.from('meal_logs').insert({
         athlete_id: athlete.id,
         date: kostDate,
@@ -240,7 +246,7 @@ export function lavKostHandlinger({
         fat: nutrients.fat,
       }),
       () => showFlash('Fødevaren blev ikke logget. Tjek din forbindelse og prøv igen.', 'error'),
-    )
+    ))
     if (!ok) return
     setSelectedFood(null)
     setSearchQuery('')
@@ -262,7 +268,7 @@ export function lavKostHandlinger({
     const label = unit.label === 'g'
       ? `${f.name} · ${Math.round(grams)} g`
       : `${f.name} · ${amt} ${unit.label} (${Math.round(grams)} g)`
-    const ok = await runGuardedWrite(
+    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:hurtig:${label}`, () => runGuardedWrite(
       () => supabase.from('meal_logs').insert({
         athlete_id: athlete.id,
         date: kostDate,
@@ -273,7 +279,7 @@ export function lavKostHandlinger({
         fat: nutrients.fat,
       }),
       () => showFlash(`${f.name} blev ikke logget. Tjek din forbindelse og prøv igen.`, 'error'),
-    )
+    ))
     if (!ok) return
     fetchLogs(athlete.id)
     showFlash(`${f.name} tilføjet`)
@@ -293,7 +299,12 @@ export function lavKostHandlinger({
       unit_grams: unitGrams,
       is_shared: shareFood,
     }
-    const { data } = await supabase.from('custom_foods').insert(food).select().maybeSingle()
+    // Ordre 3183 (fund F3): fejlen blev ikke tjekket, så en fejlet oprettelse så ud som om intet skete.
+    const { data, error } = await supabase.from('custom_foods').insert(food).select().maybeSingle()
+    if (error || !data) {
+      showFlash('Fødevaren blev ikke oprettet. Tjek din forbindelse og prøv igen.', 'error')
+      return
+    }
     if (data) {
       const saved = { ...data, isCustom: true, mine: true }
       setCustomFoods(prev => [saved, ...prev])
