@@ -24,6 +24,7 @@ import CoachProgramTools from '../entropi2/coach/blokplan/CoachProgramTools.mjs'
 import CoachAtletUgeStatus from '../entropi2/coach/CoachAtletUgeStatus2626.mjs'
 import * as Entropi2 from '../entropi2/flag.mjs'
 import { vaelgAutoAabning } from './programAutoAabning3005.mjs'
+import { findKopieretUge } from './programKopiFokus3069.mjs'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -147,6 +148,25 @@ export default function ProgramTab({
     setOpenWeekId(valg.week.id)
     if (valg.session) setOpenSessionId(valg.session.id)
   }, [selectedAthlete?.id, allWeeks, openWeekId, athleteLogs])
+  // Ordre 3069: efter "Kopiér seneste uge" åbnes den nye uge og dens første træning og rulles i syne.
+  const kopiFokus = useRef(null)
+  const [kopiRul, setKopiRul] = useState(null)
+  useEffect(() => {
+    const fokus = kopiFokus.current
+    if (!fokus || fokus.athleteId !== selectedAthlete?.id || !Array.isArray(allWeeks)) return
+    const valg = findKopieretUge({ foerIds: fokus.foerIds, weeks: allWeeks })
+    if (!valg) return
+    kopiFokus.current = null
+    setOpenWeekId(valg.week.id)
+    if (valg.session) { setOpenSessionId(valg.session.id); setKopiRul(valg.session.id) }
+  }, [allWeeks, selectedAthlete?.id])
+  useEffect(() => {
+    if (!kopiRul) return
+    const knap = document.querySelector(`[data-hav-vaegt="${kopiRul}"]`)
+    if (!knap) return
+    setKopiRul(null)
+    knap.scrollIntoView?.({ block: 'center' })
+  }, [kopiRul, openSessionId, allWeeks])
   const pendingIds = new Set((programCopyEnabled === true ? pendingWeekDeletes : []).map(entry => entry.weekId))
   const weeks = programCopyEnabled === true ? allWeeks.filter(w => !pendingIds.has(w.id)) : allWeeks
   const phases = computePhases(weeks)
@@ -183,7 +203,7 @@ export default function ProgramTab({
                       Periodiseringsplan
                     </button>}
                     {(programCopyEnabled === true || coachPlanCopyEnabled !== true) && weeks.length > 0 && (
-                      <button style={{ ...s.btnGhost, opacity: copyDisabled ? 0.5 : 1 }} disabled={!!copyDisabled} aria-busy={!!copyingWeek} onClick={() => copyWeek(weeks[weeks.length - 1].id)}>
+                      <button style={{ ...s.btnGhost, opacity: copyDisabled ? 0.5 : 1 }} disabled={!!copyDisabled} aria-busy={!!copyingWeek} onClick={async () => { kopiFokus.current = { foerIds: new Set(allWeeks.map(w => w.id)), athleteId: selectedAthlete?.id }; if ((await copyWeek(weeks[weeks.length - 1].id)) === false) kopiFokus.current = null }}>
                         {programCopyEnabled === true ? (copyingWeek ? 'Kopierer...' : 'Kopiér seneste uge') : (copyingWeek ? 'Kopierer ugen …' : 'Kopiér seneste uge →')}
                       </button>
                     )}
@@ -1088,7 +1108,7 @@ export default function ProgramTab({
                                                 </div>
                                                 {/* ORDRE 2506: hæv vægten med ét tryk; kun ved en vægt i kg. */}
                                                 {Number.isFinite(kg) && kg > 0 && (
-                                                  <button type="button" aria-label={`Hæv anbefalet vægt for ${ex.name} med 2,5 kg`} style={{ ...s.btnSm, marginTop: '0.25rem', fontSize: '0.7rem', minHeight: isMobile ? '32px' : undefined }} onClick={() => saveRecommendedWeight(ex.id, Math.round((kg + 2.5) * 100) / 100)}>
+                                                  <button type="button" data-hav-vaegt={session.id} aria-label={`Hæv anbefalet vægt for ${ex.name} med 2,5 kg`} style={{ ...s.btnSm, marginTop: '0.25rem', fontSize: '0.7rem', minHeight: isMobile ? '32px' : undefined }} onClick={() => saveRecommendedWeight(ex.id, Math.round((kg + 2.5) * 100) / 100)}>
                                                     +2,5 kg
                                                   </button>
                                                 )}
