@@ -4,6 +4,7 @@ import { createFood } from '../kostplan/foedevarer/catalog.mjs'
 import { createIntakeEvidenceRequest, readIntakeEvidence, summarizeIntakeEvidence } from './intakeEvidence.mjs'
 import { createNutritionController, foodPortion } from './controller.mjs'
 import { nutritionContracts } from './contracts.mjs'
+import { utenTelefonId } from './telefonId.fixture.mjs'
 
 const athleteId = '00000000-0000-4000-8000-000000000001'
 const requestId = '00000000-0000-4000-8000-000000000002'
@@ -28,7 +29,7 @@ test('pinned lead: original controller + real contract persist seven macro field
   const inserts = []
   const client = { from(table) { assert.equal(table, 'meal_logs'); return {
     select() { return { eq() { return { gte() { return { lte() { return { order: async () => ({ data: [], error: null }) } } } } } } } },
-    insert(row) { inserts.push(row); return { select: async () => ({ data: [{ id: requestId }], error: null }) } },
+    insert(row) { inserts.push(utenTelefonId(row)); return { select: async () => ({ data: [{ id: requestId }], error: null }) } },
   } } }
   const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date,
     contracts: nutritionContracts({ client }), foods: [{ id: food.id, name: food.name,

@@ -5,6 +5,7 @@ import { namespace } from './dayModel.mjs'
 import { nutritionContracts } from '../../nutrition/contracts.mjs'
 import { syntheticHost, flush } from '../../nutrition/synthetic-dom.mjs'
 import { athleteId, date, source, deferred } from './day.fixture.mjs'
+import { utenTelefonId } from '../../nutrition/telefonId.fixture.mjs'
 
 function fixture(options = {}) {
   let rows = [], sequence = 0
@@ -16,7 +17,7 @@ function fixture(options = {}) {
     assert.equal(table, 'meal_logs')
     return {
       insert(row) {
-        calls.push({ ...row })
+        calls.push(utenTelefonId({ ...row }))
         const saved = { ...row, id: 'synthetic-log-' + ++sequence }
         rows.push(saved)
         return { async select(columns) { assert.equal(columns, 'id'); return { data: [{ id: saved.id }], error: null } } }

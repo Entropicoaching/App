@@ -1,4 +1,5 @@
 import { markerKostGem } from './kostGemSignal.mjs'
+import { flushMealQueue, mealQueueCount, readMealQueue, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
@@ -30,6 +31,8 @@ const idleState = Object.freeze({ phase: 'idle' })
 const idle = () => idleState
 const noneState = () => none
 const fmt = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(value)
+const koeTekst = n => n === 1 ? 'Ét måltid er gemt på telefonen og sendes, når der er net.'
+  : `${n} måltider er gemt på telefonen og sendes, når der er net.`
 const readyPhase = phase => ['ready', 'saved', 'save-error'].includes(phase)
 const WEEKDAYS = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag']
 // "fredag 20. november": ugedag og dato uden Intl's "den".
@@ -88,7 +91,15 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     queue.current = queue.current.then(async () => {
       const intent = `kost-i-dag:${date}:${Date.now()}:${id}`
       let result = false
+      const foer = new Set(readMealQueue(athleteId).map(item => item.id))
       try { result = await whenReady(sources) ? await action(intent) : false } catch { result = false }
+      // 3202: intet net; måltidet ligger på telefonen. Prøv igen sender køen, aldrig et nyt måltid.
+      if (readMealQueue(athleteId).some(item => !foer.has(item.id))) {
+        if (!alive.current) return
+        setPending(list => list.filter(item => item.id !== id))
+        setNote({ koe: true, text: `${navn} er gemt på telefonen og sendes, når der er net.`, retry: sendKoe })
+        return
+      }
       const ok = result === true
       // Behold tallet som ventende, til kostloggen har hentet dagen igen, så linjen ikke blinker.
       if (ok) markerKostGem(athleteId, date)
@@ -100,6 +111,36 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     })
   }
   const busy = navn => pending.some(item => item.navn === navn)
+  // 3202: den lokale kø for måltider. Sendes ved åbning, online og Prøv igen; aldrig i ring.
+  const koeAntal = useSyncExternalStore(subscribeMealQueue, () => mealQueueCount(athleteId), () => 0)
+  const [sender, setSender] = useState(false)
+  const senderRef = useRef(false)
+  const sendKoe = async () => {
+    if (senderRef.current || !athleteId) return
+    senderRef.current = true; setSender(true)
+    let r = { sent: 0, left: 1 }
+    try { r = await flushMealQueue(athleteId, client || undefined) } catch { /* bliver liggende */ }
+    senderRef.current = false
+    if (!alive.current) return
+    setSender(false)
+    if (r.sent > 0) {
+      markerKostGem(athleteId, date)
+      tracker?.reload?.(); controller?.load?.()
+      setNote(r.left ? { koe: true, text: koeTekst(r.left), retry: sendKoe }
+        : { text: r.sent === 1 ? 'Måltidet fra telefonen er sendt.' : `${r.sent} måltider fra telefonen er sendt.` })
+    } else if (r.left) setNote({ koe: true, text: koeTekst(r.left), retry: sendKoe })
+  }
+  const sendRef = useRef(sendKoe)
+  sendRef.current = sendKoe
+  useEffect(() => {
+    if (!athleteId) return undefined
+    rememberMealClient(athleteId, client)
+    if (mealQueueCount(athleteId)) void sendRef.current()
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
+    const online = () => { if (mealQueueCount(athleteId)) void sendRef.current() }
+    window.addEventListener('online', online)
+    return () => window.removeEventListener('online', online)
+  }, [athleteId, client])
 
   const planMeals = s?.mode === 'plan' && s.planId && Array.isArray(s.meals) ? s.meals : []
   // 2348: et planmåltid, der er logget på anden vis, står som logget og indgår ikke i "Alt som planlagt".
@@ -267,7 +308,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     // Fast højde: beskeden skifter uden at flytte knapperne.
     h('div', { style: { minHeight: 24, marginTop: 4 } },
       note && h('p', { role: note.error ? 'alert' : 'status', 'aria-live': 'polite', style: { margin: 0, fontWeight: note.error ? 600 : 400 } }, note.text),
-      note?.retry && h('button', { type: 'button', style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, onClick: note.retry }, note.retryText || 'Prøv igen'),
+      note?.retry && h('button', { type: 'button', style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: note.koe && sender, onClick: note.retry }, note.retryText || 'Prøv igen'),
+      // 3202: måltider, der ligger på telefonen (også efter genåbning), står her, til de er sendt.
+      koeAntal > 0 && !note?.koe && h('p', { 'data-kost-koe': koeAntal, role: 'status', style: { margin: '4px 0 0', fontWeight: 600 } }, koeTekst(koeAntal)),
+      koeAntal > 0 && !note?.koe && h('button', { type: 'button', style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: sender, onClick: sendKoe }, 'Prøv igen'),
       // Kostloggens egen fortrydelse (5 sekunder) for et forkert tryk.
       // 1933: Alt fra i går fortryder alle sine rækker, så længe den sidste rækkes fortrydelse (5 sekunder) gælder.
       note?.intent && groupRef.current?.intent === note.intent && log.undo?.token === groupRef.current.token && typeof tracker?.undoRows === 'function' && h('button', { type: 'button',
@@ -396,7 +440,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
             // 1933: rækkeiderne gemmes, så ét Fortryd kan fjerne hele gruppen igen.
             for (const [i, meal] of iGaar.entries()) {
               if (gruppe.gemt.has(i)) continue
-              if (await tracker.log(meal, `${intent}:${i}`) !== true) return false
+              const iKoe = readMealQueue(athleteId).length
+              if (await tracker.log(meal, `${intent}:${i}`) !== true) {
+                // 3202: intet net; rækken ligger på telefonen, og resten af gruppen lægges ved siden af.
+                if (readMealQueue(athleteId).length > iKoe) { gruppe.gemt.add(i); continue }
+                return false
+              }
               gruppe.gemt.add(i)
               if (!await whenReady(sources)) return false
               const undo = tracker.snapshot?.()?.undo

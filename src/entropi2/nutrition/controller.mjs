@@ -412,6 +412,13 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         // Legacy boolean fixtures retain their existing unambiguous read-back path.
         const identified = typeof contracts.saveWithIdentity === 'function'
         const result = identified ? await contracts.saveWithIdentity(payload) : await contracts.save(payload)
+        // 3202: intet net; rækken ligger på telefonen og sendes én gang senere.
+        // Samme tryk må ikke lægge den i kø igen, og dagbogen viser den først, når den er sendt.
+        if (identified && result?.queued === true) {
+          committed.add(intent)
+          if (!disposed) { phase = 'saved'; message = 'Måltidet er gemt på telefonen og sendes, når der er net.' }
+          return false
+        }
         if (identified ? result?.ok !== true : result !== true) throw new Error()
         const savedId = identified && validId(result.id) && !result.id.startsWith('local:') ? result.id : null
         committed.add(intent)

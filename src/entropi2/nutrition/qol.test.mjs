@@ -5,6 +5,7 @@ import { nutritionContracts } from './contracts.mjs'
 import { mountNutritionScreen } from './index.mjs'
 import { mountNutrition } from './view.mjs'
 import { syntheticHost, find, flush } from './synthetic-dom.mjs'
+import { utenTelefonId } from './telefonId.fixture.mjs'
 
 const date = '2026-11-04', athleteId = 'synthetic-qol'
 const meal = { meal: 'Synthetic bowl', kcal: 100, protein: 10, carb: 12, fat: 3 }
@@ -237,7 +238,7 @@ test('QOL: insert-returning adapter validates input, selects only id, and does n
     { data: [{ id: 'denied' }], error: { message: 'synthetic denial' } }]) {
     const trace = []
     const c = nutritionContracts({ client: { from(table) { trace.push(['from', table]); return {
-      insert(value) { trace.push(['insert', value]); return { async select(fields) { trace.push(['select', fields]); return result } } },
+      insert(value) { trace.push(['insert', utenTelefonId(value)]); return { async select(fields) { trace.push(['select', fields]); return result } } },
     } } } })
     const row = { ...meal, athlete_id: athleteId, date }
     const answer = await c.saveWithIdentity({ ...row, id: 'ignored', unknown: 'ignored' })
