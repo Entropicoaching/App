@@ -3,6 +3,7 @@ import { kostvane, readDone, saveDone, KOSTDAGE_MAAL } from './kostvaneModel.mjs
 import { useDayRow } from '../../u7/useDayRow.mjs'
 import { u7Enabled } from '../../u7/flag.mjs'
 import { iGaarMedPlannavne } from './kostIDagModel.mjs'
+import { dropDayDone, flushMealQueue, isDayDoneQueued, queueDayDone, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState, useSyncExternalStore } = React
@@ -42,9 +43,24 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
     saveDone(device, athleteId, date); doneCache.set(athleteId + '|' + date, true); setDone(true)
   }, [serverDone, done, device, athleteId, date])
   // Trykket før tabellen svarede, eller fejlede gemningen: læg "færdig" op, når rækken er læst.
+  // 3223 (F12): fejler det, lægges mærket i 3202's kø og prøves straks igen én gang og derefter
+  // ved online, Prøv igen og næste åbning. Kun hvis det stadig fejler, ses en kort tekst.
   const dayReady = day.status === 'ready'
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => subscribeMealQueue(() => setWaiting(w => w && isDayDoneQueued(athleteId, date))), [athleteId, date])
   useEffect(() => {
-    if (dayReady && done && !serverDone) day.save({ kost_done_at: new Date().toISOString() })
+    if (!dayReady || !done || serverDone) return undefined
+    let active = true
+    const at = new Date().toISOString()
+    void (async () => {
+      let result = 'error'
+      try { result = await day.save({ kost_done_at: at }) } catch { result = 'error' }
+      if (result === 'saved' || result === 'missing') { dropDayDone(athleteId, date); return }
+      if (!queueDayDone(client, athleteId, date, at)) return
+      try { await flushMealQueue(athleteId, client) } catch { /* bliver liggende i køen */ }
+      if (active && isDayDoneQueued(athleteId, date)) setWaiting(true)
+    })()
+    return () => { active = false }
   }, [dayReady, done, serverDone])
   const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi })
   // 2356: gårsdagens rækker får dagens plannavne (som Kost i dags "Alt fra i går"), så de tæller som base og ikke som fri mad.
@@ -103,5 +119,6 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
       !v.done && h('button', { type: 'button', style: primary, onClick: finish }, 'Færdig for i dag'),
       !v.done && h('p', { style: { margin: '8px 0 0', opacity: 0.85 } }, 'Mangler et måltid? Brug Log mad herunder. Gram rettes i kostloggen.'),
       v.done && h('p', { role: 'status', style: { margin: '8px 0 0' } },
-        `Dagen er tjekket ind. Glemte du noget, kan du stadig logge det nedenfor.`)))
+        `Dagen er tjekket ind. Glemte du noget, kan du stadig logge det nedenfor.`),
+      v.done && waiting && h('p', { style: { margin: '4px 0 0', opacity: 0.85 } }, 'Færdig er gemt på telefonen og sendes, når der er net.')))
 }

@@ -257,11 +257,13 @@ export function createAthleteDay(options = {}) {
         // a fresh load can reconcile or explicitly block another attempt.
         const result = await saveMeal(payload)
         if (disposed) return false
-        if (result !== true) {
+        // 3223: { linked } er en række, der allerede står i dagens kostlog; den tælles ikke igen.
+        const linked = typeof result?.linked === 'string'
+        if (result !== true && !linked) {
           phase = 'save-error'; message = 'Måltidet blev ikke gemt. Prøv igen.'; return false
         }
         committed.add(mealId)
-        data.logs.push({ id: key, athlete_id: athleteId, date, ...meal.values })
+        if (!linked || !data.logs.some(row => row.id === result.linked)) data.logs.push({ id: key, athlete_id: athleteId, date, ...meal.values })
         // Retain the actual eaten grams until the next canonical load.
         data.eaten.push({ meal_id: mealId, key, log_id: key,
           foods: meal.foods.map(food => ({ ...food, grams: parseInputNumber(food.grams) })) })
