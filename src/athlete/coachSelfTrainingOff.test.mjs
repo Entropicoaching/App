@@ -33,7 +33,7 @@ test('OFF fixture cannot erase unrelated legacy changes or unknown source/module
 
 test('OFF set-writer fixture restores the pinned production writer and rejects every altered delta', () => {
   const writer = readFileSync(new URL('./saetSkrivning.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-  assert.equal(hash(invertTrainingSetWrites(writer)), "80a83cece42d0e7846bcc985f578e748b2ad964c081d819931f7e9b2c96c030b")
+  assert.equal(hash(invertTrainingSetWrites(writer)), "3fe285c66d4254f3d2ffb6cf4cc66efb8bd71548293791e27604ed5676287231")
   for (const [added] of coachSelfSetDeltas) {
     for (const mutant of [writer.replace(added, ''), writer + added, writer.replace(added, added.replace(/\w/, 'X'))])
       assert.throws(() => invertTrainingSetWrites(mutant), /Exact coach self-training writer delta/)

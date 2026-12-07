@@ -23,7 +23,7 @@ export function subscribeSessionSetConfirmed(listener) {
 // Its client id and original approval time survive reloads and lost replies.
 export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload,
   exerciseName, realId, knownClientId, send, confirm, notify = () => {},
-  storage = sessionStorage(), offline = seemsOffline }) {
+  storage = sessionStorage(), offline = seemsOffline, pr = null }) {
   if (!athleteId || !exerciseId || !Number.isInteger(setNumber) || setNumber < 1) return { phase: 'error' }
   const key = `${exerciseId}_${setNumber}`
   const previous = loadOfflineSets(athleteId, storage)[key]
@@ -33,7 +33,8 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
   const fields = ['logged_at', 'weight', 'reps_completed', 'note', 'rpe_actual', 'rpe_planned', 'skipped']
   payload = Object.fromEntries(fields.filter(name => Object.hasOwn(payload || {}, name)).map(name => [name, payload[name]]))
   payload.logged_at = previous?.payload?.logged_at || payload.logged_at
-  const entry = { exerciseId, setNumber, payload, clientId, exerciseName, sessionOnly: true }
+  // Ordre 3230: rekord-rækken følger sættet i køen som i den gamle fane (saetSkrivning.js).
+  const entry = { exerciseId, setNumber, payload, clientId, exerciseName, sessionOnly: true, ...(pr ? { pr } : {}) }
   const queued = saveOfflineSet(athleteId, key, entry, storage)
   notify()
   if (offline()) return { phase: queued ? 'queued' : 'error', storageFailed: !queued }
