@@ -18,10 +18,10 @@ export async function coachTabsCases(test, render) {
  test('overview distinguishes unread, failed and ready-empty check-in', () => {
   for(const state of ['loading','error','incomplete']) {
    const output=show('OversigtTab',{athleteReadiness:read(state)})
-   assert.doesNotMatch(output,/Ingen check-in/)
+   assert.doesNotMatch(output,/Ingen dagsform/)
    assert.match(output,state==='loading'?/Henter dagens check-in/:state==='error'?/Dagens check-in kunne ikke hentes/:/delvist hentet/)
   }
-  assert.match(show('OversigtTab'),/Ingen check-in/)
+  assert.match(show('OversigtTab'),/Ingen dagsform/)
  })
  test('overview shows the latest check-in with its date when nothing is logged today', () => {
   const today = calendarDay(), dag = n => addCalendarDays(today, n)
@@ -30,15 +30,15 @@ export async function coachTabsCases(test, render) {
   assert.match(todayOut, /Parathed i dag/); assert.doesNotMatch(todayOut, /Seneste check-in/); assert.match(todayOut, /vs\. sidst/)
   const yesterday = show('OversigtTab', { athleteReadiness: ready([row(-1), row(-3, 70)]) })
   assert.match(yesterday, /Seneste check-in: i går/); assert.match(yesterday, /38/); assert.match(yesterday, /5\.5t/)
-  assert.doesNotMatch(yesterday, /Parathed i dag|Ingen check-in|vs\. sidst|som sidst/)
+  assert.doesNotMatch(yesterday, /Parathed i dag|Ingen dagsform|vs\. sidst|som sidst/)
   const week = show('OversigtTab', { athleteReadiness: ready([row(-7)]) })
   assert.match(week, /Seneste check-in: \S+\. \d+\. \S+/); assert.match(week, /38/)
   const old = show('OversigtTab', { athleteReadiness: ready([row(-8)]) })
-  assert.match(old, /Seneste check-in: \S+\. \d+\. \S+/); assert.doesNotMatch(old, /38|Parathed i dag|Ingen check-in/)
-  assert.match(show('OversigtTab', { athleteReadiness: ready([]) }), /Ingen check-in/)
+  assert.match(old, /Seneste check-in: \S+\. \d+\. \S+/); assert.doesNotMatch(old, /38|Parathed i dag|Ingen dagsform/)
+  assert.match(show('OversigtTab', { athleteReadiness: ready([]) }), /Ingen dagsform/)
   for (const state of ['error', 'incomplete']) {
    const failed = show('OversigtTab', { athleteReadiness: Object.assign([row(-1)], { coachRead: { state, athleteId: 'synthetic-a', retry: () => {} } }) })
-   assert.doesNotMatch(failed, /Seneste check-in|Ingen check-in/)
+   assert.doesNotMatch(failed, /Seneste check-in|Ingen dagsform/)
   }
  })
  test('program has one confirmed-empty start, no empty result after failure', () => {
