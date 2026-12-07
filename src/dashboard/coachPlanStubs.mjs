@@ -17,4 +17,5 @@ export const activateOnKey = () => {}
 export const cancelRecommended = () => {}
 export const restoreRecommendedFocus = () => {}
 export const vaelgAutoAabning = () => null
+export const danskUgedag = () => 0
 export const findKopieretUge = () => null
