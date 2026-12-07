@@ -90,7 +90,7 @@ export default function CoachKostMaal(props = {}) {
     editing, editData, startEdit, setEditData, setEditing, saveEdit, saving,
     session, loading, loadError, coachNutrition, readContext, planVersion: kostMaalPlanVersion(value, today), planDays: value?.dailyReferences?.days }),
     h(PortalKostJustering, { enabled: true, athlete, coachId: session?.user?.id, date: today, loading, loadError, nutritionRead: value }),
-    h(PortalPlan, { enabled: true, athlete, today, session, nutritionRead: value, weekClient }))
+    h(PortalPlan, { enabled: true, athlete, today, session, nutritionRead: value, weekClient, weightLogs: weight.rows }))
   // Kun den egne, ufuldstændige læsning får referencer; en udefra leveret nutritionRead bruges uændret.
   if (nutritionRead !== undefined || !receipt || typeof weekClient?.from !== 'function') return body(receipt)
   return h(KostDagsReferencer, { key: [receipt.coachId, receipt.athleteId, receipt.date].join('|'), receipt, client: weekClient, render: body })
