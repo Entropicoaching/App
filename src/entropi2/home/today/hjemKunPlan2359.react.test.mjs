@@ -63,7 +63,8 @@ async function mount(props) {
       if (priorWindow) Object.defineProperty(globalThis, 'window', priorWindow); else delete globalThis.window
     } }
 }
-const plan = async () => ({ meals: 3, kcal: 1696, names: PLAN })
+const plan = async () => ({ meals: 3, kcal: 1696, friPct: 10, names: PLAN })
+const planUdenFri = async () => ({ meals: 3, kcal: 1696, friPct: 0, names: PLAN })
 
 test('2359: et planmåltid og et frit måltid giver 1 af 3 + 1 fri, og Mad står åben', gate, async () => {
   const client = fakeClient(rowsToday('Morgenmad', 'Pizza hos venner'))
@@ -73,6 +74,25 @@ test('2359: et planmåltid og et frit måltid giver 1 af 3 + 1 fri, og Mad står
     assert.match(m.meal(), /1 af 3 logget/)
     assert.match(m.meal(), /\+ 1 fri/)
     assert.doesNotMatch(m.host.textContent, /Alt er logget i dag/)
+  } finally { await m.done() }
+})
+
+test('3070: uden fri pulje står uplanlagt mad som uden for planen, ikke fri', gate, async () => {
+  const client = fakeClient(rowsToday('Morgenmad', 'Pizza hos venner'))
+  const m = await mount({ u5Client: client, u5ReadPlan: planUdenFri })
+  try {
+    assert.match(m.meal(), /1 af 3 logget\. \+ 1 uden for planen/)
+    assert.doesNotMatch(m.meal(), /\+ 1 fri/)
+  } finally { await m.done() }
+})
+
+test('3070: uden fri pulje og alle planmåltider logget står + 1 uden for planen', gate, async () => {
+  const client = fakeClient(rowsToday('Morgenmad', 'Frokost', 'Aftensmad', 'Kage'))
+  const m = await mount({ u5Client: client, u5ReadPlan: planUdenFri })
+  try {
+    assert.match(m.host.textContent, /Alt er logget i dag/)
+    assert.match(m.host.textContent, /\+ 1 uden for planen/)
+    assert.doesNotMatch(m.host.textContent, /\+ 1 fri/)
   } finally { await m.done() }
 })
 

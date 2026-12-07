@@ -1,7 +1,7 @@
 import test from 'node:test'
 import { lt } from '../lastTimeout.mjs'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { withDatabase, scope, profile, names, owner, stranger } from './generatorSql.fixture.mjs'
 import { openPortalPlan } from './portalModel.mjs'
 import { memoryStorage } from './portal.fixture.mjs'
@@ -13,12 +13,26 @@ const stamp = `${scope.date}T12:00:00Z`
 const hostDate = Date
 // Bounded child for the intentionally rejected callback. It must exit normally
 // after the fixture finally closes PGlite and TestContext restores Date.
-const child = (source, pattern) => spawnSync(process.execPath, [
-  '--max-old-space-size=1024', '--experimental-vm-modules',
-  '--test-concurrency=1', '--test-reporter=tap',
-  ...(pattern ? [`--test-name-pattern=${pattern}`] : []),
-  '--input-type=module', '--eval', source,
-], { encoding: 'utf8', timeout: lt(90000), env: { TZ: 'Europe/Copenhagen' }, maxBuffer: 1000000 })
+// Born startes asynkront og hoejst PARALLEL ad gangen (3062): de syv uafhaengige
+// born kostede hver ca. 14 s serielt; proeverne afventer kun deres eget barn.
+const PARALLEL = 3
+let aktive = 0
+const venter = []
+const frigiv = () => { aktive--; const n = venter.shift(); if (n) n() }
+const plads = () => aktive < PARALLEL ? (aktive++, Promise.resolve()) : new Promise(r => venter.push(() => { aktive++; r() }))
+const child = (source, pattern) => plads().then(() => new Promise(resolve => {
+  const proc = spawn(process.execPath, [
+    '--max-old-space-size=1024', '--experimental-vm-modules',
+    '--test-concurrency=1', '--test-reporter=tap',
+    ...(pattern ? [`--test-name-pattern=${pattern}`] : []),
+    '--input-type=module', '--eval', source,
+  ], { timeout: lt(90000), env: { TZ: 'Europe/Copenhagen' } })
+  let stdout = '', stderr = '', error
+  proc.stdout.setEncoding('utf8').on('data', d => { if (stdout.length < 1000000) stdout += d })
+  proc.stderr.setEncoding('utf8').on('data', d => { if (stderr.length < 1000000) stderr += d })
+  proc.on('error', e => { error = e })
+  proc.on('close', status => { frigiv(); resolve({ error, status, stdout, stderr }) })
+}))
 
 // These are supplementary host Date.now source contexts, not raw-file PASS
 // claims. mock.method leaves the native Date constructor available to the
@@ -32,8 +46,7 @@ const contexts = [
   ['before UTC midnight', '2026-11-07T23:59:59.999Z'],
   ['after UTC midnight', '2026-11-08T00:00:00.001Z'],
 ]
-for (const [label, wall] of contexts) test(`original form under outer Date.now source: ${label}`, { timeout: lt(95000) }, () => {
-  const result = child(`
+const kontekstBoern = contexts.map(([label, wall]) => [label, child(`
     import test, { mock } from 'node:test'
     import assert from 'node:assert/strict'
     const outerDate=Date, wall=Date.parse(${JSON.stringify(wall)})
@@ -43,7 +56,9 @@ for (const [label, wall] of contexts) test(`original form under outer Date.now s
       try { assert.equal(Date,outerDate);assert.equal(Date.now(),wall) }
       finally { mock.restoreAll() }
     })
-  `, '^(StrictMode actual PortalPlan|outer Date restored)')
+  `, '^(StrictMode actual PortalPlan|outer Date restored)')])
+for (const [label, boern] of kontekstBoern) test(`original form under outer Date.now source: ${label}`, { timeout: lt(95000) }, async () => {
+  const result = await boern
   assert.ifError(result.error)
   assert.equal(result.status, 0, result.stdout.slice(-4000) + result.stderr.slice(-1000))
   assert.match(result.stdout, /# tests 2/)
@@ -82,8 +97,8 @@ test('real later SQL approval stays unavailable on the requested day; next day a
 
 test('Date identity is restored between cases', () => assert.equal(Date, hostDate))
 
-test('callback rejection closes the real fixture and restores the per-test Date', { timeout: lt(95000) }, () => {
-  const result = child(`
+test('callback rejection closes the real fixture and restores the per-test Date', { timeout: lt(95000) }, async () => {
+  const result = await child(`
     import test from 'node:test'
     import assert from 'node:assert/strict'
     import { withDatabase } from ${JSON.stringify(fixture)}

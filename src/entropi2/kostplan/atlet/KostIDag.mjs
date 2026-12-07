@@ -51,7 +51,7 @@ function whenReady(sources, ms = 10000) {
   })
 }
 
-export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, onCustom, nyPlan, customNote, client, skjulVaegt = false }) {
+export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, onCustom, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false }) {
   const t = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || noneState, tracker?.snapshot || noneState)
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
@@ -256,6 +256,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
     h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } }, statusLinje(log, pending)),
+    // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
+    ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
     manglerLinje(log, pending) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending)),
     maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
     // 1916: en sendt uge, der starter senere, står som én linje; "Se planen" åbner den i laget.
@@ -474,6 +476,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       vaegtTekst && h('span', { role: vaegt?.phase === 'error' || vaegt?.phase === 'invalid' ? 'alert' : 'status' }, vaegtTekst)))
 }
 
+export const INGEN_PLAN_TEKST = 'Ingen kostplan fra din coach i dag. Du kan stadig logge mad og vand.'
+
 const device = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
 
 // Laget "Vis detaljer": alt det gamle står uændret og monteret i children; det
@@ -522,7 +526,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
-    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, skjulVaegt: true, client, water: layerOpen ? null : waterLog, nyPlan,
+    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, skjulVaegt: true, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
