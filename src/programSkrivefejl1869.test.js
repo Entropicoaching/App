@@ -29,7 +29,7 @@ function setup(failing) {
         update(value) { call = { table, op: 'update', value }; calls.push(call); return query },
         eq() { return query },
         select() { return query },
-        single() { return Promise.resolve({ data: { id: 'new-1' }, error: null }) },
+        single() { return Promise.resolve(failing ? { data: null, error: { message: 'skrivning afvist' } } : { data: { id: 'new-1' }, error: null }) },
         then(resolve, reject) {
           return Promise.resolve({ data: null, error: failing ? { message: 'skrivning afvist' } : null }).then(resolve, reject)
         },
@@ -39,7 +39,7 @@ function setup(failing) {
   }
   const setter = name => value => { (state[name] ??= []).push(value) }
   const args = {
-    setAddingWeek: setter('AddingWeek'), setWeekForm: setter('WeekForm'), setEditingWeek: setter('EditingWeek'),
+    setAddingWeek: setter('AddingWeek'), setWeekForm: setter('WeekForm'), setEditingWeek: setter('EditingWeek'), setOpenWeekId: setter('OpenWeekId'),
     setAddingExercise: setter('AddingExercise'), setExerciseForm: setter('ExerciseForm'), setEditingExercise: setter('EditingExercise'),
     weeks: [{ id: 'u1', week_number: 1, sessions: [{ id: 's1', exercises: [] }] }], athleteLogs: [], exerciseLibrary: [],
     athletes: [{ id: 'a' }], selectedAthlete: { id: 'a' }, calendarWeeks: {}, blockPlan: [],

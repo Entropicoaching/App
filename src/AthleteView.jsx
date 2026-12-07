@@ -980,7 +980,7 @@ export default function AthleteView({ opvarmStige = false, hviledageListe = fals
         {e2Atlet && tab === 'fremgang' && (
           <Entropi2Analysis entropi2={true} athlete={athlete} currentWeek={currentWeek} exerciseLogs={exerciseLogs}
             fremgangLogs={fremgangLogs} fremgangLoading={fremgangLoading} setTab={setTab}
-            historicalMealLogs={historicalMealLogs} weightLogs={weightLogs}
+            historicalMealLogs={historicalMealLogs} weightLogs={weightLogs} allWeeks={allWeeks} meetResults={meetResults}
             weightStatus={weightStatus} retryWeight={retryWeight}
             u3Client={inboxDatabase}
             trackingSnapshot={trackingSnapshot} onRetryTracking={onRetryTracking} readOnly={e2ReadOnly} />

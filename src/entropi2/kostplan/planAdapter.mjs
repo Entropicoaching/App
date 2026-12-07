@@ -216,8 +216,9 @@ export function createPlanAdapter(options = {}) {
   if (!identifier(athleteId) || !day(date) || typeof client?.from !== 'function') fail()
   let pending = null
   async function available() {
+    const results = await Promise.all(tables.map((table, index) => client.from(table).select(index === 2 ? 'version_id' : 'id').limit(0)))
     for (const [index, table] of tables.entries()) {
-      const result = await client.from(table).select(index === 2 ? 'version_id' : 'id').limit(0)
+      const result = results[index]
       if (missing(result?.error)) { missingTable.set(client, table); return false }
       rows(result)
     }

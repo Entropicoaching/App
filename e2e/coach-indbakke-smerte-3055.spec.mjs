@@ -67,6 +67,8 @@ async function main() {
     await page.waitForFunction(() => /pas logget/.test(document.body.innerText), null, { timeout: 15000 })
     const ud = await linjer.evaluateAll(els => els.map(e => ({ id: e.getAttribute('data-coach-checkin'), tekst: e.innerText.trim(), label: e.getAttribute('aria-label') })))
     const af = n => ATLETER.find(a => a.n === n).id
+    // Ordre 3106: efter fletningen med 3004 står rækken som initialer, navn · tekst · ventetid; prøven læser teksten i midten.
+    for (const l of ud) l.tekst = l.tekst.replace(/^[^\n]*\n/, '').replace(/^[^·]*· /, '').replace(/ · (i dag|i går|\d+ dage)$/, '')
     assert.equal(ud.length, 5, JSON.stringify(ud))
     assert.equal(ud[0].id, af(2), `Beta med smerte står øverst: ${JSON.stringify(ud)}`)
     assert.equal(ud[0].tekst, 'Check-in uge 49 · smerte 6/10')

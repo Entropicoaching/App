@@ -91,9 +91,9 @@ test('saving and waiting lock controls, error preserves RPE and restores availab
   f.p.onLogSet = () => new Promise(r => { resolve = r })
   step(f, 'rpe-8.5').focus()
   const saving = approve(f)
-  assert.equal(fold(f).open, true)
-  assert.equal(step(f, 'rpe-8.5').disabled, true)
-  assert.equal(input(f, 'rpe').value, '8,5')
+  // Ordre 3086: næste sæt kan bruges straks; RPE følger ikke med til næste sæt.
+  assert.equal(step(f, 'rpe-8.5').disabled, false)
+  assert.equal(input(f, 'rpe').value, '')
   assert.ok(f.doc.activeElement === f.root.querySelector('[data-heading]'))
   assert.match(fold(f).textContent, /0 til 10/)
   resolve({ phase: 'error' }); await saving

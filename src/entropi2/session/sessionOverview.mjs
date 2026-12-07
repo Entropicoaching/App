@@ -71,7 +71,8 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
       else if (p.setConfirm?.[key] === 'error') status = 'error'
       else if (current && !['idle', 'saved'].includes(s.phase)) status =
         ({ error: 'error', queued: 'pending', parked: 'parked' })[s.phase] || 'waiting'
-      else if (rows.some(row => row._optimistic)) status = 'waiting'
+      // Ordre 3086: et sæt, der gemmes i baggrunden, er ikke bekræftet endnu.
+      else if ((s.saving || []).includes(key) || rows.some(row => row._optimistic)) status = 'waiting'
       else {
         const confirmed = rows.filter(row => s.logs.includes(row) && !row._optimistic)
         // Reuse the strict owner/week/date/duplicate-slot projection. No history

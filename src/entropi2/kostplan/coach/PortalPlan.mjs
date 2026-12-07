@@ -43,7 +43,7 @@ export default function PortalPlan(props = {}) {
   return h(ScopedPortalPlan, { key: JSON.stringify([session.user.id, athlete.id, today]),
     coachId: session.user.id, athlete, date: today, nutritionRead: props.nutritionRead,
     client: props.client, loadClient: props.loadClient, loadReferenceFoods: props.loadReferenceFoods,
-    loadExtendedReferenceFoods: props.loadExtendedReferenceFoods, weekClient: props.weekClient })
+    loadExtendedReferenceFoods: props.loadExtendedReferenceFoods, weekClient: props.weekClient, weightLogs: props.weightLogs })
 }
 
 // Mounted directly in Kost & mål, independently of opening the meal editor.
@@ -274,6 +274,10 @@ function PlanEditor(props) {
     opened.loadError && h('p', { role: 'alert' }, opened.loadError),
     planContextView(h, { athlete: props.athlete, date: props.date, snapshot, notes,
       onNote: (key, value) => setNotes(old => ({ ...old, [key]: value.slice(0, 600) })) }),
+    opened.suggestion && !snapshot.meals.length && h('p', { 'data-maal-forslag': true },
+      `Målene er udfyldt ud fra ${String(opened.suggestion.weight).replace('.', ',')} kg: vedligehold 30 kcal pr. kg, `
+      + (opened.suggestion.proteinFromTarget ? 'protein fra atletens proteinmål' : 'protein 1,9 g pr. kg')
+      + ', fedt 0,8 g pr. kg. Ret tallene, hvis du vil.'),
     coachPlanView(h, snapshot, { ...opened.controller,
       generate: () => opened.controller.generate(snapshot.manualImport && gramGenerator
         ? meals.map((name, i) => ({ id: `meal-${i}`, name, items: [] })) : undefined),

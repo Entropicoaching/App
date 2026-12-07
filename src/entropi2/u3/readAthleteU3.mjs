@@ -1,4 +1,5 @@
 import { addCalendarDays, calendarDay } from '../../calendarDate.js'
+import { readReadinessShared } from '../tracking/readinessShared.mjs'
 
 // L4 (U3-planen afsnit 1): atletens egne rækker til ugekortet og blok for blok.
 // Hver del følger R2: der hentes loft plus 1, og findes række loft plus 1, eller
@@ -19,19 +20,32 @@ async function capped(build, cap) {
   }
 }
 
-export async function readAthleteU3(client, athleteId, today) {
+// Ordre 3135: uger og måltider, som AthleteView allerede har hentet, gives som known.weeks og
+// known.meals (rækker); så læses de ikke igen. Samme loft og vindue som egen læsning; over loftet er delen ukendt.
+function fromKnown(rows, cap) {
+  return Array.isArray(rows) && rows.length <= cap ? { state: 'ready', rows } : unknown
+}
+
+export async function readAthleteU3(client, athleteId, today, { known = {} } = {}) {
   const day = calendarDay(today)
   if (!client || typeof client.from !== 'function' || !athleteId || !day) {
     return { day, readiness: unknown, meals: unknown, weeks: unknown, logs: unknown }
   }
   const since = addCalendarDays(day, -35)
   const [readiness, meals, weeks] = await Promise.all([
-    capped(() => client.from('readiness_logs').select('logged_date, readiness_score')
-      .eq('athlete_id', athleteId).gte('logged_date', since).order('logged_date'), L4_CAPS.readiness),
-    capped(() => client.from('meal_logs').select(L4_MEAL_COLUMNS)
-      .eq('athlete_id', athleteId).gte('date', since).order('date'), L4_CAPS.meals),
-    capped(() => client.from('weeks').select(L4_WEEK_COLUMNS)
-      .eq('athlete_id', athleteId).gte('start_date', addCalendarDays(day, -26 * 7)).order('start_date'), L4_CAPS.weeks),
+    readReadinessShared(client, athleteId, day).then(result => {
+      if (result?.error || !Array.isArray(result?.data)) return unknown
+      const rows = result.data.filter(r => r?.logged_date >= since)
+      return rows.length > L4_CAPS.readiness ? unknown
+        : { state: 'ready', rows: rows.map(r => ({ logged_date: r.logged_date, readiness_score: r.readiness_score })) }
+    }, () => unknown),
+    known.meals ? fromKnown(known.meals.filter(r => r?.date >= since), L4_CAPS.meals)
+      : capped(() => client.from('meal_logs').select(L4_MEAL_COLUMNS)
+        .eq('athlete_id', athleteId).gte('date', since).order('date'), L4_CAPS.meals),
+    known.weeks ? fromKnown(known.weeks.filter(w => w?.start_date >= addCalendarDays(day, -26 * 7))
+      .sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : 0)), L4_CAPS.weeks)
+      : capped(() => client.from('weeks').select(L4_WEEK_COLUMNS)
+        .eq('athlete_id', athleteId).gte('start_date', addCalendarDays(day, -26 * 7)).order('start_date'), L4_CAPS.weeks),
   ])
   // Planrettelse: atletens exerciseLogs dækker kun den viste uge og har ikke
   // set_number for tidligere uger. Ugekortets pas og 50 %-reglen (5.3 nr. 5)
@@ -51,14 +65,14 @@ export async function readAthleteU3(client, athleteId, today) {
 // Fremgang har to monteringer (ugekortet øverst og blok for blok nederst). De
 // deler én L4-læsning pr. klient, atlet og dag i højst et minut.
 const shared = new WeakMap()
-export function readAthleteU3Shared(client, athleteId, today, { now = Date.now() } = {}) {
-  if (!client || typeof client !== 'object') return readAthleteU3(client, athleteId, today)
+export function readAthleteU3Shared(client, athleteId, today, { now = Date.now(), known = {} } = {}) {
+  if (!client || typeof client !== 'object') return readAthleteU3(client, athleteId, today, { known })
   const cache = shared.get(client) ?? new Map()
   shared.set(client, cache)
-  const key = `${athleteId}:${calendarDay(today)}`
+  const key = `${athleteId}:${calendarDay(today)}:${known.weeks ? 'u' : ''}${known.meals ? 'm' : ''}`
   const hit = cache.get(key)
   if (hit && now - hit.at < 60000) return hit.promise
-  const promise = readAthleteU3(client, athleteId, today)
+  const promise = readAthleteU3(client, athleteId, today, { known })
   cache.set(key, { at: now, promise })
   return promise
 }

@@ -16,7 +16,7 @@ test('rejected schema result is evicted at every probe position; same adapter ca
     await assert.rejects(adapter.loadActive())
     assert.equal(await adapter.loadActive(), null)
     const probes = f.calls.filter(c => c.limit === 0).length
-    assert.equal(probes, tableNames.indexOf(table) + 1 + 3)
+    assert.equal(probes, 3 + 3)
     assert.equal(await open(f.client).loadActive(), null)
     assert.equal(f.calls.filter(c => c.limit === 0).length, probes)
     assert.equal(f.writes().length, 0)
@@ -43,11 +43,11 @@ test('overlapping loads share one rejection and one fresh successful probe', asy
   } })
   const pending = [open(f.client).loadActive(), open(f.client).loadActive()]
   const settled = Promise.allSettled(pending)
-  await flush(); assert.equal(f.calls.length, 1)
+  await flush(); assert.equal(f.calls.length, 3)
   release()
   assert.deepEqual((await settled).map(r => r.status), ['rejected', 'rejected'])
   assert.deepEqual(await Promise.all([open(f.client).loadActive(), open(f.client).loadActive()]), [null, null])
-  assert.equal(f.calls.filter(c => c.limit === 0).length, 4)
+  assert.equal(f.calls.filter(c => c.limit === 0).length, 6)
   assert.equal(f.writes().length, 0)
 })
 
@@ -70,7 +70,7 @@ test('exact missing-table results remain cached independently per client', async
     const second = syntheticTables()
     assert.equal(await open(first.client).loadActive(), null)
     assert.equal(await open(first.client).loadActive(), null)
-    assert.equal(first.calls.length, 2)
+    assert.equal(first.calls.length, 3)
     assert.equal(await open(second.client).loadActive(), null)
     assert.equal(second.calls.filter(c => c.limit === 0).length, 3)
     assert.equal(first.writes().length + second.writes().length, 0)

@@ -222,3 +222,37 @@ test('flyt-op med ingen lokale rettelser markeres flyttet uden at skrive noget',
   assert.equal(client._rows.length, 0)
   assert.equal(storage.getItem('entropi_muskelkort_rettelser_flyttet'), '1')
 })
+
+// ORDRE 3154: probe-kaldet (HEAD) cachet som promise, så samtidige kald deler ét netkald.
+function probeKlient(svar) {
+  let probes = 0
+  return {
+    get probes() { return probes },
+    from() {
+      return {
+        select: () => {
+          probes += 1
+          return Promise.resolve().then(() => svar(probes))
+        },
+      }
+    },
+  }
+}
+
+test('to samtidige kald giver ét netkald til tabelprøven', async () => {
+  const client = probeKlient(() => ({ error: null }))
+  const [a, b] = await Promise.all([
+    hentLagerType({ client, coachId: 'coach-1' }),
+    hentLagerType({ client, coachId: 'coach-1' }),
+  ])
+  assert.equal(a, 'supabase')
+  assert.equal(b, 'supabase')
+  assert.equal(client.probes, 1)
+})
+
+test('et fejlet kald efterfulgt af et nyt giver to netkald', async () => {
+  const client = probeKlient((n) => (n === 1 ? { error: { code: '08006', message: 'netfejl' } } : { error: null }))
+  assert.equal(await hentLagerType({ client, coachId: 'coach-1' }), 'lokalt')
+  assert.equal(await hentLagerType({ client, coachId: 'coach-1' }), 'supabase')
+  assert.equal(client.probes, 2)
+})

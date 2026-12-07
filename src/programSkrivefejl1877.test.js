@@ -36,6 +36,8 @@ function setup(failing) {
         update(value) { call = { table, op: 'update', value }; calls.push(call); return query },
         delete() { call = { table, op: 'delete' }; calls.push(call); return query },
         eq() { return query },
+        select() { return query },
+        single() { return Promise.resolve(failing ? { data: null, error: { message: 'skrivning afvist' } } : { data: { id: 'ny-1' }, error: null }) },
         then(resolve, reject) {
           return Promise.resolve({ data: null, error: failing ? { message: 'skrivning afvist' } : null }).then(resolve, reject)
         },

@@ -20,7 +20,7 @@ test('day assembly: before the migration (no plans table) is an honest tracker d
       try { assert.equal(await s.controller.load(), true); assert.equal(s.controller.snapshot().phase, 'ready'); assert.equal(s.controller.snapshot().mode, 'tracker') }
       finally { s.dispose() }
     }
-    assert.equal(f.plan.calls.length, 4)
+    assert.equal(f.plan.calls.length, 12)
     assert.ok(f.plan.calls.every(c => c.limit === 0))
     assert.deepEqual(f.calls, []); assert.deepEqual(f.writes, []); assert.equal(f.plan.writes().length, 0)
   }
@@ -34,7 +34,7 @@ test('day assembly: a partial schema (later table missing) is a read error, fres
       try { assert.equal(await s.controller.load(), false); assert.equal(s.controller.snapshot().phase, 'load-error'); assert.equal(s.controller.snapshot().mode, null) }
       finally { s.dispose() }
     }
-    assert.equal(f.plan.calls.length, 4 * (tableNames.indexOf(missing) + 1))
+    assert.equal(f.plan.calls.length, 4 * 3)
     assert.ok(f.plan.calls.every(c => c.limit === 0))
     assert.deepEqual(f.calls, []); assert.deepEqual(f.writes, []); assert.equal(f.plan.writes().length, 0)
   }
@@ -103,4 +103,21 @@ test('day assembly: midnight blocks plan save; disposal suppresses late load and
   const loading = cancelled.controller.load(); cancelled.dispose(); release()
   assert.equal(await loading, false); assert.equal(cancelled.controller.snapshot().mode, null)
   assert.equal(late.plan.writes().length, 0)
+})
+
+// 3129: en log fra planen genlæser kun kostloggen; planens læsninger deles.
+test('3129: log fra planen og kosteditering genlaeser ikke plan, versions og approvals', async t => {
+  const f = fixture(); f.approve()
+  const s = open(f); t.after(s.dispose); await s.controller.load()
+  const planReads = () => f.plan.calls.length
+  const foer = planReads()
+  assert.equal(await s.controller.markEaten(s.controller.snapshot().meals[0].id), true); await flush()
+  assert.deepEqual(s.controller.snapshot().remaining, { kcal: 300, protein: 30, carb: 36, fat: 6 })
+  assert.equal(planReads(), foer)
+  await s.contracts.saveWithIdentity(extraMeal()); await flush()
+  assert.equal(s.controller.snapshot().remaining.kcal, 250)
+  assert.equal(planReads(), foer)
+  // en ny load fra brugeren (ikke fra en log) laeser planen frisk
+  await s.controller.load()
+  assert.ok(planReads() > foer)
 })
