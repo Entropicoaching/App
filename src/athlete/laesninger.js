@@ -14,6 +14,7 @@ import { parseInputNumber, optionalInput } from '../inputValues.js'
 // handlere — flyttet uaendret ud af AthleteView.jsx (ordre 373) som en fabrik,
 // samme moenster som kostHandlinger.js.
 import { smerteNoter } from '../coachFremgang.js'
+import { laesningStarter, bekraeftetEfter } from './bekraeftedeSaet.mjs'
 import { smerteStopFor, historikSomLogs } from '../saetSmerte.js'
 import { supabase as database, withRetry, queueWrite } from '../supabase.js'
 import { mergeAthleteSetInputs } from '../athleteTrainingInputs.js'
@@ -882,6 +883,8 @@ export function lavLaesninger({
       if (tracked) status(false, false)
       return tracked ? true : undefined
     }
+    // Ordre 3222 (F19): sæt bekræftet efter dette ur beholder visningens række (bekraeftedeSaet.mjs).
+    const startet = laesningStarter()
     try {
       const { data, ok } = await runGuardedRead(
         () => supabase
@@ -901,15 +904,18 @@ export function lavLaesninger({
       // ORDRE 397: sæt der venter i den lokale kø er nyere end serverens rækker
       // (og findes måske slet ikke der endnu); de lægges ovenpå, så et sæt logget
       // uden net aldrig ser ulogget ud efter en genhentning.
-      const merged = overlayQueuedSets(rows, loadOfflineSets(athleteId), athleteId)
+      const nyere = bekraeftetEfter(athleteId, startet)
+      const holdt = l => nyere.has(`${l.exercise_id}_${l.set_number}`)
+      const merged = overlayQueuedSets(rows, loadOfflineSets(athleteId), athleteId).filter(r => !holdt(r))
       setExerciseLogs(prev => {
         // Behold endnu-ikke-bekræftede optimistiske rækker (baggrundsskrivning stadig
         // i kø), så et flueben ikke blinker væk mens en anden skrivning er undervejs.
-        const pending = prev.filter(l => l._optimistic &&
-          !merged.some(r => r.exercise_id === l.exercise_id && r.set_number === l.set_number))
+        // Ordre 3222: det samme for sæt, serveren bekræftede, efter læsningen startede.
+        const pending = prev.filter(l => holdt(l) || (l._optimistic &&
+          !merged.some(r => r.exercise_id === l.exercise_id && r.set_number === l.set_number)))
         return [...merged, ...pending]
       })
-      setLogInputs(prev => mergeAthleteSetInputs(prev, rows))
+      setLogInputs(prev => mergeAthleteSetInputs(prev, rows.filter(r => !holdt(r))))
       // ORDRE 450: nu er Dagens pas brugbart; først derefter hentes rekord-rækkerne.
       setUgensLogsHentet?.(week.id)
       if (tracked) status(false, false)
