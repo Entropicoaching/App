@@ -16,6 +16,14 @@ export function waterGoalValue(value) {
   return ml >= waterGoalLimits.min && ml <= waterGoalLimits.max ? ml : null
 }
 
+// 3219 (F3185 fund 11): et mål fra serveren bruges kun, hvis det er et tal fra 500 til 10.000 ml.
+// Ellers gælder det samme som uden servermål (telefonens eget mål eller intet mål).
+export const serverWaterGoalLimits = Object.freeze({ min: 500, max: 10000 })
+export function serverWaterGoal(value) {
+  const ml = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : NaN
+  return Number.isFinite(ml) && ml >= serverWaterGoalLimits.min && ml <= serverWaterGoalLimits.max ? ml : null
+}
+
 export function readWaterGoal(storage, athleteId) {
   const key = waterGoalKey(athleteId)
   if (!key) return null

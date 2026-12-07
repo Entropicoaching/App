@@ -1,5 +1,4 @@
-import { foodPortion } from '../../nutrition/controller.mjs'
-import { parseInputNumber, nutritionValues } from '../../../athlete/kostNumbers.mjs'
+import { parseInputNumber, roundNutrition } from '../../../athlete/kostNumbers.mjs'
 
 // 1923 (Marc 19. nov.: "gøre en træls gentagelig handling lidt nemmere"): et logget
 // fødevaremåltid i dag ("Fødevare · 60 g" eller "Fødevare · 1 stk (150 g)") rettes
@@ -20,12 +19,27 @@ export function loggetIDag(snapshot, skip = () => false) {
 }
 
 // Ny mængde i gram: fødevarens egne tal pr. 100 g, ellers rækkens tal skaleret.
+// 3219 (F3185 fund 7): hver makro tages fra fødevarens tal pr. 100 g, når de findes, så de
+// afrundede tal i rækken ikke skaleres videre (3 g gemt som 4 kcal giver 120 kcal ved 100 g,
+// ikke 133). Mangler makroen både i fødevaren og i rækken, er den ukendt (null), ikke 0;
+// ukendt lister dem, og så kan rettelsen ikke gemmes.
+const MAKRO = ['kcal', 'protein', 'carb', 'fat']
+const navn = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('da')
 export function nyMaengde(snapshot, item, amount) {
   const grams = parseInputNumber(amount)
-  if (!item || !(grams > 0)) return null
+  if (!item || !(grams > 0) || !(item.grams > 0)) return null
+  const key = navn(item.name)
   const food = (snapshot?.foods ?? []).find(f => f?.name === item.name)
-  const portion = food ? foodPortion(food, String(grams), 0) : null
-  if (portion) return portion
-  const values = nutritionValues(item.row, grams / item.grams)
-  return values && { meal: `${item.name} · ${Math.round(grams)} g`, ...values }
+    ?? (snapshot?.foods ?? []).find(f => typeof f?.name === 'string' && navn(f.name) === key)
+  const result = { meal: `${item.name} · ${Math.round(grams)} g` }, ukendt = []
+  for (const k of MAKRO) {
+    const per100 = food ? parseInputNumber(food[k + '100']) : null
+    const gemt = parseInputNumber(item.row?.[k])
+    const value = per100 !== null ? per100 * (grams / 100) : gemt !== null ? gemt * (grams / item.grams) : null
+    const rounded = value === null ? null : roundNutrition(value)
+    if (value !== null && rounded === null) return null
+    result[k] = rounded
+    if (rounded === null) ukendt.push(k)
+  }
+  return ukendt.length ? { ...result, ukendt } : result
 }

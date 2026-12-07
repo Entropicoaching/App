@@ -2,7 +2,7 @@ import * as React from 'react'
 const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 import { createWaterDayLog, waterLimits, waterQuantity } from './waterDayLogModel.mjs'
 import WaterGoal, { vandmaalTekst } from './WaterGoal.mjs'
-import { readWaterGoal, saveWaterGoal, waterGoalLimits, waterGoalValue } from './waterGoalModel.mjs'
+import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalLimits, waterGoalValue } from './waterGoalModel.mjs'
 import { useDayRow, useWaterTarget } from '../../u7/useDayRow.mjs'
 import { u7Enabled } from '../../u7/flag.mjs'
 
@@ -107,7 +107,7 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
   const editing = edit?.scope === scope && edit.controller === controller ? edit : null
   // 1899: i "Kost i dag" én linje med to knapper. Samme væskelog og samme gemning; mål og rettelser ligger under Uge og indkøb.
   if (compact) {
-    let goal = target.status === 'ready' && target.goal ? target.goal : null
+    let goal = target.status === 'ready' ? serverWaterGoal(target.goal) : null
     if (!goal) { try { goal = readWaterGoal(storage === undefined ? globalThis.localStorage : storage, athleteId) } catch { goal = null } }
     const canAdd = !!s && s.entries.length < waterLimits.entries
     const device = (() => { try { return storage === undefined ? globalThis.localStorage : storage } catch { return null } })()
