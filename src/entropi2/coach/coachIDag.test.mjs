@@ -108,3 +108,14 @@ test('regelfunktionerne: kun fast tekst, ingen noter, kvitteret smerte vises ikk
   const html = render(h(CoachView, build([{ id: 'a', note: true }])))
   assert.doesNotMatch(html, /gjorde ondt/)
 })
+
+// Ordre 3067: et ventende ugentligt check-in tæller med i Kræver dig i dag.
+test('3067: et ventende check-in står i Kræver dig i dag og fjerner "Ingen kræver dig i dag"', () => {
+  const med = render(h(CoachView, { ...build([{ id: 'a' }]), checkinSignaler: { a: { week_start: '2026-11-30', sent_at: '2026-12-04T10:00:00Z' } } }))
+  assert.match(med, /data-coach-checkin-idag/)
+  assert.match(med, /Check-in uge 49/)
+  assert.doesNotMatch(med, /Ingen kræver dig i dag/)
+  const uden = render(h(CoachView, build([{ id: 'a' }])))
+  assert.match(uden, /Ingen kræver dig i dag/)
+  assert.doesNotMatch(uden, /data-coach-checkin-idag/)
+})
