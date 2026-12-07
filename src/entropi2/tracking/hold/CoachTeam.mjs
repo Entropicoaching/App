@@ -56,16 +56,24 @@ export default function CoachTeam(options = {}) {
 // Connected view: shorter, existing Dashboard reads have their own honest
 // windows. The standalone snapshot view above keeps its explicit contract.
 // Ordre 1692: atletens egne linjer uden navn, til rækken i Dine atleter.
-export function teamAthleteLines(model, athleteId) {
+// Ordre 3067: datoer på dansk; en klient oprettet inde i ugen tælles kun fra sin første dag (ikke "1/7 dage" på dag ét).
+const danskDato = iso => typeof iso === 'string' ? iso.split('-').reverse().join('.') : iso
+export function kostDageLinje(model, nutritionDays, startDay) {
+  const inde = typeof startDay === 'string' && startDay > model.nutritionFrom && startDay <= model.asOf
+  const fra = inde ? startDay : model.nutritionFrom
+  const dage = inde ? Math.round((Date.parse(`${model.asOf}T00:00:00Z`) - Date.parse(`${startDay}T00:00:00Z`)) / 86400000) + 1 : 7
+  return `Kost ${danskDato(fra)} – ${danskDato(model.asOf)}: ${nutritionDays}/${dage} ${antalOrd(dage, 'dag', 'dage')} registreret.`
+}
+export function teamAthleteLines(model, athleteId, startDay) {
   const athlete = model?.athletes?.find(a => a.athleteId === athleteId)
   if (!athlete) return []
   return [
     athlete.signalCount > 0 && h('p', { key: 'sig' },
       `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
     athlete.trainingDays !== null && h('p', { key: 'tr' },
-      `Træningslog ${athlete.trainingFrom ?? model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
+      `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
     athlete.nutritionDays !== null && h('p', { key: 'ko' },
-      `Kost ${model.nutritionFrom} – ${model.asOf}: ${athlete.nutritionDays}/7 dage registreret.`),
+      kostDageLinje(model, athlete.nutritionDays, startDay)),
   ].filter(Boolean)
 }
 
@@ -89,7 +97,7 @@ export function CoachTeamRegistrations(options = {}) {
           athlete.signalCount > 0 && h('p', null,
             `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
           athlete.trainingDays !== null && h('p', null,
-            `Træningslog ${athlete.trainingFrom ?? model.trainingFrom} – ${model.asOf}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
+            `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
           athlete.nutritionDays !== null && h('p', null,
-            `Kost ${model.nutritionFrom} – ${model.asOf}: ${athlete.nutritionDays}/7 dage registreret.`))))))
+            kostDageLinje(model, athlete.nutritionDays, typeof athlete.createdAt === 'string' ? athlete.createdAt.slice(0, 10) : undefined)))))))
 }
