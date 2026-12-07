@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { saveSessionSet, sessionStorage, MAX_SET_REFUSALS } from './sessionSetSave.mjs'
-import { loadOfflineSets } from '../../offlineSetQueue.js'
+import { loadOfflineSets, queueUndoTombstone } from '../../offlineSetQueue.js'
 import { markNetworkSuccess } from '../../offlineSession.js'
 
 function fixture(extra = {}) {
@@ -131,4 +131,12 @@ test('stored or caller payload cannot override athlete, exercise, set or row ide
   assert.equal(f.confirmed[0].athlete_id, 'synthetic-a')
   assert.equal(f.confirmed[0].exercise_id, 'lift')
   assert.equal(f.confirmed[0].set_number, 1)
+})
+
+test('fortrudt sæt med ventende sletning afvises med forklaring, uden dobbelt sæt (3235)', async () => {
+  const f = fixture()
+  queueUndoTombstone('synthetic-a', 'lift_1', { exerciseId: 'lift', setNumber: 1, rowId: 'row-1' }, f.storage)
+  assert.deepEqual(await saveSessionSet(f.args), { phase: 'error', deletePending: true })
+  assert.deepEqual(f.sent, []); assert.deepEqual(f.confirmed, [])
+  assert.equal(loadOfflineSets('synthetic-a', f.storage).lift_1.op, 'delete')
 })

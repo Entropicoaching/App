@@ -27,7 +27,8 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
   if (!athleteId || !exerciseId || !Number.isInteger(setNumber) || setNumber < 1) return { phase: 'error' }
   const key = `${exerciseId}_${setNumber}`
   const previous = loadOfflineSets(athleteId, storage)[key]
-  if (previous?.op === 'delete') return { phase: 'error' }
+  // Ordre 3235: et fortrudt sæt med ventende sletning må ikke overskrives; atleten får en forklaring og kan prøve igen.
+  if (previous?.op === 'delete') return { phase: 'error', deletePending: true }
   const clientId = previous?.clientId || knownClientId || newSetClientId()
   // Persisted payloads are data, never an authority to change row ownership.
   const fields = ['logged_at', 'weight', 'reps_completed', 'note', 'rpe_actual', 'rpe_planned', 'skipped']

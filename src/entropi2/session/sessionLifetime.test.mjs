@@ -162,3 +162,11 @@ test('a legitimate in-flight write survives close and reopen, with one acknowled
   assert.equal(calls, 1); assert.equal(f.calls.length, 1)
   assert.equal(f.view.controller.state().key, 'quick-a_2')
 })
+
+test('fortrudt sæt med ventende sletning giver dansk tekst i passet (3235)', { timeout: 5000 }, async t => {
+  const f = fixture(t), old = captured(f)
+  f.p.onLogSet = () => ({ phase: 'error', deletePending: true })
+  assert.equal(await old.approve(), false)
+  assert.equal(f.view.controller.state().error, 'Vent et øjeblik, sættet slettes stadig.')
+  assert.equal(f.view.controller.state().phase, 'error')
+})
