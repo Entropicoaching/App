@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { readLatestWeekly, sentDate, weeklyLine } from './weeklySend.mjs'
-import { sendCheckinReply } from './checkinSvar.mjs'
+import { isoWeek, readLatestWeekly, sentDate, weeklyLine } from './weeklySend.mjs'
+import { REPLY_PREFIX, sendCheckinReply } from './checkinSvar.mjs'
 
 // Ordre 2949: coachen ser atletens seneste ugentlige check-in som tal under Parathed i dag.
 // Én linje, kommentaren foldet ind. Ingen række, manglende tabel eller fejl: intet (ingen ny strøm, intet rødt).
@@ -42,24 +42,41 @@ export function CheckinReply({ athleteId, row, client, send }) {
     status.kind === 'error' ? h('div', { style: { ...note, color: '#c8923a' }, role: 'alert' }, 'Svaret blev ikke sendt. Prøv igen.') : null)
 }
 
-export default function CoachWeeklyCheckin({ athleteId, client, read = readLatestWeekly, send = sendCheckinReply }) {
-  const [state, setState] = React.useState({ athleteId: null, row: null })
+// Ordre 3013: har coachen allerede svaret på ugens check-in? Fejl eller manglende opslag tæller som usvaret, så svarfeltet aldrig skjules.
+export async function readReplied({ client, athleteId, row }) {
+  const week = typeof row?.week_start === 'string' ? isoWeek(row.week_start) : null
+  if (!client || typeof client.from !== 'function' || !athleteId || !week) return false
+  try {
+    const result = await client.from('messages').select('id').eq('athlete_id', athleteId).eq('sender_role', 'coach')
+      .like('content', `${REPLY_PREFIX}${week}:%`).limit(1)
+    return !result?.error && Array.isArray(result?.data) && result.data.length > 0
+  } catch { return false }
+}
+
+export default function CoachWeeklyCheckin({ athleteId, client, read = readLatestWeekly, send = sendCheckinReply, readReply = readReplied }) {
+  const [state, setState] = React.useState({ athleteId: null, row: null, replied: false })
   useEffect(() => {
     let active = true
-    setState({ athleteId: null, row: null })
+    setState({ athleteId: null, row: null, replied: false })
     Promise.resolve(client ?? appClient())
-      .then(resolved => read({ client: resolved, athleteId }))
-      .then(result => { if (active) setState({ athleteId, row: result?.state === 'ready' ? result.row : null }) }, () => {})
+      .then(async resolved => {
+        const result = await read({ client: resolved, athleteId })
+        const row = result?.state === 'ready' ? result.row : null
+        return { row, replied: row ? await readReply({ client: resolved, athleteId, row }) : false }
+      })
+      .then(({ row, replied }) => { if (active) setState({ athleteId, row, replied }) }, () => {})
     return () => { active = false }
-  }, [athleteId, client, read])
+  }, [athleteId, client, read, readReply])
   const row = state.athleteId === athleteId ? state.row : null
   const line = weeklyLine(row)
   if (!line) return null
   const sent = sentDate(row.sent_at)
-  return h('div', { style: card, 'data-coach-weekly-checkin': '' },
+  // Ordre 3013: usvaret check-in står først (order -1 i Oversigtens kolonne) og har luft under sig over bundmenuen ved 390 px.
+  const open = !state.replied
+  return h('div', { style: open ? { ...card, order: -1, marginBottom: '4.5rem' } : card, 'data-coach-weekly-checkin': open ? 'usvaret' : '' },
     h('div', { style: label }, sent ? `Ugentligt check-in · sendt ${sent}` : 'Ugentligt check-in'),
     h('div', { style: { fontFamily: mono, fontSize: '0.8rem', color: '#edeae2' } }, line),
-    row.comment ? h('details', { style: { marginTop: '0.5rem' } },
+    row.comment ? h('details', { open: true, style: { marginTop: '0.5rem' } },
       h('summary', { style: { cursor: 'pointer', minHeight: 44, color: '#b8b4a8', fontSize: '0.8rem' } }, 'Læs kommentar'),
       h('p', { style: { color: '#b8b4a8', fontSize: '0.8rem', lineHeight: 1.5, whiteSpace: 'pre-wrap', margin: '0.25rem 0 0' } }, row.comment)) : null,
     h(CheckinReply, { key: `${athleteId}:${row.week_start}`, athleteId, row, client, send }))
