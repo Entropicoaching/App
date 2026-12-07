@@ -115,8 +115,22 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
   assert.equal(r.f.writes.length, before + 1)
   assert.match(all(r.card(), '[data-water-compact]')[0].textContent, /250 ml/)
 
-  // Ordre 2370: vægtfeltet står ikke i Kost i dag (Hjem og Vis detaljer har det).
-  assert.equal(all(r.card(), 'input').some(n => n.getAttribute('aria-label') === 'Vægt i kg'), false)
+  // 3150 (Marc 7. dec.): vægten står øverst i Kost i dag, med samme felt og Gem som Hjem.
+  assert.equal(all(r.card(), 'input').some(n => n.getAttribute('aria-label') === 'Vægt i kg'), true)
+})
+
+test('Kost i dag 3150: Skriv dagens vægt, felt og Gem skriver via samme ejer som Hjem', async t => {
+  const r = await mount(t)
+  assert.match(all(r.card(), '[data-kost-i-dag-vaegt]')[0].textContent, /Skriv dagens vægt/)
+  const felt = all(r.card(), 'input').find(n => n.getAttribute('aria-label') === 'Vægt i kg')
+  assert.ok(felt)
+  await act(async () => { propsOf(felt).onChange({ currentTarget: { value: '82,4' } }); await tick() })
+  assert.equal(r.weight.input, '82,4')
+  await r.render()
+  const form = all(r.card(), 'form').find(n => /Gem vægt/.test(n.textContent))
+  assert.ok(form)
+  await act(async () => { await propsOf(form).onSubmit({ preventDefault() {} }); for (let i = 0; i < 6; i++) await tick() })
+  assert.deepEqual(r.weight.saved, ['82,4'])
 })
 
 test('Kost i dag: tallet vises straks som ventende, og en fejlet gemning siger det tydeligt med Prøv igen', async t => {
