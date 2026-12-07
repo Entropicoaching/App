@@ -1,4 +1,5 @@
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
+import { readReadinessShared } from './readinessShared.mjs'
 
 // Below the API's usual 1000-row cap. A full cap is deliberately incomplete.
 export const TRACKING_READ_CAP = 500
@@ -24,9 +25,8 @@ export async function readOwnTracking(props = {}) {
   const { athleteId, endDate } = scope, from = addCalendarDays(endDate, -27)
   const failed = { ...scope, status: 'error', complete: false }
   try {
-    const result = await props.client.from('readiness_logs').select(columns).eq('athlete_id', athleteId)
-      .gte('logged_date', from).lte('logged_date', endDate)
-      .order('logged_date').order('id').limit(TRACKING_READ_CAP)
+    // Ordre 3135: deler ét svar med ugekortet (readinessShared.mjs); udsnittet tages nedenfor.
+    const result = await readReadinessShared(props.client, athleteId, props.day)
     if (result?.error || !Array.isArray(result?.data) || result.data.length >= TRACKING_READ_CAP)
       throw Error('Incomplete tracking source')
     const dailyRows = result.data.map(row => {

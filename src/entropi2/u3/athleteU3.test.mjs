@@ -86,7 +86,7 @@ test('L4 med 101 readinessrækker gør readinesslinjen ukendt, ikke nul', async 
   assert.ok(!keys(m).includes('readiness'))
   assert.doesNotMatch(JSON.stringify(m.lines), /Readiness/)
   const call = over.calls.find(c => c.table === 'readiness_logs')
-  assert.equal(call.limit, L4_CAPS.readiness + 1)
+  assert.equal(call.limit, 500) // ordre 3135: delt læsning med Egne tal; loftet på 100 tages på 35-dagesudsnittet
   const atCap = fakeU3Client(tables({ extraReadiness: L4_CAPS.readiness - 7 }))
   assert.equal((await readAthleteU3(atCap, ATHLETE.id, today)).readiness.state, 'ready')
 })
