@@ -1,7 +1,7 @@
 import { createElement as h, useState } from 'react'
 import { FOCUS_LIFTS, FOCUS_NEEDS } from './mobilityFocus.mjs'
 import { WARMUP_BASE } from './mobilityCatalog.mjs'
-import { coachCatalog, readCoachChoices, saveCoachChoices } from './coachMobility.mjs'
+import { coachCatalog, readCoachChoices, saveCoachChoicesTable } from './coachMobility.mjs'
 const button = { minHeight: 48, padding: 12, whiteSpace: 'normal', overflowWrap: 'anywhere', font: 'inherit', cursor: 'pointer' }
 export function CoachMobilitySummary({ enabled = false, athleteId, notes, library = WARMUP_BASE }) {
   const result = readCoachChoices(enabled, athleteId, notes, library)
@@ -38,7 +38,7 @@ function Editor({ athlete, coachId, client, onSaved, library }) {
       if (gate.busy || initial.error) return
       gate.busy = true; setBusy(true); setMessage('Gemmer mobilitetsvalg…')
       try {
-        const result = await saveCoachChoices({ enabled: true, client, coachId, athlete, choices, library })
+        const result = await saveCoachChoicesTable({ enabled: true, client, coachId, athlete, choices, library })
         if (!result.error) { onSaved?.(result.athlete); setMessage('Mobilitetsvalg gemt.') }
         else setMessage(result.error)
       } finally { gate.busy = false; setBusy(false) }

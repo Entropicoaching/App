@@ -16,3 +16,4 @@ export const nextWeekStartDate = () => '2026-10-26'
 export const activateOnKey = () => {}
 export const cancelRecommended = () => {}
 export const restoreRecommendedFocus = () => {}
+export const vaelgAutoAabning = () => null

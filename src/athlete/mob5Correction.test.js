@@ -13,7 +13,10 @@ function clientFor(row) {
   let notes
   const q = { update(v) { notes = v.notes; calls.push(v); return q }, eq() { return q }, is() { return q },
     select() { return q }, async single() { return { data: { ...row, notes }, error: null } } }
-  return { calls, from() { return q } }
+  // Ordre 2993: valget skrives i coach_mobility_choices_v1 (upsert), og noten følger med som reserve.
+  let saved
+  const table = { upsert(v) { saved = v; return table }, select() { return table }, async single() { return { data: saved, error: null } } }
+  return { calls, from(name) { return name === 'coach_mobility_choices_v1' ? table : q } }
 }
 test('K1: every main lift has three valid exercises and persists through actual save handler', async () => {
   const choices = {}
