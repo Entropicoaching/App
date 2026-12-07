@@ -83,7 +83,7 @@ for (const result of ['saved', 'queued', 'parked', 'error', 'throw']) {
     const f = fixture(t); let settle, reject, count = 0
     f.p.onLogSet = () => { count++; if (count > 1) return false; return new Promise((yes, no) => { settle = yes; reject = no }) }
     const old = captured(f), pending = old.approve()
-    assert.equal(count, 1); assert.equal(f.view.controller.state().phase, 'saving')
+    assert.equal(count, 1); assert.deepEqual(f.view.controller.state().saving, [old.s.key])
     f.view.dispose()
     const next = quickSetFixture(), fresh = mountSession(f.root, () => next.p, { clock: f.clock })
     t.after(() => fresh.dispose()); fresh.controller.start()
@@ -129,7 +129,7 @@ test('positive early acknowledgement returns true, preserves options and advance
 
 test('disposal in saving notification prevents the writer', async () => {
   const f = quickSetFixture(); let c
-  c = createSessionController(() => f.p, () => { if (c.state().phase === 'saving') c.dispose() })
+  c = createSessionController(() => f.p, () => { if (c.state().saving.length) c.dispose() })
   c.start(); const s = c.state()
   assert.equal(await c.approve(s.key, s.input, s.selection.stamp), false)
   assert.deepEqual(f.calls, [])

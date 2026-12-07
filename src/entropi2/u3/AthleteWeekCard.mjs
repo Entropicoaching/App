@@ -8,6 +8,7 @@ import { readAthleteU3Shared } from './readAthleteU3.mjs'
 import { athleteWeekCardModel } from './athleteWeekModel.mjs'
 import { readDaily } from '../u7/dayData.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
+import { dataEnoughEnabled } from '../../dataEnough.mjs'
 
 import { formatNumber, signed } from './format.mjs'
 import { Bars, Dots, FocusBox, Sparkline } from './charts.mjs'
@@ -68,17 +69,23 @@ export function AthleteWeekCardView({ model }) {
 
 // Monteres kun, når U3-flaget er tændt og der er en klient. L4 køres, når
 // Fremgang åbnes. Indtil svaret er kommet, vises intet (ingen tomme tal).
-export default function AthleteWeekCard({ client, athlete, now, weightLogs }) {
+export default function AthleteWeekCard({ client, athlete, now, weightLogs, allWeeks, historicalMealLogs }) {
   const today = calendarDay(now ?? new Date())
   const [data, setData] = React.useState(null)
   const [daily, setDaily] = React.useState(null)
+  // Ordre 3135: uger og måltider, som værten allerede har hentet, læses ikke igen. Måltider kun med
+  // de samme kolonner som L4 (data-nok-flaget); uden uger i state læses de som før.
+  const knownWeeks = Array.isArray(allWeeks) && allWeeks.length > 0
+  const knownMeals = Array.isArray(historicalMealLogs) && dataEnoughEnabled()
+  const knownRef = React.useRef({})
+  knownRef.current = { ...(knownWeeks ? { weeks: allWeeks } : {}), ...(knownMeals ? { meals: historicalMealLogs } : {}) }
   React.useEffect(() => {
     let live = true
     setData(null)
     if (!client || !athlete?.id || !today) return undefined
-    readAthleteU3Shared(client, athlete.id, today).then(result => { if (live) setData(result) }, () => {})
+    readAthleteU3Shared(client, athlete.id, today, { known: knownRef.current }).then(result => { if (live) setData(result) }, () => {})
     return () => { live = false }
-  }, [client, athlete?.id, today])
+  }, [client, athlete?.id, today, knownWeeks, knownMeals])
   // Væske og kostvane de seneste 7 dage (samme tabel og tal som coachens dagslinje). Fejl eller manglende tabel: kortet som før.
   React.useEffect(() => {
     let live = true

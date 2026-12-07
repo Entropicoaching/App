@@ -6,8 +6,9 @@ const stamp = p => JSON.stringify([p.athlete?.id, p.allWeeks, p.currentWeek])
 // are untouched. The original program and parent log callback remain owned by caller.
 export function mountHomeSession(root, latest, {
   loadSession = () => import('../session/sessionView.mjs'), onLoadingChange = () => {},
+  watchVideoCoach = watchVideoCoachClosed,
 } = {}) {
-  let selection = null, dead = false, view = null, pending = null, notice = null
+  let selection = null, dead = false, view = null, pending = null, notice = null, stopWatch = null
   function choice(sessionId, weekId) {
     const p = latest(), model = homeModel({ ...p, now: p.getNow ? p.getNow() : p.now ?? new Date() })
     if (dead || p.enabled !== true || !p.athlete?.id || typeof p.onLogSet !== 'function' ||
@@ -53,7 +54,19 @@ export function mountHomeSession(root, latest, {
       p.offlineSnapshotAt == null && session && selection.stamp === stamp(p) &&
       week?.id === p.currentWeek?.id
     const scoped = valid ? { ...week, sessions: [session] } : null
-    return { ...p, enabled: !!valid, athleteId: p.athlete?.id,
+    // Ordre 3079: "Film sættet" lukker passet, så videocoachen kan åbne; når videocoachen lukkes igen,
+    // åbnes passet på ny på samme valg (det filmede sæt er stadig det første, der ikke er logget).
+    // Forlod atleten Hjem imens (fx til Beskeder), åbnes intet.
+    const film = valid && typeof p.onFilmSet === 'function' ? () => {
+      const again = { sessionId: selection.sessionId, weekId: selection.weekId }
+      stopWatch?.()
+      stopWatch = watchVideoCoach(root.ownerDocument, () => {
+        stopWatch = null
+        if (!dead && root.isConnected !== false) bridge.start(again.sessionId, again.weekId)
+      })
+      p.onFilmSet()
+    } : p.onFilmSet
+    return { ...p, enabled: !!valid, onFilmSet: film, athleteId: p.athlete?.id,
       allWeeks: valid ? p.allWeeks.map(w => w === week ? scoped : w) : [], currentWeek: scoped }
   }
   const bridge = {
@@ -99,7 +112,20 @@ export function mountHomeSession(root, latest, {
       if (selection && !view && !current(selection)) { selection = null; stopLoading() }
       view?.update()
     },
-    dispose() { dead = true; selection = null; stopLoading(); view?.dispose(); view = null },
+    dispose() { dead = true; selection = null; stopWatch?.(); stopWatch = null; stopLoading(); view?.dispose(); view = null },
   }
   return bridge
+}
+
+// Ordre 3079: kalder done, når videocoachens dialog har været åben og er lukket igen. Giver op efter 15 s uden dialog.
+function watchVideoCoachClosed(doc, done) {
+  const Observer = globalThis.MutationObserver
+  if (!doc?.body || typeof Observer !== 'function') return () => {}
+  const open = () => !!doc.querySelector('[role="dialog"][aria-label="VideoCoach"]')
+  let seen = false, ended = false
+  const finish = run => { if (ended) return; ended = true; observer.disconnect(); clearTimeout(timer); if (run) done() }
+  const observer = new Observer(() => { if (open()) seen = true; else if (seen) finish(true) })
+  const timer = setTimeout(() => { if (!seen) finish(false) }, 15000)
+  observer.observe(doc.body, { childList: true, subtree: true })
+  return () => finish(false)
 }

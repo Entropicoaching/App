@@ -521,6 +521,8 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     setNotReady(!foodGate?.current || foodEntry?.openFoodLog?.(trackerFold?.current) !== true)
   }, [custom, layerOpen])
   const waterLog = h(WaterDayLog, { ...water, compact: quick && !layerOpen })
+  const kids = [].concat(children)
+  const ugeAt = kids.findIndex(k => (k?.key ?? k?.props?.key) === 'din-uge')
   return h('div', { style: { textAlign: 'left' } },
     // Ordre 2145: kostklient, hul efter sidste sendte dag. Står over alt andet, så Kost ikke ser tom ud.
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
@@ -531,6 +533,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
         onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Uge og indkøb')),
-    layerOpen && waterLog,
-    h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' }, children))
+    // Ordre 3102: vandkortet står under Din uge i det åbne lag (ellers øverst i laget), så Din uge ikke skubbes ned.
+    h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' },
+      ...kids.slice(0, ugeAt + 1), layerOpen && waterLog, ...kids.slice(ugeAt + 1)))
 }

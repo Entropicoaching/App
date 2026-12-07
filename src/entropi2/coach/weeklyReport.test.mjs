@@ -143,3 +143,13 @@ test('multiple athletes stay separate and unscoped profile logs are ignored', ()
   assert.equal(rows[0].training.completed, 2); assert.equal(rows[1].training.completed, 0)
   assert.equal(rows[1].training.rpe, null); assert.equal(rows[1].nutrition.logged, 0)
 })
+test('ordre 3133: kostdage tæller fra klientens første dag, ellers 7', async () => {
+  const { weeklyReportLines } = await import('./WeeklyReport.mjs')
+  const linje = (nu, opts) => text(weeklyReportLines(nu, opts)).match(/Kostdage logget: [^ ]+/)[0]
+  const r = row(fixture())
+  assert.equal(linje(r, undefined), 'Kostdage logget: 2/7')
+  assert.equal(linje(r, { startDay: '2026-10-20', day: today }), 'Kostdage logget: 2/7') // gammel klient
+  assert.equal(linje(r, { startDay: '2026-10-28', day: today }), 'Kostdage logget: 2/7') // første dag er vinduets første
+  assert.equal(linje(r, { startDay: '2026-10-29', day: today }), 'Kostdage logget: 2/6')
+  assert.equal(linje(r, { startDay: '2026-11-01', day: today }), 'Kostdage logget: 2/3') // ny klient, tre dage inde
+})
