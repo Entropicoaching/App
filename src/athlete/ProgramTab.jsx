@@ -6,7 +6,6 @@ import OpvarmStige from './WarmupLadderView.mjs'
 import { upcomingProgramWeek, programDayPreview, vaelgNaestePas } from './programNaesteUge.mjs'
 import IntensityExplanation from './IntensityExplanation.jsx'
 import { createElement } from 'react'
-import ProgramEnkel from '../entropi2/enkel/ProgramEnkel.mjs'
 import { blockWeeks, renderProgramBlockOverview, DEFAULT_ENTROPI2 } from './programBlockOverview.mjs'
 import RestDays from './RestDays.jsx'
 import { isRestSession } from './restDays.mjs'
@@ -374,10 +373,27 @@ export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'unde
   return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
 }
 
-// Ordre 3190: enkel visning (atletens valg under Mig) viser ugens pas som en ren liste med "Pas lavet";
-// "Ret" åbner denne almindelige visning. Slået fra er alt som før.
+// Ordre 3190: enkel visning (atletens valg under Mig, nøglen fra src/enkelVisning.js) viser ugens pas som en ren liste
+// med "Pas lavet"; "Ret" åbner denne almindelige visning. Listen hentes først, når valget er slået til; slået fra,
+// eller fejler hentningen, er alt som før.
+const ENKEL_VISNING_PREFIX = 'entropi_enkel_visning:'
+function enkelVisningTil(athleteId) {
+  try { return !!athleteId && globalThis.localStorage?.getItem(ENKEL_VISNING_PREFIX + athleteId) === '1' } catch { return false }
+}
 export default function ProgramTab(props) {
-  return createElement(ProgramEnkel, { Fuld: ProgramTabFuld, props })
+  const enkel = props.readOnly !== true && enkelVisningTil(props.athlete?.id)
+  const [enkelModul, setEnkelModul] = useState(null)
+  useEffect(() => {
+    if (!enkel || enkelModul) return undefined
+    let active = true
+    import('../entropi2/enkel/ProgramEnkel.mjs').then(
+      mod => { if (active) setEnkelModul({ Enkel: mod.default }) },
+      () => { if (active) setEnkelModul({ fejl: true }) })
+    return () => { active = false }
+  }, [enkel, enkelModul])
+  if (enkel && enkelModul?.Enkel) return createElement(enkelModul.Enkel, { Fuld: ProgramTabFuld, props })
+  if (enkel && !enkelModul) return null
+  return createElement(ProgramTabFuld, props)
 }
 
 function ProgramTabFuld({

@@ -207,7 +207,12 @@ test('3190: koblet i HomeSession, ProgramTab og Mig; låste AthleteView og Dashb
   const home = readFileSync(new URL('../home/HomeSession.mjs', import.meta.url), 'utf8')
   assert.match(home, /props\.readOnly !== true && props\.coachOwnTraining !== true &&\s*typeof props\.onLogSet === 'function' && isEnkelVisning\(athleteId, props\.storage\)/)
   assert.match(home, /import\('\.\.\/enkel\/EnkelUge\.mjs'\)/, 'listen hentes lazy, så bundlegrænsen holder')
-  assert.match(readFileSync(new URL('../../athlete/ProgramTab.jsx', import.meta.url), 'utf8'), /createElement\(ProgramEnkel, \{ Fuld: ProgramTabFuld, props \}\)/)
+  const program = readFileSync(new URL('../../athlete/ProgramTab.jsx', import.meta.url), 'utf8')
+  assert.match(program, /import\('\.\.\/entropi2\/enkel\/ProgramEnkel\.mjs'\)/, 'Program henter listen lazy; ingen ny statisk import i de lukkede lister')
+  assert.match(program, /createElement\(enkelModul\.Enkel, \{ Fuld: ProgramTabFuld, props \}\)/)
+  // ProgramTab læser samme nøgle som enkelVisning.js.
+  const storage = memory(); setEnkelVisning(ATLET, true, storage)
+  assert.ok(storage.map.has(program.match(/ENKEL_VISNING_PREFIX = '([^']+)'/)[1] + ATLET))
   assert.match(readFileSync(new URL('../../athlete/RestPauseFooter.jsx', import.meta.url), 'utf8'), /isEnkelVisning\(athleteId\)\) return null/)
   for (const locked of ['../../AthleteView.jsx', '../../Dashboard.jsx'])
     assert.doesNotMatch(readFileSync(new URL(locked, import.meta.url), 'utf8'), /enkelVisning|EnkelUge|ProgramEnkel/)
