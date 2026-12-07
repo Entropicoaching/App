@@ -196,9 +196,6 @@ export function lavLaesninger({
       return
     }
     if (data) {
-      // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
-      data = await import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, data)).catch(() => data)
-      if (isSessionCurrent() === false) return
       // Ordre 3056: program og parathed startes samtidig med kostpakken, ikke efter den.
       // Svarene venter på porten, der åbnes, når atleten er sat, og aldrig, hvis sessionen skiftede imens.
       // Dagens kostlog bliver efter setAthlete: værtens effekt læser den også, og delKald deler kun kald i luften.
@@ -207,11 +204,17 @@ export function lavLaesninger({
       fetchProgram(data.id, port)
       fetchReadiness(data.id, port)
       try {
+        // Ordre 3094: coachens mobilitetsvalg (ordre 2993) læses samtidig med kostpakken og programmet, ikke før dem.
+        // Dynamisk import: importgrafen er uændret, og en fejl giver rækken uændret. Atleten sættes først med begge svar, så mobilitetskortet ikke blinker.
+        const raekke = data
+        const mobilitet = import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, raekke)).catch(() => raekke)
         // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
-        if (!coachAthleteId) {
-          data = await medKostPakke(supabase, data)
-          if (isSessionCurrent() === false) return
-        }
+        const kostPakke = coachAthleteId ? undefined : laesKostPakke(supabase, raekke.id)
+        data = await mobilitet
+        // Feltet sættes på den række, der sættes som atlet (se medKostPakke); mobilitetsrækken er en kopi.
+        const pakke = await kostPakke
+        if (isSessionCurrent() === false) return
+        if (pakke !== undefined && data != null && typeof data === 'object') data.kostPakke = pakke
         setOfflineSnapshotAt(null)
         rememberForOffline({ athlete: data })
         if (!coachAthleteId) {
