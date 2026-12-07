@@ -72,13 +72,37 @@ export function saveSendStatus(athleteId, weekStart, status, supplied) {
   } catch { return false }
 }
 
+// Ordre 3198 (F10): én kø pr. atlet og uge. Et Send venter, til det forrige er færdigt, så genforsøget
+// ved åbning og et manuelt Send aldrig er i luften samtidig, og en ældre version ikke kan lande sidst.
+const queues = new Map()
+export function sendOnce(key, task) {
+  const run = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(task)
+  queues.set(key, run)
+  run.catch(() => {}).finally(() => { if (queues.get(key) === run) queues.delete(key) })
+  return run
+}
+
 // Ordre 2974: Send med telefonens status ("pending" før, "sent" efter), delt af Hjems check-in-kort og det, der åbner selv.
-export async function sendOgHusk({ client, athleteId, weekStart, draft, storage }) {
-  saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
-  const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft })
-  if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
-  else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
-  return result
+// Ordre 3198: draft kan være en funktion, der læses først, når det er dette Sends tur i køen (genforsøget sender
+// altså den nyeste gemte kladde); onlyIfPending springer over, hvis et andet Send allerede er nået frem.
+export function sendOgHusk({ client, athleteId, weekStart, draft, storage, onlyIfPending = false }) {
+  return sendOnce(sendKey(athleteId, weekStart) ?? 'ugyldig', async () => {
+    if (onlyIfPending && loadSendStatus(athleteId, weekStart, storage)?.state !== 'pending') return { state: 'skipped' }
+    const current = typeof draft === 'function' ? draft() : draft
+    if (!current) return { state: 'skipped' }
+    saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
+    const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft: current })
+    if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
+    else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
+    return result
+  })
+}
+
+// Ordre 3198 (F32): "Slet kladde" fjerner et ventende Send, så der ikke står "Ikke sendt endnu" for en kladde,
+// der ikke findes. Et Send, der er nået frem, bliver stående; rækken ligger hos coachen.
+export function clearPendingSend(athleteId, weekStart, storage) {
+  if (loadSendStatus(athleteId, weekStart, storage)?.state !== 'pending') return false
+  return saveSendStatus(athleteId, weekStart, null, storage)
 }
 
 const MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
