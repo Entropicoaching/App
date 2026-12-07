@@ -139,7 +139,7 @@ test('actual form acknowledgement updates closed counts only when confirmed and 
     assert.ok(!fold(f.root).open)
     f.p.exerciseLogs = [row('visible-a', 1, { logged_at: '2026-11-03T12:00:00Z' })]; f.view.update()
     expectCounts(f.root, waiting)
-    assert.equal(f.view.controller.state().phase, 'saving')
+    assert.deepEqual(f.view.controller.state().saving, ['visible-a_1'])
     acknowledge({ phase: 'saved' }); await tick()
     expectCounts(f.root, '1 registreret · 5 tilbage')
     assert.ok(!fold(f.root).open)

@@ -11,6 +11,7 @@ import { entropi2Enabled } from '../entropi2/flag.mjs'
 import { shouldShowPainHistory } from '../entropi2/tracking/smerte/painRead.mjs'
 import { dayPainOn, dayNumbersOn } from '../entropi2/u7/coachDayPain.mjs'
 import CoachWeeklyCheckin from '../entropi2/checkin/CoachWeeklyCheckin.mjs'
+import NaesteUgeLinje from '../entropi2/checkin/NaesteUgeLinje.mjs'
 
 // Dansk dato for seneste check-in: "i går" eller "fre. 14. nov." (dato uden klokkeslæt, regnet som kalenderdag).
 function senesteCheckinDato(day, todayStr) {
@@ -75,7 +76,7 @@ export default function OversigtTab({
                 const prevR = athleteReadiness.find(r => r.logged_date < todayStr)
                 if (!todayR && !prevR) return (
                   <div style={{ ...s.card, marginBottom: '1.5rem', color: '#7a7770', fontSize: '0.78rem' }}>
-                    Ingen check-in logget i dag endnu.
+                    Ingen dagsform i dag.
                   </div>
                 )
                 // Ingen række i dag: vis den seneste, dæmpet og med datoen. Ældre end 7 dage kun med datoen.
@@ -155,6 +156,7 @@ export default function OversigtTab({
                 )
               })()}
               <CoachWeeklyCheckin key={a.id} athleteId={a.id} />
+              {coachTabCleanup === true && <NaesteUgeLinje key={`naeste-${a.id}`} athleteId={a.id} weeks={weeks} setActiveTab={setActiveTab} />}
               </div>
               {entropi2Enabled() === true && shouldShowPainHistory({ enabled: true, athleteId: a.id,
                 asOf: calendarDay(), readiness: athleteReadiness }) && <LazyBoundary

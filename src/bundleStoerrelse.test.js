@@ -15,14 +15,36 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 2600: coachens Oversigt, Log og Kost & mål er egne chunks; Dashboard 208727 -> 155646, samlet +0,7 % (fanerne
 // ligger nu i egne filer, der kun hentes ved brug eller forhentes).
 // ORDRE 3008: main var over grænsen uden 2991 (1002251 mod 1001746) efter 2969, 2982 og 2985; samlet hævet 954044 -> 960000 (+0,6 %).
-const TAL = { samletGzipJs: 960000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3100: de samlede PASS-grene (3050 til 3094) vokser samlet til 1008669; tallet hæves 960000 -> 963810 som i 3011p (+0,4 %).
+const TAL = { samletGzipJs: 963810, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
+
+// ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
+const statiskeImports = (mappe, start) => {
+  const set = new Set()
+  const besoeg = (f) => {
+    if (set.has(f)) return
+    set.add(f)
+    for (const m of readFileSync(join(mappe, f), 'utf-8').matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) besoeg(m[1])
+  }
+  besoeg(start)
+  return [...set]
+}
 
 test('samlet gzip-JS og skærmenes chunks er højst 5 % over maalingen fra 2566r', { timeout: 240000 }, () => {
   const ud = mkdtempSync(join(tmpdir(), 'entropi-bundle-'))
   try {
     execFileSync(process.execPath, [join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--outDir', ud, '--emptyOutDir'], { cwd: ROOT, stdio: 'pipe' })
     const filer = readdirSync(join(ud, 'assets')).filter(f => f.endsWith('.js'))
+    // ORDRE 3057: atletens start (index + AthleteView) må ikke hente coachens delte chunk, og coachens start ikke atletens.
+    const fil = navn => filer.find(f => f.startsWith(navn + '-'))
+    for (const navn of ['index', 'AthleteView', 'Dashboard', 'delt-coach', 'delt-atlet']) assert.ok(fil(navn), `${navn}-*.js blev ikke fundet i bygget`)
+    const assets = join(ud, 'assets')
+    const indgang = statiskeImports(assets, fil('index'))
+    const atletStart = [...indgang, ...statiskeImports(assets, fil('AthleteView'))]
+    const coachStart = [...indgang, ...statiskeImports(assets, fil('Dashboard'))]
+    assert.deepEqual(atletStart.filter(f => f.startsWith('delt-coach-')), [], `atletens start henter delt-coach: ${atletStart.join(', ')}`)
+    assert.deepEqual(coachStart.filter(f => f.startsWith('delt-atlet-')), [], `coachens start henter delt-atlet: ${coachStart.join(', ')}`)
     const gz = f => gzipSync(readFileSync(join(ud, 'assets', f))).length
     const sum = filer.reduce((a, f) => a + gz(f), 0)
     const af = navn => filer.filter(f => f.startsWith(navn + '-')).reduce((a, f) => a + gz(f), 0)

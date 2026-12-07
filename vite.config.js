@@ -165,14 +165,17 @@ function smaaDeltGrupper() {
     const norm = (p) => p.split('\\').join('/')
     const coach = new Set([...statiskeModuler(join(__dirname, 'src/Dashboard.jsx'))].map(norm))
     const atlet = new Set([...statiskeModuler(join(__dirname, 'src/AthleteView.jsx'))].map(norm))
+    // ORDRE 3057: indgangens egne moduler (fx athleteOnboarding.js) går i delt-start; ellers trækker
+    // rolldown dem ind i delt-coach, og atletens start henter hele coachens chunk.
+    const start = new Set([...statiskeModuler(join(__dirname, 'src/main.jsx'))].map(norm))
     const skaerme = (id) => /\/src\/(Dashboard|AthleteView)\.jsx$/.test(id)
     const rent = (id) => norm(id).split('?')[0]
     return [
       // React og react-dom i egen chunk som før; ellers trækkes de ind i en skærmgruppe (og den anden skærm henter så den).
       { name: 'react', priority: 5, test: /node_modules\/(react|react-dom|scheduler)\// },
-      { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && coach.has(i) && atlet.has(i) } },
-      { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && coach.has(i) && !atlet.has(i) } },
-      { name: 'delt-atlet', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && atlet.has(i) && !coach.has(i) } },
+      { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && (start.has(i) || (coach.has(i) && atlet.has(i))) } },
+      { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && coach.has(i) && !atlet.has(i) } },
+      { name: 'delt-atlet', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && atlet.has(i) && !coach.has(i) } },
     ]
   } catch {
     return []

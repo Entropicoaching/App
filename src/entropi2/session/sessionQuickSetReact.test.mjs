@@ -48,10 +48,11 @@ test('real React SessionScreen: one submit, prop refresh, next defaults/focus, O
     await act(async () => rerender())
     await submit('Godkendt')
     assert.equal(f.calls.length, 0)
+    // Ordre 3086: næste sæt kan bruges straks, mens det første gemmes i baggrunden.
     for (const field of host.querySelector('form').querySelectorAll('button,input,textarea,fieldset'))
-      assert.equal(field.disabled, true)
-    assert.match(host.querySelector('[data-announce]').textContent, /Gemmer sættet. Vent på svar/)
-    assert.ok(host.querySelectorAll('button').find(n => n.textContent === 'Afventer svar').disabled)
+      assert.equal(field.disabled, false)
+    assert.doesNotMatch(host.querySelector('[data-announce]').textContent, /Vent på svar/)
+    assert.equal(host.querySelectorAll('button').find(n => n.textContent === 'Afventer svar'), undefined)
     await act(async () => { release(); await Promise.resolve(); rerender() })
     f.p.onLogSet = write
     await act(async () => rerender())

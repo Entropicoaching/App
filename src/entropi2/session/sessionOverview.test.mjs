@@ -169,13 +169,17 @@ test('pending save keeps inspection usable, cannot be duplicated, and updates ne
   const f = setup(t)
   f.p.onLogSet = (...args) => { f.calls.push(args); return new Promise(r => { resolve = r }) }
   submit(f.root)
-  assert.equal(f.view.controller.state().phase, 'saving')
+  assert.deepEqual(f.view.controller.state().saving, ['oa_1'])
   toggle(fold(f.root)); toggle(fold(f.root, 'overview-1'))
   const inspection = fold(f.root, 'overview-1').querySelector('summary'); inspection.focus()
   assert.equal(statuses(fold(f.root))[0], 'waiting')
+  // Ordre 3086: næste sæts felter er ikke låst, så "Tilbage til dit sæt" går direkte til vægten.
   button(f.root, 'Tilbage til dit sæt').click()
-  assert.equal(f.root.ownerDocument.activeElement, f.root.querySelector('[data-heading]'))
-  toggle(fold(f.root)); inspection.focus(); submit(f.root)
+  assert.equal(f.root.ownerDocument.activeElement, f.root.querySelector('[data-field="weight"]'))
+  // Ordre 3086: formularen står allerede på næste sæt; det sæt, der gemmes, kan ikke godkendes igen.
+  toggle(fold(f.root)); inspection.focus()
+  const c = f.view.controller, s = c.state()
+  assert.equal(s.key, 'oa_2'); assert.equal(await c.approve('oa_1', s.input, s.selection.stamp), false)
   assert.equal(f.calls.length, 1)
   f.p.exerciseLogs = [row('oa', 1)]; f.view.update()
   assert.equal(statuses(fold(f.root))[0], 'waiting')
