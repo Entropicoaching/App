@@ -65,11 +65,14 @@ function historyReachedText(reached) {
 export function dinUgeLinjer(s) {
   if (!s?.historyRows?.length) return null
   const targets = s.profileTargets || s.targets
-  const weeks = weeklyTrend(s.historyRows, targets, s.date)
+  // 3194: kun uger med mindst én logget dag; trendlinjen kun ved to uger eller flere, ellers gentager den ugelinjerne.
+  const weeks = weeklyTrend(s.historyRows, targets, s.date).filter(week => week.loggedDays > 0)
   return {
     tekst: weekText(s.historyRows, targets, s.date, { compact: true }),
-    trend: weeks.length ? 'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ') + ' · ældste først, denne uge indtil nu.' : null,
-    uger: weeks.map(week => weekAverageText(week, macroAverages(s.historyRows, week.weekStart, week.weekEnd < s.date ? week.weekEnd : s.date))),
+    trend: weeks.length >= 2 ? 'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ') + ' · ældste først, denne uge indtil nu.' : null,
+    uger: weeks.length
+      ? weeks.map(week => weekAverageText(week, macroAverages(s.historyRows, week.weekStart, week.weekEnd < s.date ? week.weekEnd : s.date)))
+      : ['Ingen log de seneste fire uger.'],
   }
 }
 

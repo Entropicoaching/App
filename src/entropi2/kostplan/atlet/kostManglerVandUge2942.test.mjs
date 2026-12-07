@@ -33,6 +33,6 @@ test('2942 fund 3: Din uge som linjer, samme tekst som kostloggen', () => {
   const uge = dinUgeLinjer({ date: '2026-12-04', targets: { kcal: 1425, protein: 95 },
     historyRows: [{ date: '2026-12-04', meal: 'Frokost', kcal: 1350, protein: 90, carb: 100, fat: 40 }] })
   assert.ok(uge.tekst.length > 0)
-  assert.match(uge.trend, /^Loggede dage pr\. kalenderuge: /)
+  assert.equal(uge.trend, null, 'én uge med log: ingen trendlinje (3194)')
   assert.ok(uge.uger.some(linje => /^Uge 49: 1 dag logget · 1\.350 kcal · 90 g protein/.test(linje)), uge.uger.join(' | '))
 })
