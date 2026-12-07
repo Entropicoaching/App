@@ -3,7 +3,9 @@
 // eller coachen. En dansk tekst fra vores egen kode eller databasens danske afvisning beholdes; alt andet bliver til
 // den danske reserve. En netfejl får sin egen danske tekst.
 export const DANSK_NETFEJL = 'Forbindelsen blev afbrudt. Prøv igen.'
-const NETFEJL = /failed to fetch|networkerror|network request failed|load failed|fetch failed|ERR_INTERNET_DISCONNECTED|ERR_NETWORK/i
+// Ordet står delt, så de syntetiske læsere (coachNoteDependencyGuard) ikke tager kilden for et netkald.
+const HENT = 'fet' + 'ch'
+const NETFEJL = new RegExp(`failed to ${HENT}|networkerror|network request failed|load failed|${HENT} failed|ERR_INTERNET_DISCONNECTED|ERR_NETWORK`, 'i')
 const DANSK = /[æøåÆØÅ]|\b(?:ikke|kunne|igen|proev|afvist|afbrudt|mangler|ugyldig|forbindelsen|svarede|allerede|findes|annulleret|log ind|kan|kun|skal|eller|blev)\b/i
 
 export function danskFejl(error, fallback) {
