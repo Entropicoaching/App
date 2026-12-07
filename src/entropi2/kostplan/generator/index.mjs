@@ -77,10 +77,12 @@ export function generateGramPlan(input) {
     min: row.minGrams, max: row.maxGrams }))
   const udenfor = (key, k, g) => Math.abs(rows.reduce((sum, row, i) => sum + row.macros[k] * g[i] / 100, 0) - target[key]) > tolerance[key]
   const faerdig = g => !udenfor('kcal', 0, g) && !udenfor('protein', 1, g)
+  // Ordre 3227: en justering må ikke skubbe fedt eller kulhydrat ud af deres tolerance (ukendt er ikke nul, se amount()).
+  const alleInde = g => faerdig(g) && !udenfor('carb', 2, g) && !udenfor('fat', 3, g)
   // Tolerancen er max(5 %, absolut grænse), så realistiske dage ligger inden for 5 %. Justeringen bruges kun, når den
   // faktisk får begge inden for tolerancen; ellers beholdes søgningens bedste gitterpunkt.
   const justeret = faerdig(solved) ? null : juster(poster, { kcal: target.kcal, protein: target.protein }, undefined, GENERATOR_POLICY.stepGrams)
-  const grams = justeret && faerdig(justeret) ? justeret : solved
+  const grams = justeret && alleInde(justeret) ? justeret : solved
   const totals = Object.fromEntries(KEYS.map((key, k) => [key,
     rows.reduce((sum, row, i) => sum + row.macros[k] * grams[i] / 100, 0)]))
   const deviation = Object.fromEntries(KEYS.map(key => {

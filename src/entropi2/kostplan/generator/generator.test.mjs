@@ -178,3 +178,12 @@ test('search budget accepts 64 bounded portions and rejects larger days', () => 
   assert.throws(() => generateGramPlan(input), /64/)
   assert.equal(GENERATOR_POLICY.stepGrams, 5)
 })
+
+test('ordre 3227: justering af kcal og protein skubber ikke fedt eller kulhydrat ud af tolerancen', () => {
+  const cases = [[3, { kcal: 3099, protein: 199, carb: 427, fat: 94 }], [2, { kcal: 3770, protein: 228, carb: 448, fat: 99 }]]
+  for (const [dag, targets] of cases) {
+    const result = generateGramPlan({ ...strengthDays()[dag].input, targets })
+    assert.equal(result.deviation.carb.withinTolerance, true, `kulhydrat ${result.deviation.carb.delta}`)
+    assert.equal(result.deviation.fat.withinTolerance, true, `fedt ${result.deviation.fat.delta}`)
+  }
+})
