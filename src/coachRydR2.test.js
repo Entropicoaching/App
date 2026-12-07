@@ -76,12 +76,12 @@ test('counterexample: absent context gets guidance, null suppresses it, handlers
  assert.deepEqual(calls,Array(2).fill(['program',null,false,'log',null,false,'beskeder',null,false]).flat())
 })
 
-// Ordre 3075: ProfilHoved viser koeteksten kun med begge kontekster; den aeldre baseline gjorde ikke, saa den sammenlignes uden.
+// Ordre 3075: ProfilHoved viser koeteksten kun med begge kontekster; den aeldre baseline gjorde ikke, saa udfyldt sammenlignes med tilstanden 'last', hvis tekst er ens i begge.
 test('counterexample: OFF and absent flag match newest baseline with empty or populated data',async()=>{
  for(const name of ['ForsideView','ProfilHoved','VideoReviewModal']) {
   const Final=await load(name+'.jsx'),Base=await baseline(name+'.jsx')
   for(const isMobile of [false,true]) for(const flag of [undefined,false]) for(const filled of [false,true]) {
-   const props=name==='VideoReviewModal'?video('draft',isMobile,filled?{strength:{title:'God start',evidence:'Testgrundlag'}}:undefined):{...common,isMobile,...(filled&&name!=='ProfilHoved'?{profilePriorityContext:{summary:'En sag',label:'Svar',color:'#fff'}}:{})}
+   const props=name==='VideoReviewModal'?video('draft',isMobile,filled?{strength:{title:'God start',evidence:'Testgrundlag'}}:undefined):{...common,isMobile,...(filled?{...(name==='ProfilHoved'?{priorityQueueContext:{state:'last'}}:{}),profilePriorityContext:{summary:'En sag',label:'Svar',color:'#fff'}}:{})}
    assert.deepEqual(normalized(Final({...props,coachRyd:flag})),normalized(Base({...props,coachRyd:flag})))
   }
  }
