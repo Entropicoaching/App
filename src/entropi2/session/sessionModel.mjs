@@ -328,26 +328,28 @@ export function createSessionController(latest, changed = () => {}) {
       const before = chain, waits = queueLength > 0
       let release
       chain = new Promise(done => { release = done }); queueLength++
-      writes.set(id, write); error = ''; changed()
+      writes.set(id, write); error = ''
       let storageFailed = false
-      // The write is still this view's: same lifetime, plan and open session, and not rolled back.
-      const own = () => !dead && lifetime === startedIn && write.phase === 'saving' && writes.get(id) === write &&
-        latest().readOnly !== true && programStamp(latest()) === stamp && !!resolve(latest())
+      // The athlete approved this exact set of this plan, and nothing has saved or rolled it back since.
+      const sendable = () => { const current = latest(), row = rowFor(current, expected)
+        return write.phase === 'saving' && writes.get(id) === write && current.readOnly !== true &&
+          programStamp(current) === stamp && (!row || row._optimistic) && !queued(current, expected) && !parked(current, expected) &&
+          typeof current.onLogSet === 'function' && typeof current.parsePlannedRpe === 'function' }
+      // A first write is revoked by its own notification as before. A set that waited was already shown as done:
+      // closing or unmounting the view must not drop it, only a plan, owner or read-only change does.
+      const live = () => waits || (!dead && lifetime === startedIn && !!resolve(latest()) &&
+        state().open && !state().summary && state().selection?.stamp === stamp)
       try {
+        changed()
         // An earlier set is still being saved: this one waits its turn in the background.
         if (waits) await before
         // Re-read after notifications and waiting: no retained exercise or callback crosses a plan change.
-        const current = latest(), valid = state(), row = rowFor(current, expected)
-        // A set that waited was already approved in an open session; closing the dialog does not drop it.
-        if (!own() || (!waits && (!valid.open || valid.summary)) || valid.selection?.stamp !== stamp ||
-            (row && !row._optimistic) || queued(current, expected) || parked(current, expected) ||
-            typeof current.onLogSet !== 'function' || typeof current.parsePlannedRpe !== 'function') {
-          cancel(write); return false
-        }
+        const current = latest()
+        if (!sendable() || !live()) { cancel(write); return false }
         try {
           const plannedRpe = current.parsePlannedRpe(n.exercise.intensity)
           // A supplied parser may synchronously invalidate/dispose this view too.
-          if (!own() || (!waits && (!state().open || state().summary))) { cancel(write); return false }
+          if (!sendable() || !live()) { cancel(write); return false }
           const result = await current.onLogSet(n.exercise, n.setNumber, n.totalSets,
             Number(input.reps), plannedRpe, input, { preserveMissingRpe: true, sessionOnly: true })
           // The pinned callback resolves undefined on both success and handled error.

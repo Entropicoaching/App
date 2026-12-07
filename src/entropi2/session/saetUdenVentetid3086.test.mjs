@@ -82,14 +82,20 @@ test('i visningen er Godkend åben straks, og en fejl viser Prøv igen ved det r
   } finally { view.dispose() }
 })
 
-test('lukkes passet, mens et sæt venter, sendes det stadig; ved nedlukning sendes intet nyt', async () => {
+test('lukkes eller nedlægges visningen, mens et sæt venter, sendes det stadig; ved planskift sendes det ikke', async () => {
   const { f, c, approve, answers } = slowHost()
   const first = approve(), second = approve()
   c.close()
   answers[0]('saved'); await first; await flush()
   assert.equal(answers.length, 2); answers[1]('saved'); assert.equal(await second, true)
   assert.deepEqual(f.p.exerciseLogs.map(row => row.set_number), [1, 2])
+  // Faneskift nedlægger visningen: det godkendte, ventende sæt sendes alligevel, én gang.
   const g = slowHost(), one = g.approve(), two = g.approve()
-  g.c.dispose(); g.answers[0]('saved'); await one; assert.equal(await two, false)
-  assert.equal(g.answers.length, 1)
+  g.c.dispose(); g.answers[0]('saved'); await one; await flush()
+  assert.equal(g.answers.length, 2); g.answers[1]('saved'); await two
+  assert.deepEqual(g.f.p.exerciseLogs.map(row => row.set_number), [1, 2])
+  // Planen ændres, før sæt 2 er sendt: intet sæt skrives på en gammel plan.
+  const h = slowHost(), a = h.approve(), b = h.approve()
+  h.f.exercise.reps = '6'; h.answers[0]('saved'); await a
+  assert.equal(await b, false); assert.equal(h.answers.length, 1)
 })
