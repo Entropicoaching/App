@@ -14,7 +14,9 @@ function tests(dir) {
 }
 
 const files = [...tests(join(root, 'src')), ...tests(join(root, 'public'))].sort().map(file => relative(root, file))
-const flags = ['--test', '--test-concurrency=1']
+// 3062: filer koeres 3 ad gangen (8 kerner); TEST_CONCURRENCY=1 giver den gamle serielle kørsel.
+const concurrency = Math.max(1, Number(process.env.TEST_CONCURRENCY) || 3)
+const flags = ['--test', `--test-concurrency=${concurrency}`]
 // Conservative upper bound for Windows quoting, including escaped backslashes,
 // separators and the executable. Leave headroom below the 32767-character limit.
 const argumentLength = value => 2 * value.length + 3
