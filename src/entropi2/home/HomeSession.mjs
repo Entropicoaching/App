@@ -25,9 +25,29 @@ function HomeCheckinAabner(props) {
   return Kort ? h(Kort, props) : null
 }
 
+// Ordre 2988: "Film sættet" lukker passet og åbner videocoachen (dialogen "VideoCoach" i AthleteView, der er låst).
+// Når dialogen har stået og forsvinder igen, åbnes samme pas igen; sættene er gemt, så atleten står ved næste sæt.
+function reopenAfterFilm(bridge, doc) {
+  const target = bridge.chosen()
+  const Observer = globalThis.MutationObserver
+  if (!target || !doc?.body || typeof Observer !== 'function') return () => {}
+  const isOpen = () => !!doc.querySelector('[role="dialog"][aria-label="VideoCoach"]')
+  let seen = false, done = false, giveUp = null, watcher = null
+  const stop = () => { done = true; watcher?.disconnect(); clearTimeout(giveUp) }
+  watcher = new Observer(() => {
+    if (done) return
+    if (isOpen()) { seen = true; clearTimeout(giveUp); return }
+    if (seen) { stop(); bridge.start(target.sessionId, target.weekId) }
+  })
+  watcher.observe(doc.body, { childList: true, subtree: true })
+  if (isOpen()) seen = true
+  else giveUp = setTimeout(stop, 5000)
+  return stop
+}
+
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(props) {
-  const root = useRef(null), latest = useRef(props), bridge = useRef(null)
+  const root = useRef(null), latest = useRef(props), bridge = useRef(null), stopFilm = useRef(null)
   const records = useRef(null)
   if (!records.current) records.current = createSessionRecordReceipts()
   const [loading, setLoading] = useState(false)
@@ -53,6 +73,15 @@ export default function HomeSession(props) {
   // Ordre 2033f: atletens eget valg under Mig (huskes pr. atlet paa telefonen); kun visningen af pausetimeren.
   // Ordre 2781: coachens videofokus ved øvelsens løft, læst fra de delte videoer Hjem allerede har.
   if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
+  if (props.enabled === true && typeof props.onFilmSet === 'function') {
+    const openVideo = props.onFilmSet
+    latest.current.onFilmSet = (...args) => {
+      stopFilm.current?.()
+      const result = openVideo(...args)
+      stopFilm.current = bridge.current ? reopenAfterFilm(bridge.current, globalThis.document) : null
+      return result
+    }
+  }
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
   // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
   if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)
@@ -95,7 +124,7 @@ export default function HomeSession(props) {
     bridge.current = mountHomeSession(root.current, () => latest.current, {
       onLoadingChange: value => { if (active) setLoading(value) },
     })
-    return () => { active = false; bridge.current.dispose(); bridge.current = null }
+    return () => { active = false; stopFilm.current?.(); stopFilm.current = null; bridge.current.dispose(); bridge.current = null }
   }, [props.enabled])
   useEffect(() => { bridge.current?.update() })
   if (props.enabled !== true) return null
