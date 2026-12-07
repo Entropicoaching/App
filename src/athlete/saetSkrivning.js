@@ -38,6 +38,62 @@ const OFFLINE_ERROR = { code: 'OFFLINE', message: 'Ingen forbindelse' }
 let flushInFlight = false
 // ORDRE 456 (A3): samme for køen af vurderinger.
 let ratingFlushInFlight = false
+// Ordre 3213 (F16 i plan 3181): en vurdering, der lægges i køen, mens en runde
+// sender, tages med i samme runde (før ventede den til næste 'online').
+let ratingRerun = false
+// Ordre 3213: ventende vurderinger og rekord-rækker prøves igen, når fanen
+// bliver synlig, og hvert 20. sekund, så længe der ligger nogen, også uden sæt
+// i køen (AthleteView's 20 s-runde kører kun ved ventende sæt). 'online',
+// 'entropi:forbindelse' og app-åbning går allerede gennem flushOfflineSets.
+// Afsenderen er den seneste fra saetSkrivning (under træningsvagten); stopper,
+// når køerne er tomme, eller når der ikke er logget ind.
+const VENTENDE_INTERVAL_MS = 20000
+let ventende = null
+let ventendeTimer = null
+let ventendeLytter = false
+
+function harVentende(athleteId) {
+  return Object.keys(loadQueuedRatings(athleteId)).length > 0 || Object.keys(loadQueuedRecords(athleteId)).length > 0
+}
+
+// Ligger Supabase-sessionen i lageret (som readStoredSession i offlineSession.js;
+// her uden import, så testernes stubbe af offlineSession.js passer)? Efter
+// log ud er den væk, og et gammelt pas sender ikke mere.
+function loggetInd() {
+  try {
+    const s = globalThis.localStorage
+    if (!s) return false
+    const keys = typeof s.length === 'number' ? Array.from({ length: s.length }, (_, i) => s.key(i)) : Object.keys(s)
+    return keys.some(k => typeof k === 'string' && k.startsWith('sb-') && k.endsWith('-auth-token') && s.getItem(k))
+  } catch {
+    return false
+  }
+}
+
+function stopVentende() {
+  if (ventendeTimer) clearInterval(ventendeTimer)
+  ventendeTimer = null
+  ventende = null
+}
+
+function proevVentendeIgen() {
+  const v = ventende
+  if (!v) return
+  if (!harVentende(v.athleteId) || !loggetInd()) { stopVentende(); return }
+  if (browserSaysOffline()) return
+  Promise.resolve().then(v.send).catch(() => { if (ventende === v) stopVentende() })
+}
+
+function holdVentendeIgen(athleteId, send) {
+  ventende = { athleteId, send }
+  if (!ventendeLytter && globalThis.document?.addEventListener) {
+    ventendeLytter = true
+    globalThis.document.addEventListener('visibilitychange', () => {
+      if (globalThis.document.visibilityState === 'visible') proevVentendeIgen()
+    })
+  }
+  if (!ventendeTimer && harVentende(athleteId)) ventendeTimer = setInterval(proevVentendeIgen, VENTENDE_INTERVAL_MS)
+}
 // ORDRE 456 (A5): rekord-rækkerne til personal_records skrives én ad gangen,
 // så to afsendelser af samme sæt (køen og det direkte svar) ikke begge skriver.
 let prKaede = Promise.resolve()
@@ -221,6 +277,7 @@ export function lavSaetSkrivning({
   async function gemRekordRaekke(pr = null) {
     if (!athlete?.id) return
     const lagt = pr ? saveQueuedRecord(athlete.id, pr) : false
+    holdVentendeIgen(athlete.id, sendVentende)
     const opgave = prKaede.then(async () => {
       if (browserSaysOffline()) return
       const koe = { ...loadQueuedRecords(athlete.id) }
@@ -257,6 +314,11 @@ export function lavSaetSkrivning({
     })
     prKaede = opgave.catch(() => {})
     return opgave
+  }
+
+  // Ordre 3213: runden, holdVentendeIgen kører uden sæt i køen.
+  function sendVentende() {
+    return Promise.all([sendVurderinger(), gemRekordRaekke()])
   }
 
   // ORDRE 422: er passet færdigt, når dette sæt (logget eller sprunget over)
@@ -812,24 +874,34 @@ export function lavSaetSkrivning({
 
   // ORDRE 456 (A3): sender køens vurderinger, én ad gangen. En fejl lader
   // resten ligge til næste runde ('online', app-åbning, flushOfflineSets).
+  // Ordre 3213: kaldt under en runde tages den nye vurdering med, før runden
+  // slutter (højst fem gennemløb, hvis lageret ikke kan rydde).
   async function sendVurderinger() {
-    if (!athlete?.id || ratingFlushInFlight || browserSaysOffline()) return
-    const koe = loadQueuedRatings(athlete.id)
-    if (!Object.keys(koe).length) return
+    if (!athlete?.id) return
+    holdVentendeIgen(athlete.id, sendVentende)
+    if (ratingFlushInFlight) { ratingRerun = true; return }
+    if (browserSaysOffline()) return
+    if (!Object.keys(loadQueuedRatings(athlete.id)).length) return
     ratingFlushInFlight = true
     try {
-      for (const [sessionId, v] of Object.entries(koe)) {
-        let markSent
-        const sent = new Promise((resolve) => { markSent = resolve })
-        const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('sessions').update({
-          athlete_rating: v.rating,
-          athlete_comment: v.comment || null,
-        }).eq('id', sessionId), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
-        if (error) {
-          if (!seemsOffline() && error.code !== 'SLOW_NET') logFrontendError('Vurdering af passet: afsendelse fejlede, ligger i køen', error, athlete.id)
-          break
+      for (let runde = 0; runde < 5; runde++) {
+        ratingRerun = false
+        let fejl = false
+        for (const [sessionId, v] of Object.entries(loadQueuedRatings(athlete.id))) {
+          let markSent
+          const sent = new Promise((resolve) => { markSent = resolve })
+          const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('sessions').update({
+            athlete_rating: v.rating,
+            athlete_comment: v.comment || null,
+          }).eq('id', sessionId), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
+          if (error) {
+            if (!seemsOffline() && error.code !== 'SLOW_NET') logFrontendError('Vurdering af passet: afsendelse fejlede, ligger i køen', error, athlete.id)
+            fejl = true
+            break
+          }
+          clearQueuedRatingIfSame(athlete.id, sessionId, v)
         }
-        clearQueuedRatingIfSame(athlete.id, sessionId, v)
+        if (fejl || !ratingRerun) break
       }
     } finally {
       ratingFlushInFlight = false
