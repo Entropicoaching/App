@@ -32,7 +32,8 @@ export async function readTodayPlan({ athleteId, today, client } = {}) {
     if (!plan || !Array.isArray(plan.meals) || !plan.meals.length) return null
     const kcal = Number.isFinite(plan.targets?.kcal) && plan.targets.kcal > 0 ? Math.round(plan.targets.kcal) : null
     const protein = Number.isFinite(plan.targets?.protein) && plan.targets.protein > 0 ? Math.round(plan.targets.protein) : null
-    return { athleteId, today, meals: plan.meals.length, kcal, protein, names: plan.meals.map(meal => String(meal?.name ?? '')) }
+    const friPct = Number.isFinite(plan.friPct) && plan.friPct > 0 ? plan.friPct : 0
+    return { athleteId, today, meals: plan.meals.length, kcal, protein, friPct, names: plan.meals.map(meal => String(meal?.name ?? '')) }
   } catch { return null }
 }
 
