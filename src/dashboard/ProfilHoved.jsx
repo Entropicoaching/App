@@ -130,7 +130,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
               <button onClick={() => setView(profileReturnView)} style={{ background: 'none', border: 'none', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', cursor: 'pointer', padding: 0 }}>
                 ← Tilbage til {profileReturnView === 'inbox' ? 'indbakken' : 'atleter'}
               </button>
-              {priorityQueueContext && (
+              {priorityQueueContext && profilePriorityContext && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <span style={{ color: priorityQueueContext.state === 'complete' ? '#6cba6c' : '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
                     {priorityQueueContext.state === 'complete'
@@ -149,7 +149,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
               )}
             </div>
 
-            {profilePriorityContext && (
+            {priorityQueueContext && profilePriorityContext && (
               <div style={{ ...s.card, marginBottom: '1rem', padding: '0.75rem 0.85rem', borderColor: `${profilePriorityContext.color}38`, background: `${profilePriorityContext.color}08` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
                   <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: profilePriorityContext.color, boxShadow: `0 0 0 3px ${profilePriorityContext.color}16` }} />
