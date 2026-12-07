@@ -329,7 +329,7 @@ export function createSessionController(latest, changed = () => {}) {
       let release
       chain = new Promise(done => { release = done }); queueLength++
       writes.set(id, write); error = ''
-      let storageFailed = false
+      let storageFailed = false, deletePending = false
       // The athlete approved this exact set of this plan, and nothing has saved or rolled it back since.
       const sendable = () => { const current = latest(), row = rowFor(current, expected)
         return write.phase === 'saving' && writes.get(id) === write && current.readOnly !== true &&
@@ -356,6 +356,7 @@ export function createSessionController(latest, changed = () => {}) {
           // Never infer success from resolution, an optimistic row, or setConfirm=saved.
           write.phase = ['saved', 'queued', 'parked', 'error'].includes(result?.phase) ? result.phase : result === false ? 'error' : 'settled'
           storageFailed = result?.storageFailed
+          deletePending = result?.deletePending === true
         } catch {
           write.phase = 'error'
         }
@@ -365,7 +366,8 @@ export function createSessionController(latest, changed = () => {}) {
       } finally { queueLength--; release() }
       // The host still owns an already-started write; only its stale UI response is revoked.
       if (dead || lifetime !== startedIn || !resolve(latest())) return false
-      if (storageFailed) error = 'Sættet kunne ikke gemmes lokalt. Behold passet åbent og prøv igen, når der er net.'
+      if (deletePending) error = 'Vent et øjeblik, sættet slettes stadig.'
+      else if (storageFailed) error = 'Sættet kunne ikke gemmes lokalt. Behold passet åbent og prøv igen, når der er net.'
       changed()
       return programStamp(latest()) === stamp && status(latest(), expected) === 'saved'
     },
