@@ -49,7 +49,8 @@ async function main() {
     await raekker.first().waitFor({ state: 'visible', timeout: 30000 })
     const linje = page.locator(`[data-coach-checkin="${ATHLETE_ID}"]`)
     await linje.waitFor({ state: 'visible', timeout: 15000 })
-    assert.match(await linje.innerText(), /^Check-in uge 49$/)
+    // Ordre 3055: seedets uge har ét pas og intet log, så linjen siger det.
+    assert.match(await linje.innerText(), /^Check-in uge 49 · 0 af 1 pas logget$/)
     assert.equal(await raekker.count(), 1, 'ingen ny række')
     assert.match(await raekker.first().innerText(), /1 ulæst besked/, 'ulæst-tallet er uændret')
     await page.screenshot({ path: join(process.env.E2E_2969_OUT || OUT_DIR, `coach-indbakke-checkin-2969-${BREDDE}.png`), fullPage: false })

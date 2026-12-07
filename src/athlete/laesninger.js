@@ -20,6 +20,7 @@ import { mergeAthleteSetInputs } from '../athleteTrainingInputs.js'
 import { guideGennemfoert, huskGuide } from './guideHuskLokalt.mjs'
 import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
+import { bagPort } from './laesPort.mjs'
 import { clearReadinessDraft } from '../readinessDraft.js'
 import { loadRestPause } from '../restPause.js'
 import { estimatedOneRepMax, erTungtSaet, erDeloadLog, HOVEDLOEFT_FAMILIER } from '../exerciseProgress.js'
@@ -31,6 +32,7 @@ import { unikkeRekorder } from '../personalRecords.js'
 import { loadOfflineSets, overlayQueuedSets, loadQueuedRatings, overlayQueuedRatings } from '../offlineSetQueue.js'
 import { browserSaysOffline, seemsOffline } from '../offlineSession.js'
 import { loadOfflineSnapshot, saveOfflineSnapshot, snapshotLogsForWeek } from './offlineSnapshot.js'
+import { noterKostPakkeLaest } from './kostPakkeLive.mjs'
 
 // Ordre 2172: PostgREST svarer PGRST204 (Postgres 42703), når en kolonne ikke findes; her kun kolonnen hunger.
 export const manglerSultKolonne = error => (error?.code === 'PGRST204' || error?.code === '42703') && /hunger/.test(String(error?.message ?? ''))
@@ -75,6 +77,8 @@ export async function laesKostPakke(client, athleteId, now = new Date()) {
 // Feltet sættes på den hentede række i stedet for en kopi: AthleteView nøgler trænings-lease'en
 // (createTrainingLifetime) på selve rækkens identitet, og rækken er frisk fra klienten her.
 export async function medKostPakke(client, athlete, now) {
+  // Ordre 3051: login-læsningen tæller med i grænsen for de levende læsninger (kostPakkeLive.mjs).
+  noterKostPakkeLaest(athlete?.id)
   const kostPakke = await laesKostPakke(client, athlete?.id, now)
   if (kostPakke !== undefined && athlete != null && typeof athlete === 'object') athlete.kostPakke = kostPakke
   return athlete
@@ -198,18 +202,31 @@ export function lavLaesninger({
       // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
       data = await import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, data)).catch(() => data)
       if (isSessionCurrent() === false) return
-      // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
-      if (!coachAthleteId) {
-        data = await medKostPakke(supabase, data)
-        if (isSessionCurrent() === false) return
+      // Ordre 3056: program og parathed startes samtidig med kostpakken, ikke efter den.
+      // Svarene venter på porten, der åbnes, når atleten er sat, og aldrig, hvis sessionen skiftede imens.
+      // Dagens kostlog bliver efter setAthlete: værtens effekt læser den også, og delKald deler kun kald i luften.
+      let aabnPort
+      const port = new Promise(resolve => { aabnPort = resolve })
+      fetchProgram(data.id, port)
+      fetchReadiness(data.id, port)
+      try {
+        // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
+        if (!coachAthleteId) {
+          data = await medKostPakke(supabase, data)
+          if (isSessionCurrent() === false) return
+        }
+        setOfflineSnapshotAt(null)
+        rememberForOffline({ athlete: data })
+        if (!coachAthleteId) {
+          supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
+          setOnboardingDone(guideGennemfoert(data, session?.user?.id))
+        }
+        setAthlete(data)
+        aabnPort(true)
+      } finally {
+        // Retur eller fejl før setAthlete lukker porten; efter åbning gør kaldet intet.
+        aabnPort(false)
       }
-      setOfflineSnapshotAt(null)
-      rememberForOffline({ athlete: data })
-      if (!coachAthleteId) {
-        supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
-        setOnboardingDone(guideGennemfoert(data, session?.user?.id))
-      }
-      setAthlete(data)
       // ORDRE 263 · commit 2: en igangværende pause overlever et lukket/
       // genåbnet vindue (persisteret i localStorage, se restPause.js) —
       // genindlæses her, ét kald, samme sted som resten af login-opstarten.
@@ -220,9 +237,8 @@ export function lavLaesninger({
       // brugeren endnu ikke har åbnet) udskydes ét tick med setTimeout(0),
       // så disse kald ikke konkurrerer om de første forbindelser/båndbredde
       // med det der rent faktisk skal males på skærmen på en langsom profil.
-      fetchProgram(data.id)
+      // Ordre 3056: program og parathed er allerede startet ovenfor.
       fetchLogs(data.id)
-      fetchReadiness(data.id)
       setTimeout(() => {
         fetchCustomFoods(data.id)
         fetchMealTemplates(data.id)
@@ -429,33 +445,33 @@ export function lavLaesninger({
   // ikke netværksstøj. Kørt samtidig via Promise.all i stedet; hver gren
   // beholder sin egen fejlmelding (onReadError) og opdaterer kun sin egen
   // state ved success, præcis som før.
-  async function fetchReadiness(athleteId) {
+  async function fetchReadiness(athleteId, port) {
     const [today_, prev_, hist_] = await Promise.all([
       runGuardedRead(
-        () => supabase
+        bagPort(port, () => supabase
           .from('readiness_logs')
           .select('*')
           .eq('athlete_id', athleteId)
           .eq('logged_date', today())
-          .maybeSingle(),
+          .maybeSingle()),
         onReadError('Dagens parathed', athleteId),
       ),
       runGuardedRead(
-        () => supabase
+        bagPort(port, () => supabase
           .from('readiness_logs')
           .select('*')
           .eq('athlete_id', athleteId)
           .lt('logged_date', today())
           .order('logged_date', { ascending: false })
           .limit(1)
-          .maybeSingle(),
+          .maybeSingle()),
         onReadError('Sidste parathed', athleteId),
       ),
       // ORDRE 100: op til 14 forudgående dage — grundlaget for "sat op mod
       // dit eget snit" og for den lille 14-dages-kurve. Ekskluderer i dag med
       // vilje, så dagens egen score ikke er med i det den sammenlignes mod.
       runGuardedRead(
-        () => supabase
+        bagPort(port, () => supabase
           .from('readiness_logs')
           // ORDRE 267 · commit 2: sleep_hours/sore_zones tilføjet ud over de
           // to oprindelige kolonner — samme forespørgsel, kun flere felter —
@@ -465,7 +481,7 @@ export function lavLaesninger({
           .eq('athlete_id', athleteId)
           .lt('logged_date', today())
           .order('logged_date', { ascending: false })
-          .limit(14),
+          .limit(14)),
         onReadError('Parathedshistorik', athleteId),
       ),
     ])
@@ -601,13 +617,13 @@ export function lavLaesninger({
   // Ordre 2380: undo følger saveReadiness gennem værtens vagt (AthleteView er hash-låst); QuickLogs læser props.saveReadiness.undo.
   saveReadiness.undo = undoReadiness
 
-  async function fetchProgram(athleteId) {
+  async function fetchProgram(athleteId, port) {
     const { data, ok } = await runGuardedRead(
-      () => supabase
+      bagPort(port, () => supabase
         .from('weeks')
         .select('*, sessions(*, exercises(*))')
         .eq('athlete_id', athleteId)
-        .order('week_number', { ascending: true }),
+        .order('week_number', { ascending: true })),
       onReadError('Dit program', athleteId),
     )
     // ORDRE 397: Dagens pas fra øjebliksbilledet hellere end et tomt kort.

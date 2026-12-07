@@ -124,7 +124,7 @@ async function main() {
         if (!/Ingen afsluttede uger med data endnu/.test(tk)) stop(1, `${tema}-uge-for-uge`, 'Uge for uge mangler beskeden om, at der ingen afsluttede uger er endnu')
         // 2686: ingen uger eller dage fra tiden foer klientens start (uge 1 startede 7. dec.).
         if (/uge 4[6-9] til uge 49|uge 46/.test(tk)) stop(1, `${tema}-uge-for-uge-start`, 'Uge for uge tæller uger før klientens start')
-        const traening = tk.match(/Træningslog [\d-]+ – [\d-]+: (\d+)\/(\d+) dage registreret/)
+        const traening = tk.match(/Træningslog [\d.]+ – [\d.]+: (\d+)\/(\d+) dage registreret/)
         console.log(`TRAENINGSLOG ${tema}:`, traening ? traening[0] : 'ingen linje')
         if (traening && Number(traening[2]) > 6) stop(1, `${tema}-dage-for-start`, `træningsloggen tæller ${traening[2]} dage, klienten startede for 6 dage siden`)
         if (!/Pas påbegyndt: 1 af 2 planlagte/.test(tk)) stop(1, `${tema}-forside-pas`, 'forsiden viser ikke "Pas påbegyndt: 1 af 2 planlagte"')
