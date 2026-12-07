@@ -3,6 +3,7 @@ import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { naesteUgeKlar } from './naesteUgeLinje.mjs'
+import { kommendeUgeDato } from './kommendeUgeDato.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import { homeWeekOverview } from './homeWeekOverview.mjs'
@@ -180,6 +181,7 @@ export default function AthleteHome(props) {
   const snapshot = homeWeekSnapshot(trackingData, athlete?.id, model.today)
   const hasWeekData = snapshot && buildAthleteWeek(snapshot, { enabled: true }).status === 'ready'
   const target = model.target
+  const kommende = kommendeUgeDato(model, props.allWeeks)
   const holiday = model.kind === 'holiday' ? holidayEnd(athlete?.vacation_until) : null
   const todayCardShown = u5TodayEnabled(props.u5Today) && !props.sessionReadOnly && model.kind !== 'holiday'
   const noProgram = model.kind === 'no-program'
@@ -274,7 +276,10 @@ export default function AthleteHome(props) {
         : kostKlient ? 'Din kost i dag'
         : target?.session.title || (target ? 'Træning' : holiday ? `Du er på ferie til ${holiday.until}` : labels[model.kind] || labels.missing)),
       target ? h('div', null,
-        model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
+        // Ordre 3050: pas i en uge, der ikke er begyndt, får dag og dato; første uge også én linje om ugens start.
+        kommende ? h('p', { style: s.text, 'data-kommende-dato': '' }, kommende.dag)
+          : model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
+        kommende?.foersteUge && h('p', { style: s.text, 'data-foerste-uge': '' }, kommende.foersteUge),
         !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text }, retryWeek
