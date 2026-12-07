@@ -3,6 +3,7 @@ import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
 import { statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
 import { scaledMeal } from './dayModel.mjs'
@@ -247,6 +248,20 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       : vaegt?.phase === 'error' ? 'Vægten blev ikke gemt. Prøv igen.'
         : vaegt?.phase === 'invalid' ? 'Skriv en vægt over 0 kg.' : ''
 
+  // 3150 (Marc 7. dec.): vægten kan skrives og ses i Kost; samme ejer (logWeight) som Hjem, intet nyt lager.
+  const vaegtOpsummering = kanVeje ? weightSummary(weight.weightStatus?.state === 'ready' ? weight.weightLogs : [], athleteId, date) : null
+  const vaegtLinje = !kanVeje ? '' : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg` : 'Skriv dagens vægt'
+  const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2 ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg` : ''
+  const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
+    h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
+    h('form', { onSubmit: saveWeight, style: { ...row, alignItems: 'center', marginTop: 12 } },
+      h('label', { style: { fontWeight: 600 }, htmlFor: `kost-i-dag-vaegt-${athleteId}` }, 'Vægt'),
+      h('input', { id: `kost-i-dag-vaegt-${athleteId}`, type: 'text', inputMode: 'decimal', value: weightInput, placeholder: 'kg',
+        'aria-label': 'Vægt i kg', disabled: savingWeight === true, style: { ...control, cursor: 'text', width: '6rem' },
+        onChange: event => { onWeightInput(event.currentTarget.value); if (vaegt && vaegt.phase !== 'saving' && vaegt.phase !== 'checking') setVaegt(null) } }),
+      h('button', { type: 'submit', style: control, disabled: savingWeight === true }, 'Gem vægt'),
+      vaegtTekst && h('span', { role: vaegt?.phase === 'error' || vaegt?.phase === 'invalid' ? 'alert' : 'status' }, vaegtTekst)))
+
   // 2461: mens dagen og planen hentes, vises en rolig pladsholder i stedet for "0 af ... kcal" og en tom liste.
   const henter = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
   if (henter) return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-henter': '', style: card },
@@ -260,6 +275,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
     manglerLinje(log, pending) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending)),
     maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
+    vaegtBlok,
     // 1916: en sendt uge, der starter senere, står som én linje; "Se planen" åbner den i laget.
     nyPlan && h('div', { 'data-kost-ny-plan': nyPlan.date, style: { ...row, alignItems: 'center' } },
       h('span', null, `Ny kostplan fra ${ugedagDato(nyPlan.date)}`),
@@ -465,15 +481,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ...units.map((unit, i) => h('option', { key: unit.label, value: String(i) }, unit.label))) : h('span', null, 'g'),
       h('button', { type: 'button', style: primary, disabled: !portion, 'aria-label': `Log ${valgt.name}`, onClick: logFood },
         portion ? `Log · ${fmt(portion.kcal)} kcal` : 'Log'),
-      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd')),
-
-    kanVeje && h('form', { onSubmit: saveWeight, style: { ...row, alignItems: 'center', marginTop: 12 } },
-      h('label', { style: { fontWeight: 600 }, htmlFor: `kost-i-dag-vaegt-${athleteId}` }, 'Vægt'),
-      h('input', { id: `kost-i-dag-vaegt-${athleteId}`, type: 'text', inputMode: 'decimal', value: weightInput, placeholder: 'kg',
-        'aria-label': 'Vægt i kg', disabled: savingWeight === true, style: { ...control, cursor: 'text', width: '6rem' },
-        onChange: event => { onWeightInput(event.currentTarget.value); if (vaegt && vaegt.phase !== 'saving' && vaegt.phase !== 'checking') setVaegt(null) } }),
-      h('button', { type: 'submit', style: control, disabled: savingWeight === true }, 'Gem vægt'),
-      vaegtTekst && h('span', { role: vaegt?.phase === 'error' || vaegt?.phase === 'invalid' ? 'alert' : 'status' }, vaegtTekst)))
+      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd')))
 }
 
 export const INGEN_PLAN_TEKST = 'Ingen kostplan fra din coach i dag. Du kan stadig logge mad og vand.'
@@ -526,7 +534,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
-    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, skjulVaegt: true, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
+    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
