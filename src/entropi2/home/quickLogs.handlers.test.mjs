@@ -61,6 +61,9 @@ test('actual existing handlers: readiness and weight success/failure feed the co
     assert.equal(writes.length, 0, 'five-second grace period must precede any service write')
     await time.advance(5000); view.render()
     await time.advance(0); view.render()
+    // Ordre 3181: logWeight slår dagens række op på serveren, før den skriver (listen er tom her), så
+    // skrivningen ligger ét løfte længere ude. Flush endnu en runde mikroopgaver, før resultatet læses.
+    await time.advance(0); view.render()
     const table = kind === 'weight' ? 'weight_logs' : 'readiness_logs'
     const saved = writes.find(w => w.table === table)
     assert.ok(saved, table)
@@ -114,6 +117,8 @@ test('one-tap Home uses actual readiness handler with all four scores, undo and 
       submit(); await time.advance(4999); view.render(); click('Fortryd')
       await time.advance(10000); assert.equal(writes.length, 0)
       submit(); await time.advance(5000); view.render(); await time.advance(0); view.render()
+      // Ordre 3197: saveReadiness slår dagens række op på serveren før gem; flush endnu en runde mikroopgaver.
+      await time.advance(0); view.render()
       const saved = writes.filter(w => w.table === 'readiness_logs')
       assert.equal(saved.length, 1)
       assert.deepEqual(Object.fromEntries(['athlete_id', 'logged_date', 'sleep_hours', 'energy', 'motivation', 'stress',

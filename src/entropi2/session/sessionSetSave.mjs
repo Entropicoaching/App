@@ -1,4 +1,4 @@
-import { saveOfflineSet, loadOfflineSets, clearOfflineSetIfSame, newSetClientId, parkOfflineSet, orderedOfflineSets } from '../../offlineSetQueue.js'
+import { saveOfflineSet, loadOfflineSets, clearOfflineSetIfSame, newSetClientId, parkOfflineSet, orderedOfflineSets, noteOfflineSetFailure } from '../../offlineSetQueue.js'
 import { seemsOffline, withSlowNetCutoff } from '../../offlineSession.js'
 
 // The existing athlete queue is the only outbox. Never enumerate storage or
@@ -8,6 +8,10 @@ export function sessionStorage() {
 }
 const rowId = result => result?.data?.id || result?.data?.[0]?.id
 const refused = error => /^(PGRST|22|23|28|42|P0)/.test(String(error?.code || '')) || /jwt/i.test(String(error?.message || ''))
+// Ordre 3181: samme grænse som den ældre køs MAX_SET_FAILURES (saetSkrivning.js). Før parkerede
+// ét svar, der lignede en afvisning (fx PGRST002 eller udløbet JWT), sættet for altid. Nu tælles
+// afvisninger på køposten, og køens runde (flushOfflineSets) får lov at prøve igen, til grænsen nås.
+export const MAX_SET_REFUSALS = 5
 const confirmedListeners = new Set()
 // The session host can reuse a confirmed row without another history read.
 export function subscribeSessionSetConfirmed(listener) {
@@ -63,9 +67,15 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
   } catch (error) { result = { error } }
   if (accepted(result)) return { phase: 'saved' }
   if (queued && refused(result?.error)) {
-    const parked = parkOfflineSet(athleteId, key, entry, String(result.error.code || 'SERVER'), storage)
+    const code = String(result.error.code || 'SERVER')
+    const { failures } = noteOfflineSetFailure(athleteId, key, entry, code, { count: true }, storage)
+    if (failures >= MAX_SET_REFUSALS) {
+      const parked = parkOfflineSet(athleteId, key, entry, code, storage)
+      notify()
+      return { phase: parked ? 'parked' : 'queued' }
+    }
     notify()
-    return { phase: parked ? 'parked' : 'queued' }
+    return { phase: 'queued', refusals: failures }
   }
   notify()
   return { phase: queued ? 'queued' : 'error', storageFailed: !queued }

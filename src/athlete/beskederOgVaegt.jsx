@@ -27,6 +27,8 @@ import { parseInputNumber } from './kostNumbers.mjs'
 // Ordre 2769: hvilke videosvar atleten har kvitteret for, læst fra beskederne.
 // Fabrikken bygges hver render, så listen ligger her og følger seneste hentning.
 const kvitteredeBeskeder = new Map()
+// Ordre 3181: vægtskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
+const vaegtSkrivninger = new Set()
 
 export function lavBeskederOgVaegt({
   athlete, messageInput, msgTrack, onReadError, openSharedVideoId, setMessageInput, setMessages, setOpenSharedVideoId,
@@ -72,27 +74,47 @@ export function lavBeskederOgVaegt({
   // ingen fejl vist uanset om skrivningen lykkedes. En fejlet vægtlogning så
   // derfor ud som en gemt vægt; kun et efterfølgende (uændret) tal i grafen
   // afslørede det, og kun hvis atleten selv lagde mærke til det.
+  // Ordre 3181: Enter-tasten og et andet tryk før gen-rendering gik uden om knappens disabled og gav to
+  // rækker samme dag. Vagten ligger nu i funktionen (pr. atlet, på tværs af fabrikkens genbygninger), og
+  // findes dagens række ikke i den hentede liste (hentning i gang eller fejlet), slås den op før insert.
   async function logWeight() {
     if (!weightInput || !athlete) return
     const weight = parseInputNumber(weightInput)
     if (weight === null || weight <= 0) return
+    if (vaegtSkrivninger.has(athlete.id)) return
+    vaegtSkrivninger.add(athlete.id)
     setSavingWeight(true)
-    const todayStr = today()
-    const existing = weightLogs.find(l => l.logged_at === todayStr)
-    const ok = await runGuardedWrite(
-      () => existing
-        ? supabase.from('weight_logs').update({ weight }).eq('id', existing.id)
-        : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: todayStr }),
-      error => {
-        logFrontendError('logWeight fejlede', error, athlete.id)
-        recordSilentFail(athlete.id, 'silent:weight-log-failed')
-        showFlash('Vægten blev ikke gemt. Tjek din forbindelse og prøv igen.', 'error')
-      },
-    )
-    setSavingWeight(false)
-    if (!ok) return // input bevares bevidst, så atleten ikke skal taste tallet igen
-    setWeightInput('')
-    fetchWeightLogs(athlete.id)
+    try {
+      const todayStr = today()
+      let existing = weightLogs.find(l => l.logged_at === todayStr)
+      if (!existing) existing = await dagensVaegtRaekke(athlete.id, todayStr)
+      const ok = await runGuardedWrite(
+        () => existing
+          ? supabase.from('weight_logs').update({ weight }).eq('id', existing.id)
+          : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: todayStr }),
+        error => {
+          logFrontendError('logWeight fejlede', error, athlete.id)
+          recordSilentFail(athlete.id, 'silent:weight-log-failed')
+          showFlash('Vægten blev ikke gemt. Tjek din forbindelse og prøv igen.', 'error')
+        },
+      )
+      if (!ok) return // input bevares bevidst, så atleten ikke skal taste tallet igen
+      setWeightInput('')
+      fetchWeightLogs(athlete.id)
+    } finally {
+      vaegtSkrivninger.delete(athlete.id)
+      setSavingWeight(false)
+    }
+  }
+
+  async function dagensVaegtRaekke(athleteId, todayStr) {
+    try {
+      const { data, error } = await supabase.from('weight_logs').select('id').eq('athlete_id', athleteId).eq('logged_at', todayStr).limit(1)
+      if (error || !Array.isArray(data)) return null
+      return data[0]?.id ? data[0] : null
+    } catch {
+      return null // opslaget er kun en ekstra sikring; skrivningen selv melder fejl
+    }
   }
 
   async function fetchAthleteMessages(id) {

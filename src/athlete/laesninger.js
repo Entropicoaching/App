@@ -85,6 +85,9 @@ export async function medKostPakke(client, athlete, now) {
   return athlete
 }
 
+// Ordre 3197: parathedsskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
+const parathedSkrivninger = new Set()
+
 export function lavLaesninger({
   indbakke2 = false,
   athlete, coachAthleteId, currentWeek, exerciseHistory, fetchAthleteMessages, fetchCustomFoods, fetchFrequentFoods, fetchHistoricalMealLogs,
@@ -219,7 +222,11 @@ export function lavLaesninger({
         setOfflineSnapshotAt(null)
         rememberForOffline({ athlete: data })
         if (!coachAthleteId) {
+          // Ordre 3197 (F6): uden .then sendte PostgREST-kæden aldrig requesten, så coachens "sidst set" stod stille.
+          // Kaldet venter ikke på svaret; en fejl går kun til frontend_errors, aldrig til atleten.
           supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id)
+            .then(svar => { if (svar?.error) logFrontendError('last_seen blev ikke opdateret', svar.error, data.id) },
+              fejl => logFrontendError('last_seen blev ikke opdateret', fejl, data.id))
           setOnboardingDone(guideGennemfoert(data, session?.user?.id))
         }
         setAthlete(data)
@@ -560,41 +567,68 @@ export function lavLaesninger({
     // Ordre 2172: sult gemmes kun i den korte Dagsform og kun når den er valgt (valgfri, 1 til 5).
     const hunger = kort && !optionalInput(readinessInput.hunger) ? parseInputNumber(readinessInput.hunger) : null
     if (hunger !== null && !(Number.isInteger(hunger) && hunger >= 1 && hunger <= 5)) { setReadinessError('Vælg sult fra 1 til 5, eller lad den stå tom.'); return }
+    // Ordre 3197 (F1, F28): Enter eller et andet tryk før gen-rendering gav to rækker samme dag, og en fejlet
+    // læsning eller to enheder gjorde det samme. Vagten pr. atlet ligger uden for fabrikken, dagens række slås op
+    // på serveren før gem og opdateres i stedet for en ny insert, og finally frigiver vagt og knap, også hvis kaldet kaster.
+    if (parathedSkrivninger.has(athlete.id)) return
+    parathedSkrivninger.add(athlete.id)
     setSavingReadiness(true)
     setReadinessError(null)
-    const score = calcReadinessScore(kort ? { sleep: readinessInput.sleep, energy: readinessInput.energy } : readinessInput)
-    const payload = {
-      athlete_id: athlete.id,
-      logged_date: today(),
-      sleep_hours: sleep,
-      energy: parseInputNumber(readinessInput.energy),
-      motivation: kort ? null : parseInputNumber(readinessInput.motivation),
-      stress: kort ? null : parseInputNumber(readinessInput.stress),
-      soreness_level: kort ? null : parseInputNumber(readinessInput.soreness),
-      sore_zones: !kort && readinessInput.soreZones?.length > 0 ? readinessInput.soreZones : null,
-      readiness_score: score,
-    }
-    if (hunger !== null) payload.hunger = hunger
-    let { error } = await trainingDatabase.from('readiness_logs').insert(payload)
-    // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
-    // Dagens log her i appen beholder sulten, så Hjems bekræftelse matcher det, atleten valgte.
-    if (error && 'hunger' in payload && manglerSultKolonne(error)) {
-      logFrontendError('saveReadiness: kolonnen hunger mangler, gemt uden sult', error, athlete.id)
-      const udenSult = { ...payload }
-      delete udenSult.hunger
-      ;({ error } = await trainingDatabase.from('readiness_logs').insert(udenSult))
-    }
-    setSavingReadiness(false)
-    if (error) {
-      // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
-      // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
-      logFrontendError('saveReadiness fejlede', error, athlete.id)
+    try {
+      const score = calcReadinessScore(kort ? { sleep: readinessInput.sleep, energy: readinessInput.energy } : readinessInput)
+      const payload = {
+        athlete_id: athlete.id,
+        logged_date: today(),
+        sleep_hours: sleep,
+        energy: parseInputNumber(readinessInput.energy),
+        motivation: kort ? null : parseInputNumber(readinessInput.motivation),
+        stress: kort ? null : parseInputNumber(readinessInput.stress),
+        soreness_level: kort ? null : parseInputNumber(readinessInput.soreness),
+        sore_zones: !kort && readinessInput.soreZones?.length > 0 ? readinessInput.soreZones : null,
+        readiness_score: score,
+      }
+      if (hunger !== null) payload.hunger = hunger
+      const existing = await dagensParathedRaekke(athlete.id, payload.logged_date)
+      const skriv = raekke => existing
+        ? trainingDatabase.from('readiness_logs').update(raekke).eq('id', existing.id)
+        : trainingDatabase.from('readiness_logs').insert(raekke)
+      let { error } = await skriv(payload)
+      // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
+      // Dagens log her i appen beholder sulten, så Hjems bekræftelse matcher det, atleten valgte.
+      if (error && 'hunger' in payload && manglerSultKolonne(error)) {
+        logFrontendError('saveReadiness: kolonnen hunger mangler, gemt uden sult', error, athlete.id)
+        const udenSult = { ...payload }
+        delete udenSult.hunger
+        ;({ error } = await skriv(udenSult))
+      }
+      if (error) {
+        // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
+        // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
+        logFrontendError('saveReadiness fejlede', error, athlete.id)
+        setReadinessError('Kunne ikke gemme parathed. Tjek din forbindelse og prøv igen.')
+      } else {
+        setReadinessLog({ ...payload })
+        // G12: en gemt log gør udkastet forældet — ryd det, så en genåbning
+        // ikke genindsætter data der allerede er logget.
+        clearReadinessDraft(athlete.id, today())
+      }
+    } catch (fejl) {
+      logFrontendError('saveReadiness kastede', fejl, athlete.id)
       setReadinessError('Kunne ikke gemme parathed. Tjek din forbindelse og prøv igen.')
-    } else {
-      setReadinessLog({ ...payload })
-      // G12: en gemt log gør udkastet forældet — ryd det, så en genåbning
-      // ikke genindsætter data der allerede er logget.
-      clearReadinessDraft(athlete.id, today())
+    } finally {
+      parathedSkrivninger.delete(athlete.id)
+      setSavingReadiness(false)
+    }
+  }
+
+  // Ordre 3197: dagens række på serveren; opslaget er kun en ekstra sikring, så fejl giver null og en almindelig insert.
+  async function dagensParathedRaekke(athleteId, dato) {
+    try {
+      const { data, error } = await trainingDatabase.from('readiness_logs').select('id').eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
+      if (error || !Array.isArray(data)) return null
+      return data[0]?.id ? data[0] : null
+    } catch {
+      return null
     }
   }
 
