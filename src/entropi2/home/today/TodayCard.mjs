@@ -57,7 +57,7 @@ export default function TodayCard(props) {
     if (!showMeals || typeof readPlan !== 'function') return
     let active = true
     Promise.resolve(readPlan({ athleteId, today, client: latest.current.u5Client }))
-      .then(data => { if (active) { setPlan(data ? { line: planLine(data), planned: data.meals, names: Array.isArray(data.names) ? data.names : null, athleteId, day: today } : null); setPlanLaest({ athleteId, day: today }) } },
+      .then(data => { if (active) { setPlan(data ? { line: planLine(data), planned: data.meals, friPct: data.friPct > 0 ? data.friPct : 0, names: Array.isArray(data.names) ? data.names : null, athleteId, day: today } : null); setPlanLaest({ athleteId, day: today }) } },
         () => { if (active) { setPlan(null); setPlanLaest({ athleteId, day: today }) } })
     return () => { active = false }
   }, [showMeals, athleteId, today, readPlan])
@@ -103,7 +103,7 @@ export default function TodayCard(props) {
   const planNames = plan?.athleteId === athleteId && plan?.day === today && plan.names?.length ? plan.names : null
   const baseMeals = meals?.athleteId === athleteId && meals?.day === today && meals.data?.status === 'ready' ? meals.data : null
   // 2359: for en kostklient tæller Hjem kun rækker med et plannavn; kopierede rækker har plannavne (withIds),
-  // og Fortryd fjerner dem igen. Fri mad vises som "+ N fri" og lukker aldrig Mad. Uden plan: alle rækker som før.
+  // og Fortryd fjerner dem igen. Fri mad vises som "+ N fri" (uden fri pulje "+ N uden for planen") og lukker aldrig Mad. Uden plan: alle rækker som før.
   const copiedNames = baseMeals && planNames && !copy?.undoResult ? yesterdayToCopy(baseMeals.yesterday, planNames, baseMeals.todayNames).slice(0, copy?.saved ?? 0).map(row => row.meal) : []
   const tally = baseMeals && planNames ? planTally(planNames, [...(baseMeals.todayNames ?? []), ...copiedNames]) : null
   const mealData = baseMeals
@@ -219,7 +219,7 @@ export default function TodayCard(props) {
   }
   const go = route => () => latest.current.setTab?.(route)
   const planText = plan?.athleteId === athleteId && plan?.day === today
-    ? (plan.planned > 1 && mealData?.today > 0 ? plan.line + ' ' + (mealData.planLogged ?? mealData.today) + ' af ' + plan.planned + ' logget.' + (mealData.free > 0 ? ' + ' + mealData.free + ' fri.' : '') : plan.line) : null
+    ? (plan.planned > 1 && mealData?.today > 0 ? plan.line + ' ' + (mealData.planLogged ?? mealData.today) + ' af ' + plan.planned + ' logget.' + (mealData.free > 0 ? ' + ' + mealData.free + (plan.friPct > 0 ? ' fri.' : ' uden for planen.') : '') : plan.line) : null
   // Fortryd står også, når kopien lukkede Mad-rækken (alt logget), så den altid kan nås i vinduet.
   const undoRow = () => copy?.undo ? h('div', { key: 'meal-undo', role: 'status', 'data-u5-meal-undo': '',
     style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, alignItems: 'center', marginTop: 8 } },
@@ -255,7 +255,7 @@ export default function TodayCard(props) {
     h('h2', { style: { ...s.heading, fontSize: 20, margin: '4px 0 0' } }, model.headline),
     model.doneLine && h('p', { style: { ...hint, margin: '4px 0 0' } }, `${model.doneLine} ✓`),
     // 2359: Mad lukket af planmåltiderne, men der er også fri mad: vis den kort i samme linje.
-    !model.missing.includes('meal') && model.free > 0 && h('p', { style: { ...hint, margin: '4px 0 0' }, 'data-u5-meal-free': '' }, `+ ${model.free} fri`),
+    !model.missing.includes('meal') && model.free > 0 && h('p', { style: { ...hint, margin: '4px 0 0' }, 'data-u5-meal-free': '' }, `+ ${model.free}${plan?.friPct > 0 ? ' fri' : ' uden for planen'}`),
     // 2353: lukkede kopien Mad-rækken, står Fortryd lige under overskriften, så den ses over folden på 390 px.
     !model.missing.includes('meal') && undoRow(),
     ...shownOrder(model.missing).map(key => rows[key]?.()),
