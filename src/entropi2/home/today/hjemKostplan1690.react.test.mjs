@@ -67,14 +67,19 @@ async function mount(props) {
   } }
 }
 
-test('1690: med godkendt plan i dag siger Mad-rækken planen i én linje, og Log mad fører til Kost', gate, async () => {
+// 3178: med plan i dag er Log mad erstattet af dagens næste planmåltid i ét tryk; det bestiller måltidet og fører til Kost.
+test('1690: med godkendt plan i dag siger Mad-rækken planen i én linje, og Morgenmad som planlagt fører til Kost', gate, async () => {
   const tabs = [], m = await mount({ u5Client: fakeClient(planTables()), setTab: t => tabs.push(t) })
   try {
     assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal, 139 g protein\./)
     assert.doesNotMatch(m.meal(), /Søg eller vælg en favorit under Kost/)
+    assert.doesNotMatch(m.meal(), /Log mad/)
     assert.equal(m.host.textContent.split('Din kostplan i dag').length - 1, 1)
-    await act(async () => { click(m.host, 'Log mad'); await new Promise(r => setTimeout(r, 0)) })
+    await act(async () => { click(m.host, 'Morgenmad som planlagt'); await new Promise(r => setTimeout(r, 0)) })
     assert.deepEqual(tabs, ['kost'])
+    const { tagPlanBestilling } = await import('../../kostplan/atlet/kostGemSignal.mjs')
+    assert.equal(tagPlanBestilling(A, today), 'Morgenmad')
+    assert.equal(tagPlanBestilling(A, today), null)
   } finally { await m.done() }
 })
 
