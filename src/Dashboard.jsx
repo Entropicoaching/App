@@ -950,7 +950,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
                 a, athleteLogs, athleteReadiness, athleteWeightLogs, currentWeight, editData, editing,
                 isMobile, openMeetResult, profilesLastSeen, saveEdit, saving, session,
                 setActiveTab, setEditData, setEditing, startEdit, total, trainingTotal,
-                volumenKortFactory, weeks, weightTrend,
+                volumenKortFactory, weeks, weightTrend, openProfile, athletes,
               }} />
               </>
             )}
