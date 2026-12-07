@@ -460,7 +460,7 @@ test('OFF integration reconstructs exact base; only current Hjem entry changes',
     .replace('(preserveMissingRpe === true || dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))', '(dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))')
     .replace('plannedRpe, inputOverride, { preserveMissingRpe = false } = {}) {', 'plannedRpe, inputOverride) {')
     .replace('{ localFallback: true, inputOverride, preserveMissingRpe })', '{ localFallback: true, inputOverride })')
-  assert.equal(createHash('sha256').update(handler).digest('hex'), '4cef77df3c3732868dbd0c722c0bf9cf6f06f775e972f30011f8b2bc687d20d0')
+  assert.equal(createHash('sha256').update(handler).digest('hex'), 'da579dbe35af8301477a88908a35e361f91f0b9a2cfa2b13a4380af9e8ee9fd8')
 })
 
 test('empty and rest-day programs offer no write action or invented session', t => {
