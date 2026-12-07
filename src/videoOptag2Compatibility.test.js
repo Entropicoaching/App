@@ -6,7 +6,7 @@ test('OFF returned storage error and success retain Blob, MIME, row and reply co
  for(const videoOptag2 of [undefined,false,'true',1,null,{}]){
  const f=await bridge({videoOptag2});try{
  f.upload=async()=>({error:{message:'original error'}});await f.send();
- assert.equal(f.replies[0].error,'Video kunne ikke uploades: original error');assert.equal(f.rows.length,0);
+ assert.equal(f.replies[0].error,'Video kunne ikke uploades: prøv igen.');assert.equal(f.rows.length,0);
  f.upload=async()=>({});await f.send();assert.equal(f.replies[1].ok,true);assert.equal(f.rows.length,1);
  assert.equal(f.uploads[0].file,f.message.file);assert.equal(f.uploads[0].options.contentType,'video/mp4');assert.equal(f.preview(),undefined);assert.equal(f.aborts.size,0);
  }finally{f.restore();}}
@@ -16,7 +16,7 @@ test('OFF returned storage error and success retain Blob, MIME, row and reply co
 // leaving the athlete without a terminal answer. OFF now replies once with the error.
 test('OFF thrown storage error gives one terminal error reply and cleanup',async()=>{
  // U4 har tændt uploadmodulet; vc_upload_retry_v1 = '0' holder denne prøve på den slukkede vej.
- const f=await bridge({storage:{getItem:key=>key==='vc_upload_retry_v1'?'0':null}});try{f.upload=async()=>{throw Error('base thrown')};await f.send();assert.equal(f.replies.length,1);assert.equal(f.replies[0].ok,false);assert.equal(f.replies[0].error,'Video kunne ikke uploades: base thrown');assert.equal(f.rows.length,0);assert.equal(f.aborts.size,0);}finally{f.restore();}
+ const f=await bridge({storage:{getItem:key=>key==='vc_upload_retry_v1'?'0':null}});try{f.upload=async()=>{throw Error('base thrown')};await f.send();assert.equal(f.replies.length,1);assert.equal(f.replies[0].ok,false);assert.equal(f.replies[0].error,'Video kunne ikke uploades: prøv igen.');assert.equal(f.rows.length,0);assert.equal(f.aborts.size,0);}finally{f.restore();}
 });
 
 test('ON selection change during compression prevents transport',async()=>{
