@@ -1,4 +1,5 @@
 // u8d: lukkede prøve-loadere tillader ingen ny import; samme regel som danskTal.mjs.
+import { erAntagetSaet } from '../exerciseProgress.js'
 const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
 const feltKomma = value => String(value ?? '').replace('.', ',')
 import { APP_LOG2_ENABLED, previousLog2Set, log2Defaults, fillLog2Input, renderLog2Button } from './appLog2.mjs'
@@ -521,7 +522,7 @@ function DagensPasCard({ onStartPause, pauseAktiv, pas, exerciseHistory, exercis
             return (
               <div key={n} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#a8a498' }}>
                 <span style={{ textAlign: 'left' }}>
-                  {view.label} {n}: {log.skipped ? 'Sprunget over' : `${komma(log.weight)} kg × ${log.reps_completed}${log.rpe_actual != null ? `, RPE ${komma(log.rpe_actual)}` : ''}`}
+                  {view.label} {n}: {log.skipped ? 'Sprunget over' : `${komma(log.weight)} kg × ${log.reps_completed}${log.rpe_actual != null && !erAntagetSaet(log) ? `, RPE ${komma(log.rpe_actual)}` : ''}`}
                   {pendingSyncKeys.includes(`${ex.id}_${n}`) && (
                     <>{' '}<span data-venter-paa-net="1" style={{ color: '#c8923a', whiteSpace: 'nowrap' }}>· ☁ sendes når du har net</span></>
                   )}

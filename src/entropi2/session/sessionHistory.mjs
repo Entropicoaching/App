@@ -1,4 +1,5 @@
 import { foldNavn } from '../../exerciseNames.js'
+import { erAntagetSaet } from '../../exerciseProgress.js'
 
 const number = value => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:\.\d+)?$/.test(value.trim()))) return null
@@ -34,9 +35,10 @@ function latestLine(p, exerciseId, now, rows, ownRow, own = true) {
     const day = Date.parse(`${calendar}T00:00:00Z`)
     if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== calendar) continue
     const at = Date.parse(row.logged_at), weight = number(row.weight), reps = number(row.reps_completed)
-    const rpe = row.rpe_actual == null || row.rpe_actual === '' ? null : number(row.rpe_actual)
+    const antaget = erAntagetSaet(row)  // Ordre 3318: planens RPE er ikke målt
+    const rpe = antaget || row.rpe_actual == null || row.rpe_actual === '' ? null : number(row.rpe_actual)
     if (!Number.isFinite(at) || at > now || weight == null || !Number.isSafeInteger(reps) || reps < 1 ||
-        (row.rpe_actual != null && row.rpe_actual !== '' && (rpe == null || rpe > 10))) continue
+        (!antaget && row.rpe_actual != null && row.rpe_actual !== '' && (rpe == null || rpe > 10))) continue
     if (!latest || at > latest.at || (at === latest.at && Number(row.set_number) > Number(latest.row.set_number)))
       latest = { row, at, weight, reps, rpe }
   }

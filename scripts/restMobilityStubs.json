@@ -5,6 +5,9 @@
     "fmtWeekRange",
     "weekStartDate"
   ],
+  "../exerciseProgress.js": [
+    "erAntagetSaet"
+  ],
   "./staevneHome.mjs": [
     "renderStaevneHome"
   ],

@@ -128,6 +128,7 @@
     "./RestDays.jsx": "src/athlete/RestDays.jsx",
     "./restDays.mjs": "src/athlete/restDays.mjs",
     "../rpeEvidence.mjs": "src/rpeEvidence.mjs",
+    "../exerciseProgress.js": "src/exerciseProgress.js",
     "../inputValues.js": "src/inputValues.js",
     "../restTimer.js": "src/restTimer.js",
     "../repsPrescription.js": "src/repsPrescription.js",

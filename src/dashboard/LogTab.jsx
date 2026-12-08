@@ -5,7 +5,7 @@ import { heavyPointEvidence } from '../dataEvidence.mjs'
 import { bestHeavySetPerDay } from '../exerciseProgress.js'
 import { dataEnoughEnabled, dataAllowed, dataMessage } from '../dataEnough.mjs'
 import { exerciseSetView } from '../exerciseSetView.js'
-import { erTungtSaet, erDeloadBlok } from '../exerciseProgress.js'
+import { erTungtSaet, erDeloadBlok, erAntagetSaet } from '../exerciseProgress.js'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Profilfanen Log: træningslog pr. uge og øvelsesfilter.
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
@@ -95,7 +95,7 @@ export default function LogTab({
                     sets: [],
                   }
                 }
-                grouped[key].exerciseMap[exId].sets.push({ n: log.set_number, weight: log.weight, reps: log.reps_completed, note: visibleRpeNote(log.note), rpe_actual: log.rpe_actual, rpe_planned: parsePlannedRpe(log.exercises?.intensity), skipped: log.skipped })
+                grouped[key].exerciseMap[exId].sets.push({ n: log.set_number, weight: log.weight, reps: log.reps_completed, note: visibleRpeNote(log.note), rpe_actual: erAntagetSaet(log) ? null : log.rpe_actual, rpe_planned: parsePlannedRpe(log.exercises?.intensity), skipped: log.skipped })
               }
               const logSessions = Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date))
 
