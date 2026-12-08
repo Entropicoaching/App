@@ -50,6 +50,8 @@ export function planlagteSaet(session, exerciseLogs, parsePlannedRpe) {
     const plannedRpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex.intensity) : null
     for (let n = 1; n <= totalSets; n++) {
       if (logget(exerciseLogs, ex.id, n)) continue
+      // Ordre 3284: AMRAP og "frit" har intet reps-tal; de springes over her og skrives af atleten selv under Ret.
+      if (reps == null) continue
       saet.push({ ex, exerciseId: ex.id, setNumber: n, totalSets, reps, plannedRpe,
         input: { weight: kg == null ? '' : String(kg), reps: reps == null ? '' : String(reps),
           rpe: plannedRpe == null ? '' : String(plannedRpe), note: PAS_LAVET_NOTE } })
@@ -67,13 +69,18 @@ export const programGem = logSet => saet => logSet(saet.exerciseId, saet.setNumb
 
 // planned: alle planlagte sæt; done: sæt med en række (logget eller sprunget over).
 export function pasStatus(session, exerciseLogs) {
-  let planned = 0, done = 0
+  // Ordre 3284: sæt uden reps-tal (AMRAP, frit) tæller ikke med i "lavet"; skrivSelv er dem, der stadig mangler.
+  let planned = 0, done = 0, taelleligt = 0, taellDone = 0, skrivSelv = 0
   for (const ex of Array.isArray(session?.exercises) ? session.exercises : []) {
-    const sets = antal(ex?.sets)
+    const sets = antal(ex?.sets), tal = planReps(ex?.reps) != null
     planned += sets
-    for (let n = 1; n <= sets; n++) if (logget(exerciseLogs, ex?.id, n)) done++
+    for (let n = 1; n <= sets; n++) {
+      const l = logget(exerciseLogs, ex?.id, n)
+      if (l) done++
+      if (tal) { taelleligt++; if (l) taellDone++ } else if (!l) skrivSelv++
+    }
   }
-  return { planned, done, lavet: planned > 0 && done >= planned }
+  return { planned, done, skrivSelv, lavet: taelleligt > 0 && taellDone >= taelleligt }
 }
 
 export function pasTitel(session, index) {

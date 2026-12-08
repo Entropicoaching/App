@@ -30,7 +30,9 @@ export default function EnkelUge(props) {
   const forrige = Array.isArray(props.forrigeUge) ? props.forrigeUge : []
   const pas = (session, i, logs, ret) => {
     const status = ctl.current.status(session.id)
-    const { lavet } = pasStatus(session, logs)
+    const { lavet, skrivSelv } = pasStatus(session, logs)
+    const skrivLinje = skrivSelv > 0 && h('p', { 'data-enkel-skriv-selv': '', style: { ...s.text, margin: '8px 0 0' } },
+      `${skrivSelv} sæt (AMRAP) skal du skrive selv under Ret`)
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
       h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
@@ -42,7 +44,9 @@ export default function EnkelUge(props) {
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
             onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
         : status === 'gemmer' ? h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, 'Gemmer passet…')
-        : lavet || status === 'gemt' ? h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓')
+        : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
+          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓'), skrivLinje)
+        : kanGemme && planlagteSaet(session, ret ? logs : [], parsePlannedRpe).length === 0 ? skrivLinje
         : kanGemme && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
           onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
           'Pas lavet'),
