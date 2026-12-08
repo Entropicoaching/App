@@ -4,7 +4,7 @@ import { readBlockLogs } from '../blokFremgang.mjs'
 import { readFourWeekSource } from './coachFourWeeks.mjs'
 import { COACH_NOTE_SIGNAL_ENABLED } from '../coachNoteSignal.js'
 import { dataAllowed } from '../dataEnough.mjs'
-import { rpeSignalEvidence, rpeSignalDescription } from '../dataEvidence.mjs'
+import { rpeSignalEvidence, rpeSignalDescription, erAntagetSaet } from '../dataEvidence.mjs'
 import { readMorningSource } from './coachMorningSource.mjs'
 import { attachVideoReferences } from '../videoEvidence.mjs'
 import { dataEnoughEnabled } from '../dataEnough.mjs'
@@ -407,7 +407,7 @@ export function lavLaesninger({
         if (isThisCoachWeek(log.logged_at, overviewToday)) {
           if (!log.skipped) c.coachWeekSets = (c.coachWeekSets || 0) + 1
         }
-        addWeekRpe(c, log)
+        if (!erAntagetSaet(log)) addWeekRpe(c, log) // ordre 3312: Pas lavet bærer planens RPE
       }
       if (dataEnoughEnabled()) {
         c.readEvidence = { athleteId: aid, complete: data.length < 1000 }

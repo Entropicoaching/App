@@ -20,6 +20,7 @@ export function resolve(specifier, context, next) {
     const source = names.map(name => {
       if (name === 'supabase') return 'export const supabase = { from: (...args) => globalThis.coachWeekFake.from(...args) }'
       if (name === 'dataEnoughEnabled') return 'export const dataEnoughEnabled = () => false'
+      if (name === 'erAntagetSaet') return 'export const erAntagetSaet = () => false'
       return `export const ${name} = () => { throw Error('Unexpected dependency: ${name}') }`
     }).join('\n')
     return {url:'data:text/javascript,'+encodeURIComponent(source),shortCircuit:true}

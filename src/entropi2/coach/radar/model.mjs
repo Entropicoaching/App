@@ -1,5 +1,6 @@
 import { activityDay } from '../../../dashboard/coachInactive.mjs'
 import { civilDay, ordinal, shiftDay, compare, rankRadar } from './rules.mjs'
+import { erAntagetSaet } from '../../../exerciseProgress.js'
 import { scopeKey, validId } from './read.mjs'
 import { erKostKlient } from '../kostKlienter.mjs'
 
@@ -49,7 +50,8 @@ function pendingVideos(context, id) {
 function rpeDays(logs) {
   const days = new Map()
   for (const row of logs) {
-    if (row.skipped === true || row.rpe_actual == null) continue
+    // Ordre 3312: et Pas lavet-sæt bærer planens RPE, ikke atletens.
+    if (row.skipped === true || row.rpe_actual == null || erAntagetSaet(row)) continue
     const value = row.rpe_actual
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 10) return undefined
     const day = activityDay(row.logged_at)

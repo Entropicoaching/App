@@ -5,7 +5,7 @@ import AnalyseMissingData from './analyseMissingData.mjs'
 import AnalyseConclusionMessage from './analyseConclusionMessage.mjs'
 import VideoRetentionLocalPreview from '../VideoRetentionLocalPreview.mjs'
 import AnalyseConclusion, { analyseConclusionEnabled } from './analyseConclusion.mjs'
-import { weekEvidence, datedRegression } from '../dataEvidence.mjs'
+import { weekEvidence, datedRegression, erAntagetSaet } from '../dataEvidence.mjs'
 import { rpeTrendEvidence } from '../dataEvidence.mjs'
 import { explicitRpe } from '../dataEnough.mjs'
 import { volumeWeeks, matchedDays, planEvidence, liftEvidence, normalizedRatings } from '../dataEvidence.mjs'
@@ -815,7 +815,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                   {(() => {
                     if (!dataAllowed('D12', { rows: dataEnoughEnabled() ? normalizedRatings(athleteLogs) : [], today: new Date().toLocaleDateString('en-CA') })) return missing('D12', () => ({ rows: normalizedRatings(athleteLogs), today: basisToday }), <p>{dataMessage('D12')}</p>)
                     const rpeCategories = ['Squat', 'Bænkpres', 'Dødløft']
-                    const logsWithRpe = athleteLogs.filter(l => l.rpe_actual != null && !l.skipped && (!dataEnoughEnabled() || explicitRpe(l)))
+                    const logsWithRpe = athleteLogs.filter(l => l.rpe_actual != null && !l.skipped && !erAntagetSaet(l) && (!dataEnoughEnabled() || explicitRpe(l)))
                     if (logsWithRpe.length === 0) return null
 
                     const lbl = date => { const d = new Date(date + 'T12:00:00'); return `${d.getDate()}/${d.getMonth() + 1}` }
@@ -1011,7 +1011,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     const sortedRead = [...athleteReadiness].sort((a, b) => b.logged_date.localeCompare(a.logged_date))
                     let streak60 = 0
                     for (const r of sortedRead) { if (r.readiness_score < 60) streak60++; else break }
-                    const logsWithPlannedRpe = athleteLogs.filter(l => !l.skipped && l.rpe_actual != null && parsePlannedRpe(l.exercises?.intensity) != null)
+                    const logsWithPlannedRpe = athleteLogs.filter(l => !l.skipped && l.rpe_actual != null && !erAntagetSaet(l) && parsePlannedRpe(l.exercises?.intensity) != null)
                     const recentRpeDevs = logsWithPlannedRpe.slice(-20).map(l => l.rpe_actual - parsePlannedRpe(l.exercises?.intensity))
                     const avgRpeDev30 = recentRpeDevs.length > 0 ? recentRpeDevs.reduce((a, b) => a + b, 0) / recentRpeDevs.length : 0
                     const overtrainingAlert = streak60 >= 3 && avgRpeDev30 > 0.5

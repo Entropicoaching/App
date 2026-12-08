@@ -1,5 +1,5 @@
 import { exerciseSetView } from '../exerciseSetView.js'
-import { erTungtSaet } from '../exerciseProgress.js'
+import { erTungtSaet, erAntagetSaet } from '../exerciseProgress.js'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // "AI-rapport" på Analyse-fanen: bygger teksten coachen kopierer til en AI
 // (instruktion, nøgletal, e1RM/tonnage-digest, træningslog, PR, parathed,
@@ -62,6 +62,7 @@ export function lavAiRapport({
         rpe_planned: log.rpe_planned,
         rpe_actual: log.rpe_actual,
         skipped: log.skipped,
+        note: log.note,
       })
     }
 
@@ -92,7 +93,7 @@ export function lavAiRapport({
         for (const set of ex.sets) {
           if (set.skipped) { skippedSets++; continue }
           loggedSets++
-          if (set.rpe_actual != null) {
+          if (set.rpe_actual != null && !erAntagetSaet(set)) {
             rpeSum += Number(set.rpe_actual); rpeCount++
             const planRpe = set.rpe_planned ?? ex.planned_rpe_int
             if (planRpe != null) { rpeDevSum += Number(set.rpe_actual) - planRpe; rpeDevCount++ }
@@ -371,7 +372,7 @@ export function lavAiRapport({
         if (score == null) continue
         for (const ex of Object.values(sess.exercises)) {
           for (const set of ex.sets) {
-            if (set.skipped || set.rpe_actual == null) continue
+            if (set.skipped || set.rpe_actual == null || erAntagetSaet(set)) continue
             if (score < 50) { lowRpeSum += Number(set.rpe_actual); lowRpeN++ }
             else if (score >= 75) { hiRpeSum += Number(set.rpe_actual); hiRpeN++ }
           }
