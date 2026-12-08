@@ -1,5 +1,5 @@
 import { calendarDay, calendarDaysBetween } from '../../../calendarDate.js'
-import { estimatedOneRepMax } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erAntagetSaet } from '../../../exerciseProgress.js'
 import { ugenoegle } from '../../../volume/ugenoegle.js'
 import { adaptPublicContract, uniqueLogs } from '../publicContract.mjs'
 import { MAIN_LIFTS } from '../weekOverview.mjs'
@@ -31,7 +31,7 @@ function confirmedSnapshot(rows) {
 
 function project(rows, lift, today, meetDate) {
   const weekly = new Map()
-  for (const row of rows.filter(r => r.lift === lift)) {
+  for (const row of rows.filter(r => r.lift === lift && !erAntagetSaet(r))) {
     const value = estimatedOneRepMax(row.weight, row.reps_completed)
     if (!(value > 0) || !Number.isFinite(value)) continue
     const week = ugenoegle(row.logged_at), previous = weekly.get(week)

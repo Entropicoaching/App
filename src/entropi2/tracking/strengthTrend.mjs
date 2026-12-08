@@ -1,4 +1,4 @@
-import { estimatedOneRepMax, erTungtSaet, erDeloadLog } from '../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erAntagetSaet } from '../../exerciseProgress.js'
 import { exerciseSetView } from '../../exerciseSetView.js'
 import { erHovedloeft } from '../../exerciseNames.js'
 import { isMainLift } from '../../warmup.js'
@@ -73,7 +73,7 @@ export function buildStrengthTrend(logs, { today } = {}) {
   // Resolve identities over the whole snapshot before date/lift filtering, so
   // conflicting copies cannot establish a weekly top even across different dates.
   for (const log of uniqueStrengthSets(logs)) {
-    if (log.skipped || log._optimistic || erDeloadLog(log)) continue
+    if (log.skipped || log._optimistic || erAntagetSaet(log) || erDeloadLog(log)) continue
     const name = log.exercises?.name ?? log.name
     if (typeof name !== 'string' || !erHovedloeft(name) || !isMainLift(name)) continue
     const reps = log.reps_completed ?? log.reps

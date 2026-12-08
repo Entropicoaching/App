@@ -1,5 +1,5 @@
 import { antalOrd } from '../antalOrd.mjs'
-import { estimatedOneRepMax, erDeloadBlok } from '../../exerciseProgress.js'
+import { estimatedOneRepMax, erDeloadBlok, erAntagetSaet } from '../../exerciseProgress.js'
 import { calendarDaysBetween } from '../../calendarDate.js'
 import { heavyPointEvidence } from '../../dataEvidence.mjs'
 import { hasEnoughData } from '../../dataEnough.mjs'
@@ -20,6 +20,7 @@ export function analysisModel(props = {}, now = new Date()) {
     destination: i === 2 ? 'program' : 'hjem', action: i === 2 ? 'Åbn program' : 'Log i dagens pas' }))
   const groups = new Map()
   for (const row of contract.rows) {
+    if (erAntagetSaet(row)) continue
     const key = JSON.stringify([row.liftKey, row.repZone])
     groups.set(key, [...(groups.get(key) || []), row])
   }

@@ -1,6 +1,6 @@
 import { antalOrd } from '../../antalOrd.mjs'
 import { calendarDay, addCalendarDays, calendarDaysBetween } from '../../../calendarDate.js'
-import { estimatedOneRepMax, erDeloadBlok } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erDeloadBlok, erAntagetSaet } from '../../../exerciseProgress.js'
 import { mainLiftName } from '../../../exerciseSetView.js'
 import { adaptPublicContract } from '../publicContract.mjs'
 import { MAIN_LIFTS } from '../weekOverview.mjs'
@@ -63,7 +63,7 @@ export function paaSigtModel(props = {}, now) {
   const contract = adaptPublicContract({ fremgangLogs: rows, currentWeek: props.currentWeek }, now, { maxAgeDays: 182 })
   const windowStart = addCalendarDays(today, -(PAA_SIGT_DAGE - 1))
   const lifts = MAIN_LIFTS.flatMap(lift => {
-    const all = contract.rows.filter(r => r.lift === lift).map(r => ({ ...r, value: estimatedOneRepMax(r.weight, r.reps_completed) }))
+    const all = contract.rows.filter(r => r.lift === lift && !erAntagetSaet(r)).map(r => ({ ...r, value: estimatedOneRepMax(r.weight, r.reps_completed) }))
       .filter(r => r.value > 0)
     const recent = all.filter(r => r.logged_at >= windowStart)
     if (!recent.length) return []

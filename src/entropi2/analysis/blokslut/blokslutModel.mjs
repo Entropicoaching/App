@@ -1,6 +1,6 @@
 import { addCalendarDays, calendarDay, calendarDaysBetween } from '../../../calendarDate.js'
 import { parseInputNumber } from '../../../inputValues.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadBlok } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadBlok, erAntagetSaet } from '../../../exerciseProgress.js'
 import { mainLiftName } from '../../../exerciseSetView.js'
 import { MAIN_LIFTS } from '../weekOverview.mjs'
 import { repZone } from '../../../dataEvidence.mjs'
@@ -64,9 +64,9 @@ export function blokslutModel(props = {}) {
     const skipped = row.skipped === true
     const valid = !row._optimistic && (row.skipped == null || typeof row.skipped === 'boolean') &&
       !skipped && weight !== null && weight >= 0 && Number.isSafeInteger(reps) && reps > 0 && Number.isFinite(weight * reps)
-    const signature = JSON.stringify([rawDate, weight, reps, row.skipped ?? false, !!row._optimistic])
+    const signature = JSON.stringify([rawDate, weight, reps, row.skipped ?? false, !!row._optimistic, erAntagetSaet(row)])
     const copies = ex.positions.get(row.set_number) ?? new Map()
-    copies.set(signature, { logged, weight, reps, valid, skipped, pending: !!row._optimistic })
+    copies.set(signature, { logged, weight, reps, valid, skipped, pending: !!row._optimistic, antaget: erAntagetSaet(row) })
     ex.positions.set(row.set_number, copies)
   }
   const heavy = []
@@ -83,7 +83,7 @@ export function blokslutModel(props = {}) {
       if (!Number.isFinite(total)) { ex.week.uncertain = true; uncertain = true }
       else ex.week.tonnage = total
       const lift = mainLiftName(ex.name)
-      if (lift && !erDeloadBlok(ex.week.week.block_name) && erTungtSaet(ex.name, row.reps)) {
+      if (lift && !erDeloadBlok(ex.week.week.block_name) && erTungtSaet(ex.name, row.reps) && !row.antaget) {
         const value = estimatedOneRepMax(row.weight, row.reps)
         if (value > 0) heavy.push({ lift, value, date: row.logged, weekStart: ex.week.start, zone: repZone(row.reps) })
       }

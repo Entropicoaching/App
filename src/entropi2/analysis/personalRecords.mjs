@@ -1,4 +1,4 @@
-import { estimatedOneRepMax } from '../../exerciseProgress.js'
+import { estimatedOneRepMax, erAntagetSaet } from '../../exerciseProgress.js'
 import { adaptPublicContract } from './publicContract.mjs'
 import { MAIN_LIFTS } from './weekOverview.mjs'
 
@@ -13,7 +13,7 @@ export function personalRecords(props = {}, now = new Date()) {
   const lifts = []
   if (!unavailable) {
     for (const lift of MAIN_LIFTS) {
-      const sets = contract.rows.filter(r => !r._optimistic && r.lift === lift)
+      const sets = contract.rows.filter(r => !r._optimistic && r.lift === lift && !erAntagetSaet(r))
         .map(r => ({ weight: r.weight, reps: r.reps_completed, date: r.logged_at,
           value: estimatedOneRepMax(r.weight, r.reps_completed) }))
         .filter(r => r.value > 0 && Number.isFinite(r.value))

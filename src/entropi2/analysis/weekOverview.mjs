@@ -1,6 +1,6 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { addCalendarDays, calendarDay, calendarDaysBetween } from '../../calendarDate.js'
-import { estimatedOneRepMax } from '../../exerciseProgress.js'
+import { estimatedOneRepMax, erAntagetSaet } from '../../exerciseProgress.js'
 import { mainLiftName } from '../../exerciseSetView.js'
 import { uniqueLogs } from './publicContract.mjs'
 
@@ -12,7 +12,7 @@ const date = day => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`
 // Shared weekly selection: identical formula, eligibility and tie breaking in
 // the overview and the four-week history. Input rows come from the adapter.
 export function bestWeeklySet(rows, lift, start, end) {
-  return rows.filter(r => !r._optimistic && mainLiftName(r.lift) &&
+  return rows.filter(r => !r._optimistic && !erAntagetSaet(r) && mainLiftName(r.lift) &&
     r.lift === lift && r.logged_at >= start && r.logged_at <= end)
     .map(r => ({ ...r, value: estimatedOneRepMax(r.weight, r.reps_completed) }))
     .filter(r => r.value > 0)
@@ -90,7 +90,7 @@ export function weekOverview(contract, now) {
       if (!contract.historyReady) return missing('Løftehistorik mangler. Sammenligningen er ikke klar.')
       const best = bestWeeklySet(rows, lift, start, end)
       if (!best) return missing('Ingen sammenlignelige tunge sæt denne uge.')
-      const previous = rows.filter(r => r.lift === lift && r.repZone === best.repZone &&
+      const previous = rows.filter(r => !erAntagetSaet(r) && r.lift === lift && r.repZone === best.repZone &&
         r.logged_at >= previousStart && calendarDaysBetween(r.logged_at, start) > 0)
         .map(r => estimatedOneRepMax(r.weight, r.reps_completed)).filter(v => v > 0)
       const value = `${format(best.value)} kg e1RM`

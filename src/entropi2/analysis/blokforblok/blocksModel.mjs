@@ -1,5 +1,5 @@
 import { addCalendarDays, calendarDay } from '../../../calendarDate.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadBlok } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadBlok, erAntagetSaet } from '../../../exerciseProgress.js'
 import { exerciseSetView } from '../../../exerciseSetView.js'
 import { parseInputNumber } from '../../../inputValues.js'
 import { uniqueSets } from '../weeklyLoad.mjs'
@@ -76,6 +76,7 @@ export function blocksModel({ weeks, logs, weights, readiness, today, now = new 
           if (ex.index !== index) continue
           const name = ex.name ?? r.exercises?.name
           if (exerciseSetView(name).key !== lift.key || !erTungtSaet(name, r.reps_completed)) continue
+          if (erAntagetSaet(r)) continue
           const value = estimatedOneRepMax(r.weight, r.reps_completed)
           const d = dayOf(r.logged_at)
           if (!(value > 0) || !d) continue
