@@ -247,7 +247,7 @@ export function lavAiRapport({
       for (const ex of Object.values(sess.exercises)) {
         const cat = catFor(ex.name)
         for (const set of ex.sets) {
-          if (set.skipped || !set.weight || !set.reps) continue
+          if (set.skipped || erAntagetSaet(set) || !set.weight || !set.reps) continue
           const e = epley(Number(set.weight), Number(set.reps))
           const view = exerciseSetView(ex.name)
           const lift = view.key
@@ -327,7 +327,7 @@ export function lavAiRapport({
                 const rpeStr = set.rpe_actual != null
                   ? `  RPE ${set.rpe_actual}${planRpe != null ? ` (plan ${planRpe})` : ''}`
                   : (planRpe != null ? `  RPE plan ${planRpe}` : '')
-                lines.push(`      Sæt ${set.set_number}: ${set.weight}kg × ${set.reps}${rpeStr}`)
+                lines.push(`      Sæt ${set.set_number}: ${set.weight}kg × ${set.reps}${rpeStr}${erAntagetSaet(set) ? ' (antaget, Pas lavet)' : ''}`)
               }
             }
           }
