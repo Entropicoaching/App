@@ -38,7 +38,7 @@ const view = p => CoachView({ ...p, enabled: true, today })
 
 test('counts sessions once, skips omitted sets and averages latest session only', () => {
   const p = fixture(), before = structuredClone(p), r = row(p)
-  assert.deepEqual(r.training, { start: '2026-11-02', planned: 3, completed: 2, rpe: 9, rpeCount: 1 })
+  assert.deepEqual(r.training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, rpe: 9, rpeCount: 1 })
   assert.deepEqual(r.nutrition, { logged: 2, proteinGoal: 60.6, reached: 1 })
   assert.deepEqual(p, before)
 })
@@ -49,7 +49,7 @@ test('ordre 2725: atlet paa ferie faar ferie i stedet for "0 af N planlagt"; slu
   const html = renderToStaticMarkup(view(ferie('2026-11-08')))
   assert.match(html, /På ferie til 8\/11/)
   assert.doesNotMatch(html, /Pas påbegyndt/)
-  assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, rpe: 9, rpeCount: 1 })
+  assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, rpe: 9, rpeCount: 1 })
 })
 test('actual overview renders report and inbox stays unchanged', () => {
   // Ordre 1692: atletens ugerapport står i rækken i Dine atleter (én fold uden navn), ikke i en navngivet liste.
@@ -152,4 +152,26 @@ test('ordre 3133: kostdage tæller fra klientens første dag, ellers 7', async (
   assert.equal(linje(r, { startDay: '2026-10-28', day: today }), 'Kostdage logget: 2/7') // første dag er vinduets første
   assert.equal(linje(r, { startDay: '2026-10-29', day: today }), 'Kostdage logget: 2/6')
   assert.equal(linje(r, { startDay: '2026-11-01', day: today }), 'Kostdage logget: 2/3') // ny klient, tre dage inde
+})
+
+// Ordre 3321: pas hvor alle ikke-sprungne sæt er "Pas lavet" er antagne; blandet pas tæller som logget.
+const antagetFixture = () => {
+  const p = fixture(), set = (id, min, note) => ({ athlete_id: 'a', logged_at: `2026-11-02T10:0${min}:00Z`, rpe_actual: 7, note, exercises: { sessions: { id } } })
+  p.coachActionsStatus.activity.rows = [
+    set('logget', 0, null), set('logget', 1, null),
+    set('antaget', 2, 'Pas lavet'), set('antaget', 3, 'Pas lavet'),
+    set('blandet', 4, 'Pas lavet'), set('blandet', 5, null),
+    { ...set('sprunget', 6, null), skipped: true },
+  ]
+  return p
+}
+test('ordre 3321: antagnePas tæller kun pas hvor alle ikke-sprungne sæt er antagne; completed uændret', () => {
+  const t = row(antagetFixture()).training
+  assert.equal(t.completed, 3); assert.equal(t.antagnePas, 1)
+  assert.equal(row(fixture()).training.antagnePas, 0)
+})
+test('ordre 3321: visningen nævner antagne pas kun når der er nogen', () => {
+  const med = htmlTekst(view(antagetFixture()))
+  assert.ok(med.includes('Pas påbegyndt: 3 af 3 planlagte (1 markeret lavet uden log)'), med)
+  assert.ok(!htmlTekst(view(fixture())).includes('uden log'))
 })

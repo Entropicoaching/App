@@ -10,13 +10,15 @@ const kostNaevner = ({ startDay, day } = {}) => {
   const dage = (dato(day) - dato(startDay)) / 86400000 + 1
   return Number.isInteger(dage) && dage >= 1 && dage < 7 ? dage : 7
 }
+// Ordre 3321: pas markeret lavet uden log nævnes kun når der er nogen.
+const antagneTekst = t => t.antagnePas > 0 ? ` (${t.antagnePas} markeret lavet uden log)` : ''
 // Ordre 1692: atletens ugerapport uden navn, til rækken i Dine atleter.
 export function weeklyReportLines({ training: t, nutrition: n }, kostVindue) {
   return [
     t.start && h('p', null, 'Programuge fra ', h('time', { dateTime: t.start }, displayDate(t.start))),
     t.holidayUntil && h('p', null, `På ferie til ${Number(t.holidayUntil.slice(8))}/${Number(t.holidayUntil.slice(5, 7))}, ugen tæller ikke som tabt`),
     t.completed !== null ? h('p', null, t.planned !== null
-      ? `Pas påbegyndt: ${t.completed} af ${t.planned} ${antalOrd(t.planned, 'planlagt', 'planlagte')}` : `Pas påbegyndt: ${t.completed}`) :
+      ? `Pas påbegyndt: ${t.completed} af ${t.planned} ${antalOrd(t.planned, 'planlagt', 'planlagte')}${antagneTekst(t)}` : `Pas påbegyndt: ${t.completed}${antagneTekst(t)}`) :
       t.planned !== null && h('p', null, `Pas planlagt: ${t.planned}`),
     t.rpe !== null && h('p', null,
       `Seneste pas · RPE-snit: ${t.rpe.toFixed(1).replace('.', ',')} (${t.rpeCount} sæt med RPE)`),
