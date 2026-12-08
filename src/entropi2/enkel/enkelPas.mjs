@@ -34,6 +34,9 @@ export function planLinje(ex, parsePlannedRpe) {
   return [maengde, intensitet].filter(Boolean).join(' @ ')
 }
 
+// Ordre 3255: fast note på sæt gemt med "Pas lavet", så coach og check-in kan skelne et antaget sæt fra et logget.
+export const PAS_LAVET_NOTE = 'Pas lavet'
+
 const logget = (logs, exId, n) => (Array.isArray(logs) ? logs : []).some(l => l && l.exercise_id === exId && l.set_number === n)
 
 // De sæt, der mangler i passet, med planens tal. input har samme form som atletens felter i dagens pas.
@@ -47,7 +50,7 @@ export function planlagteSaet(session, exerciseLogs, parsePlannedRpe) {
       if (logget(exerciseLogs, ex.id, n)) continue
       saet.push({ ex, exerciseId: ex.id, setNumber: n, totalSets, reps, plannedRpe,
         input: { weight: kg == null ? '' : String(kg), reps: reps == null ? '' : String(reps),
-          rpe: plannedRpe == null ? '' : String(plannedRpe), note: '' } })
+          rpe: plannedRpe == null ? '' : String(plannedRpe), note: PAS_LAVET_NOTE } })
     }
   }
   return saet

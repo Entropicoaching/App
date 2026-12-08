@@ -54,7 +54,8 @@ export function summarizeWeek(week, logs) {
   if (unknown.length) out.afvigelser.push({ type: 'ukendt_ovelse_log', antal: unknown.length });
   const mineLogs = allLogs.filter(l => known.has(l.exercise_id));
   for (const l of mineLogs) {
-    if (typeof l.note === 'string' && visibleRpeNote(l.note).trim()) out.noter.push({ ovelseId: l.exercise_id, tekst: visibleRpeNote(l.note).trim() });
+    // Ordre 3255: et antaget sæt (PAS_LAVET_NOTE i enkelPas.mjs) er ikke en atletnote.
+    if (typeof l.note === 'string' && visibleRpeNote(l.note).trim() && visibleRpeNote(l.note).trim() !== 'Pas lavet') out.noter.push({ ovelseId: l.exercise_id, tekst: visibleRpeNote(l.note).trim() });
   }
   const done = mineLogs.filter(l => !l.skipped);
   const rpes = done.filter(l => !dataEnoughEnabled() || explicitRpe(l)).map(l => validRpe(l.rpe)).filter(v => v !== null);

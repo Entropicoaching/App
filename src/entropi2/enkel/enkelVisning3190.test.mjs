@@ -152,7 +152,8 @@ test('3190: kun RPE og ingen kg gemmer reps og RPE som planlagt uden opfundne kg
   const timers = fakeTimers()
   const ctl = lavPasLavet({ gem: homeGem(handlers.logDagensPasSet), timers })
   const saet = planlagteSaet(uge.sessions[1], [], parsePlannedRpe)
-  assert.deepEqual(saet[0].input, { weight: '', reps: '6', rpe: '7', note: '' })
+  // 3255: Pas lavet sætter den faste note, så sættet kan ses som antaget.
+  assert.deepEqual(saet[0].input, { weight: '', reps: '6', rpe: '7', note: 'Pas lavet' })
   ctl.tryk('s2', saet); timers.run(); await settle()
   const rows = saetSkrevet()
   assert.equal(rows.length, 3)
@@ -160,6 +161,7 @@ test('3190: kun RPE og ingen kg gemmer reps og RPE som planlagt uden opfundne kg
     assert.equal(r.weight, 0, 'ingen kg i planen giver ingen kg, som et sæt uden vægt i dag')
     assert.equal(r.reps_completed, 6)
     assert.equal(r.rpe_actual, 7); assert.equal(r.rpe_planned, 7)
+    assert.equal(r.note, 'Pas lavet', '3255: rækken i exercise_logs bærer markøren')
   }
 })
 

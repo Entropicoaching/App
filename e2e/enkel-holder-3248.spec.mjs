@@ -68,7 +68,8 @@ async function main() {
         const knapTilbage = await page.locator('[data-enkel-pas-lavet]').count()
         const lavet = await page.locator('[data-enkel-lavet]').count()
         const unik = new Set(rk.map(r => `${r.exercise_id}:${r.set_number}`)).size
-        resultat.push({ tilfaelde: navn, raekker: rk.length, unikke: unik, knapTilbage, lavetVist: lavet })
+        // 3255: noten på de gemte rækker (forventet kun 'Pas lavet').
+        resultat.push({ tilfaelde: navn, raekker: rk.length, unikke: unik, knapTilbage, lavetVist: lavet, noter: [...new Set(rk.map(r => r.note))] })
       } finally { await ctx.close(); await mock.close?.() }
     }
   } finally { await browser.close(); await vite.stop() }
