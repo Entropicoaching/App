@@ -23,6 +23,17 @@ import { exerciseSetView } from './exerciseSetView.js'
 import { erLetSaetNavn } from './exerciseNames.js'
 import { ugenoegle } from './volume/ugenoegle.js'
 
+// Ordre 3285: et sæt gemt med "Pas lavet" (ordre 3255) er antaget: planens kg, ikke en præstation.
+// Det giver ingen rekord og ingen e1RM, men tæller stadig som gjort og i volumen. RPE-markøren
+// (rpeEvidence.mjs) kan stå efter noten. Atleten, der selv retter tallene under "Ret", fjerner mærket.
+export const PAS_LAVET_NOTE = 'Pas lavet'
+const udenRpeMarkoer = note => String(note || '').replace(/\n?\[appData2-rpe-v1:([^\n]+)\]$/, '')
+export const erAntagetSaet = saet => !!saet && udenRpeMarkoer(saet.note).trim() === PAS_LAVET_NOTE
+export function udenAntagetMaerke(note) {
+  if (!erAntagetSaet({ note })) return note ?? null
+  return String(note).replace(/^\s*Pas lavet[ \t]*\n?/, '') || null
+}
+
 /** Epley: vægt × (1 + reps / 30). Samme formel i hele appen — se filens egen note. */
 export function estimatedOneRepMax(weight, reps) {
   const w = parseInputNumber(weight), r = parseInputNumber(reps)
@@ -155,7 +166,8 @@ export function bestHeavySetPerDay(logs) {
   for (const log of logs || []) {
     if (!log) continue
     const weight = parseInputNumber(log.weight), reps = parseInputNumber(log.reps_completed)
-    if (log.skipped || !(weight > 0) || erDeloadLog(log) || !erTungtSaet(log.exercises?.name ?? log.navn, reps)) continue
+    // Ordre 3285: et sæt gemt med "Pas lavet" er planens kg, ikke en e1RM.
+    if (log.skipped || erAntagetSaet(log) || !(weight > 0) || erDeloadLog(log) || !erTungtSaet(log.exercises?.name ?? log.navn, reps)) continue
     const dag = dagNoegle(log.logged_at)
     if (!dag) continue
     const val = estimatedOneRepMax(weight, reps)

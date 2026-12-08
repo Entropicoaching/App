@@ -1,5 +1,5 @@
 import { exerciseSetView } from '../exerciseSetView.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erDeloadBlok } from '../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erDeloadBlok, erAntagetSaet } from '../exerciseProgress.js'
 import { parseInputNumber } from '../inputValues.js'
 import { calendarDay } from '../calendarDate.js'
 
@@ -27,7 +27,8 @@ export function personalRecordRows({ logs, exerciseLogs = [], currentWeek, allWe
     const weight = parseInputNumber(set.weight), reps = parseInputNumber(set.reps_completed)
     const day = typeof set.logged_at === 'string' ? calendarDay(set.logged_at) : null
     const view = exerciseSetView(set.name)
-    if (!view.key || !day || set.skipped || set.deload || !(weight > 0) ||
+    // Ordre 3285: et sæt gemt med "Pas lavet" er planens kg, ikke en rekord.
+    if (!view.key || !day || set.skipped || erAntagetSaet(set) || set.deload || !(weight > 0) ||
       !Number.isSafeInteger(reps) || !erTungtSaet(set.name, reps)) continue
     const score = estimatedOneRepMax(weight, reps)
     if (!(score > 0) || !Number.isFinite(score)) continue

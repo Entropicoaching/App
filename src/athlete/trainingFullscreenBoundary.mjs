@@ -6,6 +6,8 @@ export const recordSilentFail = () => {}
 export const parsePlannedRpe = () => null
 export const logFrontendError = () => {}
 export const erDeloadBlok = () => false
+export const erAntagetSaet = () => false
+export const udenAntagetMaerke = note => note ?? null
 export const bygGrundlag = () => null
 export const findRekord = () => null
 export const rekordTekst = () => ''

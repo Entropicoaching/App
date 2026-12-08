@@ -1,4 +1,4 @@
-import { HOVEDLOEFT_FAMILIER, estimatedOneRepMax, erTungtSaet, erDeloadBlok } from '../exerciseProgress.js'
+import { HOVEDLOEFT_FAMILIER, estimatedOneRepMax, erTungtSaet, erDeloadBlok, erAntagetSaet } from '../exerciseProgress.js'
 import { calendarDay, addCalendarDays } from '../calendarDate.js'
 import { parseInputNumber } from '../inputValues.js'
 
@@ -44,7 +44,8 @@ export function blockStrength({ allWeeks = [], currentWeek, fremgangLogs, exerci
   const series = lifts.map(lift => ({ key: lift.key, name: lift.label, color: lift.color,
     weeks: block.map(w => ({ id: w.id, number: w.week_number, start: w.start_date, best: null })) }))
   for (const log of rows) {
-    if (!log || log.skipped || (currentWeek.athlete_id != null && log.athlete_id != null && log.athlete_id !== currentWeek.athlete_id)) continue
+    // Ordre 3285: et sæt gemt med "Pas lavet" er planens kg, ikke en e1RM.
+    if (!log || log.skipped || erAntagetSaet(log) || (currentWeek.athlete_id != null && log.athlete_id != null && log.athlete_id !== currentWeek.athlete_id)) continue
     const ex = byExercise.get(log.exercise_id)
     if (!ex || erDeloadBlok(ex.week.block_name)) continue
     const lift = lifts.find(l => l.match(ex.name))

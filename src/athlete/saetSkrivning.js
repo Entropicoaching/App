@@ -25,7 +25,7 @@ import {
 } from '../offlineSetQueue.js'
 import { browserSaysOffline, seemsOffline, withSlowNetCutoff } from '../offlineSession.js'
 import { parsePlannedRpe, logFrontendError } from './ugeHjaelp.js'
-import { erDeloadBlok } from '../exerciseProgress.js'
+import { erDeloadBlok, erAntagetSaet, udenAntagetMaerke } from '../exerciseProgress.js'
 import { bygGrundlag, findRekord, rekordTekst, ugensSaet, ugensOevelsesIds } from './rekorder.js'
 
 // ORDRE 397 (docs/OFFLINE-PAS.md): uden net forsøges ingen skrivning; den
@@ -134,7 +134,7 @@ export function lavSaetSkrivning({
   function rekordForSaet(exerciseId, key, navn, payload) {
     if (!rekordGrundlagFoer || !ugensOevelsesIds(currentWeek).has(exerciseId)) return null
     const grundlag = bygGrundlag(ugensSaet(exerciseLogs, currentWeek, allWeeks, key), rekordGrundlagFoer)
-    return findRekord(grundlag, { navn, weight: payload.weight, reps: payload.reps_completed, deload: erDeloadBlok(currentWeek?.block_name) })
+    return findRekord(grundlag, { navn, weight: payload.weight, reps: payload.reps_completed, note: payload.note, deload: erDeloadBlok(currentWeek?.block_name) })
   }
 
   // Én fejring pr. sæt og værdi: køens senere afsendelse, en genhentning
@@ -355,6 +355,9 @@ export function lavSaetSkrivning({
     }
     // APP-LOG2: behold det bekræftede øjebliksbillede til fortryd/redigering.
     if (inputOverride) setLogInputs(p => ({ ...p, [key]: { ...input } }))
+    // Ordre 3285: retter atleten tallene i et sæt gemt med "Pas lavet", er sættet nu løftet: mærket fjernes.
+    const egenRettelse = !!realExisting && erAntagetSaet(input) && (Number(realExisting.weight) !== weight || Number(realExisting.reps_completed) !== reps)
+    const noteInd = egenRettelse ? udenAntagetMaerke(input.note) : input.note
     const payload = {
       // ORDRE 401: tidspunktet for "Godkendt" følger sættet ind i køen, så et
       // sæt sendt senere beholder sin tid hos coachen. Et sæt der allerede
@@ -362,7 +365,7 @@ export function lavSaetSkrivning({
       logged_at: existing?.logged_at || new Date().toISOString(),
       weight,
       reps_completed: reps,
-      note: input.note || null,
+      note: noteInd || null,
       // Ingen egen RPE valgt → gem den planlagte RPE, så vi altid har data at
       // autoregulere på. Rører atleten vælgeren, gemmes deres værdi i stedet.
       rpe_actual: rpe != null && rpe <= 10 ? rpe : null,
@@ -370,7 +373,7 @@ export function lavSaetSkrivning({
       skipped: false,
     }
 
-    if (dataEnoughEnabled()) payload.note = rpeNote(input.note, payload, input.rpe_source === 'athlete' && !optionalInput(input.rpe))
+    if (dataEnoughEnabled()) payload.note = rpeNote(noteInd, payload, input.rpe_source === 'athlete' && !optionalInput(input.rpe))
 
     if (sessionOnly === true) return logSessionOnly(exerciseId, setNumber, payload, realExisting?.id)
 
@@ -703,12 +706,14 @@ export function lavSaetSkrivning({
       showFlash('Skriv en gyldig vægt og hele reps.', 'error')
       return false
     }
+    // Ordre 3285: nye tal fra atleten gør et antaget sæt ("Pas lavet") til et løftet sæt.
+    const rettet = Number(existing.weight) !== weight || Number(existing.reps_completed) !== reps
     const payload = {
       // ORDRE 401: en rettelse flytter ikke sættet i tid.
       logged_at: existing.logged_at || new Date().toISOString(),
       weight,
       reps_completed: reps,
-      note: existing.note ?? null,
+      note: rettet ? udenAntagetMaerke(existing.note) : existing.note ?? null,
       rpe_actual: existing.rpe_actual ?? null,
       rpe_planned: existing.rpe_planned ?? null,
       skipped: false,
