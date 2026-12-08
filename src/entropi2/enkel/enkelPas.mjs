@@ -20,16 +20,31 @@ export function planKg(ex) {
 // Ordre 3326: planReps bor i pasLavetRegel.mjs, så weekSessions kan bruge samme regel uden at hente enkel visning.
 export { planReps }
 
+// Ordre 3353: seneste loggede kg for samme øvelsesnavn (exerciseHistory: navn med småt, nyeste dato først, kun sæt med kg).
+// Det tungeste sæt fra den seneste dag, som i fuld visning. Ingen log giver null.
+export function senesteKg(historik, navn) {
+  const dage = historik?.[String(navn ?? '').trim().toLowerCase()]
+  if (!Array.isArray(dage)) return null
+  for (const dag of dage) {
+    const kg = Math.max(0, ...(Array.isArray(dag?.sets) ? dag.sets : []).map(sat => parseInputNumber(sat?.weight)).filter(Number.isFinite))
+    if (kg > 0) return kg
+  }
+  return null
+}
+
 // "4 × 4-6 @ 80 kg · RPE 8"; uden kg og RPE står intensiteten, som coachen skrev den.
 // Ordre 3300: rummer teksten mere end et rent RPE-tal ("RPE 7-8", "2 RIR", "80%"), står den, som den er, også ved siden af kg.
-export function planLinje(ex, parsePlannedRpe) {
+export function planLinje(ex, parsePlannedRpe, historik) {
   const sets = antal(ex?.sets), reps = String(ex?.reps ?? '').trim()
   const kg = planKg(ex), tekst = String(ex?.intensity ?? '').trim()
   const rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
   const renRpe = /^(?:RPE\s*|@\s*)\d+(?:[.,]\d+)?$/i.test(tekst)
   const maengde = [sets ? String(sets) : null, reps || null].filter(Boolean).join(' × ')
   const last = [kg != null ? `${tal(kg)} kg` : null, tekst && !renRpe ? tekst : rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
-  return [maengde, last.join(' · ')].filter(Boolean).join(' @ ')
+  const linje = [maengde, last.join(' · ')].filter(Boolean).join(' @ ')
+  // Ordre 3353: uden anbefalet vægt vises seneste loggede kg; intet forslag, og intet gemmes.
+  const sidst = kg == null ? senesteKg(historik, ex?.name) : null
+  return sidst == null ? linje : [linje, `Sidst: ${tal(sidst)} kg`].filter(Boolean).join(' · ')
 }
 
 // Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
