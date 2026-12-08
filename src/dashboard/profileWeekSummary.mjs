@@ -3,7 +3,7 @@ const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
 import { createElement as h } from 'react'
 import { buildFourWeeks } from './coachFourWeeks.mjs'
 import { isSessionDone } from '../nextSet.js'
-import { heaviestSetPerWeek } from '../exerciseProgress.js'
+import { heaviestSetPerWeek, erAntagetSaet } from '../exerciseProgress.js'
 import { calendarDay } from '../calendarDate.js'
 import { parseInputNumber } from '../inputValues.js'
 import { ATHLETE_LOGS_LIMIT } from './coachKonstanter.js'
@@ -29,7 +29,7 @@ export function profileWeekLines({ athleteId, reads = {}, today = new Date() } =
   const completed = sessions.filter(session => isSessionDone(session, week.logs.filter(log => !log.skipped)))
   // Reuse the Danish day already assigned by buildFourWeeks for one week bucket.
   const best = logsReady ? heaviestSetPerWeek(week.logs.map(log => ({ ...log, logged_at: log.day })))[0] : null
-  const bestLog = best && week.logs.find(log => !log.skipped && parseInputNumber(log.weight) === best.weight && parseInputNumber(log.reps_completed) === best.reps)
+  const bestLog = best && week.logs.find(log => !log.skipped && !erAntagetSaet(log) && parseInputNumber(log.weight) === best.weight && parseInputNumber(log.reps_completed) === best.reps)
   const candidates = [
     ...(ready('messages') ? reads.messages.rows.filter(row => row?.athlete_id === athleteId && row.sender_role === 'athlete')
       .map(row => ({ at: row.created_at, text: `Besked: ${row.content || 'Tom besked'}` })) : []),

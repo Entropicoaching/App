@@ -93,7 +93,7 @@ export function grupperOevelsesnavne(navne) {
 export function heaviestSetPerWeek(logs) {
   const bedst = new Map()
   for (const log of logs || []) {
-    if (!log || log.skipped) continue
+    if (!log || log.skipped || erAntagetSaet(log)) continue
     const weight = parseInputNumber(log.weight), reps = parseInputNumber(log.reps_completed)
     if (!(estimatedOneRepMax(weight, reps) > 0)) continue
     const uge = ugenoegle(log.logged_at)
