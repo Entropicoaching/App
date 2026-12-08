@@ -50,7 +50,8 @@
   },
   "src/athlete/ugeFeedback.js": {
     "../rpeEvidence.mjs": "src/rpeEvidence.mjs",
-    "../dataEnough.mjs": "src/dataEnough.mjs"
+    "../dataEnough.mjs": "src/dataEnough.mjs",
+    "../exerciseProgress.js": "src/exerciseProgress.js"
   },
   "src/dataEnough.mjs": {
     "./udgivelseTrin.mjs": "src/udgivelseTrin.mjs",

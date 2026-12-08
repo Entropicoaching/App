@@ -1,4 +1,5 @@
 // Pure summary of the selected session. No storage or new host contracts.
+import { erAntagetSaet } from '../../exerciseProgress.js'
 const number = value => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim()))) return null
   const n = Number(String(value).replace(',', '.'))
@@ -29,7 +30,8 @@ export function sessionSummary(session, logs, p, now) {
       completed++
       if (!Number.isFinite(now) || !isToday(row.logged_at, now)) continue
       const rpe = number(row.rpe_actual), weight = number(row.weight), reps = number(row.reps_completed)
-      if (rpe != null && rpe <= 10) highestRpe = Math.max(highestRpe ?? 0, rpe)
+      // Ordre 3317: planens RPE efter Pas lavet er ikke atletens eget.
+      if (rpe != null && rpe <= 10 && !erAntagetSaet(row)) highestRpe = Math.max(highestRpe ?? 0, rpe)
       if (weight != null && Number.isSafeInteger(reps) && reps > 0 && (!heaviest || weight > heaviest.weight))
         heaviest = { weight, reps }
     }
