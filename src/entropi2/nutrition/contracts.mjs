@@ -33,6 +33,26 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
       if (result.data.some(row => row?.athlete_id !== athleteId)) throw new Error('Forkert atlet i kostloggen')
       return result.data
     },
+    // 3361: samme RLS-læsninger som lavKostHandlinger (fetchCustomFoods og
+    // fetchMealTemplates). Kun læsning. Fejl giver null, så kosten virker som før.
+    async loadCustomFoods(athleteId) {
+      if (!athleteId) return null
+      try {
+        const result = await runGuardedRead(() => client.from('custom_foods').select('*')
+          .order('name', { ascending: true }), () => {})
+        if (!result.ok || !Array.isArray(result.data)) return null
+        return result.data.map(food => ({ ...food, mine: food?.athlete_id === athleteId }))
+      } catch { return null }
+    },
+    async loadMealTemplates(athleteId) {
+      if (!athleteId) return null
+      try {
+        const result = await runGuardedRead(() => client.from('meal_templates').select('*')
+          .eq('athlete_id', athleteId).order('created_at', { ascending: false }), () => {})
+        if (!result.ok || !Array.isArray(result.data)) return null
+        return result.data.filter(row => row?.athlete_id === athleteId)
+      } catch { return null }
+    },
     // Preserve save's boolean contract for existing consumers. The nutrition
     // controller uses this insert-returning path for safe five-second undo.
     // 3202: rækken får sit id fra telefonen. Svarer serveren ikke, ligger den i

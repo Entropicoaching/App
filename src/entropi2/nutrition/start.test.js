@@ -138,7 +138,8 @@ test('START: actual assembly passes props; callback is sole weight write seam', 
   const cleanup = mountNutritionScreen(host, { entropi2: true, athlete, date, client, clock: () => new Date(date + 'T12:00:00+01:00'), weightLogs: [weight(date, 80)],
     weightInput: '81', onWeightInput() {}, logWeight: (...args) => { calls.push(args) } })
   await flush(); await weightForm(host).fire('submit')
-  assert.deepEqual(calls, [[]]); assert.deepEqual(tables, ['meal_logs'])
+  // 3361: kosten læser også egne fødevarer og skabeloner, aldrig vægten.
+  assert.deepEqual(calls, [[]]); assert.deepEqual(tables, ['meal_logs', 'custom_foods', 'meal_templates'])
   cleanup.updateWeight({ weightLogs: [], weightStatus: { athleteId: id, state: 'ready' } }); assert.match(host.textContent, /Ingen vejninger endnu/)
   cleanup()
 })

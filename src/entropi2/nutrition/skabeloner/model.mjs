@@ -52,13 +52,41 @@ export function recurringMeals(rows, { athleteId, date } = {}) {
     .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate) || a.id.localeCompare(b.id))
 }
 
+// 3361: meal_templates fra databasen (kun læsning). En skabelon med flere
+// måltider bliver ét måltid med skabelonens navn og summen af makroerne, som
+// Eget måltid. Samme navn og samme måltid som en anden skabelon er én.
+export function databaseTemplates(rows, athleteId) {
+  if (!Array.isArray(rows) || !validId(athleteId)) return []
+  const result = [], seen = new Set()
+  for (const row of rows) {
+    const name = nameOf(row?.name)
+    if (row?.athlete_id !== athleteId || !validId(row.id) || !name) continue
+    const items = mealTemplateItems(row.items)
+    if (!items) continue
+    const meal = cleanMeal(items.length === 1 ? items[0]
+      : { meal: name, ...Object.fromEntries(metrics.map(key => [key, items.reduce((sum, item) => sum + item[key], 0)])) })
+    if (!meal) continue
+    const same = name + '\u0000' + keyOf(meal)
+    if (seen.has(same)) continue
+    seen.add(same)
+    result.push({ id: 'db:' + row.id, name, meal, source: 'database' })
+  }
+  return result
+}
+
+export function mergeTemplates(local, remote) {
+  const same = new Set(local.map(item => item.name + '\u0000' + keyOf(item.meal)))
+  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + keyOf(item.meal)))]
+}
+
 // No browser globals, backend or UI wiring. The assembly supplies storage and
 // the strict Entropi 2 gate. Recreate for each athlete/date/history refresh.
-export function createMealTemplates({ enabled = false, athleteId, date, rows = [], storage } = {}) {
+export function createMealTemplates({ enabled = false, athleteId, date, rows = [], storage, remote = [] } = {}) {
   if (enabled !== true) return null
   if (!validId(athleteId) || calendarTime(date) === null) throw new TypeError('Atlet og dato kræves')
   const storageKey = 'entropi2:nutrition:skabeloner:v1:' + encodeURIComponent(athleteId)
   const candidates = recurringMeals(rows, { athleteId, date })
+  const fromDatabase = databaseTemplates(remote, athleteId)
   // Resolve only a single persisted row from this loaded diary. Even identical
   // duplicate IDs are ambiguous; an invalid/foreign copy must not hide a conflict.
   const identities = new Map()
@@ -112,8 +140,8 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
 
   return {
     snapshot() {
-      const saved = new Set(templates.map(item => item.id))
-      return clone({ athleteId, date, templates, suggestions: candidates.filter(item => !saved.has(item.id)),
+      const saved = new Set([...templates.map(item => item.id), ...fromDatabase.map(item => keyOf(item.meal))])
+      return clone({ athleteId, date, templates: mergeTemplates(templates, fromDatabase), suggestions: candidates.filter(item => !saved.has(item.id)),
         diaryIds: [...diary.keys()], error })
     },
     // Explicit local action, independent of recurring suggestions. Re-read on
@@ -155,7 +183,7 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
     // The later integration can pass this detached payload to its existing log
     // action. Returning a meal does not claim that a backend write succeeded.
     useTemplate(id) {
-      const item = templates.find(item => item.id === id)
+      const item = mergeTemplates(templates, fromDatabase).find(item => item.id === id)
       return item ? clone(item.meal) : null
     },
   }
