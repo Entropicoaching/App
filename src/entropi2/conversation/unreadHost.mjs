@@ -1,6 +1,6 @@
 // U2: samtalens ulæst-tal føres tilbage til værten, så atletens fane-prik og
 // coachens indbakke ikke bliver stående, efter at et svar er læst i samtalen.
-import { noteReadMessages, noteReadVideos } from '../home/ulaestBesked.mjs'
+import { noteReadMessages, noteReadVideos, noteConversationMessages } from '../home/ulaestBesked.mjs'
 
 export const CONVERSATION_UNREAD_EVENT = 'entropi2:samtale-ulaest'
 
@@ -14,6 +14,8 @@ export function unreadSummary(snapshot) {
     videos: thread.filter(item => item.kind === 'video' && unread(item)).length,
     readVideoIds: thread.filter(item => item.kind === 'video' && !unread(item)).map(item => item.value.id),
     readMessageIds: thread.filter(item => item.kind === 'message' && !unread(item)).map(item => item.value.id),
+    // Ordre 3432: atletens rækker selv, så Hjems seneste besked følger samtalens live-hentning.
+    ...(snapshot.role === 'athlete' ? { messageRows: thread.filter(item => item.kind === 'message').map(item => item.value) } : {}),
   }
 }
 
@@ -44,6 +46,7 @@ export function shareUnread(entry, summary, previous, target = globalThis.window
     // Ordre 1669: Hjem tæller de samme ulæste coachbeskeder, så linjen forsvinder, når samtalen har vist dem.
     noteReadMessages(summary.athleteId, summary.readMessageIds)
     noteReadVideos(summary.athleteId, summary.readVideoIds)
+    noteConversationMessages(summary.athleteId, summary.messageRows)
     entry.setSharedVideoAnalyses?.(prev => seenSharedVideos(prev, summary))
   }
   if (summary.role === 'coach' && previous && typeof target?.dispatchEvent === 'function')
