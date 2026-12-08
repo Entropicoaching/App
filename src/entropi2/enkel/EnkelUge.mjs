@@ -42,6 +42,9 @@ export default function EnkelUge(props) {
     tom && h('div', { 'data-enkel-tom': '', role: 'status' },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, tom.titel), tom.tekst && h('p', { style: s.text }, tom.tekst)),
     !tom && sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
+    // Ordre 3267: ved programfejl eller gemt program uden net kan atleten hente igen, som på Hjem.
+    !tom && sessions.length === 0 && typeof props.hentIgen === 'function' && h('button', { type: 'button', style: s.primary, 'data-enkel-hent-igen': '',
+      onClick: props.hentIgen }, 'Hent igen'),
     ...(tom ? [] : sessions).map((session, i) => {
       const status = ctl.current.status(session.id)
       const { lavet } = pasStatus(session, exerciseLogs)

@@ -113,18 +113,43 @@ export function kommerBudskab(props, kind, now) {
   return uge ? { art: 'naeste-uge', tekst: 'Næste uges program er klar · Se ugen', rute: 'program', ugeId: uge.id } : null
 }
 
+// Ordre 3267: "Hent igen" ved programfejl er Hjems logik; Enkel visning bruger den samme (ingen kopi, ingen ny læsning).
+// latest.current skal have enabled, athlete, programLoading og onRetryProgram. weekRefresh: genhentning af en ny uge (coachens egen træning).
+export function useProgramRetry(latest, athleteId) {
+  const [programRetry, setProgramRetry] = useState(null)
+  const programAttempt = useRef(null)
+  useEffect(() => () => { programAttempt.current = null }, [])
+  const retryState = programRetry?.athleteId === athleteId ? programRetry : null
+  const retry = async weekRefresh => {
+    const current = latest.current
+    if (current.enabled !== true || current.athlete?.id !== athleteId || current.programLoading ||
+        programAttempt.current?.athleteId === athleteId || typeof current.onRetryProgram !== 'function') return false
+    if (weekRefresh && (current.coachOwnTraining !== true || current.sessionReadOnly)) return false
+    const attempt = { athleteId, weekRefresh }
+    programAttempt.current = attempt
+    setProgramRetry({ ...attempt, busy: true, failed: false })
+    let failed = false
+    try { await current.onRetryProgram() } catch { failed = true }
+    if (programAttempt.current === attempt) {
+      programAttempt.current = null
+      if (latest.current.enabled === true && latest.current.athlete?.id === attempt.athleteId)
+        setProgramRetry({ ...attempt, busy: false, failed })
+    }
+    return !failed
+  }
+  return { retryState, programAttempt, retry }
+}
+
 export default function AthleteHome(props) {
   const { enabled = false } = props
   const [tick, setTick] = useState(0)
   const [tracking, setTracking] = useState(null)
   const [readAttempt, setReadAttempt] = useState(0)
   const [recordHistory, setRecordHistory] = useState(null)
-  const [programRetry, setProgramRetry] = useState(null)
-  const programAttempt = useRef(null)
   const headingRef = useRef(null)
   const latest = useRef(props)
   latest.current = props
-  useEffect(() => () => { programAttempt.current = null }, [])
+  const { retryState, programAttempt, retry: retryProgramOnce } = useProgramRetry(latest, props.enabled === true ? props.athlete?.id : undefined)
   // The existing host removes write callbacks in "Se som atlet". Own coach
   // training retains them. Do not read history for a different athlete preview.
   const ownTracking = enabled === true && !props.sessionReadOnly && !!props.athlete?.id &&
@@ -184,7 +209,6 @@ export default function AthleteHome(props) {
   const name = firstName(athlete?.name)
   void tick
   const now = props.now ?? getNow()
-  const retryState = programRetry?.athleteId === athlete?.id ? programRetry : null
   const programLoading = props.programLoading === true || retryState?.busy === true
   const programError = props.programError || retryState?.failed === true
   const programProps = { ...props, programLoading, programError, now }
@@ -239,23 +263,7 @@ export default function AthleteHome(props) {
     if (current.coachOwnTraining === true && current.currentWeek?.id !== model.target?.week.id) return false
     return startHomeSession(current, model, current.getNow ? current.getNow() : current.now ?? clock())
   }
-  const retryProgram = async () => {
-    const current = latest.current
-    if (current.enabled !== true || current.athlete?.id !== athlete?.id || current.programLoading ||
-        programAttempt.current?.athleteId === athlete?.id || typeof current.onRetryProgram !== 'function') return false
-    if (retryWeek && (current.coachOwnTraining !== true || current.sessionReadOnly)) return false
-    const attempt = { athleteId: athlete?.id, weekRefresh: retryWeek }
-    programAttempt.current = attempt
-    setProgramRetry({ ...attempt, busy: true, failed: false })
-    let failed = false
-    try { await current.onRetryProgram() } catch { failed = true }
-    if (programAttempt.current === attempt) {
-      programAttempt.current = null
-      if (latest.current.enabled === true && latest.current.athlete?.id === attempt.athleteId)
-        setProgramRetry({ ...attempt, busy: false, failed })
-    }
-    return !failed
-  }
+  const retryProgram = () => retryProgramOnce(retryWeek)
   const ugeNoteTekst = typeof props.currentWeek?.coach_note === 'string' ? props.currentWeek.coach_note.trim() : ''
   const ugeNote = ugeNoteTekst && !programLoading && !programError ? coachMessageParts(ugeNoteTekst, 110) : null
   // Ordre 2981: på stævnedagen er Entropi 2-kortet (HomeStaevnedag, monteret af HomeSession) den ene stævneindgang;
