@@ -1,4 +1,5 @@
 // u8d: lukkede prøve-loadere tillader ingen ny import; samme regel som danskTal.mjs.
+import { erAntagetSaet } from '../exerciseProgress.js'
 const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
 const feltKomma = value => String(value ?? '').replace('.', ',')
 import { antalOrd } from '../entropi2/antalOrd.mjs'
@@ -121,5 +122,5 @@ export default function TrainingFullscreen(props) {
           .filter(log => log.exercise_id === exercise.id)
           .sort((a, b) => a.set_number - b.set_number)
           .map(log => h('p', { key: `${exercise.id}_${log.set_number}` },
-            `${exercise.name}, sæt ${log.set_number}: ${log.skipped ? 'Sprunget over' : `${komma(present(log.weight))} kg, ${present(log.reps_completed)} gent., RPE ${komma(present(log.rpe_actual))}`}`))))))
+            `${exercise.name}, sæt ${log.set_number}: ${log.skipped ? 'Sprunget over' : `${komma(present(log.weight))} kg, ${present(log.reps_completed)} gent.${erAntagetSaet(log) ? '' : `, RPE ${komma(present(log.rpe_actual))}`}`}`))))))
 }

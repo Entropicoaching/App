@@ -973,7 +973,7 @@ export function lavLaesninger({
       const date = log.logged_at.slice(0, 10)
       if (!byName[name]) byName[name] = {}
       if (!byName[name][date]) byName[name][date] = []
-      byName[name][date].push({ weight: log.weight, reps: log.reps_completed, rpe: log.rpe_actual, set: log.set_number, ...(dataEnoughEnabled() ? { id: log.id, exercise_id: log.exercise_id, rpe_source: rpeOrigin(log), session_id: log.exercises?.session_id, targetRpe: log.rpe_planned } : {}), ...(log.note ? { note: log.note } : {}) })
+      byName[name][date].push({ weight: log.weight, reps: log.reps_completed, rpe: erAntagetSaet(log) ? null : log.rpe_actual, set: log.set_number, ...(dataEnoughEnabled() ? { id: log.id, exercise_id: log.exercise_id, rpe_source: rpeOrigin(log), session_id: log.exercises?.session_id, targetRpe: log.rpe_planned } : {}), ...(log.note ? { note: log.note } : {}) })
     }
     const history = {}
     for (const [name, dateMap] of Object.entries(byName)) {

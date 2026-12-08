@@ -24,6 +24,8 @@ export function install() {
         return { url: new URL('./vaerd5Stubs.mjs', root).href, shortCircuit: true }
       }
       if (specifier === './vaerd5Dom.mjs') return next(specifier, context)
+      // Ordre 3318: ProgramTab skjuler målt RPE for Pas lavet-sæt; reglen er uden betydning her.
+      if (specifier === '../exerciseProgress.js') return { url: 'data:text/javascript,export const erAntagetSaet=()=>false', shortCircuit: true }
       const base = specifier.split('/').at(-1)
       const name = base.includes('.') ? base : base + '.js'
       if (['RestDays.jsx', 'restDays.mjs'].includes(name) && specifier !== './' + name) throw Error('Unapproved synthetic dependency: ' + specifier)

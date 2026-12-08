@@ -19,6 +19,7 @@ const stubs = {
   './restDays.mjs': 'export const isRestSession=()=>false',
   '../rpeEvidence.mjs': 'export const chooseRpeInput=()=>null, visibleRpeNote=()=>null',
   '../inputValues.js': 'export const parseInputNumber=v=>Number(v)',
+  '../exerciseProgress.js': 'export const erAntagetSaet=()=>false',
   '../restTimer.js': 'export const remainingSeconds=()=>0',
   '../repsPrescription.js': 'export const parseRepsPrescription=()=>({})',
   '../fixedRepsEntry.js': 'export const fixedRepsEntry=()=>null',
