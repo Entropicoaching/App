@@ -30,8 +30,17 @@ export function createCoachMessageDraft(report, athleteId) {
   }
   if (days(n?.logged)) {
     sentences.push(`Der er logget kost på ${n.logged} af de seneste 7 dage.`)
-    if (typeof n.proteinGoal === 'number' && Number.isFinite(n.proteinGoal) &&
-      n.proteinGoal > 0 && n.logged > 0 && days(n.reached) && n.reached <= n.logged) {
+    const goal = typeof n.proteinGoal === 'number' && Number.isFinite(n.proteinGoal) && n.proteinGoal > 0
+    // Ordre 3458: med kostplan tæller reached kun øvrige dage (profileLogged), som i WeeklyReport.
+    if (n.plan) {
+      const p = n.plan, profile = n.profileLogged
+      if (days(p.logged) && p.logged > 0 && days(p.reached) && p.reached <= p.logged && p.logged <= n.logged) {
+        sentences.push(`Proteinmålet efter kostplanen er registreret nået på ${p.reached} af ${p.logged} ${antalOrd(p.logged, 'logget dag', 'loggede dage')}.`)
+        if (goal && days(profile) && profile > 0 && p.logged + profile === n.logged && days(n.reached) && n.reached <= profile) {
+          sentences.push(`På øvrige dage er profilens proteinmål nået på ${n.reached} af ${profile} ${antalOrd(profile, 'logget dag', 'loggede dage')}.`)
+        }
+      }
+    } else if (goal && n.logged > 0 && days(n.reached) && n.reached <= n.logged) {
       sentences.push(`Proteinmålet er registreret nået på ${n.reached} af ${n.logged} ${antalOrd(n.logged, 'logget dag', 'loggede dage')}.`)
     }
   } else {
