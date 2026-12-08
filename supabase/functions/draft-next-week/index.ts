@@ -26,6 +26,11 @@ import {
   sameTargetWeekId,
   targetWeekIdFromState,
 } from "../_shared/forecastPlanTarget.js";
+import {
+  DRAFT_COACH_NOTE,
+  draftExerciseFromPlan,
+  planRpeFromIntensity,
+} from "../_shared/draftExercise.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -298,7 +303,7 @@ Deno.serve(async (req: Request) => {
       exercises: [...(s.exercises || [])]
         .sort((a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0))
         .map((e) => {
-          const planRpe = num(e.intensity);
+          const planRpe = planRpeFromIntensity(e.intensity);
           const weight = num(e.recommended_weight);
           const [newW, adjNote] = adjust(weight, planRpe, actuals[e.name]);
           if (adjNote && newW !== weight) {
@@ -306,19 +311,7 @@ Deno.serve(async (req: Request) => {
           } else if (adjNote) {
             changes.push(`${s.title}: ${e.name} (${adjNote})`);
           }
-          const repsNum = num(e.reps);
-          const oneSet: Record<string, unknown> = {};
-          if (repsNum !== null) oneSet.reps = Math.round(repsNum);
-          if (newW !== null) oneSet.weight = newW;
-          const ex: Record<string, unknown> = {
-            name: e.name,
-            sets: Array.from({ length: e.sets || 1 }, () => ({ ...oneSet })),
-          };
-          if (repsNum === null && e.reps) ex.reps = e.reps;
-          if (planRpe !== null) ex.rpeTarget = planRpe;
-          const note = [e.note, adjNote].filter(Boolean).join(" | ");
-          if (note) ex.note = note;
-          return ex;
+          return draftExerciseFromPlan(e, newW, adjNote);
         }),
     }));
 
@@ -411,7 +404,7 @@ Deno.serve(async (req: Request) => {
           athleteId: athlete_id,
           week: targetWeek.week_number,
           blockName: targetWeek.block_name,
-          coachNote: `UDKAST uge ${targetWeek.week_number} - genereret ${today}, SKAL reviewes af Marc`,
+          coachNote: DRAFT_COACH_NOTE,
           sessions: sessionsOut,
         },
       },
