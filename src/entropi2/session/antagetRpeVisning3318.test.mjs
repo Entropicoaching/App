@@ -60,4 +60,8 @@ test('homeLastSetRead: Pas lavet-sæt mister rpe_actual, rigtigt sæt beholder d
 test('historik pr. øvelse (laesninger): Pas lavet-sæt har rpe null', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../../athlete/laesninger.js', import.meta.url), 'utf8')
   assert.match(src, /rpe: erAntagetSaet\(log\) \? null : log\.rpe_actual/)
+  // Navnet skal være importeret fra exerciseProgress.js (ellers ReferenceError ved læsning), og modulet skal kunne indlæses.
+  assert.match(src, /import \{[^}]*erAntagetSaet[^}]*\} from '\.\.\/exerciseProgress\.js'/)
+  const { lavLaesninger } = await import('../../athlete/laesninger.js')
+  assert.equal(typeof lavLaesninger, 'function')
 })
