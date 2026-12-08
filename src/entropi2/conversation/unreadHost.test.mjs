@@ -64,3 +64,13 @@ test('deling: coachens indbakke får kun besked, når tallet ændrer sig efter �
   assert.deepEqual(h.events, [[CONVERSATION_UNREAD_EVENT, next]])
   assert.deepEqual(h.calls, [])
 })
+
+test('ordre 3424: atletens egen kladde i samtalen meldes ikke som læst, så coachens senere svar tæller', async () => {
+  const { noteReadVideos, noteSharedVideos, unreadVideoCount } = await import('../home/ulaestBesked.mjs')
+  const draft = [{ kind: 'video', key: 'video:v9', value: { id: 'v9', status: 'draft' }, unreadAthlete: false, unreadCoach: true }]
+  const summary = unreadSummary({ available: true, loaded: true, role: 'athlete', athleteId: 'atlet-3424', thread: draft })
+  assert.deepEqual(summary.readVideoIds, [])
+  noteReadVideos('atlet-3424', summary.readVideoIds)
+  noteSharedVideos('atlet-3424', [{ id: 'v9', athlete_seen_at: null }])
+  assert.equal(unreadVideoCount('atlet-3424'), 1)
+})
