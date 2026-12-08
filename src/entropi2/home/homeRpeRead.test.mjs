@@ -12,7 +12,7 @@ const row = (logged_at, rpe_actual) => ({ logged_at, rpe_actual })
 test('ordre 1594: one read of own sets, only rpe and date, newest 60, no skipped sets', async () => {
   const calls = []
   assert.equal(await readHomeRpeLastTime({ athleteId: 'a1', client: client({ data: [row('2026-11-15T10:00:00Z', 8)] }, calls) }), true)
-  assert.deepEqual(calls, [['from', 'exercise_logs'], ['select', 'rpe_actual,logged_at'], ['eq', 'athlete_id', 'a1'],
+  assert.deepEqual(calls, [['from', 'exercise_logs'], ['select', 'rpe_actual,logged_at,note'], ['eq', 'athlete_id', 'a1'],
     ['eq', 'skipped', false], ['order', 'logged_at', { ascending: false }], ['limit', 60]])
 })
 

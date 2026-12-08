@@ -1,4 +1,5 @@
 import { adaptCoachState, hasUndatedPlannedWeek } from './coachModel.mjs'
+import { erAntagetSaet } from '../../exerciseProgress.js'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { planSource } from './coachNutrition.mjs'
@@ -87,7 +88,7 @@ function training(data, athlete) {
   const latest = rows.slice().sort((a, b) => Date.parse(b.logged_at) - Date.parse(a.logged_at))[0]
   if (!latest) return result
   const values = rows.filter(row => sessionId(row) === sessionId(latest))
-    .map(row => parseInputNumber(row.rpe_actual)).filter(value => value !== null && value <= 10)
+    .filter(row => !erAntagetSaet(row)).map(row => parseInputNumber(row.rpe_actual)).filter(value => value !== null && value <= 10)
   result.rpeCount = values.length
   result.rpe = values.length ? values.reduce((n, value) => n + value, 0) / values.length : null
   return result

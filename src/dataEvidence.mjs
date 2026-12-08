@@ -1,7 +1,10 @@
 import { dayNumber, explicitRpe, hasEnoughData } from './dataEnough.mjs'
-import { bestHeavySetPerDay, erTungtSaet, estimatedOneRepMax } from './exerciseProgress.js'
+import { bestHeavySetPerDay, erTungtSaet, estimatedOneRepMax, erAntagetSaet } from './exerciseProgress.js'
 import { exerciseSetView } from './exerciseSetView.js'
 
+// Ordre 3312: egen RPE er ikke et Pas lavet-sæt (planens RPE gemt som svar).
+export { erAntagetSaet }
+const egenRpe = r => explicitRpe(r) && !erAntagetSaet(r)
 export const repZone = reps => !Number.isInteger(Number(reps)) || Number(reps) <= 0 ? null : reps <= 3 ? '1-3' : reps <= 6 ? '4-6' : reps <= 8 ? '7-8' : reps <= 12 ? '9-12' : '13+'
 export function prescribedRepZone(value) {
   const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(String(value || '').trim())
@@ -28,14 +31,14 @@ export function rpeSignalEvidence(logs, checkins, today, lift, conflict = false)
 }
 export function rpeSignalDescription(e) {
   const t = dayNumber(e.today)
-  const own = e.rows.filter(r => !r.skipped && explicitRpe(r) && Number.isFinite(r.rpe_planned) &&
+  const own = e.rows.filter(r => !r.skipped && egenRpe(r) && Number.isFinite(r.rpe_planned) &&
     dayNumber(r.logged_at) !== null && t - dayNumber(r.logged_at) >= 0 && t - dayNumber(r.logged_at) <= 21)
   const drift = own.reduce((n, r) => n + r.rpe_actual - r.rpe_planned, 0) / own.length
   return `Observeret RPE-afvigelse ${drift.toFixed(2).replace('.', ',')} fra planen i ${own.length} egne svar på ${new Set(own.map(r => r.session_id)).size} pas. Coachen vurderer sammenhængen.`
 }
 export function rpeTrendEvidence(logs) {
   const groups = new Map()
-  for (const r of normalizedRatings(logs).filter(r => !r.skipped && r.comparable && explicitRpe(r))) {
+  for (const r of normalizedRatings(logs).filter(r => !r.skipped && r.comparable && egenRpe(r))) {
     const key = [r.lift, r.repZone, r.targetRpe].join('|')
     groups.set(key, [...(groups.get(key) || []), { ...r, planKey: key }])
   }
@@ -71,7 +74,7 @@ export function matchedDays(logs, checkins, sleep = false) {
         band: c.sleep_hours < 6 ? '<6t' : c.sleep_hours < 7 ? '6-7t' : c.sleep_hours < 8 ? '7-8t' : '8t+' })
     } else {
       if (!Number.isFinite(c.readiness_score)) continue
-      for (const r of dayLogs.filter(r => explicitRpe(r) && r.comparable)) {
+      for (const r of dayLogs.filter(r => egenRpe(r) && r.comparable)) {
         const key = [r.lift, r.repZone, r.targetRpe].join('|')
         if (!groups.has(key)) groups.set(key, new Map())
         const days = groups.get(key), prev = days.get(date) || []

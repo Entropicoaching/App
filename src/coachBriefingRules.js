@@ -16,7 +16,7 @@ export function detectSignalsV2(input) {
 }
 import { dataEnoughEnabled, dataAllowed, dataMessage } from './dataEnough.mjs'
 import { exerciseSetView, mainLiftName } from './exerciseSetView.js'
-import { erTungtSaet, erDeloadBlok } from './exerciseProgress.js'
+import { erTungtSaet, erDeloadBlok, erAntagetSaet } from './exerciseProgress.js'
 import { omfangTekst } from './athlete/smerteRegion.js'
 // ORDRE 370 · Coach Briefingens regler som ren JS-funktion.
 //
@@ -59,6 +59,8 @@ export function normalizeLogs(logs = []) {
     .map(log => ({
       ...log,
       d: toDay(log.logged_at),
+      // Ordre 3312: et Pas lavet-sæt bærer planens RPE; det er ikke et svar fra atleten.
+      rpe_actual: erAntagetSaet(log) ? null : log.rpe_actual,
       reps: log.reps_completed ?? log.reps,
       lift: liftOf(log.name),
     }))
