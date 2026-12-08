@@ -17,24 +17,27 @@ export function planKg(ex) {
   return Number.isFinite(kg) && kg > 0 ? kg : null
 }
 
-// Planens reps som ét tal: fast tal, eller laveste tal i et interval ("4-6" giver 4). Fri tekst giver første tal eller null.
+// Planens reps som ét tal: fast heltal, laveste tal i et interval ("4-6" giver 4) eller "N pr. side".
+// Ordre 3300: al anden tekst ("30 sek", "5 min", "AMRAP 10", "3x5", "10/8/6") giver null og behandles som AMRAP (ordre 3284).
 export function planReps(reps) {
   const raw = String(reps ?? '').trim()
   if (/^\d+$/.test(raw)) return Number(raw)
   const p = parseRepsPrescription(raw)
   if (p.type === 'range') return p.min
-  const m = raw.match(/\d+/)
-  return m ? Number(m[0]) : null
+  const side = raw.match(/^(\d+)\s*pr\.?\s*side$/i)
+  return side ? Number(side[1]) : null
 }
 
 // "4 × 4-6 @ 80 kg · RPE 8"; uden kg og RPE står intensiteten, som coachen skrev den.
+// Ordre 3300: rummer teksten mere end et rent RPE-tal ("RPE 7-8", "2 RIR", "80%"), står den, som den er, også ved siden af kg.
 export function planLinje(ex, parsePlannedRpe) {
   const sets = antal(ex?.sets), reps = String(ex?.reps ?? '').trim()
-  const kg = planKg(ex), rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
+  const kg = planKg(ex), tekst = String(ex?.intensity ?? '').trim()
+  const rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
+  const renRpe = /^(?:RPE\s*|@\s*)\d+(?:[.,]\d+)?$/i.test(tekst)
   const maengde = [sets ? String(sets) : null, reps || null].filter(Boolean).join(' × ')
-  const last = [kg != null ? `${tal(kg)} kg` : null, rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
-  const intensitet = last.length ? last.join(' · ') : String(ex?.intensity ?? '').trim()
-  return [maengde, intensitet].filter(Boolean).join(' @ ')
+  const last = [kg != null ? `${tal(kg)} kg` : null, tekst && !renRpe ? tekst : rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
+  return [maengde, last.join(' · ')].filter(Boolean).join(' @ ')
 }
 
 // Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
