@@ -25,6 +25,15 @@ export function withOwnFoods(foods, rows, athleteId) {
   return [...own, ...base.filter(food => !food?.ownFood && !(food?.id != null && ids.has(food.id)))]
 }
 
+// Forælderen sender allerede custom_foods med mine (lavKostHandlinger). De
+// markeres straks, så identiteten er den samme, når databasens kopi lander.
+// Uden sådanne fødevarer returneres den samme liste.
+const parentOwn = food => typeof food?.mine === 'boolean' && !food.ownFood
+export function markOwnFoods(foods) {
+  if (!Array.isArray(foods) || !foods.some(parentOwn)) return foods
+  return foods.map(food => parentOwn(food) ? { ...food, isCustom: food.mine, isShared: !food.mine, ownFood: true } : food)
+}
+
 export const ownFoodLabel = food => food?.ownFood ? (food.isCustom ? ' · Egen' : ' · Delt') : ''
 
 export function foodChoices(foods, query, selected) {

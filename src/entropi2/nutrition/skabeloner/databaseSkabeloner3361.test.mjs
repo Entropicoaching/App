@@ -16,6 +16,8 @@ function storage(templates) {
   return { writes, getItem: k => data.get(k) ?? null, setItem: (k, v) => { writes.push(k); data.set(k, v) } }
 }
 
+const settle = () => new Promise(resolve => setTimeout(resolve, 0))
+
 test('tom tabel og fejl giver kun de lokale skabeloner', () => {
   assert.deepEqual(databaseTemplates([], athleteId), [])
   assert.deepEqual(databaseTemplates(null, athleteId), [])
@@ -80,7 +82,7 @@ test('controlleren viser og logger en databaseskabelon efter indlæsning', async
   const contracts = { load: async () => [], loadMealTemplates: async () => [dbRow('t1', 'Morgen', [oats])],
     saveWithIdentity: async row => { saved.push(row); return { ok: true, id: 'row-1' } } }
   const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, contracts, storage: storage(), currentDay: () => date })
-  await c.load()
+  await c.load(); await settle()
   assert.deepEqual(c.snapshot().mealTemplates.templates.map(t => t.id), ['db:t1'])
   assert.deepEqual(c.weekPlanInputs().templates.map(t => t.id), ['db:t1'])
   assert.equal(await c.logTemplate('db:t1', 'intent-1'), true)

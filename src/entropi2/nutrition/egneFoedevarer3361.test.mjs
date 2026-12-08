@@ -38,6 +38,8 @@ function fakeClient(tables) {
 }
 const storage = () => { const data = new Map(); return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) } }
 
+const settle = () => new Promise(resolve => setTimeout(resolve, 0))
+
 test('egne og delte fødevarer kommer før kataloget og mærkes Egen og Delt', () => {
   const foods = withOwnFoods(catalogue, [shared, own], athleteId)
   assert.deepEqual(foods.map(f => f.name), ['Syntetisk skyrdrik', 'Syntetisk proteinbar', 'Syntetisk havregryn', 'Syntetisk skyr'])
@@ -78,13 +80,13 @@ test('kontrakten læser custom_foods som den ældre kostvisning og skriver intet
 test('controlleren viser egne fødevarer efter indlæsning og tåler fejl', async () => {
   const contracts = { load: async () => [], loadCustomFoods: async () => [own], loadMealTemplates: async () => [] }
   const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, contracts, storage: storage(), foods: catalogue })
-  assert.equal(await c.load(), true)
+  assert.equal(await c.load(), true); await settle()
   const foods = c.snapshot().foods
   assert.equal(foods[0].name, 'Syntetisk proteinbar')
   assert.equal(ownFoodLabel(foods[0]), ' · Egen')
   const broken = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, storage: storage(), foods: catalogue,
     contracts: { load: async () => [], loadCustomFoods: async () => { throw new Error('syntetisk') }, loadMealTemplates: async () => null } })
-  assert.equal(await broken.load(), true)
+  assert.equal(await broken.load(), true); await settle()
   assert.deepEqual(broken.snapshot().foods.map(f => f.name), catalogue.map(f => f.name))
   assert.deepEqual(broken.snapshot().mealTemplates.templates, [])
 })
@@ -94,8 +96,36 @@ test('en egen fødevare med egen enhed kan logges i enheden', async () => {
   const contracts = { load: async () => [], loadCustomFoods: async () => [own],
     saveWithIdentity: async row => { saved.push(row); return { ok: true, id: 'row-1' } } }
   const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, contracts, storage: storage(), foods: catalogue, currentDay: () => date })
-  await c.load()
+  await c.load(); await settle()
   assert.equal(await c.logFood(0, 1, 1, 'intent-1'), true)
   assert.equal(saved[0].meal, 'Syntetisk proteinbar · 1 bar (50 g)')
   assert.equal(saved[0].kcal, 200)
+})
+
+test('en læsning der aldrig svarer holder ikke kostloggen i henter', async () => {
+  const never = () => new Promise(() => {})
+  const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, storage: storage(), foods: catalogue,
+    contracts: { load: async () => [], loadCustomFoods: never, loadMealTemplates: never } })
+  assert.equal(await c.load(), true)
+  assert.equal(c.snapshot().phase, 'ready')
+  assert.deepEqual(c.snapshot().foods.map(f => f.name), catalogue.map(f => f.name))
+  c.dispose()
+})
+
+test('valget i visningen bevares, når databasens kopi af en egen fødevare lander efter dagbogen', async () => {
+  const { mountNutrition } = await import('./view.mjs')
+  const { syntheticHost, flush } = await import('./synthetic-dom.mjs')
+  let release
+  const late = new Promise(resolve => { release = resolve })
+  const parent = { ...own, mine: true }
+  const c = createNutritionController({ enabled: true, athlete: { id: athleteId }, date, storage: storage(), foods: [parent, ...catalogue],
+    contracts: { load: async () => [], loadCustomFoods: () => late } })
+  const host = syntheticHost()
+  const view = mountNutrition(host, c)
+  await c.load(); await flush()
+  release([own]); await settle(); await flush()
+  assert.doesNotMatch(host.textContent, /Vælg en fødevare igen/)
+  assert.match(host.textContent, /Syntetisk proteinbar · Egen/)
+  view?.()
+  c.dispose()
 })
