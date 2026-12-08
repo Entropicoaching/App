@@ -24,5 +24,5 @@ test('dobbelttryk gemmer præcis én gang, og et mislykket sæt giver ikke gemt'
   assert.equal(ctl.tryk('p1', saet(3)), false)
   await ctl.flush()
   assert.equal(kald, 3)
-  assert.equal(ctl.status('p1'), null)
+  assert.equal(ctl.status('p1'), 'fejl')
 })

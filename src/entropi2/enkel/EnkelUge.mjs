@@ -50,6 +50,11 @@ export default function EnkelUge(props) {
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
             onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
         : status === 'gemmer' ? h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, 'Gemmer passet…')
+        : status === 'fejl' && kanGemme ? h('div', { 'data-enkel-fejl': '' },
+          h('p', { role: 'alert', style: { ...s.text, margin: '16px 0 8px', color: '#e0795f' } }, 'Passet blev ikke gemt. Prøv igen'),
+          h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
+            onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
+            'Pas lavet'))
         : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
           h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓'), skrivLinje)
         : kanGemme && planlagteSaet(session, ret ? logs : [], parsePlannedRpe).length === 0 ? skrivLinje

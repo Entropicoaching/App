@@ -106,7 +106,8 @@ export function pasTitel(session, index) {
 // Ét tryk på "Pas lavet": sættene gemmes først efter ventetiden, så "Fortryd" ikke skal slette noget.
 // Lukkes appen eller skiftes fanen inden, gemmes de straks (flush). gem(saet) er den almindelige sætskriver.
 export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChange = () => {} } = {}) {
-  const venter = new Map(), gemmer = new Set(), gemt = new Set()
+  const venter = new Map(), gemmer = new Set(), gemt = new Set(), fejlet = new Set(), skrevet = new Map()
+  const noegle = s => `${s?.exerciseId}:${s?.setNumber}`
   async function udfoer(sessionId) {
     const job = venter.get(sessionId)
     if (!job) return false
@@ -117,10 +118,17 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
     let ok = true
     // Alle sæt startes med det samme gennem den samme kø som almindelig sætlogning: hvert sæt lægges i den lokale kø
     // synkront, så en lukket eller genindlæst side aldrig efterlader et halvt pas (ordre 3248).
-    const svar = await Promise.all(job.saet.map(async saet => { try { return await gem(saet) !== false } catch { return false } }))
+    // Ordre 3293: sæt, der allerede er gemt i et tidligere forsøg, skrives ikke igen (ingen dubletter).
+    const klar = skrevet.get(sessionId) ?? new Set(); skrevet.set(sessionId, klar)
+    const svar = await Promise.all(job.saet.filter(saet => !klar.has(noegle(saet))).map(async saet => {
+      let sat = false
+      try { sat = await gem(saet) !== false } catch { sat = false }
+      if (sat) klar.add(noegle(saet))
+      return sat
+    }))
     if (svar.includes(false)) ok = false
     gemmer.delete(sessionId)
-    if (ok) gemt.add(sessionId)
+    if (ok) { gemt.add(sessionId); fejlet.delete(sessionId); skrevet.delete(sessionId) } else fejlet.add(sessionId)
     onChange()
     return ok
   }
@@ -129,7 +137,7 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
       if (!sessionId || venter.has(sessionId) || gemmer.has(sessionId) || !Array.isArray(saet) || saet.length === 0) return false
       const timer = timers.setTimeout(() => { void udfoer(sessionId) }, ventetid)
       venter.set(sessionId, { saet, timer })
-      gemt.delete(sessionId)
+      gemt.delete(sessionId); fejlet.delete(sessionId)
       onChange()
       return true
     },
@@ -143,7 +151,7 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
     },
     flush() { return Promise.all([...venter.keys()].map(udfoer)) },
     status(sessionId) {
-      return venter.has(sessionId) ? 'venter' : gemmer.has(sessionId) ? 'gemmer' : gemt.has(sessionId) ? 'gemt' : null
+      return venter.has(sessionId) ? 'venter' : gemmer.has(sessionId) ? 'gemmer' : gemt.has(sessionId) ? 'gemt' : fejlet.has(sessionId) ? 'fejl' : null
     },
   }
 }
