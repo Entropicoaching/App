@@ -24,6 +24,7 @@ import { planlagteReps, taellerIKg, logTegn } from './afvigelse.js'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion.js'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords.js'
 import { danskDag } from '../danskDato.js'
+import { activityDay } from './coachInactive.mjs'
 import { COACH_ACTIONS_ENABLED, coachActionsEnabled, actionSessions } from './coachActions.mjs'
 
 // Read receipts travel with existing props; the legacy/OFF readers never call this boundary.
@@ -146,7 +147,7 @@ export function lavLaesninger({
         if (typeof entropi2CalendarRead === 'function') {
           if (!athleteIds.length || !dataEnoughEnabled()) e2Requests.push(fetchCalendarWeeks(athleteIds))
           if (athleteIds.length && !dataEnoughEnabled()) e2Requests.push(fetchCalendarProgress(athleteIds))
-          if (athleteIds.length) e2Requests.push(fetchAthleteActivityLogs(athleteIds))
+          if (athleteIds.length) e2Requests.push(fetchAthleteActivityLogs(athleteIds), fetchSkippedLogs(athleteIds))
         }
         const results = await Promise.allSettled(requests)
         setInboxRefreshStatus(summarizeRefreshResults(results))
@@ -197,6 +198,7 @@ export function lavLaesninger({
       fetchProfilesLastSeen(data)
       fetchAthleteWeekSummaries(data.map(a => a.id))
       fetchAthleteActivityLogs(data.map(a => a.id))
+      fetchSkippedLogs(data.map(a => a.id))
     }
     setLoading(false)
   }
@@ -246,6 +248,25 @@ export function lavLaesninger({
     const weekSummary = {}
     for (const aid in weekMap) weekSummary[aid] = { sessions: weekMap[aid].dates.size, sets: weekMap[aid].sets }
     setWeeklyActivity(weekSummary)
+  }
+
+  // Ordre 3359: pas atleten har meldt "ikke lavet" (skipped=true) ligger uden for den delte læsning ovenfor,
+  // som kun henter skipped=false. Egen let læsning, kun til coachens ugerapport; nøgle skipped i coachActionsStatus.
+  async function fetchSkippedLogs(athleteIds) {
+    if (!athleteIds.length || !coachActionsEnabled(coachActions)) return
+    const token = {}, day = activityDay(), ids = athleteIds.slice()
+    const update = source => setCoachActionsStatus(prev => prev.skipped?.token === token ? { ...prev, skipped: { token, ...source } } : prev)
+    setCoachActionsStatus(prev => ({ ...prev, skipped: { token, state: 'loading' } }))
+    const from = new Date(isoMonday().getTime() - 14 * 86400000).toISOString()
+    try {
+      const { data, error } = await supabase
+        .from('exercise_logs')
+        .select('athlete_id, logged_at, exercises(sessions(id))')
+        .in('athlete_id', ids)
+        .eq('skipped', true)
+        .gte('logged_at', from)
+      update({ ids, day, rows: data, state: error || !Array.isArray(data) ? 'error' : data.length >= 1000 ? 'partial' : 'ready' })
+    } catch { update({ state: 'error' }) }
   }
 
   async function fetchAthleteWeekSummaries(athleteIds) {
@@ -848,7 +869,7 @@ export function lavLaesninger({
 
   refreshCoachInbox.frisk = indbakkeFrisk
   return {
-    refreshCoachInbox, startIndbakkeGrundlag, fetchLastBackup, fetchAthletes, isoMonday, fetchAthleteActivityLogs, fetchAthleteWeekSummaries,
+    refreshCoachInbox, startIndbakkeGrundlag, fetchLastBackup, fetchAthletes, isoMonday, fetchAthleteActivityLogs, fetchSkippedLogs, fetchAthleteWeekSummaries,
     fetchCalendarWeeks, fetchCalendarProgress, fetchProfilesLastSeen, fetchTodayActivity, fetchVideoReviewQueue, fetchTrainingSignals,
     fetchAutomationAlerts, fetchCoachBriefingSeen, fetchWeeks, fetchExerciseLibrary, fetchLatestMessages, fetchMessages,
     fetchAthleteLogs, fetchVideoCoachHistory, fetchAthleteWeightLogs, fetchAthleteReadiness, fetchAthletePRs, fetchMeetResults,
