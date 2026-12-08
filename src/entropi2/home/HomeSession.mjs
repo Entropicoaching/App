@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import AthleteHome from './AthleteHome.mjs'
+import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry } from './AthleteHome.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
-import { videoFocusForExercise } from './ulaestBesked.mjs'
+import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
 import { readCoachWarmup } from '../session/opvarmning/coachWarmup.mjs'
 import { mountHomeSession } from './homeSessionBridge.mjs'
@@ -13,6 +13,7 @@ import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
+import { homeModel } from './homeModel.mjs'
 import { homeGem } from '../enkel/enkelPas.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
@@ -114,6 +115,7 @@ export default function HomeSession(props) {
     return () => { active = false; afmeld() }
   }, [kostLive, athleteId])
   const weekId = props.enabled === true ? props.currentWeek?.id : undefined
+  const { retryState: hentState, retry: hentIgen } = useProgramRetry(latest, athleteId)
   // Ordre 3190: enkel visning (atletens valg under Mig): ugens pas som en ren liste med "Pas lavet" i stedet for Hjems kort.
   // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
   const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
@@ -162,7 +164,26 @@ export default function HomeSession(props) {
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe,
-      tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
+      beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
+        { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
+      onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
+      ...(() => { // Ordre 3266
+        const nu = props.now ?? props.getNow?.() ?? new Date(), art = homeModel({ ...props, now: nu }).kind
+        const kommer = kommerBudskab(props, art, nu)
+        return { tomBudskab: tomBudskab(art, props.athlete), kommer: kommer && { ...kommer,
+          aabn: kommer.rute && typeof props.setTab === 'function' ? () => {
+            if (kommer.ugeId != null) { try { sessionStorage.setItem('entropi-se-ugen-2909', String(kommer.ugeId)) } catch { /* uden signal åbner Program som før */ } }
+            latest.current.setTab(kommer.rute) } : undefined } }
+      })(),
+      // Ordre 3267: samme besked og samme "Hent igen" som Hjem (AthleteHome useProgramRetry).
+      ...(() => {
+        const indlaeser = props.programLoading === true || hentState?.busy === true
+        const fejl = props.programError || hentState?.failed === true
+        const offline = props.offlineSnapshotAt != null
+        return { tomTekst: indlaeser ? 'Indlæser dit program…' : fejl ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.'
+          : offline ? 'Opdatér programmet, når du har net, før du registrerer et pas.' : undefined,
+          hentIgen: !indlaeser && (fejl || offline) && typeof props.onRetryProgram === 'function' ? () => hentIgen(false) : undefined }
+      })(),
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
