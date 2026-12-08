@@ -14,6 +14,7 @@ import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
 import { homeGem } from '../enkel/enkelPas.mjs'
+import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 
@@ -118,6 +119,21 @@ export default function HomeSession(props) {
   // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
   const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
     typeof props.onLogSet === 'function' && isEnkelVisning(athleteId, props.storage)
+  // Ordre 3262: om mandagen læses forrige uges pas uden logs én gang (kun læsning); "Pas lavet" bruger ugens skriver.
+  const [forrigeUge, setForrigeUge] = useState([])
+  const forrigeVal = enkel ? forrigeUgeMandag({ allWeeks: props.allWeeks, currentWeek: props.currentWeek,
+    now: typeof props.getNow === 'function' ? props.getNow() : props.now }) : null
+  const forrigeId = forrigeVal?.id
+  useEffect(() => {
+    setForrigeUge([])
+    if (!forrigeId) return undefined
+    let active = true
+    const week = forrigeVal
+    ;(props.readForrigeUgeLogs ?? readForrigeUgeLogs)({ athleteId, week }).then(logs => {
+      if (active && Array.isArray(logs)) setForrigeUge(pasUdenLogs(week, logs))
+    }, () => {})
+    return () => { active = false }
+  }, [athleteId, forrigeId])
   // Program følger samme valg; det lægges i hukommelsen her, så Program ikke selv læser lageret.
   useEffect(() => { if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true) markerEnkelProgram(athleteId, enkel) },
     [props.enabled, props.readOnly, props.coachOwnTraining, athleteId, enkel])
@@ -161,7 +177,7 @@ export default function HomeSession(props) {
       h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
-      parsePlannedRpe: props.parsePlannedRpe,
+      parsePlannedRpe: props.parsePlannedRpe, forrigeUge,
       tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
