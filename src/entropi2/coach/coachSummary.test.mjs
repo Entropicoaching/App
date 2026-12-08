@@ -5,6 +5,7 @@ import CoachAthleteWorkspace from './CoachAthleteWorkspace.mjs'
 import AthleteCard from './atletkort/AthleteCard.mjs'
 import AthleteOverview from './AthleteOverview.mjs'
 import { coachHomeModel } from './coachModel.mjs'
+import { medKvitteringer } from './coachProductionFixture.mjs'
 const today = '2026-11-03'
 function fixture(ids = ['a']) {
   return { session: { user: { id: 'owner' } },
@@ -24,8 +25,8 @@ function message(p, id = 'a', date = today, unread = 0, track = 'besked') {
 }
 function nutrition(p) {
   p.coachNutrition = { coachId: 'owner', day: today, athleteIds: ['a'], from: '2026-10-28', through: today,
-    state: 'ready', complete: true, rows: ['2026-10-28', '2026-10-29', '2026-11-02', today]
-      .map((date, i) => ({ id: `meal-${i}`, athlete_id: 'a', date, meal: 'Syntetisk', kcal: 2000, protein: 150 })),
+    state: 'ready', complete: true, rows: medKvitteringer(['2026-10-28', '2026-10-29', '2026-10-30', '2026-11-02']
+      .map((date, i) => ({ id: `meal-${i}`, athlete_id: 'a', date, meal: 'Syntetisk', kcal: 2000, protein: 150 })), today),
     targets: [{ athlete_id: 'a', protein_target: 150, kcal_target: 2000 }] }
 }
 // Ordre 1692: atletens kort ligger under rækken i Dine atleter (en komponent); udvid den, som visningen gør.

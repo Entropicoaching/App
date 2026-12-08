@@ -8,11 +8,20 @@ import { useEntropi2CoachNutrition } from './coachNutritionRead.mjs'
 import { CoachView } from './coach/CoachScreen.mjs'
 import KostMaal from './kostMaal/KostMaal.mjs'
 import { sessionReactDocument } from './session/sessionQuickSetReactDom.mjs'
+import { dayReceipt } from '../mealEvidence.mjs'
 import { nutritionDatabase as database, nutritionMeal as meal } from './coachNutritionPagination.fixture.mjs'
 
 const athleteId = 'synthetic-day-athlete', day = '2026-11-05'
 const context = () => ({ coachId: 'synthetic-coach', day, athleteIds: [athleteId] })
-const rows = n => Array.from({ length: n }, (_, i) => meal(i, { date: ['2026-11-01', '2026-11-02', '2026-11-03', day][i % 4] }))
+// 3283: kostlinjen tæller kun bekræftede hele dage, så de sidste fire rækker er kvitteringer for de fire afsluttede dage.
+const dates = ['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02']
+// Ids er tekst som uuid i produktion; kvitteringens underskrift indeholder id'et og stemmer ikke, hvis læseren omskriver tal.
+const rows = n => {
+  const own = (i, patch) => meal(i, { id: 'm' + String(i + 1).padStart(5, '0'), ...patch })
+  const meals = Array.from({ length: n < 8 ? n : n - 4 }, (_, i) => own(i, { date: dates[i % 4] }))
+  if (n < 8) return meals
+  return [...meals, ...dates.map((date, j) => own(n - 4 + j, { date, ...dayReceipt(meals.filter(r => r.date === date), date, day) }))]
+}
 const flush = () => new Promise(resolve => setImmediate(resolve))
 function Consumer({ enabled = true, client, readContext, observe }) {
   const batch = useEntropi2CoachNutrition({ enabled, client, readContext })

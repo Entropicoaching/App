@@ -1,7 +1,7 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
-import { isDayReceipt } from '../../mealEvidence.mjs'
+import { isDayReceipt, confirmedMealDays } from '../../mealEvidence.mjs'
 import { kostDageModPlan, makroDageModPlan, planWindow, KCAL_TOLERANCE, MIN_ASSESSED_DAYS } from '../analysis/kostDageModPlan.mjs'
 
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
@@ -97,12 +97,14 @@ export function coachNutritionLines(props, day, athletes, rosterReady) {
   const result = new Map(), source = readySource(props, day, rosterReady)
   if (!source) return result
 
-  const allowed = new Set(source.athleteIds), totals = new Map(), targets = new Map(), seen = new Set()
+  const allowed = new Set(source.athleteIds), totals = new Map(), targets = new Map(), seen = new Set(), raw = new Map()
   for (const row of source.rows) {
     if (!allowed.has(row?.athlete_id) || !civilDay(row.date) || row.date < source.from || row.date > day ||
       !id(row.id) || seen.has(row.id)) return result
     seen.add(row.id)
     // Existing appData2 confirmation rows are metadata, never logged meals.
+    if (!raw.has(row.athlete_id)) raw.set(row.athlete_id, [])
+    raw.get(row.athlete_id).push(row)
     if (typeof row.meal === 'string' && row.meal.trimStart().startsWith('[appData2-day-v1]')) continue
     const kcal = parseInputNumber(row.kcal), protein = parseInputNumber(row.protein)
     if (typeof row.meal !== 'string' || !row.meal.trim() || kcal === null || protein === null) return result
@@ -123,8 +125,10 @@ export function coachNutritionLines(props, day, athletes, rosterReady) {
       if (line) result.set(athlete.id, line)
       continue
     }
-    const days = totals.get(athlete.id)
-    if (!days || days.size < 4) continue
+    // 3283: kun bekræftede hele dage før i dag tæller, samme regel som kostjusteringen (confirmedMealDays).
+    const whole = new Set(confirmedMealDays((raw.get(athlete.id) ?? []).filter(row => row.date < day)).map(row => row.date))
+    const days = new Map([...(totals.get(athlete.id) ?? [])].filter(([date]) => whole.has(date)))
+    if (days.size < 4) continue
     const kcal = [...days.values()].reduce((n, d) => n + d.kcal, 0) / days.size
     const protein = [...days.values()].reduce((n, d) => n + d.protein, 0) / days.size
     if (!Number.isFinite(kcal) || !Number.isFinite(protein)) continue

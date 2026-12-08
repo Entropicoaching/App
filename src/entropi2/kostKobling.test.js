@@ -8,6 +8,7 @@ import { renderToString } from 'react-dom/server'
 import Entropi2Kost, { mountKost, forwardKostWeight } from './Entropi2Kost.mjs'
 import { mountNutritionScreen } from './nutrition/index.mjs'
 import { syntheticHost, flush } from './nutrition/synthetic-dom.mjs'
+import { medKvitteringer } from './coach/coachProductionFixture.mjs'
 import { readCoachNutrition, startCoachNutritionRead, selectCoachNutrition, nutritionFrom, COACH_NUTRITION_CAP } from './coachNutritionRead.mjs'
 import CoachScreen, { CoachView } from './coach/CoachScreen.mjs'
 import { coachHomeModel } from './coach/coachModel.mjs'
@@ -187,8 +188,10 @@ test('KOST: initial status and latest retry survive both weight prop filters wit
 const context = () => ({ coachId: 'syn-coach', day, athleteIds: ['syn-a', 'syn-b'] })
 const session = { user: { id: 'syn-coach' } }
 const athletes = [{ id: 'syn-a', name: 'Syntetisk A' }, { id: 'syn-b', name: 'Syntetisk B' }]
-const meals = ['2026-10-27', '2026-10-28', '2026-10-30', day].map((date, i) =>
-  ({ id: `syn-meal-${i}`, athlete_id: 'syn-a', date, meal: 'Syntetisk måltid', kcal: 2000, protein: 120 }))
+// 3283: coachens kostlinje tæller kun bekræftede hele dage, så hver dag får en kvittering (sorteret som læseren kræver).
+const medKvit = rows => medKvitteringer(rows, day).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1))
+const meals = medKvit(['2026-10-27', '2026-10-28', '2026-10-30', '2026-11-01'].map((date, i) =>
+  ({ id: `syn-meal-${i}`, athlete_id: 'syn-a', date, meal: 'Syntetisk måltid', kcal: 2000, protein: 120 })))
 const goals = [{ id: 'syn-a', kcal_target: 2400, protein_target: 150 }, { id: 'syn-b', kcal_target: null, protein_target: null }]
 const answers = () => ({ meal_logs: { data: meals.map(m => ({ ...m })), error: null }, athletes: { data: goals, error: null } })
 const coachProps = (readContext, coachNutrition) => ({ session, athletes, readContext, coachNutrition,
@@ -273,8 +276,8 @@ test('COACH: fejl, afkortning og manglende mål giver ingen linje', async () => 
 
 // Runde 2 (K-ENTROPI2-KOSTKOBLING1 fund 1): afkortede mål må aldrig erklæres komplette.
 const manyIds = n => Array.from({ length: n }, (_, i) => `syn-${String(i).padStart(4, '0')}`)
-const lastMeals = id => ['2026-10-27', '2026-10-28', '2026-10-30', day].map((date, i) =>
-  ({ id: `syn-last-${i}`, athlete_id: id, date, meal: 'Syntetisk måltid', kcal: 2000, protein: 120 }))
+const lastMeals = id => medKvit(['2026-10-27', '2026-10-28', '2026-10-30', '2026-11-01'].map((date, i) =>
+  ({ id: `syn-last-${i}`, athlete_id: id, date, meal: 'Syntetisk måltid', kcal: 2000, protein: 120 })))
 const manyProps = (ids, batch) => ({ ...coachProps({ coachId: 'syn-coach', day, athleteIds: ids }, batch),
   athletes: ids.map(id => ({ id, name: id })) })
 

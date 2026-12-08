@@ -8,6 +8,7 @@ import { state } from './synthetic.mjs'
 import { entropi2CalendarRead, entropi2ReadContext } from '../entropi2/coachReadContext.mjs'
 import { coachHomeModel } from '../entropi2/coach/coachModel.mjs'
 import { readCoachNutrition, selectCoachNutrition, startCoachNutritionRead } from '../entropi2/coachNutritionRead.mjs'
+import { medKvitteringer } from '../entropi2/coach/coachProductionFixture.mjs'
 import { nutritionDatabase } from '../entropi2/coachNutritionPagination.fixture.mjs'
 import { activityDay } from './coachInactive.mjs'
 const { lavLaesninger } = await import('./laesninger.js')
@@ -166,12 +167,16 @@ function nutritionClient(rows, options = {}) {
   return { ...client, calls }
 }
 
+// 3283: coachens kostlinje tæller kun bekræftede hele dage før i dag (2. nov.); tekst-id'er som i produktion, sorteret som læseren kræver.
+const heleDage = athlete_id => medKvitteringer(['2026-10-28', '2026-10-29', '2026-10-30', '2026-11-01']
+  .map((date, i) => ({ id: `syn-${i}`, athlete_id, date, meal: 'Syntetisk', kcal: 2000, protein: 120 })), '2026-11-02')
+  .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.id < y.id ? -1 : 1))
 test('R4 kost: kostlinjen følger læsningens kontekst og forsvinder ved genstempling efter midnat', async () => {
   const { handlers, captured } = reader()
   state.responses.push({ data: weekRows })
   await at(evening, () => handlers.fetchCalendarWeeks([a.id, b.id]))
   const context = contextFor(captured, [a, b])
-  const rows = ['2026-10-28', '2026-10-30', '2026-11-01', '2026-11-02'].map((date, i) => ({ id: i + 1, athlete_id: a.id, date, meal: 'Syntetisk', kcal: 2000, protein: 120 }))
+  const rows = heleDage(a.id)
   const coachNutrition = await readCoachNutrition(nutritionClient(rows), context)
   assert.equal(selectCoachNutrition({ context, batch: coachNutrition }, true, context), coachNutrition)
   const props = readContext => ({ session, athletes: [a, b], readContext, coachNutrition: selectCoachNutrition({ context, batch: coachNutrition }, true, readContext),
@@ -232,8 +237,7 @@ test('R2 kostfixture: sent terminalt svar får ikke en ny kalenderkontekst eller
   state.responses.push({ data: weekRows })
   await at(evening, () => handlers.fetchCalendarWeeks([a.id, b.id]))
   const context = contextFor(captured, [a, b])
-  const rows = ['2026-10-28', '2026-10-30', '2026-11-01', '2026-11-02']
-    .map((date, id) => ({ id: id + 1, athlete_id: a.id, date, meal: 'Syntetisk', kcal: 2000, protein: 120 }))
+  const rows = heleDage(a.id)
   let release, entered
   const held = new Promise(resolve => { release = resolve }), waiting = new Promise(resolve => { entered = resolve })
   const client = nutritionClient(rows, { serverCap: 2, before: call => {
