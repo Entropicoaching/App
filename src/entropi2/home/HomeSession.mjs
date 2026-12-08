@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry, useHomeTracking, hjemKostKlient } from './AthleteHome.mjs'
+import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry, useHomeTracking, hjemKostKlient, hjemSoevnSmerte } from './AthleteHome.mjs'
 import QuickLogs from './QuickLogs.mjs'
+import DayFeeling from '../u7/DayFeeling.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
@@ -26,8 +27,13 @@ function EnkelLog(props) {
   const model = homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() })
   const trackingData = ownTracking && tracking?.athleteId === props.athlete?.id && tracking?.today === model.today ? tracking : { status: 'loading' }
   if (!ownTracking || props.sessionReadOnly || model.kind === 'holiday' || !model.today) return null
-  return h(QuickLogs, { ...props, key: `${props.athlete.id}:${model.today}`, today: model.today,
-    kortDagsform: hjemKostKlient(props, model.kind), todayCard: false, trackingData, onRetry: retry })
+  const kostKlient = hjemKostKlient(props, model.kind)
+  return h('div', null,
+    h(QuickLogs, { ...props, key: `${props.athlete.id}:${model.today}`, today: model.today,
+      kortDagsform: kostKlient, todayCard: false, trackingData, onRetry: retry }),
+    // Ordre 3279: Hjems egen DayFeeling (søvn og smerte), samme skriver og vilkår som på Hjem.
+    hjemSoevnSmerte(props, kostKlient, model.today) && h(DayFeeling, {
+      key: `u7:${props.athlete.id}:${model.today}`, athleteId: props.athlete.id, today: model.today, client: props.u5Client, storage: props.storage }))
 }
 
 // Ordre 2974: kortet hentes først, når ugen giver grund til det (bundleStoerrelse). Fejler hentningen, vises intet.
