@@ -40,6 +40,7 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     h(Fuld, props))
   const checkin = checkinLinjeVises(props, storage)
   return h(EnkelUge, { checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
+    allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
     gem: programGem(props.logSet),
     onRet: sessionId => { open(sessionId); setFuld(true) } })
 }
