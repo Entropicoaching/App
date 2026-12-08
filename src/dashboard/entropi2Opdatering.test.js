@@ -58,7 +58,7 @@ test('R7: uden kalenderlæsning skjuler coachens indbakke en accepteret ulæst b
   const tables = state.calls.map(call => call.table)
   assert.ok(tables.includes('weeks'), 'kalenderen læses')
   // Dagens aktivitet (fetchTodayActivity) læser også exercise_logs; fremdrift og aktivitet kommer oven i.
-  assert.equal(tables.filter(t => t === 'exercise_logs').length, 3, 'dagens aktivitet, fremdrift og aktivitet læses')
+  assert.equal(tables.filter(t => t === 'exercise_logs').length, 4, 'dagens aktivitet, fremdrift, aktivitet og sprungne pas læses')
   assert.equal(captured.status.calendar, 'ready'); assert.equal(captured.status.progress, 'ready')
   assert.equal(captured.status.activity.state, 'ready')
   const ctx = context(captured, [a])

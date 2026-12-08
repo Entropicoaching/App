@@ -31,3 +31,15 @@ test('Atlet P med ét planlagt pas og en log i dag faar logget 1 af 1', () => {
   assert.equal(t.planned, 1)
   assert.equal(t.completed, 1)
 })
+
+// Ordre 3359: den separate læsning af sprungne pas har samme form og rører ikke den delte select.
+const skippedSelect = source.match(/\.select\('([^']*)'\)\s*\.in\('athlete_id', ids\)\s*\.eq\('skipped', true\)/)?.[1] ?? ''
+test('ordre 3359: skipped=true-læsningen henter kun athlete_id, logged_at og sessions(id); den delte select er uændret', () => {
+  assert.equal(skippedSelect, 'athlete_id, logged_at, exercises(sessions(id))')
+  assert.match(source, /\.select\('athlete_id, logged_at, rpe_actual, note, exercises\(sessions\(id\)\)'\)\s*\.in\('athlete_id', athleteIds\)\s*\.eq\('skipped', false\)/)
+})
+test('ordre 3359: sprunget pas i PostgREST-form giver ikkeLavetPas 1', () => {
+  const p = props([])
+  p.coachActionsStatus.skipped = { state: 'ready', day: today, ids: ['p'], rows: [{ athlete_id: 'p', logged_at: '2026-11-18T08:00:00Z', exercises: { sessions: { id: 's9' } } }] }
+  assert.equal(weeklyReportModel(p, today).rows[0].training.ikkeLavetPas, 1)
+})

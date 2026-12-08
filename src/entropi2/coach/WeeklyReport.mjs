@@ -11,7 +11,8 @@ const kostNaevner = ({ startDay, day } = {}) => {
   return Number.isInteger(dage) && dage >= 1 && dage < 7 ? dage : 7
 }
 // Ordre 3321: pas markeret lavet uden log nævnes kun når der er nogen.
-const antagneTekst = t => t.antagnePas > 0 ? ` (${t.antagnePas} markeret lavet uden log)` : ''
+const antagneTekst = t => (t.antagnePas > 0 ? ` (${t.antagnePas} markeret lavet uden log)` : '') +
+  (t.ikkeLavetPas > 0 ? ` (${t.ikkeLavetPas} markeret ikke lavet)` : '')
 // Ordre 1692: atletens ugerapport uden navn, til rækken i Dine atleter.
 export function weeklyReportLines({ training: t, nutrition: n }, kostVindue) {
   return [

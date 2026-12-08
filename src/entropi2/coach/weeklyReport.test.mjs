@@ -38,7 +38,7 @@ const view = p => CoachView({ ...p, enabled: true, today })
 
 test('counts sessions once, skips omitted sets and averages latest session only', () => {
   const p = fixture(), before = structuredClone(p), r = row(p)
-  assert.deepEqual(r.training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, rpe: 9, rpeCount: 1 })
+  assert.deepEqual(r.training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, ikkeLavetPas: 0, rpe: 9, rpeCount: 1 })
   assert.deepEqual(r.nutrition, { logged: 2, proteinGoal: 60.6, reached: 1 })
   assert.deepEqual(p, before)
 })
@@ -49,7 +49,7 @@ test('ordre 2725: atlet paa ferie faar ferie i stedet for "0 af N planlagt"; slu
   const html = renderToStaticMarkup(view(ferie('2026-11-08')))
   assert.match(html, /På ferie til 8\/11/)
   assert.doesNotMatch(html, /Pas påbegyndt/)
-  assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, rpe: 9, rpeCount: 1 })
+  assert.deepEqual(row(ferie('2026-11-02')).training, { start: '2026-11-02', planned: 3, completed: 2, antagnePas: 0, ikkeLavetPas: 0, rpe: 9, rpeCount: 1 })
 })
 test('actual overview renders report and inbox stays unchanged', () => {
   // Ordre 1692: atletens ugerapport står i rækken i Dine atleter (én fold uden navn), ikke i en navngivet liste.
@@ -174,4 +174,30 @@ test('ordre 3321: visningen nævner antagne pas kun når der er nogen', () => {
   const med = htmlTekst(view(antagetFixture()))
   assert.ok(med.includes('Pas påbegyndt: 3 af 3 planlagte (1 markeret lavet uden log)'), med)
   assert.ok(!htmlTekst(view(fixture())).includes('uden log'))
+})
+
+// Ordre 3359: sprungne pas (skipped=true) kommer fra egen læsning i coachActionsStatus.skipped.
+const skip = (sid, at = '2026-11-03T11:00:00Z', athlete = 'a') => ({ athlete_id: athlete, logged_at: at, exercises: { sessions: { id: sid } } })
+const medSkipped = (rows, over = {}) => {
+  const p = fixture()
+  p.coachActionsStatus.skipped = { state: 'ready', day: today, ids: ['a'], rows, ...over }
+  return p
+}
+test('ordre 3359: ikkeLavetPas tæller pas hvor alle rækker er sprunget over, ikke pas med et loggede sæt', () => {
+  const t = row(medSkipped([skip('s3'), skip('s3', '2026-11-03T11:01:00Z'), skip('s1')])).training
+  assert.equal(t.ikkeLavetPas, 1)
+  assert.equal(t.completed, 2); assert.equal(t.antagnePas, 0)
+})
+test('ordre 3359: uden færdig læsning, forkert dag, andre atleter eller før ugen er tallet 0', () => {
+  assert.equal(row(fixture()).training.ikkeLavetPas, 0)
+  assert.equal(row(medSkipped([skip('s3')], { state: 'loading' })).training.ikkeLavetPas, 0)
+  assert.equal(row(medSkipped([skip('s3')], { day: '2026-11-02' })).training.ikkeLavetPas, 0)
+  assert.equal(row(medSkipped([skip('s3')], { ids: ['b'] })).training.ikkeLavetPas, 0)
+  assert.equal(row(medSkipped([skip('s3', '2026-11-01T11:00:00Z'), skip('s4', '2026-11-03T11:00:00Z', 'b')])).training.ikkeLavetPas, 0)
+})
+test('ordre 3359: visningen nævner ikke lavet kun når N > 0, ved siden af antagne', () => {
+  assert.ok(htmlTekst(view(medSkipped([skip('s3')]))).includes('Pas påbegyndt: 2 af 3 planlagte (1 markeret ikke lavet)'))
+  assert.ok(!htmlTekst(view(fixture())).includes('ikke lavet'))
+  const a = antagetFixture(); a.coachActionsStatus.skipped = { state: 'ready', day: today, ids: ['a'], rows: [skip('s9')] }
+  assert.ok(htmlTekst(view(a)).includes('(1 markeret lavet uden log) (1 markeret ikke lavet)'))
 })

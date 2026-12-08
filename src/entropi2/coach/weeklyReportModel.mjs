@@ -66,8 +66,14 @@ function nutritionDays(props, data) {
   return result
 }
 
+// Ordre 3359: kun en færdig læsning for i dag og hele rosteren; ellers vises intet om ikke lavet.
+function skippedSource(s, data) {
+  return data.rosterReady && s?.state === 'ready' && s.day === data.day && Array.isArray(s.rows) && Array.isArray(s.ids) &&
+    data.athletes.every(a => s.ids.includes(a.id)) ? s : null
+}
+
 function training(data, athlete) {
-  const unknown = { start: null, planned: null, completed: null, antagnePas: 0, rpe: null, rpeCount: 0 }
+  const unknown = { start: null, planned: null, completed: null, antagnePas: 0, ikkeLavetPas: 0, rpe: null, rpeCount: 0 }
   const weeks = data.plans[athlete.id]
   if (!data.calendarReady || hasUndatedPlannedWeek(weeks)) return unknown
   const active = weeks.filter(w => civil(w.start_date) && w.start_date <= data.day &&
@@ -89,6 +95,17 @@ function training(data, athlete) {
   const bySession = new Map()
   for (const row of rows) bySession.set(sessionId(row), (bySession.get(sessionId(row)) ?? true) && erAntagetSaet(row))
   result.antagnePas = [...bySession.values()].filter(Boolean).length
+  // Ordre 3359: pas atleten har meldt "ikke lavet" (egen læsning, skipped=true) og som ikke har et eneste loggede sæt.
+  const skipped = data.skipped
+  if (skipped) {
+    const lavet = new Set(rows.map(sessionId)), ikkeLavet = new Set()
+    for (const row of skipped.rows) {
+      const sid = row?.exercises?.sessions?.id
+      if (row.athlete_id === athlete.id && id(sid) && civil(activityDay(row.logged_at)) &&
+        activityDay(row.logged_at) >= week.start_date && activityDay(row.logged_at) <= data.day && !lavet.has(sid)) ikkeLavet.add(sid)
+    }
+    result.ikkeLavetPas = ikkeLavet.size
+  }
   const latest = rows.slice().sort((a, b) => Date.parse(b.logged_at) - Date.parse(a.logged_at))[0]
   if (!latest) return result
   const values = rows.filter(row => sessionId(row) === sessionId(latest))
@@ -102,6 +119,7 @@ function training(data, athlete) {
 // from an open profile, whose receipt does not cover the coach roster.
 export function weeklyReportModel(props = {}, today = new Date()) {
   const data = adaptCoachState(props, today), nutrition = nutritionDays(props, data)
+  data.skipped = skippedSource(props.coachActionsStatus?.skipped, data)
   return { day: data.day, ready: data.rosterReady,
     rows: data.athletes.map(athlete => ({ athlete, training: training(data, athlete),
       nutrition: nutrition.get(athlete.id) ?? null })) }
