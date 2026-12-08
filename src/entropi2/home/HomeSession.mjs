@@ -17,6 +17,7 @@ import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
 import { homeModel } from './homeModel.mjs'
 import { homeGem } from '../enkel/enkelPas.mjs'
+import { ugeLinje } from '../enkel/enkelFremgang.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
@@ -208,6 +209,8 @@ export default function HomeSession(props) {
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
+      ugeLinje: ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date(), programLoading: props.programLoading === true || hentState?.busy === true,
+        programError: props.programError || hentState?.failed === true }),
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
