@@ -1,5 +1,6 @@
 import { createPortionMemory } from './portionMemory.mjs'
 import { createMealTemplates } from './skabeloner/model.mjs'
+import { markOwnFoods, withOwnFoods } from './foodSearch.mjs'
 import { parseInputNumber, calendarTime, nutritionValues } from '../../athlete/kostNumbers.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
 import { unitsForFood } from '../../athleteShared.js'
@@ -34,6 +35,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   if (enabled !== true) return null
   if (!validId(athlete?.id) || calendarTime(date) === null) throw new TypeError('Atlet og dato kræves')
   const id = athlete.id
+  foods = markOwnFoods(foods)
   const yesterdayDate = new Date(calendarTime(date) - 86400000).toISOString().slice(0, 10)
   const profileTargets = { kcal: parseInputNumber(athlete.kcal_target), protein: parseInputNumber(athlete.protein_target) }
   const dayTargets = contracts?.dayTargets
@@ -87,7 +89,8 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   }
   const listeners = new Set()
   const selectedParts = new Set()
-  const refreshTemplates = () => createMealTemplates({ enabled: true, athleteId: id, date, rows, storage })
+  let remoteTemplates = []
+  const refreshTemplates = () => createMealTemplates({ enabled: true, athleteId: id, date, rows, storage, remote: remoteTemplates })
   let templates = refreshTemplates()
   let templateSave = null
   const today = () => rows.filter(r => r?.date === date && !receipt(r))
@@ -154,7 +157,8 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     weekPlanInputs() {
       if (disposed) return null
       const state = templates.snapshot()
-      return { enabled: true, embedded: true, athleteId: id, date, templates: state.templates,
+      // 3361: lokale skabeloner står først; ugeplanen tager højst 100.
+      return { enabled: true, embedded: true, athleteId: id, date, templates: state.templates.slice(0, 100),
         templateError: state.error === 'Skabeloner kunne ikke læses.' ? state.error : '',
         targets: { ...profileTargets }, storage, onRetry: () => api.load() }
     },
@@ -316,6 +320,11 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       if (disposed || pending) return false
       const token = ++loadToken
       phase = 'loading'; message = ''; templateSave = null; emit()
+      // 3361: egne fødevarer og databaseskabeloner hentes ved siden af og lægges på,
+      // når dagbogen er klar. Dagbogen venter aldrig på dem; fejl er stille.
+      const extra = name => typeof contracts?.[name] === 'function'
+        ? Promise.resolve().then(() => contracts[name](id)).catch(() => null) : Promise.resolve(null)
+      const extras = Promise.all([extra('loadCustomFoods'), extra('loadMealTemplates')])
       try {
         const result = await contracts.load(id, date)
         if (disposed || token !== loadToken) return false
@@ -323,7 +332,17 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         clearUndo()
         templates = refreshTemplates()
         selectedParts.clear()
-        phase = 'ready'; emit(); return true
+        phase = 'ready'; emit()
+        void extras.then(([ownFoods, savedTemplates]) => {
+          if (disposed || token !== loadToken || (!Array.isArray(ownFoods) && !Array.isArray(savedTemplates))) return
+          if (Array.isArray(ownFoods)) {
+            foods = withOwnFoods(foods, ownFoods, id)
+            if (!portions && foods.length) portions = createPortionMemory(storage, id)
+          }
+          if (Array.isArray(savedTemplates)) { remoteTemplates = savedTemplates; templates = refreshTemplates() }
+          emit()
+        })
+        return true
       } catch {
         if (disposed || token !== loadToken) return false
         phase = 'load-error'; message = 'Kostloggen kunne ikke hentes. Prøv igen.'; emit(); return false

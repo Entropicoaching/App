@@ -13,7 +13,7 @@ import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../vaegtGraense.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { manualFields, manualDraftErrors } from './manualDraft.mjs'
-import { foodChoices, foodIdentity } from './foodSearch.mjs'
+import { foodChoices, foodIdentity, ownFoodLabel } from './foodSearch.mjs'
 // Shared presentation text for diary and weight reads; no read/write ownership here.
 const readText = {
   retry: 'Hent igen', pending: 'Henter…',
@@ -224,6 +224,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         b.setAttribute('data-focus', 'template-log-' + i)
       }
       for (const [index, item] of (templateState?.templates || []).entries()) {
+        if (item.source === 'database') continue
         if (!ingredientDrafts.has(item.id)) ingredientDrafts.set(item.id, { ingredients: structuredClone(item.ingredients || []) })
         templates.append(templateIngredientEditor(doc, item, ingredientDrafts.get(item.id), {
           disabled: s.pending, focusKey: `template-ingredients-${index}`,
@@ -372,7 +373,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         }
         choices.indices.forEach(i => {
           const reference = controller.foodReference?.(i)
-          const label = s.foods[i].name + (reference ? ' · Frida-reference (' + reference.id + ')' : '')
+          const label = s.foods[i].name + ownFoodLabel(s.foods[i]) + (reference ? ' · Frida-reference (' + reference.id + ')' : '')
           const opt = append(select, 'option', '', label + (choices.pinned && i === choices.selectedIndex ? ' (valgt · uden for søgningen)' : ''))
           opt.value = String(i)
         })

@@ -68,7 +68,8 @@ test('TREND: actual synthetic DOM adds plain comparison after unchanged average,
   assert.equal(paragraphs[0].textContent, 'Seneste vægt: 80 kg · 3. nov.')
   assert.equal(paragraphs[1].textContent, 'Ugegennemsnit: 80 kg · 3 vejedage (seneste 7 dage)')
   assert.equal(paragraphs[2].textContent, '1 kg lavere end ugen før'); assert.equal(paragraphs[2].className, 'muted')
-  assert.deepEqual(tables, ['meal_logs'])
+  // 3361: kosten læser også egne fødevarer og skabeloner, aldrig vægten.
+  assert.deepEqual(tables, ['meal_logs', 'custom_foods', 'meal_templates'])
   for (const [current, previous, expected] of [[80.3, 80, '0,3 kg højere end ugen før'], [80, 80, 'samme som ugen før']]) {
     cleanup.updateWeight({ weightLogs: weeks(current, previous) }); assert.match(host.textContent, new RegExp(expected))
   }

@@ -40,7 +40,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3332: Ny kostuge er paa vej i Enkel visning (EnkelKost + dagen/programtypen i HomeSession); samlet maalt 1027996 (+46 over); tallet haevet 979000 -> 980000.
 // ORDRE 3345p: seks enkel-grene samlet maalt 1030754; tallet haevet 981000 -> 982000 (maalt/1,05 rundet op).
 // ORDRE 3351p: 3347, 3349 og 3350 samlet maalt 1031856; tallet haevet 982000 -> 983000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 983000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3361: kosten i Entropi 2 laeser egne foedevarer og databaseskabeloner; main 1030752, grenen 1031312 (+560); tallet haevet 982000 -> 983000.
+// ORDRE 3362p: coach 3357+3358+3359 og kost 3361 samlet maalt 1033084; tallet haevet 983000 -> 984000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 984000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
