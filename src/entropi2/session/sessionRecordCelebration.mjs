@@ -20,7 +20,7 @@ export function confirmedSessionRecord(p, row, logs = p.exerciseLogs) {
     !(p.pendingSyncKeys || []).includes(`${l.exercise_id}_${l.set_number}`) &&
     !(p.parkedSets || []).some(s => s.exerciseId === l.exercise_id && s.setNumber === l.set_number))
   const basis = bygGrundlag(ugensSaet(confirmed, week, p.allWeeks, key), p.rekordGrundlagFoer)
-  const record = findRekord(basis, { navn: ex.name, weight: row.weight, reps: row.reps_completed,
+  const record = findRekord(basis, { navn: ex.name, weight: row.weight, reps: row.reps_completed, note: row.note,
     deload: erDeloadBlok(week.block_name) })
   return record ? { key, id: `${key}:${row.weight}:${row.reps_completed}`, tekst: rekordTekst(record),
     athleteId, weekId: week.id, rowId: row.id } : null

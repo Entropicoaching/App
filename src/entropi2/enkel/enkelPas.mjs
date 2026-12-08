@@ -3,6 +3,7 @@
 // ingen sidste log og ingen opfundne kg: står der kun RPE, gemmes reps og RPE (vægt tom, som et sæt uden kg i dag).
 import { parseRepsPrescription } from '../../repsPrescription.js'
 import { parseInputNumber } from '../../inputValues.js'
+import { PAS_LAVET_NOTE } from '../../exerciseProgress.js'
 
 const UGEDAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const antal = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0 }
@@ -35,7 +36,8 @@ export function planLinje(ex, parsePlannedRpe) {
 }
 
 // Ordre 3255: fast note på sæt gemt med "Pas lavet", så coach og check-in kan skelne et antaget sæt fra et logget.
-export const PAS_LAVET_NOTE = 'Pas lavet'
+// Ordre 3285: konstanten bor i exerciseProgress.js ved erAntagetSaet, som rekorder og e1RM læser.
+export { PAS_LAVET_NOTE }
 
 const logget = (logs, exId, n) => (Array.isArray(logs) ? logs : []).some(l => l && l.exercise_id === exId && l.set_number === n)
 

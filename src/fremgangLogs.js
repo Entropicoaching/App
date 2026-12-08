@@ -33,7 +33,7 @@ export function fremgangLogsKronologisk(rows) {
 export function rekordRaekkerQuery(client, athleteId, siden = null, { fra = null, til = null } = {}) {
   let q = client
     .from('exercise_logs')
-    .select('exercise_id, weight, reps_completed, logged_at, exercises(name, sessions(weeks(block_name)))')
+    .select('exercise_id, weight, reps_completed, note, logged_at, exercises(name, sessions(weeks(block_name)))')
     .eq('athlete_id', athleteId)
     .eq('skipped', false)
     .gt('weight', 0)

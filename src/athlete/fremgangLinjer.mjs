@@ -1,4 +1,4 @@
-import { HOVEDLOEFT_FAMILIER, hovedloeftFamilie, erTungtSaet, erDeloadBlok, estimatedOneRepMax } from '../exerciseProgress.js'
+import { HOVEDLOEFT_FAMILIER, hovedloeftFamilie, erTungtSaet, erDeloadBlok, estimatedOneRepMax, erAntagetSaet } from '../exerciseProgress.js'
 import { parseInputNumber } from '../inputValues.js'
 import { calendarDay, addCalendarDays, calendarDaysBetween } from '../calendarDate.js'
 
@@ -25,7 +25,8 @@ function activeBlock(allWeeks, currentWeek) {
 }
 
 function validSet(log, name, week, today) {
-  if (!log || log.skipped) return null
+  // Ordre 3285: et sæt gemt med "Pas lavet" er planens kg, ikke en e1RM.
+  if (!log || log.skipped || erAntagetSaet(log)) return null
   const weight = parseInputNumber(log.weight), reps = parseInputNumber(log.reps_completed)
   const day = calendarDay(log.logged_at ?? null)
   if (!(weight > 0) || !Number.isSafeInteger(reps) || reps < 1 || !day || day > today) return null
