@@ -121,6 +121,13 @@ export function videoFocusForExercise(athleteId, exerciseName, now) {
   return row ? fokus(row) : null
 }
 
+// Ordre 3331: nyeste videosvar med tekst, læst eller ej (Enkel visning); samme rækker og samme tekst som homeVideoAnswer.
+export function senesteVideoSvar(athleteId) {
+  const at = r => Date.parse(r.shared_at || r.analyzed_at || r.created_at) || 0
+  const video = (sharedRows.get(athleteId) ?? []).filter(r => videoFeedbackText(r)).sort((a, b) => at(b) - at(a))[0]
+  return video ? { id: video.id, text: videoFeedbackText(video) } : null
+}
+
 // Nyeste ulæste videosvar med tekst, hvis det er nyere end den nyeste ulæste coachbesked; ellers null.
 export function homeVideoAnswer(messages, athleteId) {
   const known = sharedVideos.get(athleteId)
