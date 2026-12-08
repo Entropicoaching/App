@@ -44,7 +44,7 @@ const SEND_TEXT = {
 
 function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend, legacy }) {
   const prefix = useId()
-  const [send, setSend] = useState(null)
+  const [{ status: send, rev }, setSend] = useState({ status: null, rev: 0 })
   const open = () => { moveLegacyDraft(...legacy, storage); return { ...loadDraft(draftStorageKey, fingerprint, storage), storage } }
   const [state, setState] = useState(open)
   // Changing a supplied storage adapter cannot copy answers from the prior one.
@@ -59,20 +59,24 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend, legac
   const sendToCoach = async () => {
     if (!onSend || send === 'sending') return
     persist(results)
-    setSend('sending')
+    setSend(s => ({ ...s, status: 'sending' }))
     let answer
     try { answer = await onSend({ plans, results }) } catch { answer = null }
-    setSend(Object.hasOwn(SEND_TEXT, answer?.status) && answer.status !== 'sending' ? answer.status : 'error')
+    const done = Object.hasOwn(SEND_TEXT, answer?.status) && answer.status !== 'sending' ? answer.status : 'error'
+    // Er forsøgene ændret eller kladden slettet undervejs, er det viste svar ikke længere sandt.
+    setSend(s => ({ ...s, status: s.rev === rev || done !== 'sent' ? done : null }))
   }
   const update = (lift, index, outcome) => {
     if (!Object.hasOwn(LIFTS, lift) || !Object.hasOwn(OUTCOMES, outcome) || plans[lift].status !== 'ready') return
     persist({ ...results, [lift]: results[lift].map((value, i) => i === index ? outcome : value) })
     // Et ændret forsøg efter afsendelse er ikke sendt endnu.
-    if (send !== 'sending') setSend(null)
+    setSend(s => ({ status: s.status === 'sending' ? 'sending' : null, rev: s.rev + 1 }))
   }
   const clear = () => {
-    if (clearDraft(draftStorageKey, storage)) setState({ results: emptyResults(), status: 'cleared', storage })
-    else setState({ ...state, status: 'clear-failed' })
+    if (clearDraft(draftStorageKey, storage)) {
+      setState({ results: emptyResults(), status: 'cleared', storage })
+      setSend(s => ({ status: s.status === 'sending' ? 'sending' : null, rev: s.rev + 1 }))
+    } else setState({ ...state, status: 'clear-failed' })
   }
   const total = summarize(plans, results)
   const totalText = total.status === 'total' ? `Total: ${kgText(total.sum)} kg`
