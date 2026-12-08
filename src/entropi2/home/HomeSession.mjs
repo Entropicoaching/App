@@ -71,6 +71,12 @@ function EnkelKostHjem(props) {
   return Kort ? h(Kort, props) : null
 }
 
+// Ordre 3332: dagen og om atleten er kostklient (samme afgørelse som fuld Hjem), til Enkel visnings kostlinje.
+function enkelKostBasis(props) {
+  const model = homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() })
+  return { today: model.today, kostKlient: hjemKostKlient(props, model.kind) }
+}
+
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(props) {
   const root = useRef(null), latest = useRef(props), bridge = useRef(null)
@@ -249,7 +255,7 @@ export default function HomeSession(props) {
     enkel && h(EnkelLog, { key: `enkel-log-${athleteId}`, ...props }),
     // Ordre 3289: dagens plan som X af Y måltider og protein, og næste planmåltid med ét tryk (kun kostklient med godkendt plan).
     enkel && props.coachOwnTraining !== true && typeof props.setTab === 'function' && h(EnkelKostHjem, { key: `enkel-kost-${athleteId}`, athleteId, setTab: props.setTab,
-      today: homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }).today, client: props.u5Client }))
+      ...enkelKostBasis(props), client: props.u5Client }))
 }
 
 // Ordre 1881: læseren giver { templates, failed } eller (ældre form) kun listen.

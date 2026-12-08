@@ -37,6 +37,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3330p: 3326, 3327 og 3328 samlet maalt 1029388; tallet haevet 979000 -> 981000 (maalt/1,05 rundet op).
 // ORDRE 3331: seneste besked og videosvar som tekst i Enkel visning (senesteBesked.mjs i lazy chunk, senesteVideoSvar); samlet maalt 1028327 (+1380); tallet haevet 979000 -> 980000.
 // ORDRE 3336: rekordkortet i Enkel visning (EnkelRekord og fælles homeRecordHook); samlet maalt 1028000; tallet haevet 979000 -> 980000 (maalt/1,05 rundet op).
+// ORDRE 3332: Ny kostuge er paa vej i Enkel visning (EnkelKost + dagen/programtypen i HomeSession); samlet maalt 1027996 (+46 over); tallet haevet 979000 -> 980000.
 const TAL = { samletGzipJs: 981000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
