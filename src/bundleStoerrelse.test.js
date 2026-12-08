@@ -26,7 +26,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3201p: samlet-3201 gav 1008549 mod grænsen 1008000; samlet hævet 960000 -> 965000 (+0,5 %).
 // ORDRE 3190: enkel visning lægger 3637 bytes til (EnkelUge og ProgramEnkel er lazy chunks, Mig-valget og pausefoden ligger
 // i eksisterende chunks); samlet hævet 965000 -> 968500 (+0,4 %).
-const TAL = { samletGzipJs: 970000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3271p: 3259 til 3270, enkel visning, vand, vægt (Dhurva 8. dec.); samlet 1012721 -> 1024647 (+11926), tallet hævet 970000 -> 976000.
+const TAL = { samletGzipJs: 976000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
