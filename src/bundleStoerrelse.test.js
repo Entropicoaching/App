@@ -30,7 +30,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3279: smerte og søvn i Enkel visning (Hjems egen DayFeeling genbrugt), samlet 1024846, +46 byte over; tallet hævet 976000 -> 977000.
 // ORDRE 3288: Enkel visning viser noter, I dag og bekræftelse; samlet 1024647 -> 1025204 (+557), tallet hævet 976000 -> 977000.
 // ORDRE 3289: kostlinjen i enkel visning (EnkelKost, lazy chunk, +1168 bytes samlet 1025815); tallet hævet 976000 -> 977000.
-const TAL = { samletGzipJs: 977000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3291p: 3284, 3288 og 3289 samlet maalt 1026569; tallet haevet 977000 -> 978000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 978000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
