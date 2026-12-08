@@ -5,10 +5,13 @@ import { isEnkelVisning, setEnkelVisning } from '../../enkelVisning.js'
 
 export function EnkelVisningValg({ athleteId, storage, style } = {}) {
   const [on, setOn] = useState(() => isEnkelVisning(athleteId, storage))
+  // Ordre 3443: afviser telefonens lager valget, skifter det ikke, og atleten får besked i stedet for et valg, der er væk ved næste åbning.
+  const [fejl, setFejl] = useState(false)
   const toggle = () => {
     const next = !on
-    setEnkelVisning(athleteId, next, storage)
-    setOn(next)
+    const gemt = setEnkelVisning(athleteId, next, storage)
+    setFejl(!gemt)
+    if (gemt) setOn(next)
   }
   return h('div', { role: 'group', 'aria-label': 'Enkel visning', 'data-enkel-visning-valg': '', style: { marginTop: 12, ...style } },
     h('p', { style: { margin: '0 0 6px', fontSize: 13, color: 'var(--e-tekst2)' } }, 'Enkel visning'),
@@ -18,5 +21,7 @@ export function EnkelVisningValg({ athleteId, storage, style } = {}) {
       'Vis kun mit program'),
     h('p', { style: { margin: '4px 0 0', fontSize: 13, color: 'var(--e-tekst2)' } },
       on ? 'Hjem og Program viser kun ugens pas. Tryk "Pas lavet", når du har løftet det, der står.'
-        : 'Slå til, hvis du kun vil se dit program og trykke "Pas lavet" efter hvert pas.'))
+        : 'Slå til, hvis du kun vil se dit program og trykke "Pas lavet" efter hvert pas.'),
+    fejl ? h('p', { role: 'alert', 'data-valg-fejl': '', style: { margin: '4px 0 0', fontSize: 13, color: 'var(--e-tekst2)' } },
+      'Valget kunne ikke gemmes på telefonen. Prøv igen.') : null)
 }

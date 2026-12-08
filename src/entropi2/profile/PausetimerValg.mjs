@@ -6,10 +6,13 @@ import { isRestTimerHidden, setRestTimerHidden } from '../../restTimerVisning.js
 
 export function PausetimerValg({ athleteId, storage, style } = {}) {
   const [hidden, setHidden] = useState(() => isRestTimerHidden(athleteId, storage))
+  // Ordre 3443: afviser telefonens lager valget, skifter det ikke, og atleten får besked i stedet for et valg, der er væk ved næste åbning.
+  const [fejl, setFejl] = useState(false)
   const toggle = () => {
     const next = !hidden
-    setRestTimerHidden(athleteId, next, storage)
-    setHidden(next)
+    const gemt = setRestTimerHidden(athleteId, next, storage)
+    setFejl(!gemt)
+    if (gemt) setHidden(next)
   }
   return h('div', { role: 'group', 'aria-label': 'Pausetimer', 'data-pausetimer-valg': '', style: { marginTop: 12, ...style } },
     h('p', { style: { margin: '0 0 6px', fontSize: 13, color: 'var(--e-tekst2)' } }, 'Pausetimer i dagens pas'),
@@ -18,5 +21,7 @@ export function PausetimerValg({ athleteId, storage, style } = {}) {
         style: { width: 22, height: 22, margin: 0, accentColor: 'var(--e-amber)' } }),
       'Vis pausetimeren mellem sæt'),
     h('p', { style: { margin: '4px 0 0', fontSize: 13, color: 'var(--e-tekst2)' } },
-      hidden ? 'Pausen registreres stadig, men uret vises ikke i passet.' : 'Slå fra, hvis uret stresser dig. Pausen registreres stadig.'))
+      hidden ? 'Pausen registreres stadig, men uret vises ikke i passet.' : 'Slå fra, hvis uret stresser dig. Pausen registreres stadig.'),
+    fejl ? h('p', { role: 'alert', 'data-valg-fejl': '', style: { margin: '4px 0 0', fontSize: 13, color: 'var(--e-tekst2)' } },
+      'Valget kunne ikke gemmes på telefonen. Prøv igen.') : null)
 }
