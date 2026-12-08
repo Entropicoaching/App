@@ -77,6 +77,9 @@ export function unreadCoachLabel(messages, videos, { checkinSvar = false } = {})
 export function videoFeedbackText(row) {
   const fb = row?.athlete_feedback
   if (!fb || typeof fb !== 'object') return ''
+  // Ordre 3364: en markørs fokus (nyeste vinder) går forud for det skriftlige, samme tekst som pas-kortet.
+  const markoerFokus = nyesteMarkoerFokus(fb)
+  if (markoerFokus) return markoerFokus
   for (const key of ['focus', 'next_set', 'works', 'reply']) {
     const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim()) : null
     if (item) return item.text.trim()
@@ -92,14 +95,19 @@ export function videoFeedbackText(row) {
 
 // Ordre 2794: ét sted vælger coachens fokus for et videosvar (kvitteringen og dagens pas). Coachens nyeste svar vinder
 // (markørens at); ved samme tidspunkt, eller uden tidspunkt, coachvideo, så tale, så skrift. Skrift: fokus, eventuelt første næste sæt, til sidst reply.
-export function coachFokus(feedback, { naesteSaet = false } = {}) {
-  const fb = feedback && typeof feedback === 'object' ? feedback : {}
+function nyesteMarkoerFokus(fb) {
   const markoer = ['coachvideo', 'talesvar'].map((key, rang) => {
     const m = fb[key]
     const text = m && typeof m === 'object' && typeof m.focus === 'string' ? m.focus.trim() : ''
     return text ? { text, at: Date.parse(m.at) || 0, rang } : null
   }).filter(Boolean).sort((a, b) => b.at - a.at || a.rang - b.rang)
-  if (markoer.length) return markoer[0].text
+  return markoer.length ? markoer[0].text : ''
+}
+
+export function coachFokus(feedback, { naesteSaet = false } = {}) {
+  const fb = feedback && typeof feedback === 'object' ? feedback : {}
+  const markoerFokus = nyesteMarkoerFokus(fb)
+  if (markoerFokus) return markoerFokus
   const forste = list => (Array.isArray(list) ? list : []).map(i => typeof i?.text === 'string' ? i.text.trim() : '').find(Boolean) || ''
   // Ordre 2808: coachens rene skriftlige svar (reply) er sidste udvej efter focus og næste sæt.
   return forste(fb.focus) || (naesteSaet ? forste(fb.next_set) : '') || forste(fb.reply)
