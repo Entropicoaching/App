@@ -1,5 +1,4 @@
 import { calendarDay, addCalendarDays, calendarDaysBetween } from '../calendarDate.js'
-import { erAntagetSaet, PAS_LAVET_NOTE } from '../exerciseProgress.js'
 
 export const COACH_FOUR_WEEKS_ENABLED = false
 
@@ -35,7 +34,7 @@ const numeric = value => {
 }
 const rpe = value => { const n = numeric(value); return n >= 0 && n <= 10 ? n : null }
 export function fourWeekRpe(log) {
-  if (log.skipped || erAntagetSaet(log)) return null // ordre 3317: planens RPE efter Pas lavet er ikke atletens
+  if (log.skipped || antagetSaet(log)) return null // ordre 3317: planens RPE efter Pas lavet er ikke atletens
   const actual = rpe(log.rpe_actual)
   const match = String(log.exercises?.intensity || '').match(/RPE\s*(\d+(?:[.,]\d+)?)/i)
   const planned = rpe(log.rpe_planned) ?? (match ? rpe(match[1]) : null)
@@ -50,7 +49,10 @@ const own = (rows, id) => rows.filter(row => row && (row.athlete_id == null || r
 const RPE_MARKOER = /\n?\[appData2-rpe-v1:([^\n]+)\]$/
 const noteUdenRpeMarkoer = note => String(note || '').replace(RPE_MARKOER, '')
 // Ordre 3255: PAS_LAVET_NOTE i enkelPas.mjs. Et antaget pas er ikke en atletnote.
-const atletTekst = note => { const t = noteUdenRpeMarkoer(note).trim(); return t && t !== PAS_LAVET_NOTE ? t : '' }
+// Lukket loader: ingen import af erAntagetSaet (exerciseProgress.js); samme regel, ét sted i filen.
+const PAS_LAVET = 'Pas lavet'
+const antagetSaet = log => noteUdenRpeMarkoer(log.note).trim() === PAS_LAVET
+const atletTekst = note => { const t = noteUdenRpeMarkoer(note).trim(); return t && t !== PAS_LAVET ? t : '' }
 export function buildFourWeeks({ athleteId, reads = {}, today = new Date() } = {}) {
   const day = calendarDay(today)
   if (!athleteId || !day) return { weeks: [], undated: 0 }
