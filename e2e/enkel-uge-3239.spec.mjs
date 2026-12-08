@@ -29,7 +29,7 @@ const knapper = page => page.evaluate(() => [...document.querySelectorAll('butto
 async function main() {
   const mock = createMockSupabase(seed()); await mock.listen(MOCK_PORT)
   const vite = await startVite(); const browser = await launchBrowser()
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: process.env.SKEMA === 'moerk' ? 'dark' : 'light' })
   try {
     await ctx.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ } })
     const page = await ctx.newPage(); page.setDefaultTimeout(10000)

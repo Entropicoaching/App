@@ -9,7 +9,7 @@ import { homeModel } from './entropi2/home/homeModel.mjs'
 const VELKOMMEN = {
   key: 'velkommen',
   variant: 'intro',
-  body: 'Her finder du dit træningsprogram, logger dine løft og holder styr på din udvikling.',
+  body: 'Her finder du dit træningsprogram, logger dine løft og holder styr på din udvikling. Synes du appen viser for meget? Under Mere, Mig kan du slå Vis kun mit program til.',
 }
 const FIND_PAS_I_DAG = {
   key: 'find-session',
