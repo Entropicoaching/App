@@ -133,8 +133,10 @@ test('daily targets: athlete/date/client owners and late disposed responses cann
       dayTargets: { ...source, snapshot: () => ({ ...source.snapshot(), ...change }) } } })
     assert.equal(bad.snapshot().targets.kcal, 2400); assert.equal(bad.snapshot().targetReference.state, 'unavailable'); bad.dispose()
   }
-  let release
-  const late = fixture({ before: () => new Promise(resolve => { release = resolve }) }); late.approve()
+  // 3083: skemaprover sendes samtidig, så alle ventende probes skal frigives, ikke kun den sidste.
+  const releases = []
+  const release = () => releases.splice(0).forEach(fn => fn())
+  const late = fixture({ before: () => new Promise(resolve => { releases.push(resolve) }) }); late.approve()
   const old = pair(t, late), loading = old.day.load(); await flush()
   old.session.dispose(); release()
   // The next probes must also settle, but no old result can publish after disposal.

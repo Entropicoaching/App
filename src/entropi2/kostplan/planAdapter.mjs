@@ -216,9 +216,12 @@ export function createPlanAdapter(options = {}) {
   if (!identifier(athleteId) || !day(date) || typeof client?.from !== 'function') fail()
   let pending = null
   async function available() {
-    const results = await Promise.all(tables.map((table, index) => client.from(table).select(index === 2 ? 'version_id' : 'id').limit(0)))
+    // Probes run together, but are judged in table order: a missing earlier table decides
+    // before a later probe's rejection is looked at (as when they ran one by one).
+    const settled = await Promise.allSettled(tables.map((table, index) => client.from(table).select(index === 2 ? 'version_id' : 'id').limit(0)))
     for (const [index, table] of tables.entries()) {
-      const result = results[index]
+      if (settled[index].status === 'rejected') throw settled[index].reason
+      const result = settled[index].value
       if (missing(result?.error)) { missingTable.set(client, table); return false }
       rows(result)
     }

@@ -100,7 +100,7 @@ test('entry actual effects: missing/no plan keeps tracker and forwarded weight r
     const weight = screen.host.querySelectorAll('section').find(n => n.textContent.startsWith('Din vægt'))
     await weight.querySelectorAll('button').find(n => n.textContent === 'Hent igen').fire('click')
     assert.deepEqual(calls, ['latest'])
-    assert.equal(f.plan.calls.filter(c => c.limit === 0).length, missing ? 1 : 3)
+    assert.equal(f.plan.calls.filter(c => c.limit === 0).length, 3) // 3083: de tre skemaprover sendes samtidig, også når første tabel mangler
     screen.unmount(); assert.equal(screen.host.textContent, '')
   }
 })

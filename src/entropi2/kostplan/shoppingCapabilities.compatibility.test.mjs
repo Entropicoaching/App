@@ -45,12 +45,12 @@ test('coalescing is pending-only: table errors, throwing transport, missing sche
     const client = shared(f.client), a = open(client)
     const first = await Promise.allSettled([a.loadActive({ requireAvailable: true }), open(client).loadActive({ requireAvailable: true })])
     assert.deepEqual(first.map(r => r.status), ['rejected', 'rejected'])
-    assert.equal(probes(f).length, 1)
+    assert.equal(probes(f).length, 3) // 3083: tre samtidige skemaprover
     broken = false
     assert.equal(await a.loadActive({ requireAvailable: true, freshAvailability: true }), null)
-    assert.equal(probes(f).length, 4)
+    assert.equal(probes(f).length, 6)
     assert.equal(await a.loadActive({ freshAvailability: true }), null)
-    assert.equal(probes(f).length, 7)
+    assert.equal(probes(f).length, 9)
     const other = syntheticTables()
     assert.equal(await open(shared(other.client)).loadActive(), null)
     assert.equal(probes(other).length, 3)
