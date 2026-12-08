@@ -109,7 +109,9 @@ export function mealsModel(rows, athleteId, today) {
     .map(row => ({ meal: row.meal, kcal: row.kcal, protein: row.protein, carb: row.carb, fat: row.fat }))
   const todayRows = meals.filter(row => row.date === today)
   // 2353: dagens navne, så "Jeg spiste som i går" ikke kopierer et planmåltid, der allerede er logget.
-  return { status: 'ready', today: todayRows.length, todayNames: todayRows.map(row => String(row.meal ?? '')), yesterday }
+  // 3289: dagens protein (samme rækker) til Enkel visnings protein mod plan.
+  const todayProtein = Math.round(todayRows.reduce((sum, row) => sum + (Number.isFinite(Number(row.protein)) ? Number(row.protein) : 0), 0))
+  return { status: 'ready', today: todayRows.length, todayNames: todayRows.map(row => String(row.meal ?? '')), todayProtein, yesterday }
 }
 
 // Første sæt uden coachens vægt forudfyldes med sidste pas for samme øvelse.
