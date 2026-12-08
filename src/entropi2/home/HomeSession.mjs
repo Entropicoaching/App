@@ -1,4 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
+import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry, useHomeTracking, hjemKostKlient, hjemSoevnSmerte } from './AthleteHome.mjs'
 import QuickLogs from './QuickLogs.mjs'
 import DayFeeling from '../u7/DayFeeling.mjs'
@@ -72,7 +73,9 @@ function EnkelKostHjem(props) {
 // Ordre 3332: dagen og om atleten er kostklient (samme afgørelse som fuld Hjem), til Enkel visnings kostlinje.
 function enkelKostBasis(props) {
   const model = homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() })
-  return { today: model.today, kostKlient: hjemKostKlient(props, model.kind) }
+  // Ordre 3337: samme dagstal som fuld Hjem (nutritionTodayModel), til kostklient uden godkendt plan.
+  return { today: model.today, kostKlient: hjemKostKlient(props, model.kind),
+    kostTal: props.visKost !== false && props.athlete?.kostPakke !== false ? nutritionTodayModel(props.nutritionToday, model.today)?.text ?? null : null }
 }
 
 // Functional opt-in entry, entirely within the home namespace.

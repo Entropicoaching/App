@@ -26,8 +26,11 @@ export async function laesEnkelKost({ athleteId, today, client, readPlan, readMe
   return hul === true ? { model: null, hul: true } : { model: enkelKostModel(plan, meals), hul: false }
 }
 
+// Ordre 3337: ren afgørelse, om kosttallet vises uden plan: kostklient, kosttal i dag, ingen plan og ingen hul-besked.
+export const visKostTalUdenPlan = ({ model, hul, kostKlient, kostTal }) => !!(kostKlient && kostTal && !model && hul === false)
+
 export default function EnkelKost({ athleteId, today, client, setTab, readPlan = readTodayPlan, readMeals = readTodayMeals,
-  kostKlient = false, readHul = laesNyKostugeSikkert }) {
+  kostKlient = false, readHul = laesNyKostugeSikkert, kostTal = null }) {
   const [data, setData] = useState(null)
   useEffect(() => {
     let active = true
@@ -41,6 +44,14 @@ export default function EnkelKost({ athleteId, today, client, setTab, readPlan =
     return h('section', { 'data-enkel-kost': '', 'aria-label': 'Dagens kost', style: { ...s.page, paddingTop: 0 } },
       h('p', { style: s.eyebrow }, 'Mad i dag'),
       h('p', { 'data-ny-kostuge': '', style: { margin: '4px 0 8px' } }, NY_KOSTUGE_TEKST))
+  }
+  // Ordre 3337: kostklient uden godkendt plan men med dagens kosttal ser samme linje som fuld Hjem; ét tryk åbner Kost. Kun når
+  // læsningen er færdig og hul-beskeden ikke vises (ingen dobbelt linje).
+  const gyldig = data?.athleteId === athleteId && data.today === today
+  if (gyldig && visKostTalUdenPlan({ model: data.model, hul: data.hul, kostKlient, kostTal })) {
+    return h('section', { 'data-enkel-kost': '', 'aria-label': 'Dagens kost', style: { ...s.page, paddingTop: 0 } },
+      h('button', { type: 'button', 'data-enkel-kost-tal-uden-plan': '', style: s.secondary,
+        disabled: typeof setTab !== 'function', onClick: () => setTab('kost') }, kostTal))
   }
   if (!m) return null
   const tal = `${m.klaret} af ${m.antal} ${m.antal === 1 ? 'måltid' : 'måltider'}${m.proteinMaal ? `, ${m.protein} af ${m.proteinMaal} g protein` : ''}`
