@@ -5,6 +5,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { homeStyles as s } from '../home/homeStyles.mjs'
 import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
+import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 
 export const FORTRYD_SEKUNDER = 10
 
@@ -12,6 +13,8 @@ export default function EnkelUge(props) {
   const latest = useRef(props); latest.current = props
   const [, setTick] = useState(0)
   const [bekraeft, setBekraeft] = useState(null)
+  // Ordre 3327: efter "Pas lavet" kan passet få 1 til 5 og en note med værtens skriver (props.vurder).
+  const vurdering = useVurdering(props.vurder)
   const ctl = useRef(null)
   if (!ctl.current) ctl.current = lavPasLavet({ gem: saet => latest.current.gem(saet),
     ventetid: props.ventetid ?? FORTRYD_SEKUNDER * 1000, timers: props.timers ?? globalThis,
@@ -57,7 +60,8 @@ export default function EnkelUge(props) {
             onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
             'Pas lavet'))
         : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
-          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓'), skrivLinje)
+          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓'), skrivLinje,
+          kanGemme && typeof props.vurder === 'function' && session.id != null && h(VurderingLinje, { ctl: vurdering, session }))
         : kanGemme && planlagteSaet(session, ret ? logs : [], parsePlannedRpe).length === 0 ? skrivLinje
         : kanGemme && dag === 'kommer' && bekraeft === session.id ? h('div', { 'data-enkel-bekraeft': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 8px' } }, 'Passet ligger senere i ugen. Har du lavet det nu?'),
