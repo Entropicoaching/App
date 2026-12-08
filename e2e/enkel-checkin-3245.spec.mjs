@@ -11,6 +11,10 @@ let tryk = 0
 const trin = []
 const maal = (navn, tekst) => { trin.push({ navn, tryk }); console.log(`MAAL ${navn}: ${tryk} tryk`); if (tekst) console.log(tekst) }
 const klik = async loc => { tryk += 1; await loc.click() }
+const bekraeftKommende = async (page, id) => {
+  const ja = page.locator(`[data-enkel-pas="${id}"] [data-enkel-bekraeft-ja]`)
+  if (await ja.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await klik(ja)
+}
 
 function seed() {
   const s = buildSeed(); const t = s.tables
@@ -82,6 +86,8 @@ async function main() {
     await page.screenshot({ path: join(OUT_DIR, 'enkel-uge-3239-390-02-hjem-enkel.png') })
     for (let i = 0; i < 3; i++) {
       await klik(page.locator(`[data-enkel-pas="${PAS[i]}"] [data-enkel-pas-lavet]`))
+      // Ordre 3288: et kommende pas kraever ét ekstra tryk ("Ja, pas lavet").
+      await bekraeftKommende(page, PAS[i])
       await page.waitForTimeout(10500)
       await page.locator(`[data-enkel-pas="${PAS[i]}"] [data-enkel-lavet]`).waitFor({ state: 'visible', timeout: 15000 })
       maal(`pas ${i + 1} lavet`)
@@ -94,6 +100,8 @@ async function main() {
     maal('Ret aabnet paa pas 4', (await page.locator('body').innerText()).slice(0, 1200))
     await klik(page.locator('[data-enkel-tilbage]'))
     await klik(page.locator(`[data-enkel-pas="${PAS[3]}"] [data-enkel-pas-lavet]`))
+    // Ordre 3288: et kommende pas kraever ét ekstra tryk ("Ja, pas lavet").
+    await bekraeftKommende(page, PAS[3])
     await page.waitForTimeout(10500)
     maal('pas 4 lavet')
     const linje = page.locator('[data-enkel-checkin-linje]')
