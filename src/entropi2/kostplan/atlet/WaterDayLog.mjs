@@ -2,7 +2,7 @@ import * as React from 'react'
 const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 import { createWaterDayLog, waterLimits, waterQuantity } from './waterDayLogModel.mjs'
 import WaterGoal, { vandmaalTekst } from './WaterGoal.mjs'
-import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalLimits, waterGoalValue } from './waterGoalModel.mjs'
+import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalKey, waterGoalLimits, waterGoalValue } from './waterGoalModel.mjs'
 import { useDayRow, useWaterTarget } from '../../u7/useDayRow.mjs'
 import { u7Enabled } from '../../u7/flag.mjs'
 
@@ -111,12 +111,22 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
     if (!goal) { try { goal = readWaterGoal(storage === undefined ? globalThis.localStorage : storage, athleteId) } catch { goal = null } }
     const canAdd = !!s && s.entries.length < waterLimits.entries
     const device = (() => { try { return storage === undefined ? globalThis.localStorage : storage } catch { return null } })()
-    const gemMaal = event => {
+    const gemMaal = async event => {
       event.preventDefault()
       if (waterGoalValue(maalUdkast) === null) { setMaalBesked(`Skriv et mål mellem ${mlTal(waterGoalLimits.min)} og ${mlTal(waterGoalLimits.max)} ml.`); return }
+      const before = readWaterGoal(device, athleteId)
       const saved = saveWaterGoal(device, athleteId, maalUdkast)
       if (saved === null) { setMaalBesked('Målet kunne ikke gemmes på denne enhed. Prøv igen.'); return }
-      if (target.status === 'ready') void target.save(saved)
+      if (target.status === 'ready') {
+        // Ordre 3373: serverens svar afventes; ved fejl rulles telefonens mål tilbage, og atleten får en tekst.
+        const result = await Promise.resolve(target.save(saved)).catch(() => 'error')
+        if (result !== 'saved') {
+          try { if (before) saveWaterGoal(device, athleteId, String(before)); else device?.removeItem(waterGoalKey(athleteId)) } catch { /* telefonen kunne ikke rulles tilbage */ }
+          if (live.current === scope) { setMaalBesked('Målet blev ikke gemt i din profil. Prøv igen.'); setMaalGemt(n => n + 1) }
+          return
+        }
+        if (live.current !== scope) return
+      }
       setMaalUdkast(''); setMaalBesked(''); setMaalAaben(false); setMaalGemt(n => n + 1)
     }
     const visMaalFelt = !!s && !goal && target.status !== 'loading'

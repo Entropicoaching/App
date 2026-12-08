@@ -46,5 +46,6 @@ test('3083: to samtidige readTargets deler ét kald; efter appendTarget læses f
   assert.equal(await appendTarget({ client: f.client, athleteId: A, day: '2026-11-11', fields: { water_ml: 3000 } }), 'saved')
   const after = await readTargets(args)
   assert.equal(after.rows.length, 1)
-  assert.equal(count(f, 'nutrition_targets_v1'), 2)
+  // 3373: appendTarget slår først dagens egen væskerække op (ét select), før den lægger en ny; derefter læses frisk.
+  assert.equal(count(f, 'nutrition_targets_v1'), 3)
 })
