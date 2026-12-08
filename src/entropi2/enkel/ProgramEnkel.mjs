@@ -61,7 +61,7 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
     allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
     ugeLinje: paaFerie ? null : ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }),
-    gem: programGem(props.logSet),
+    gem: programGem(props.logSet), skipSet: props.skipSet,
     // Ordre 3327: samme regel som Hjem (HomeSession rateSession): saveFeedback vinder, ellers homeSessionRating. Ikke coachens egen træning.
     vurder: props.coachOwnTraining === true ? undefined : (id, rating, comment) => typeof props.saveFeedback === 'function'
       ? props.saveFeedback(id, { rating, comment: comment || null }) : writeSessionRating({ sessionId: id, rating, comment }),

@@ -264,6 +264,7 @@ export default function HomeSession(props) {
           hentIgen: !indlaeser && (fejl || offline) && typeof props.onRetryProgram === 'function' ? () => hentIgen(false) : undefined }
       })(),
       gem: saet => homeGem(latest.current.onLogSet)(saet),
+      skipSet: typeof props.onSkipSet === 'function' ? (...a) => latest.current.onSkipSet?.(...a) : undefined,
       // Ordre 3327: vurderingen efter "Pas lavet" bruger Hjems egen skriver (rateSession ovenfor, homeSessionRating.mjs).
       vurder: typeof latest.current.rateSession === 'function' ? (id, rating, note) => latest.current.rateSession?.(id, rating, note) : undefined,
       onFilmSet: typeof props.onFilmSet === 'function' && (typeof props.onLogSet === 'function' || typeof props.setLogInputs === 'function') ? () => latest.current.onFilmSet() : undefined,
