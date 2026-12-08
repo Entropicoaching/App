@@ -1,6 +1,6 @@
 import { calendarDay, addCalendarDays } from '../../../calendarDate.js'
 import { explicitRpe } from '../../../dataEnough.mjs'
-import { estimatedOneRepMax, erTungtSaet, erDeloadLog, hovedloeftFamilie } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadLog, hovedloeftFamilie, erAntagetSaet } from '../../../exerciseProgress.js'
 import { exerciseSetView } from '../../../exerciseSetView.js'
 import { parseInputNumber } from '../../../inputValues.js'
 
@@ -76,7 +76,7 @@ function training(rows, from, to) {
     if (explicitRpe(row)) session.ratings.push(row.rpe_actual ?? row.rpe)
     const name = row.exercises.name, reps = parseInputNumber(row.reps_completed)
     if (typeof name !== 'string' || !hovedloeftFamilie(name) || !Number.isSafeInteger(reps)
-      || !erTungtSaet(name, reps) || erDeloadLog(row)) continue
+      || !erTungtSaet(name, reps) || erDeloadLog(row) || erAntagetSaet(row)) continue
     const estimate = estimatedOneRepMax(row.weight, reps)
     if (!(estimate > 0)) continue
     const lift = exerciseSetView(name).name

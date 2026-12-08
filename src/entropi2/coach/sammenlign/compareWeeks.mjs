@@ -1,6 +1,6 @@
 import { calendarDay, addCalendarDays } from '../../../calendarDate.js'
 import { parseInputNumber, finiteMean } from '../../../inputValues.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadLog } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erAntagetSaet } from '../../../exerciseProgress.js'
 import { exerciseSetView } from '../../../exerciseSetView.js'
 import { rpeOrigin } from '../../../rpeEvidence.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
@@ -51,13 +51,14 @@ function training(entries) {
     const weight = parseInputNumber(row.weight), reps = parseInputNumber(row.reps_completed)
     if (weight === null || !Number.isSafeInteger(reps) || reps <= 0 || !Number.isFinite(weight * reps)) return unknown
     sets++; volumes.push(weight * reps)
+    const antaget = erAntagetSaet(row)
     const sessionId = row.exercises?.sessions?.id
     if (!id(sessionId)) sessionsKnown = false
     else sessions.add(sessionId)
     const rating = parseInputNumber(row.rpe_actual)
-    if (rating !== null && rating <= 10 && rpeOrigin(row) === 'athlete') ratings.push(rating)
+    if (rating !== null && rating <= 10 && rpeOrigin(row) === 'athlete' && !antaget) ratings.push(rating)
     const name = row.exercises?.name, block = row.exercises?.sessions?.weeks?.block_name
-    if (!id(name) || typeof block !== 'string' || !erTungtSaet(name, reps) || erDeloadLog(row)) continue
+    if (!id(name) || typeof block !== 'string' || !erTungtSaet(name, reps) || erDeloadLog(row) || antaget) continue
     const estimate = estimatedOneRepMax(weight, reps)
     if (!(estimate > 0)) continue
     const lift = exerciseSetView(name)

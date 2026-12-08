@@ -1,7 +1,7 @@
 import { messageText } from '../../conversation/conversationModel.mjs'
 import { calendarDay, addCalendarDays } from '../../../calendarDate.js'
 import { parseInputNumber, finiteMean } from '../../../inputValues.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadBlok } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadBlok, erAntagetSaet } from '../../../exerciseProgress.js'
 import { mainLiftName } from '../../../exerciseSetView.js'
 import { explicitRpe } from '../../../dataEnough.mjs'
 import { visibleRpeNote } from '../../../rpeEvidence.mjs'
@@ -73,7 +73,7 @@ function trainingModel(s, start, end) {
   const lifts = EVALUATION_LIFTS.map(lift => {
     const best = confirmed.flatMap(r => {
       const ex = exercises.get(r.exercise_id), reps = parseInputNumber(r.reps_completed)
-      if (mainLiftName(ex.name) !== lift || !Number.isSafeInteger(reps) || !erTungtSaet(ex.name, reps) ||
+      if (erAntagetSaet(r) || mainLiftName(ex.name) !== lift || !Number.isSafeInteger(reps) || !erTungtSaet(ex.name, reps) ||
         !text(week.block_name) || erDeloadBlok(week.block_name)) return []
       const value = estimatedOneRepMax(r.weight, reps)
       return value > 0 ? [value] : []

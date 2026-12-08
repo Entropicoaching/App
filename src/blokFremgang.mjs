@@ -1,6 +1,6 @@
 import { calendarDay, addCalendarDays } from './calendarDate.js'
 import { parseInputNumber } from './inputValues.js'
-import { HOVEDLOEFT_FAMILIER, erTungtSaet, erDeloadBlok, estimatedOneRepMax } from './exerciseProgress.js'
+import { HOVEDLOEFT_FAMILIER, erTungtSaet, erDeloadBlok, estimatedOneRepMax, erAntagetSaet } from './exerciseProgress.js'
 import { exerciseSetView } from './exerciseSetView.js'
 import { hentAlleSider } from './fremgangLogs.js'
 
@@ -64,7 +64,7 @@ export function compareBlocks({ enabled = DEFAULT_BLOK_FREMGANG, weeks = [], log
   const lifts = HOVEDLOEFT_FAMILIER.map(lift => {
     const days = [new Map(), new Map()]
     for (const log of logs) {
-      if (!log || log.skipped || typeof log.logged_at !== 'string' || !log.logged_at.trim() || (athleteId != null && log.athlete_id !== athleteId)) continue
+      if (!log || log.skipped || erAntagetSaet(log) || typeof log.logged_at !== 'string' || !log.logged_at.trim() || (athleteId != null && log.athlete_id !== athleteId)) continue
       const ex = exercises.get(log.exercise_id)
       if (!ex || !lift.match(ex.name) || !lift.match(log.exercises?.name)) continue
       const day = calendarDay(log.logged_at), weight = parseInputNumber(log.weight), reps = parseInputNumber(log.reps_completed)
