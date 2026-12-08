@@ -3,7 +3,7 @@
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
 import { buildPlanOverview, planOverviewCounts } from '../planOverview'
 import { currentWeekNo, s, computePhases, blockColor } from '../dashboardShared'
-import { calendarToday, createWeekDate, createTimelineScale, focusTimelineToday } from './calendarWeekDate.mjs'
+import { calendarToday, createWeekDate, createTimelineScale, focusTimelineToday, snoozeUntilDay } from './calendarWeekDate.mjs'
 import { holidayInfo } from './coachKonstanter'
 import CoachCalendarEvents from './CoachCalendarEvents.jsx'
 
@@ -178,7 +178,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
                   <div style={{ ...s.cardLabel, color: '#e05555' }}>⚠ Kræver din opmærksomhed ({needs.length})</div>
                   <div style={{ display: 'flex', flexDirection: 'column', marginTop: '0.5rem' }}>
                     {needs.map(b => {
-                      const snooze = (days) => { const d = new Date(); d.setDate(d.getDate() + days); snoozeAthlete(b.a.id, d.toISOString().slice(0, 10)) }
+                      const snooze = (days) => snoozeAthlete(b.a.id, snoozeUntilDay(days))
                       return (
                         <div key={b.a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.5rem 0', borderBottom: '1px solid rgba(237,234,226,0.04)', flexWrap: 'wrap' }}>
                           <div onClick={() => openProfile(b.a, 'program')} style={{ cursor: 'pointer', flex: 1, minWidth: '140px' }}>

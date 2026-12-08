@@ -9,11 +9,16 @@ import { inputInteger } from './inputValues.js'
 
 // Startdato til en ny uge: forrige daterede uge (højeste week_number blandt
 // eksisterende uger) + 7 dage. Ingen daterede uger endnu → førstkommende
-// mandag fra `today`.
+// mandag fra `today`. Ordre 3403: den nye uge får nummer max+1, så udaterede
+// uger efter ankeret tæller med, ellers deler den dato med en af dem.
 export function nextWeekStartDate(existingWeeks, today = new Date()) {
   const dated = (existingWeeks || []).filter(w => w && calendarTime(w.start_date) !== null && inputInteger(w.week_number) !== null)
     .sort((a, b) => inputInteger(b.week_number) - inputInteger(a.week_number))
-  if (dated.length) return addCalendarDays(dated[0].start_date, 7)
+  if (dated.length) {
+    const anchor = inputInteger(dated[0].week_number)
+    const highest = Math.max(anchor, ...(existingWeeks || []).map(w => w && inputInteger(w.week_number)).filter(n => n !== null && n !== undefined))
+    return addCalendarDays(dated[0].start_date, (highest - anchor + 1) * 7)
+  }
   const day = calendarDay(today)
   if (!day) return null
   const dow = (new Date(calendarTime(day)).getUTCDay() + 6) % 7
