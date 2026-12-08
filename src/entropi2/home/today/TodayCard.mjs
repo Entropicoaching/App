@@ -1,4 +1,4 @@
-import { harNyKostGem } from '../../kostplan/atlet/kostGemSignal.mjs'
+import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
 import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone, readinessDone, readinessSuggestion, todayItems, planTally, firstSetPrefill } from './todayModel.mjs'
@@ -24,12 +24,23 @@ const step = { ...s.secondary, marginTop: 0, minWidth: 0, padding: 0 }
 // Ordre 2035f: kun "Start dagens pas" er amber på Hjem; kortets egne handlinger er sekundære knapper.
 const primary = { ...s.secondary, marginTop: 0, minHeight: 48 }
 
+// 3172: en vægt, der ikke nåede frem, ligger lokalt pr. atlet til den er sendt (kun dagens; ældre droppes).
+const offlineKey = athleteId => `entropi_offline_weight:${athleteId}`
+const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
+export function readOfflineWeight(athleteId) {
+  try { const v = JSON.parse(store()?.getItem(offlineKey(athleteId)) ?? 'null'); return v && typeof v.value === 'string' && typeof v.day === 'string' ? v : null } catch { return null }
+}
+function keepOfflineWeight(athleteId, day, value) { try { store()?.setItem(offlineKey(athleteId), JSON.stringify({ day, value })) } catch { /* intet lager: beskeden står stadig */ } }
+function forgetOfflineWeight(athleteId) { try { store()?.removeItem(offlineKey(athleteId)) } catch { /* intet lager */ } }
+
 export default function TodayCard(props) {
   const { athlete, today } = props
   const athleteId = athlete?.id
   const [typed, setTyped] = React.useState(null)
   const [pending, setPending] = React.useState(null)
   const [grace, setGrace] = React.useState(null)
+  const [weightCheck, setWeightCheck] = React.useState(null)
+  const [weightOffline, setWeightOffline] = React.useState(null)
   const timer = React.useRef(null)
   const sent = React.useRef(null)
   const latest = React.useRef(props)
@@ -92,8 +103,46 @@ export default function TodayCard(props) {
     if (!ready) return
     sent.current = pending
     Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
-      .finally(() => { if (sent.current === pending) setPending(null) })
+      .finally(() => {
+        if (sent.current !== pending) return
+        setPending(null)
+        if (pending.kind === 'weight') setWeightCheck({ value: pending.value })
+      })
   }, [pending, props.weightInput, props.readinessInput])
+  // 3172: værtens logWeight rydder feltet ved succes og viser ellers kun en flash, som Hjem ikke viser.
+  // På dårligt net gik vægten derfor tabt uden besked. Nu ligger den lokalt og sendes igen, når nettet er tilbage.
+  React.useEffect(() => {
+    if (!weightCheck || !athleteId) return
+    setWeightCheck(null)
+    const ok = latest.current.weightInput === ''
+    if (ok) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
+    keepOfflineWeight(athleteId, today, weightCheck.value)
+    setWeightOffline({ value: weightCheck.value, athleteId, day: today })
+  }, [weightCheck, props.weightInput, athleteId, today])
+  React.useEffect(() => {
+    if (!athleteId || !today) return
+    const saved = readOfflineWeight(athleteId)
+    if (saved?.day === today) setWeightOffline({ value: saved.value, athleteId, day: today, retry: true })
+    else if (saved) forgetOfflineWeight(athleteId)
+  }, [athleteId, today])
+  const offlineValue = weightOffline?.athleteId === athleteId && weightOffline?.day === today ? weightOffline.value : null
+  const resendWeight = React.useCallback(() => {
+    const p = latest.current
+    if (!offlineValue || p.sessionReadOnly || typeof p.setWeightInput !== 'function' || typeof p.logWeight !== 'function') return
+    p.setWeightInput(offlineValue)
+    setPending(current => current ?? { kind: 'weight', value: offlineValue })
+  }, [offlineValue])
+  // Sendes igen én gang, når kortet åbner med en gemt vægt, og hver gang nettet kommer tilbage; ikke i ring ved serverfejl.
+  React.useEffect(() => {
+    if (!offlineValue || !weightOffline?.retry) return
+    setWeightOffline(current => current ? { ...current, retry: false } : current)
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) resendWeight()
+  }, [offlineValue, weightOffline?.retry, resendWeight])
+  React.useEffect(() => {
+    if (!offlineValue || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+    window.addEventListener('online', resendWeight)
+    return () => window.removeEventListener('online', resendWeight)
+  }, [offlineValue, resendWeight])
 
   if (props.sessionReadOnly || !athleteId || !today) return null
   const canWeight = typeof props.logWeight === 'function' && typeof props.setWeightInput === 'function'
@@ -155,6 +204,9 @@ export default function TodayCard(props) {
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null),
     h('button', { type: 'button', style: { ...primary, marginTop: 8 }, disabled: busy || !parsed.kg, onClick: saveWeight },
       pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? `Gem ${formatKg(parsed.kg)} kg` : 'Gem vægt'),
+    offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
+      h('p', { role: 'alert', style: hint }, `${offlineValue} kg er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
+      h('button', { type: 'button', style: { ...s.secondary, marginTop: 8 }, disabled: busy, onClick: resendWeight }, 'Prøv igen')) : null,
     badWeight
       ? h('p', { role: 'alert', style: hint }, `Skriv din vægt i kg mellem ${KG_MIN} og ${KG_MAX}, fx 82,5.`)
       : last != null && typed == null ? h('p', { style: hint }, 'Samme som sidst. Skriv en ny vægt, eller ret med ±0,1.')
@@ -230,13 +282,21 @@ export default function TodayCard(props) {
     : copy?.undoResult === 'partial' ? h('p', { key: 'meal-undone', role: 'alert', style: hint }, `${copy.undone} af ${copy.ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Kost.`) : null
   // Ordre 2370 (fund 3 og 5): kostklientens Hjem har allerede Åbn kost i kortet over; Log mad var kun en vejviser dertil.
   const mealVejviserSkjult = props.kortDagsform === true && !copyList.length
-  const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
+  // 3178 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"): dagens næste åbne planmåltid i ét tryk. Knappen bestiller
+  // måltidet og åbner Kost, hvor Kost i dag gemmer det med sin egen "spist som planlagt" (kvittering og Fortryd som der).
+  const planIDag = planNames && mealData && !copy ? [...(mealData.todayNames ?? [])] : null
+  const naestePlan = planIDag ? planNames.find((navn, i) => String(navn ?? '').trim() && planTally(planNames.slice(0, i + 1), planIDag).logged < i + 1) : null
+  const naesteKnap = () => naestePlan && typeof props.setTab === 'function' ? h('button', { type: 'button', style: primary, 'data-hjem-et-tryk-plan': '',
+    'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
+    onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
+  const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
+    naesteKnap(),
     copyList.length && !copy?.undoResult
       ? h('button', { type: 'button', style: primary, disabled: copy?.running || copy?.undoing, onClick: repeatYesterday },
         copy?.running ? `Logger ${copy.saved + 1} af ${copy.total}…`
           : `Jeg spiste som i går (${copyList.length} ${copyList.length === 1 ? 'måltid' : 'måltider'})`)
-      : mealVejviserSkjult ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
+      : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
     copy?.undoResult ? undoResultLine()
       : copy && !copy.running && copy.saved < copy.total

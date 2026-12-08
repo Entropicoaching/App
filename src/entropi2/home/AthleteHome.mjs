@@ -190,8 +190,12 @@ export default function AthleteHome(props) {
   // Runde 12: Hjem kan have flyttet sig til en ny kalenderuge, mens appens indlæste uge er den
   // gamle. Registrering kræver samme uge; ellers bedes atleten genindlæse, ikke registrere forgæves.
   const staleWeek = Boolean(target && props.currentWeek && target.week.id !== props.currentWeek.id)
+  // Ordre 3179: søndag peger Hjem på mandagens pas i en uge, der ikke er begyndt. Den uge er ikke ny endnu,
+  // og en genindlæsning ændrer intet; atleten får at vide, hvornår passet kan registreres.
+  const futureWeek = staleWeek && typeof target.week.start_date === 'string' && model.today != null &&
+    target.week.start_date.slice(0, 10) > model.today
   const retryWeek = props.coachOwnTraining === true && !props.sessionReadOnly &&
-    (staleWeek || (retryState?.weekRefresh === true && retryState.busy === true))
+    ((staleWeek && !futureWeek) || (retryState?.weekRefresh === true && retryState.busy === true))
   const coach = (Array.isArray(messages) ? [...messages] : []).reverse()
     .find(m => m?.sender_role === 'coach' && typeof m.content === 'string' && m.content.trim())
   const coachContent = coach && messageText(coach, { hideStandaloneVideoId: true })
@@ -277,7 +281,9 @@ export default function AthleteHome(props) {
         model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
         !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
-        !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text }, retryWeek
+        !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text, ...(futureWeek ? { 'data-uge-ikke-begyndt': '' } : {}) }, futureWeek
+          ? `Passet hører til næste uge. Du kan registrere det fra ${danishDate(target.week.start_date.slice(0, 10))}.`
+          : retryWeek
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
           : 'En ny uge er startet. Genindlæs siden for at registrere passet.')
           : !canStart && h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')),

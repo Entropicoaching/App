@@ -77,10 +77,11 @@ const tabelFindesCache = new WeakMap()
  */
 async function klarTilSupabase({ client, coachId }) {
   if (!client || !coachId) return false
+  // ORDRE 3138: promisen gemmes straks, så parallelle kald deler ét HEAD-kald.
   if (tabelFindesCache.has(client)) return tabelFindesCache.get(client)
-  const findes = await client
+  const findes = Promise.resolve(client
     .from(TABELNAVN)
-    .select('id', { head: true, count: 'exact' })
+    .select('id', { head: true, count: 'exact' }))
     .then(({ error }) => !error)
     .catch(() => false)
   tabelFindesCache.set(client, findes)

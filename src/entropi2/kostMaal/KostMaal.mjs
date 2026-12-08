@@ -72,7 +72,12 @@ function EnabledKostMaal(props) {
     (visKcal !== null || visProtein !== null) && h('dl', null,
       visKcal !== null && value('Energi', `${displayNumber(visKcal)} kcal`),
       visProtein !== null && value('Protein', `${displayNumber(visProtein)} g`)),
-    maal && h('p', { 'data-atlet-maal': true }, maal),
+    // 3171: med en plan i dag står planens tal øverst; profilens mål (det coachen retter) skal også kunne ses.
+    planMaal && h('p', { 'data-profil-maal': model.kcal !== null || model.protein !== null ? 'sat' : 'mangler' },
+      'Tallene er dagens mål fra kostplanen. ' + (model.kcal !== null || model.protein !== null
+        ? `Profilens mål: ${[model.kcal !== null && `${displayNumber(model.kcal)} kcal`, model.protein !== null && `${displayNumber(model.protein)} g protein`].filter(Boolean).join(' · ')} (bruges på dage uden kostplan).`
+        : 'Profilens mål er ikke sat (bruges på dage uden kostplan).')),
+    maal &&h('p', { 'data-atlet-maal': true }, maal),
     latestMeals && h('details', { 'data-seneste-maaltider': latestMeals.day },
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, `Måltider ${latestMeals.label}`),
       h('ul', { style: { margin: '4px 0 14px', paddingLeft: 20 } }, latestMeals.meals.map(meal =>

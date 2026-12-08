@@ -3,6 +3,8 @@
 // rækken kan testes hermetisk mod insert-policyens betingelser.
 
 import { validateVideoCoachPayloadBounds } from './videoCoachSubmission.js'
+// Ordre 3173: videobroen henter danskFejl her, så broens prøveharnesser ikke får en ny import.
+export { danskFejl } from './danskFejl.js'
 
 export const VIDEOCOACH_UPLOAD_BUCKET = 'videocoach-uploads'
 // U2: bucketen tillader 500 MB, men Supabase-planens grænse pr. fil er 50 MB

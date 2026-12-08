@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { isoWeek, readLatestWeekly, sentDate, weeklyLine } from './weeklySend.mjs'
 import { REPLY_PREFIX, sendCheckinReply } from './checkinSvar.mjs'
+import { gemCheckinSet, hentCheckinSignaler } from '../coach/checkinSignal.mjs'
 
 // Ordre 2949: coachen ser atletens seneste ugentlige check-in som tal under Parathed i dag.
 // Én linje, kommentaren foldet ind. Ingen række, manglende tabel eller fejl: intet (ingen ny strøm, intet rødt).
@@ -20,7 +21,7 @@ const note = { color: '#b8b4a8', fontSize: '0.75rem', marginTop: '0.4rem' }
 
 // Ordre 2985: svarfeltet står åbent under check-in'et, så coachen fra Indbakken svarer med to tryk
 // (Check-in uge NN, Send svar). Svaret lander i Beskeder; atletens Hjem siger, at coachen har svaret på check-in'et.
-export function CheckinReply({ athleteId, row, client, send }) {
+export function CheckinReply({ athleteId, row, client, send, onSent }) {
   const [text, setText] = React.useState('')
   const [status, setStatus] = React.useState({ kind: 'idle' })
   const sending = status.kind === 'sending'
@@ -32,6 +33,7 @@ export function CheckinReply({ athleteId, row, client, send }) {
       await send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text })
       setText('')
       setStatus({ kind: 'sent' })
+      onSent?.()
     } catch { setStatus({ kind: 'error' }) }
   }
   return h('form', { onSubmit: submit, 'data-checkin-svar': '' },
@@ -53,8 +55,45 @@ export async function readReplied({ client, athleteId, row }) {
   } catch { return false }
 }
 
-export default function CoachWeeklyCheckin({ athleteId, client, read = readLatestWeekly, send = sendCheckinReply, readReply = readReplied }) {
+// Ordre 3151: atleterne med ventende check-in ud over den åbne, ældste afsendelse først.
+export function naesteCheckin(signaler, athletes, currentId) {
+  const sent = athlete => Date.parse(signaler[athlete.id].sent_at)
+  const ventende = (Array.isArray(athletes) ? athletes : [])
+    .filter(athlete => typeof athlete?.id === 'string' && athlete.id !== currentId && signaler?.[athlete.id])
+    .sort((x, y) => sent(x) - sent(y))
+  return { next: ventende[0] ?? null, count: ventende.length }
+}
+
+// Ordre 3151: efter Send svar går coachen med ét tryk til næste atlet med ventende check-in. Ingen ventende, ingen
+// openProfile eller fejl i opslaget: intet vises. Den besvarede og den åbnede atlet markeres som set, som fra Indbakken.
+export function NaesteCheckin({ athleteId, athletes, coachId, client, openProfile, readNext = hentCheckinSignaler, markSet = gemCheckinSet }) {
+  const [state, setState] = React.useState({ athleteId: null, next: null, count: 0 })
+  const ids = (Array.isArray(athletes) ? athletes : []).map(athlete => athlete?.id).filter(id => typeof id === 'string' && id !== athleteId).join(',')
+  useEffect(() => {
+    let active = true
+    if (typeof openProfile !== 'function' || !coachId || !ids) return undefined
+    Promise.resolve(client ?? appClient())
+      .then(async resolved => {
+        await Promise.resolve(markSet(resolved, coachId, athleteId)).catch(() => {})
+        return { resolved, signaler: await readNext(resolved, coachId, ids.split(',')) }
+      })
+      .then(({ resolved, signaler }) => { if (active) setState({ athleteId, client: resolved, ...naesteCheckin(signaler ?? {}, athletes, athleteId) }) }, () => {})
+    return () => { active = false }
+  }, [athleteId, coachId, client, ids])
+  const next = state.athleteId === athleteId ? state.next : null
+  if (!next || typeof openProfile !== 'function') return null
+  const open = () => {
+    Promise.resolve(markSet(state.client, coachId, next.id)).catch(() => {})
+    openProfile(next, 'oversigt', 'inbox')
+  }
+  return h('button', { type: 'button', onClick: open, style: { ...button, marginTop: '0.75rem' }, 'data-naeste-checkin': '' },
+    `Næste check-in (${state.count} tilbage) →`)
+}
+
+export default function CoachWeeklyCheckin({ athleteId, client, read = readLatestWeekly, send = sendCheckinReply, readReply = readReplied,
+  athletes, coachId, openProfile, readNext, markSet }) {
   const [state, setState] = React.useState({ athleteId: null, row: null, replied: false })
+  const [answered, setAnswered] = React.useState(null)
   useEffect(() => {
     let active = true
     setState({ athleteId: null, row: null, replied: false })
@@ -79,5 +118,7 @@ export default function CoachWeeklyCheckin({ athleteId, client, read = readLates
     row.comment ? h('details', { open: true, style: { marginTop: '0.5rem' } },
       h('summary', { style: { cursor: 'pointer', minHeight: 44, color: '#b8b4a8', fontSize: '0.8rem' } }, 'Læs kommentar'),
       h('p', { style: { color: '#b8b4a8', fontSize: '0.8rem', lineHeight: 1.5, whiteSpace: 'pre-wrap', margin: '0.25rem 0 0' } }, row.comment)) : null,
-    h(CheckinReply, { key: `${athleteId}:${row.week_start}`, athleteId, row, client, send }))
+    h(CheckinReply, { key: `${athleteId}:${row.week_start}`, athleteId, row, client, send, onSent: () => setAnswered(athleteId) }),
+    answered === athleteId ? h(NaesteCheckin, { key: `naeste:${athleteId}`, athleteId, athletes, coachId, client, openProfile,
+      ...(readNext ? { readNext } : {}), ...(markSet ? { markSet } : {}) }) : null)
 }

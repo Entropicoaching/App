@@ -43,7 +43,8 @@ function weekAverageText(week, macros) {
   if (!week.loggedDays) return label + 'ingen log'
   const { kcal, protein } = week.averages
   if (kcal === null || protein === null) return label + 'snit kan ikke vises'
-  const parts = [`snit ${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
+  // 3170: én logget dag er ikke et snit (weekText siger 'for få dage til et gennemsnit'); tallene står som dagens.
+  const parts = [`${week.loggedDays === 1 ? '1 dag logget · ' : 'snit '}${displayNumber(kcal)} kcal`, `${displayNumber(protein)} g protein`]
   if (macros) parts.push(`${displayNumber(macros.carb)} g kulhydrat`, `${displayNumber(macros.fat)} g fedt`)
   const reached = [['kcal-mål', week.reached.kcal], ['proteinmål', week.reached.protein]].filter(([, days]) => days !== null)
   const dayText = days => days + (days === 1 ? ' dag' : ' dage')
@@ -64,11 +65,14 @@ function historyReachedText(reached) {
 export function dinUgeLinjer(s) {
   if (!s?.historyRows?.length) return null
   const targets = s.profileTargets || s.targets
-  const weeks = weeklyTrend(s.historyRows, targets, s.date)
+  // 3194: kun uger med mindst én logget dag; trendlinjen kun ved to uger eller flere, ellers gentager den ugelinjerne.
+  const weeks = weeklyTrend(s.historyRows, targets, s.date).filter(week => week.loggedDays > 0)
   return {
     tekst: weekText(s.historyRows, targets, s.date, { compact: true }),
-    trend: weeks.length ? 'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ') + ' · ældste først, denne uge indtil nu.' : null,
-    uger: weeks.map(week => weekAverageText(week, macroAverages(s.historyRows, week.weekStart, week.weekEnd < s.date ? week.weekEnd : s.date))),
+    trend: weeks.length >= 2 ? 'Loggede dage pr. kalenderuge: ' + weeks.map(week => week.loggedDays).join(' → ') + ' · ældste først, denne uge indtil nu.' : null,
+    uger: weeks.length
+      ? weeks.map(week => weekAverageText(week, macroAverages(s.historyRows, week.weekStart, week.weekEnd < s.date ? week.weekEnd : s.date)))
+      : ['Ingen log de seneste fire uger.'],
   }
 }
 

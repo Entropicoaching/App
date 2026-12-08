@@ -1,6 +1,7 @@
 import { dataEnoughEnabled } from './dataEnough.mjs'
 import { exerciseSetView, mainLiftName } from './exerciseSetView.js'
 import { erTungtSaet, erDeloadLog, bestHeavySetPerDay } from './exerciseProgress.js'
+import { calendarDay, addCalendarDays } from './calendarDate.js'
 // Delt mellem Dashboard.jsx og dens lazy-loadede underfaner (src/dashboard/*).
 // Udskilt i ordre 130 · commit 2, så underfanerne kan importere disse rene
 // stilarter/hjælpefunktioner UDEN at trække resten af Dashboard.jsx (og dermed
@@ -50,20 +51,17 @@ export function computePhases(weeks) {
 // Det nuværende ugenummer for en atlet: foretræk den uge hvis udledte datospænd
 // (anker + 7 dage pr. uge) dækker i dag — ellers fald tilbage til seneste loggede
 // uge. Holder coach-kalender, phase bar og atlet-view enige om "nu".
-export function currentWeekNo(weeks, maxLoggedWk) {
+// Ordre 3179: i dag er den danske kalenderdag (Europe/Copenhagen), ikke enhedens tidszone.
+export function currentWeekNo(weeks, maxLoggedWk, now = new Date()) {
   if (!weeks?.length) return maxLoggedWk ?? null
   const sorted = [...weeks].sort((a, b) => a.week_number - b.week_number)
-  const anchor = sorted.find(w => w.start_date)
-  if (anchor) {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
+  const anchor = sorted.find(w => w.start_date && calendarDay(w.start_date))
+  const today = calendarDay(now)
+  if (anchor && today) {
     for (const w of sorted) {
       // En gemt dato har forrang. Kun udaterede uger udledes fra ankeret.
-      const d = new Date((w.start_date || anchor.start_date) + 'T12:00:00')
-      if (!w.start_date) d.setDate(d.getDate() + (w.week_number - anchor.week_number) * 7)
-      d.setHours(0, 0, 0, 0)
-      const end = new Date(d)
-      end.setDate(end.getDate() + 7)
-      if (d <= today && today < end) return w.week_number
+      const d = w.start_date ? calendarDay(w.start_date) : addCalendarDays(calendarDay(anchor.start_date), (w.week_number - anchor.week_number) * 7)
+      if (d && d <= today && today < addCalendarDays(d, 7)) return w.week_number
     }
   }
   return maxLoggedWk ?? null

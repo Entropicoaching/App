@@ -119,7 +119,7 @@ test('OFF bridge preserves original returned error and success behavior', async 
   const f = await bridge({ enabled: false, upload: async () => ({ error: { message: 'original error' } }) })
   try {
     await f.send()
-    assert.equal(f.replies[0].error, 'Video kunne ikke uploades: original error')
+    assert.equal(f.replies[0].error, 'Video kunne ikke uploades: prøv igen.') // 3173: engelsk fejltekst vises ikke
     f.upload = async () => ({})
     await f.send()
     assert.equal(f.replies[1].ok, true)

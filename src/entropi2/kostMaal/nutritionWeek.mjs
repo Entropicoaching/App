@@ -131,7 +131,7 @@ export function nutritionGoalWeek(props = {}, basis = nutritionBasis(props)) {
     [...rest.values()].filter(day => target - day[key] <= 1e-9).length
   const kcal = count('kcal', model.kcal), protein = count('protein', model.protein)
   const part = (kcalCount, proteinCount, of) => [['energi', kcalCount], ['protein', proteinCount]]
-    .filter(([, n]) => n !== null).map(([label, n]) => `${label} ${n} af ${of} dage`).join(' · ')
+    .filter(([, n]) => n !== null).map(([label, n]) => `${label} ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}`).join(' · ')
   const logged = `${days.size} ${antalOrd(days.size, 'logget dag', 'loggede dage')}`
   if (!planDates.size) {
     if (kcal === null && protein === null) return null
@@ -141,12 +141,15 @@ export function nutritionGoalWeek(props = {}, basis = nutritionBasis(props)) {
   const planPart = part(hits(plan.kcal), hits(plan.protein), planDates.size)
   const restDays = 7 - planDates.size
   const restPart = restDays > 0 ? part(kcal, protein, restDays) : ''
+  // 3171: uden profilmål forsvandt loggede dage uden plan stille; coachen får at vide, at de ikke vurderes.
+  const uvurderet = restDays > 0 && !restPart && rest.size > 0
+    ? `; ${rest.size} ${antalOrd(rest.size, 'logget dag', 'loggede dage')} uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat` : ''
   // 2137: med en fri pulje i ugen kommer basemåltider fulgt og dage med puljen holdt (kun plandage med niveau over 0 %).
   const fri = friUge({ dage: props.planDays, raekker: props.coachNutrition.rows.filter(row => row?.athlete_id === props.athlete.id) })
   const friPart = fri ? ` Basemåltider fulgt: ${fri.basis} af ${fri.basisAf}. Fri pulje holdt: ${fri.holdt} af ${fri.vurderede} ${antalOrd(fri.vurderede, 'logget dag', 'loggede dage')}.` : ''
   return { days: days.size, mod: 'plan', kcal: hits(plan.kcal), protein: hits(plan.protein), ...(fri ? { fri } : {}),
     text: `Seneste 7 dage mod kostplanen: ${planPart}` +
-      (restPart ? `; øvrige ${restDays} ${antalOrd(restDays, 'dag', 'dage')} mod profilens mål: ${restPart}` : '') + ` (${logged}).` + friPart }
+      (restPart ? `; øvrige ${restDays} ${antalOrd(restDays, 'dag', 'dage')} mod profilens mål: ${restPart}` : uvurderet) + ` (${logged}).` + friPart }
 }
 
 // Seneste logdags måltider (navn, kcal og makroer) ud fra samme kvittering og samme gyldighed som

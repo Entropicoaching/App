@@ -71,6 +71,43 @@ test('vurdering vises efter sidste sæt, og ét tryk gemmer tallet og noten', as
   } finally { view.dispose() }
 })
 
+test('ordre 3181: en note skrevet efter tallet gemmes, når feltet forlades, med samme tal', async () => {
+  const calls = []
+  const { p } = fixture(async (...args) => { calls.push(args); return true })
+  const { root, view } = open(p)
+  try {
+    root.querySelector('[data-rating="4"]').click()
+    await tick()
+    assert.deepEqual(calls, [['sess-1', 4, '']])
+    const note = root.querySelector('[data-field="rating-note"]')
+    note.value = 'Skrevet bagefter'; note.dispatch('input')
+    assert.equal(calls.length, 1, 'tastning alene skriver ikke')
+    note.dispatch('change')
+    await tick()
+    assert.deepEqual(calls, [['sess-1', 4, ''], ['sess-1', 4, 'Skrevet bagefter']])
+    assert.match(root.querySelector('[data-session-rating]').textContent, /Gemt: 4 af 5/)
+    assert.doesNotMatch(root.querySelector('[data-session-rating]').textContent, /Noten gemmes/)
+    // Uændret note ved næste blur skriver ikke igen.
+    root.querySelector('[data-field="rating-note"]').dispatch('change')
+    await tick()
+    assert.equal(calls.length, 2)
+  } finally { view.dispose() }
+})
+
+test('ordre 3181: uden tal skriver blur på noten intet; noten følger med første tryk', async () => {
+  const calls = []
+  const { p } = fixture(async (...args) => { calls.push(args); return true })
+  const { root, view } = open(p)
+  try {
+    const note = root.querySelector('[data-field="rating-note"]')
+    note.value = 'Først note'; note.dispatch('input'); note.dispatch('change')
+    await tick()
+    assert.deepEqual(calls, [])
+    root.querySelector('[data-rating="3"]').click(); await tick()
+    assert.deepEqual(calls, [['sess-1', 3, 'Først note']])
+  } finally { view.dispose() }
+})
+
 test('skrivefejl viser "Ikke gemt, prøv igen" og et nyt tryk kan lykkes', async () => {
   let ok = false
   const { p } = fixture(async () => ok)
