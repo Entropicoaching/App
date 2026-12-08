@@ -24,7 +24,7 @@ const sendtDag = value => { const ms = Date.parse(value); return Number.isFinite
 const positiv = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
 // Ren model: rækkerne fra de tre tabeller bliver til 7 dage, status og en låsegrund.
-export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart }) {
+export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart, from = null }) {
   if (!identifier(athlete?.id) || !day(today)) fail()
   const targets = { kcal: positiv(Number(athlete.kcal_target)), protein: positiv(Number(athlete.protein_target)) }
   // Arkiverede planer kan ikke godkendes og indgår ikke.
@@ -41,6 +41,8 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null }
   }).filter(Boolean)
   // Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
+  // 3434: starter et løb ved læsevinduets første dag (from), kan forslagets første dage være skåret
+  // væk. Så regnes ugerne bagfra fra løbets sidste dag, så et forslag på flere uger beholder sine uger.
   const weeks = []
   for (const batch of new Set(perPlan.map(x => x.batch))) {
     const dates = [...new Set(perPlan.filter(x => x.batch === batch).map(x => x.plan.valid_from))].sort()
@@ -48,7 +50,8 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       if (i && dates[i - 1] === plusDage(dates[i], -1)) continue
       let n = 1
       while (dates.includes(plusDage(dates[i], n))) n++
-      for (let k = 0; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k) })
+      const skaaret = day(from) && dates[i] <= from ? n % 7 : 0
+      for (let k = skaaret; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k) })
     }
   }
   const inWeek = (w, date) => perPlan.filter(x => x.batch === w.batch && x.plan.valid_from === date)
@@ -125,9 +128,10 @@ export function lockReason(days, targets) {
 }
 
 async function readRows(client, athleteId, today) {
+  const from = plusDage(today, -13)
   const plans = rows(await client.from(PLANS).select('id,athlete_id,valid_from,status')
-    .eq('athlete_id', athleteId).gte('valid_from', plusDage(today, -13)).order('valid_from', { ascending: true }).limit(501))
-  if (!plans.length) return { plans, versions: [], approvals: [], seen: null }
+    .eq('athlete_id', athleteId).gte('valid_from', from).order('valid_from', { ascending: true }).limit(501))
+  if (!plans.length) return { plans, versions: [], approvals: [], seen: null, from }
   const ids = plans.map(p => p.id)
   const versions = rows(await client.from(VERSIONS)
     .select('id,plan_id,version_no,effective_from,basis_as_of,rationale,goal,intensity,meals,calculation_basis,portion_guidance').in('plan_id', ids).limit(501))
@@ -137,7 +141,7 @@ async function readRows(client, athleteId, today) {
   const seenResult = versions.length ? await client.from(SEEN).select('version_id,athlete_id,seen_at')
     .in('version_id', versions.map(v => v.id)).eq('athlete_id', athleteId).limit(501) : null
   const seen = seenResult && !seenResult.error && Array.isArray(seenResult.data) && seenResult.data.length < 501 ? seenResult.data : null
-  return { plans, versions, approvals, seen }
+  return { plans, versions, approvals, seen, from }
 }
 
 export async function readClaudeWeek({ client, athlete, today, start }) {
