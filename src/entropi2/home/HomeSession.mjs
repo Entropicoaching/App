@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import AthleteHome from './AthleteHome.mjs'
+import AthleteHome, { tomBudskab } from './AthleteHome.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
@@ -13,6 +13,7 @@ import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
+import { homeModel } from './homeModel.mjs'
 import { homeGem } from '../enkel/enkelPas.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
@@ -165,6 +166,7 @@ export default function HomeSession(props) {
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
+      tomBudskab: tomBudskab(homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }).kind, props.athlete),
       tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })

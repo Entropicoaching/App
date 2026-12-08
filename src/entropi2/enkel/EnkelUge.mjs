@@ -23,6 +23,8 @@ export default function EnkelUge(props) {
   }, [])
   const { week, exerciseLogs, parsePlannedRpe, readOnly } = props
   const sessions = (Array.isArray(week?.sessions) ? week.sessions : []).filter(se => Array.isArray(se?.exercises) && se.exercises.length > 0)
+  // Ordre 3265: uden program eller på ferie står Hjems budskab i stedet for passene (ingen "Pas lavet" under ferie).
+  const tom = props.tomBudskab
   const kanGemme = readOnly !== true && typeof props.gem === 'function'
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
@@ -33,8 +35,10 @@ export default function EnkelUge(props) {
       'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
     typeof props.checkinLinje === 'function' && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-checkin-linje': '',
       onClick: props.checkinLinje }, 'Ugen er klaret. Gå til check-in'),
-    sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
-    ...sessions.map((session, i) => {
+    tom && h('div', { 'data-enkel-tom': '', role: 'status' },
+      h('h3', { style: { ...s.heading, fontSize: 19 } }, tom.titel), tom.tekst && h('p', { style: s.text }, tom.tekst)),
+    !tom && sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
+    ...(tom ? [] : sessions).map((session, i) => {
       const status = ctl.current.status(session.id)
       const { lavet } = pasStatus(session, exerciseLogs)
       return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },

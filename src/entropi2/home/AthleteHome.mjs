@@ -91,6 +91,15 @@ function coachMessageParts(content, limit = 160) {
 }
 
 // Only an explicit enabled=true renders this opt-in component. No flag reader.
+// Ordre 3265: samme budskab som Hjem uden program og på ferie; Enkel visning genbruger det (HomeSession).
+export function tomBudskab(kind, athlete) {
+  if (kind === 'no-program') return { titel: labels['no-program'], tekst: null }
+  if (kind !== 'holiday') return null
+  const holiday = holidayEnd(athlete?.vacation_until)
+  return { titel: holiday ? `Du er på ferie til ${holiday.until}` : labels.holiday,
+    tekst: holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.' }
+}
+
 export default function AthleteHome(props) {
   const { enabled = false } = props
   const [tick, setTick] = useState(0)
