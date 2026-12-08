@@ -17,6 +17,7 @@ export const supabase = { from(table) {
         calls.push({ op, body, filters: [...filters] })
         if (behavior === 'throw') throw new TypeError('Synthetic disconnected transport')
         if (behavior === 'offline') return { data: null, error: { message: 'Failed to fetch' } }
+        if (behavior === 'refuseDelete' && op === 'delete') return { data: null, error: { code: '42501', message: 'Synthetic refusal' } }
         // A successful transport resets the real module's network memory.
         const { markNetworkSuccess } = await import('../../offlineSession.js'); markNetworkSuccess()
         const matches = [...rows.values()].filter(row => filters.every(([k, v]) => row[k] === v))
