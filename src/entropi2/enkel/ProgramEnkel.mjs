@@ -9,6 +9,8 @@ import { programUge } from '../home/checkinAabnerUge.mjs'
 import { homeCheckInScope } from '../home/homeCheckInModel.mjs'
 import { loadSendStatus } from '../checkin/weeklySend.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
+import { tomBudskab } from '../home/AthleteHome.mjs'
+import { today } from '../../athleteShared.js'
 
 // Ordre 3245: ugens sidste pas er klaret og check-in er ikke sendt: én linje med ét tryk til Hjems check-in.
 export function checkinLinjeVises(props, storage) {
@@ -39,7 +41,13 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
       onClick: () => setFuld(false) }, 'Tilbage til enkel visning'),
     h(Fuld, props))
   const checkin = checkinLinjeVises(props, storage)
-  return h(EnkelUge, { checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
+  // Ordre 3303: samme ferieregel som AthleteView (onHoliday) og samme fejltekst som Hjem; Hent igen henter programmet igen.
+  const athlete = props.athlete
+  const paaFerie = athlete?.status === 'ferie' && (!athlete.vacation_until || athlete.vacation_until >= today())
+  const hentIgen = props.programError && typeof props.fetchProgram === 'function' ? () => props.fetchProgram(athlete.id) : undefined
+  return h(EnkelUge, { tomBudskab: paaFerie ? tomBudskab('holiday', athlete) : null,
+    tomTekst: props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined, hentIgen,
+    checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
     allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
     gem: programGem(props.logSet),
     onRet: sessionId => { open(sessionId); setFuld(true) } })
