@@ -95,7 +95,7 @@ export default function LogTab({
                     sets: [],
                   }
                 }
-                grouped[key].exerciseMap[exId].sets.push({ n: log.set_number, weight: log.weight, reps: log.reps_completed, note: visibleRpeNote(log.note), rpe_actual: erAntagetSaet(log) ? null : log.rpe_actual, rpe_planned: parsePlannedRpe(log.exercises?.intensity), skipped: log.skipped })
+                grouped[key].exerciseMap[exId].sets.push({ n: log.set_number, weight: log.weight, reps: log.reps_completed, note: visibleRpeNote(log.note), rpe_actual: erAntagetSaet(log) ? null : log.rpe_actual, rpe_planned: parsePlannedRpe(log.exercises?.intensity), skipped: log.skipped, antaget: erAntagetSaet(log) })
               }
               const logSessions = Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date))
 
@@ -133,7 +133,7 @@ export default function LogTab({
                 const sortedSets = [...sets].sort((a, b) => a.n - b.n)
                 // Ordre 1429: e1RM kun fra tunge saet (som atletens Fremgang); lette saet vises, men taeller ikke.
                 // Ordre 1451: en deload-uge giver intet e1RM (samme regel som Fremgang).
-                const tunge = erDeloadBlok(sess.blok) ? [] : entries.flatMap(e => e.sets.filter(s => !s.skipped && (s.weight || 0) > 0 && erTungtSaet(e.rawName, s.reps)))
+                const tunge = erDeloadBlok(sess.blok) ? [] : entries.flatMap(e => e.sets.filter(s => !s.skipped && !s.antaget && (s.weight || 0) > 0 && erTungtSaet(e.rawName, s.reps)))
                 const best = tunge.reduce((m, s) => (e1rmOf(s) > m.v ? { v: e1rmOf(s), s } : m), { v: 0, s: null })
                 const planText = [entries[0].plannedSets && `${entries[0].plannedSets} sæt`, entries[0].plannedReps && `× ${entries[0].plannedReps}`, entries[0].intensity].filter(Boolean).join(' · ')
                 return { date: sess.date, weekNum: sess.weekNum, sortedSets, e1rm: Math.round(best.v * 10) / 10, planText }
