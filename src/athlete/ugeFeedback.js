@@ -1,5 +1,6 @@
 import { visibleRpeNote } from '../rpeEvidence.mjs'
 import { dataEnoughEnabled, dataAllowed, explicitRpe, dataMessage } from '../dataEnough.mjs'
+import { erAntagetSaet } from '../exerciseProgress.js'
 // UP2: rent modul. Opsummerer en afsluttet uge til coachen. Ingen I/O, intet ur,
 // ingen programaendring: output er kun beskrivelse og spoergsmaal.
 // Syntetiske former: week {sessions:[{id,title,weekday,exercises:[{id,name,sets,reps,recommended_weight}]}]}
@@ -55,10 +56,11 @@ export function summarizeWeek(week, logs) {
   const mineLogs = allLogs.filter(l => known.has(l.exercise_id));
   for (const l of mineLogs) {
     // Ordre 3255: et antaget sæt (PAS_LAVET_NOTE i enkelPas.mjs) er ikke en atletnote.
-    if (typeof l.note === 'string' && visibleRpeNote(l.note).trim() && visibleRpeNote(l.note).trim() !== 'Pas lavet') out.noter.push({ ovelseId: l.exercise_id, tekst: visibleRpeNote(l.note).trim() });
+    if (typeof l.note === 'string' && visibleRpeNote(l.note).trim() && !erAntagetSaet(l)) out.noter.push({ ovelseId: l.exercise_id, tekst: visibleRpeNote(l.note).trim() });
   }
   const done = mineLogs.filter(l => !l.skipped);
-  const rpes = done.filter(l => !dataEnoughEnabled() || explicitRpe(l)).map(l => validRpe(l.rpe)).filter(v => v !== null);
+  // Ordre 3317: et antaget sæt bærer planens RPE, ikke atletens.
+  const rpes = done.filter(l => !erAntagetSaet(l) && (!dataEnoughEnabled() || explicitRpe(l))).map(l => validRpe(l.rpe)).filter(v => v !== null);
   const rpeEvidence = { rows: done, today: week?.end_date, closed: week?.closed === true };
   const enoughRpe = dataAllowed('D15', rpeEvidence);
   const invalid = done.filter(l => l.rpe != null && l.rpe !== '' && validRpe(l.rpe) === null).length;
