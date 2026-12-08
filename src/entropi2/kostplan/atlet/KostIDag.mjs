@@ -86,12 +86,14 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ready: v => !v || v.mode !== 'plan' || (readyPhase(v.phase) && !v.pending) || v.phase === 'uncertain' }] : []),
   ]
   // Optimistisk: tallet og "Gemmer …" vises straks; trykkene gemmes i rækkefølge.
-  const run = (navn, values, action, tekst = {}) => {
+  // 3409: Prøv igen sender samme intent som første forsøg, så kostloggen bruger samme id i meal_logs,
+  // og et første forsøg, der lander sent, aldrig bliver til en række mere.
+  const run = (navn, values, action, tekst = {}, tryk = null) => {
     const id = ++seq.current
     setPending(list => [...list, { id, navn, values, kunGemte: !!tekst.kunGemte }])
     setNote({ text: tekst.gemmer ?? `Gemmer ${navn}…` })
     queue.current = queue.current.then(async () => {
-      const intent = `kost-i-dag:${date}:${Date.now()}:${id}`
+      const intent = tryk ?? `kost-i-dag:${date}:${Date.now()}:${id}`
       let result = false
       const foer = new Set(readMealQueue(athleteId).map(item => item.id))
       try { result = await whenReady(sources) ? await action(intent) : false } catch { result = false }
@@ -109,7 +111,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       if (!alive.current) return
       setPending(list => list.filter(item => item.id !== id))
       setNote(ok ? { text: tekst.gemt ?? `${navn} gemt.`, intent }
-        : result?.note ?? { error: true, text: tekst.fejl ?? `${navn} blev ikke gemt. Tjek forbindelsen og prøv igen.`, retry: () => run(navn, values, action, tekst) })
+        : result?.note ?? { error: true, text: tekst.fejl ?? `${navn} blev ikke gemt. Tjek forbindelsen og prøv igen.`, retry: () => run(navn, values, action, tekst, intent) })
     })
   }
   const busy = navn => pending.some(item => item.navn === navn)
