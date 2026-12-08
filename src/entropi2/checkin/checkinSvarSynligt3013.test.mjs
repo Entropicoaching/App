@@ -9,6 +9,7 @@ const row = { athlete_id: 'synthetic-a', week_start: '2026-11-30', comment: 'Syn
 function client(result) {
   const calls = []
   const q = { select: () => q, eq: (k, v) => { calls.push(['eq', v]); return q }, like: (k, v) => { calls.push(['like', k, v]); return q },
+    gte: (k, v) => { calls.push(['gte', k, v]); return q },
     limit: async () => (result instanceof Error ? Promise.reject(result) : result) }
   return { calls, from: table => { calls.push(['from', table]); return q } }
 }
@@ -17,6 +18,7 @@ test('svaret findes som coachbesked med ugens præfiks', async () => {
   const c = client({ data: [{ id: 'm1' }], error: null })
   assert.equal(await readReplied({ client: c, athleteId: 'synthetic-a', row }), true)
   assert.deepEqual(c.calls.find(x => x[0] === 'like'), ['like', 'content', 'Svar på dit check-in uge 49:%'])
+  assert.deepEqual(c.calls.find(x => x[0] === 'gte'), ['gte', 'created_at', '2026-11-30'])
   assert.deepEqual(c.calls.filter(x => x[0] === 'eq'), [['eq', 'synthetic-a'], ['eq', 'coach']])
 })
 
