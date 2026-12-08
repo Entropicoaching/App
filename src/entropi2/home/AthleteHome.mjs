@@ -142,6 +142,10 @@ export function useProgramRetry(latest, athleteId) {
 }
 
 // Ordre 3274: Hjems kostklient-valg (kort dagsform) som hjælper, brugt også af Enkel visning.
+// Ordre 3279: søvn og smerte gælder for atleten på Hjem og i Enkel visning på samme vilkår.
+export const hjemSoevnSmerte = (props, kostKlient, today) =>
+  u7Enabled('dayData', props.u7DayData) && !props.sessionReadOnly && !kostKlient && !!props.athlete?.id && !!today
+
 export const hjemKostKlient = (props, kind) => props.visKost !== false && props.athlete?.kostPakke !== false &&
   erKostKlient(props.athlete, kind !== 'no-program')
 
@@ -245,7 +249,7 @@ export default function AthleteHome(props) {
   // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): kostpakke og intet program gør Kost til dagens ting.
   const kostKlient = hjemKostKlient(props, model.kind)
   // Ordre 2991: søvn og smerte (U7) står ét sted: i dagsformens kort "I dag", ellers (ferie, u5 slået fra) under Mere i dag.
-  const feelingOn = u7Enabled('dayData', props.u7DayData) && !props.sessionReadOnly && !kostKlient && !!athlete?.id && !!model.today
+  const feelingOn = hjemSoevnSmerte(props, kostKlient, model.today)
   // Runde 12: Hjem kan have flyttet sig til en ny kalenderuge, mens appens indlæste uge er den
   // gamle. Registrering kræver samme uge; ellers bedes atleten genindlæse, ikke registrere forgæves.
   const staleWeek = Boolean(target && props.currentWeek && target.week.id !== props.currentWeek.id)
