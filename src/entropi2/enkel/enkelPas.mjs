@@ -3,6 +3,8 @@
 // ingen sidste log og ingen opfundne kg: står der kun RPE, gemmes reps og RPE (vægt tom, som et sæt uden kg i dag).
 import { parseRepsPrescription } from '../../repsPrescription.js'
 import { parseInputNumber } from '../../inputValues.js'
+import { calendarDay, addCalendarDays } from '../../calendarDate.js'
+import { startOfWeek } from '../home/homeModel.mjs'
 
 const UGEDAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const antal = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0 }
@@ -32,6 +34,20 @@ export function planLinje(ex, parsePlannedRpe) {
   const last = [kg != null ? `${tal(kg)} kg` : null, rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
   const intensitet = last.length ? last.join(' · ') : String(ex?.intensity ?? '').trim()
   return [maengde, intensitet].filter(Boolean).join(' @ ')
+}
+
+// Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
+// Ugens start er den samme som Hjems (startOfWeek i homeModel).
+export function pasDag(session, week, allWeeks, now) {
+  try {
+    const dag = session?.weekday
+    const today = calendarDay(now)
+    if (!Number.isInteger(dag) || dag < 0 || dag > 6 || !today || !week) return null
+    const start = startOfWeek(Array.isArray(allWeeks) ? allWeeks : [week], week, week, today)
+    if (!start || start > today || addCalendarDays(start, 6) < today) return null
+    const dato = addCalendarDays(start, dag)
+    return dato === today ? 'idag' : dato > today ? 'kommer' : null
+  } catch { return null }
 }
 
 // Ordre 3255: fast note på sæt gemt med "Pas lavet", så coach og check-in kan skelne et antaget sæt fra et logget.

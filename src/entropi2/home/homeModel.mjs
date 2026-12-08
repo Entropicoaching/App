@@ -6,7 +6,7 @@ import { calendarTime } from '../../athlete/kostNumbers.mjs'
 export const DEFAULT_ENTROPI2_HOME = false
 
 // Same anchor rules as nextTrainingHome; never normalize an invalid explicit date.
-function startOfWeek(weeks, active, week, today) {
+export function startOfWeek(weeks, active, week, today) {
   if (calendarTime(week.start_date) !== null) return week.start_date
   if (week.start_date) return null
   const monday = addCalendarDays(today, -(new Date(calendarTime(today)).getUTCDay() + 6) % 7)

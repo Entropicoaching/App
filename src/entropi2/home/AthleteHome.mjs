@@ -141,11 +141,35 @@ export function useProgramRetry(latest, athleteId) {
   return { retryState, programAttempt, retry }
 }
 
+// Ordre 3274: Hjems kostklient-valg (kort dagsform) som hjælper, brugt også af Enkel visning.
+export const hjemKostKlient = (props, kind) => props.visKost !== false && props.athlete?.kostPakke !== false &&
+  erKostKlient(props.athlete, kind !== 'no-program')
+
+// Ordre 3274: Hjems læsning af dagens vægt og dagsform som hjælper, så Enkel visning bruger den samme.
+export function useHomeTracking(props, readOverride) {
+  const { enabled = false } = props
+  const [tracking, setTracking] = useState(null)
+  const [readAttempt, setReadAttempt] = useState(0)
+  const ownTracking = enabled === true && !props.sessionReadOnly && !!props.athlete?.id &&
+    typeof props.saveReadiness === 'function' && typeof props.setReadinessInput === 'function'
+  const trackingId = ownTracking ? props.athlete.id : null
+  const trackingDay = ownTracking ? calendarDay(props.now ?? (props.getNow ?? clock)()) : null
+  const read = enabled === true ? readOverride ?? readHomeReadiness : readHomeReadiness
+  useEffect(() => {
+    if (!trackingId || !trackingDay) return
+    let active = true
+    setTracking({ status: 'loading', athleteId: trackingId, today: trackingDay })
+    Promise.resolve().then(() => read({ athleteId: trackingId, today: trackingDay })).then(
+      data => { if (active) setTracking(data) },
+      () => { if (active) setTracking({ status: 'error', athleteId: trackingId, today: trackingDay }) })
+    return () => { active = false }
+  }, [trackingId, trackingDay, read, readAttempt])
+  return { ownTracking, tracking, retry: () => setReadAttempt(n => n + 1) }
+}
+
 export default function AthleteHome(props) {
   const { enabled = false } = props
   const [tick, setTick] = useState(0)
-  const [tracking, setTracking] = useState(null)
-  const [readAttempt, setReadAttempt] = useState(0)
   const [recordHistory, setRecordHistory] = useState(null)
   const headingRef = useRef(null)
   const latest = useRef(props)
@@ -153,11 +177,7 @@ export default function AthleteHome(props) {
   const { retryState, programAttempt, retry: retryProgramOnce } = useProgramRetry(latest, props.enabled === true ? props.athlete?.id : undefined)
   // The existing host removes write callbacks in "Se som atlet". Own coach
   // training retains them. Do not read history for a different athlete preview.
-  const ownTracking = enabled === true && !props.sessionReadOnly && !!props.athlete?.id &&
-    typeof props.saveReadiness === 'function' && typeof props.setReadinessInput === 'function'
-  const trackingId = ownTracking ? props.athlete.id : null
-  const trackingDay = ownTracking ? calendarDay(props.now ?? (props.getNow ?? clock)()) : null
-  const read = enabled === true ? props.readHomeReadiness ?? readHomeReadiness : readHomeReadiness
+  const { ownTracking, tracking, retry: retryTracking } = useHomeTracking(props, props.readHomeReadiness)
   const ownRecords = enabled === true && !props.sessionReadOnly && !props.readOnly && !!props.athlete?.id &&
     !props.programError && props.offlineSnapshotAt == null && !!props.currentWeek &&
     Array.isArray(props.allWeeks) && Array.isArray(props.exerciseLogs) &&
@@ -179,15 +199,6 @@ export default function AthleteHome(props) {
       () => { if (active) setRecordHistory({ history: { status: 'error' }, athleteId: recordId, reader: recordRead }) })
     return () => { active = false }
   }, [recordId, recordDay, recordRead, recordWeekId])
-  useEffect(() => {
-    if (!trackingId || !trackingDay) return
-    let active = true
-    setTracking({ status: 'loading', athleteId: trackingId, today: trackingDay })
-    Promise.resolve().then(() => read({ athleteId: trackingId, today: trackingDay })).then(
-      data => { if (active) setTracking(data) },
-      () => { if (active) setTracking({ status: 'error', athleteId: trackingId, today: trackingDay }) })
-    return () => { active = false }
-  }, [trackingId, trackingDay, read, readAttempt])
   useEffect(() => {
     if (enabled !== true) return
     // Recompute Copenhagen calendar date while mounted.
@@ -232,7 +243,7 @@ export default function AthleteHome(props) {
   const todayCardShown = u5TodayEnabled(props.u5Today) && !props.sessionReadOnly && model.kind !== 'holiday'
   const noProgram = model.kind === 'no-program'
   // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): kostpakke og intet program gør Kost til dagens ting.
-  const kostKlient = visKost && erKostKlient(athlete, !noProgram)
+  const kostKlient = hjemKostKlient(props, model.kind)
   // Ordre 2991: søvn og smerte (U7) står ét sted: i dagsformens kort "I dag", ellers (ferie, u5 slået fra) under Mere i dag.
   const feelingOn = u7Enabled('dayData', props.u7DayData) && !props.sessionReadOnly && !kostKlient && !!athlete?.id && !!model.today
   // Runde 12: Hjem kan have flyttet sig til en ny kalenderuge, mens appens indlæste uge er den
@@ -374,7 +385,7 @@ export default function AthleteHome(props) {
     // står vægt og dagsform kun dér; QuickLogs beholder den fulde dagsform, som "Udfyld dagsform" åbner.
     h(QuickLogs, { ...props, key: `${athlete?.id}:${model.today}`, today: model.today, getNow, kortDagsform: kostKlient,
       todayCard: todayCardShown,
-      trackingData, onRetry: () => setReadAttempt(n => n + 1) }),
+      trackingData, onRetry: retryTracking }),
     // Marc 3. nov.: videocoachen skal kunne naas direkte fra startsiden. Ordre 2629: uden for den foldede "Mere i dag", saa det er ét tryk.
     !props.sessionReadOnly && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20 }, 'data-film-set': '',
       disabled: typeof onFilmSet !== 'function', onClick: () => latest.current.onFilmSet?.() }, 'Film et sæt til videocoach'),

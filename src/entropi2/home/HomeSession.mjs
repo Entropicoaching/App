@@ -1,5 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry } from './AthleteHome.mjs'
+import AthleteHome, { tomBudskab, kommerBudskab, useProgramRetry, useHomeTracking, hjemKostKlient } from './AthleteHome.mjs'
+import QuickLogs from './QuickLogs.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
@@ -18,6 +19,16 @@ import { homeGem } from '../enkel/enkelPas.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
+
+// Ordre 3274: Enkel visning viser Hjems egen vægt og dagsform (QuickLogs, samme læsning og skriver), ikke en kopi.
+function EnkelLog(props) {
+  const { ownTracking, tracking, retry } = useHomeTracking(props, props.readHomeReadiness)
+  const model = homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() })
+  const trackingData = ownTracking && tracking?.athleteId === props.athlete?.id && tracking?.today === model.today ? tracking : { status: 'loading' }
+  if (!ownTracking || props.sessionReadOnly || model.kind === 'holiday' || !model.today) return null
+  return h(QuickLogs, { ...props, key: `${props.athlete.id}:${model.today}`, today: model.today,
+    kortDagsform: hjemKostKlient(props, model.kind), todayCard: false, trackingData, onRetry: retry })
+}
 
 // Ordre 2974: kortet hentes først, når ugen giver grund til det (bundleStoerrelse). Fejler hentningen, vises intet.
 function HomeCheckinAabner(props) {
@@ -179,7 +190,7 @@ export default function HomeSession(props) {
       h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
-      parsePlannedRpe: props.parsePlannedRpe, forrigeUge,
+      parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
@@ -206,7 +217,9 @@ export default function HomeSession(props) {
     // A partially connected writer still receives Home's actionable start error.
     : h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
-      onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }))
+      onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }),
+    // Ordre 3274: vægt og dagsform under ugens pas i Enkel visning.
+    enkel && h(EnkelLog, { key: `enkel-log-${athleteId}`, ...props }))
 }
 
 // Ordre 1881: læseren giver { templates, failed } eller (ældre form) kun listen.
