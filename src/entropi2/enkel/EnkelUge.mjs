@@ -9,6 +9,7 @@ import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } fr
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 
 export const FORTRYD_SEKUNDER = 10
+const tekstEllerNul = v => typeof v === 'string' && v.trim() ? v.trim() : null
 
 export default function EnkelUge(props) {
   const latest = useRef(props); latest.current = props
@@ -84,10 +85,16 @@ export default function EnkelUge(props) {
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
     h('h2', { style: s.heading }, 'Ugens program'),
+    // Ordre 3352: blokkens navn som lille linje under overskriften (som i fuld Program); ikke ved tomt budskab.
+    !props.tomBudskab && tekstEllerNul(week?.block_name) && h('p', { 'data-enkel-blok': '', style: { ...s.eyebrow, margin: '0 0 8px' } }, tekstEllerNul(week.block_name)),
     // Ordre 3335: samme ugelinje som fuld Hjem.
     !props.tomBudskab && props.ugeLinje && h('p', { role: 'status', 'data-enkel-fremgang': '', style: { ...s.text, margin: '0 0 12px' } }, props.ugeLinje),
     // Ordre 3288: coachens ugenote, som i Program og på Hjem.
     !props.tomBudskab && week?.coach_note && h('p', { 'data-enkel-ugenote': '', style: s.text }, week.coach_note),
+    // Ordre 3352: blokbeskrivelsen som "Fra din coach", i samme tekststil som ugenoten.
+    !props.tomBudskab && tekstEllerNul(week?.block_description) && h('div', { 'data-enkel-fra-coach': '' },
+      h('p', { style: { ...s.eyebrow, margin: '0 0 4px' } }, 'Fra din coach'),
+      h('p', { style: s.text }, tekstEllerNul(week.block_description))),
     // Ordre 3263: samme linje som Hjems (1669); kun ved ulæste, ét tryk åbner samtalen.
     props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
       style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
