@@ -22,14 +22,14 @@ const scheduled = 'data:text/javascript,' + encodeURIComponent(`
   export function flushEffects() { const work = queue; queue = []; work.forEach(run => run()); }
   export function cleanupEffects() { refs.forEach(ref => ref.current?.cleanup?.()); refs.clear(); queue = []; }
 `)
-// AthleteHome now memoizes its record snapshot; the shallow fake host has no useMemo.
+// AthleteHome and homeRecordHook use useMemo; the shallow fake host has none.
 const hostPlus = 'data:text/javascript,' + encodeURIComponent(`
   export * from ${JSON.stringify(host)};
   export function useMemo(compute) { return compute(); }
 `)
 let imports = 0
 const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === 'react') return { shortCircuit: true, url: context.parentURL === wrapper ? scheduled : context.parentURL?.endsWith('/AthleteHome.mjs') ? hostPlus : host }
+  if (specifier === 'react') return { shortCircuit: true, url: context.parentURL === wrapper ? scheduled : /\/(AthleteHome|homeRecordHook)\.mjs$/.test(context.parentURL ?? '') ? hostPlus : host }
   if (specifier.endsWith('/sessionView.mjs') && context.parentURL.endsWith('/homeSessionBridge.mjs')) imports++
   return next(specifier, context)
 } })

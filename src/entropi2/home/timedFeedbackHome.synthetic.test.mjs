@@ -10,7 +10,7 @@ const hooks = 'data:text/javascript,' + encodeURIComponent(`
   export * from ${JSON.stringify(host)}; export const useMemo = fn => fn();
   import { useState } from ${JSON.stringify(host)};
   export const useId = () => useState(() => 'synthetic-timed-home')[0];`)
-const parents = new Set(['./AthleteHome.mjs', './HomeCheckIn.mjs', './QuickLogs.mjs',
+const parents = new Set(['./AthleteHome.mjs', './homeRecordHook.mjs', './HomeCheckIn.mjs', './QuickLogs.mjs',
   './ugeplan/WeekPlan.mjs', '../tracking/ugeatlet/AthleteWeek.mjs', '../onboarding/AthleteIntroduction.mjs', '../checkin/WeeklyCheckIn.mjs']
   .map(path => new URL(path, import.meta.url).href))
 const loader = registerHooks({ resolve(specifier, context, next) {
