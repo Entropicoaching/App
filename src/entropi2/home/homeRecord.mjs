@@ -1,4 +1,5 @@
 import { calendarDay } from '../../calendarDate.js'
+import { erAntagetSaet } from '../../exerciseProgress.js'
 import { personalRecords } from '../analysis/personalRecords.mjs'
 import { adaptPublicContract, uniqueLogs } from '../analysis/publicContract.mjs'
 import { weekSessions } from '../session/weekSessions.mjs'
@@ -37,6 +38,7 @@ function dateIndex() {
 function contenders(rows) {
   const best = new Map()
   for (const row of rows) {
+    if (erAntagetSaet(row)) continue
     const key = JSON.stringify([row.lift, row.reps_completed]), old = best.get(key)
     if (!old || row.weight > old.weight || row.weight === old.weight && row.logged_at < old.logged_at) best.set(key, row)
   }
