@@ -18,7 +18,8 @@ const vite = await startVite(), browser = await launchBrowser()
 const nyKontekst = browser.newContext.bind(browser)
 browser.newContext = o => nyKontekst({ ...o, colorScheme: 'dark' })
 const fejl = []
-const tal = tekst => (tekst.match(/(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*kcal\s*·\s*(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '')))
+// "0 af 2.599,5 kcal · 0 af 156 g protein" -> [0, 2599.5, 0, 156] (dansk tusindtals-punktum og decimalkomma).
+const tal = tekst => (tekst.match(/([\d.,]+)\s*af\s*([\d.,]+)\s*kcal\s*·\s*([\d.,]+)\s*af\s*([\d.,]+)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '').replace(',', '.')))
 try {
   mock.table('athletes').push({ id: uuid(900), coach_id: COACH_USER.id, name: 'Testklient', email: MAIL, kcal_target: 2600, protein_target: 160, goal: 'maintain' })
   const klient = mock.table('athletes').find(a => a.email === MAIL)
