@@ -292,7 +292,8 @@ export function lavProgramHandlinger({
         currentDate = addCalendarDays(currentDate, 7)
       }
     }
-    await supabase.from('weeks').insert(rows)
+    const { error } = await supabase.from('weeks').insert(rows)
+    if (error) { visSkrivefejl('Ugerne', error); return }
     setShowBlockPlanner(false)
     setCalBlockAthlete(null)
     if (athleteId === selectedAthlete?.id) fetchWeeks(athleteId)
@@ -321,7 +322,7 @@ export function lavProgramHandlinger({
   // hvor der blev klikket og holder anker-modellen konsistent. Samme insert-form
   // som addWeek/generateWeeksFromPlan.
   async function createCalendarWeek(athleteId, weekNumber, isoDate) {
-    await supabase.from('weeks').insert({
+    const { error } = await supabase.from('weeks').insert({
       athlete_id: athleteId,
       week_number: weekNumber,
       block_name: null,
@@ -329,6 +330,7 @@ export function lavProgramHandlinger({
       block_description: null,
       start_date: isoDate,
     })
+    if (error) { visSkrivefejl('Ugen', error); return }
     await fetchCalendarWeeks(athletes.map(a => a.id))
     fetchAthleteWeekSummaries(athletes.map(a => a.id))
     if (selectedAthlete?.id === athleteId) fetchWeeks(athleteId)
