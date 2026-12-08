@@ -51,7 +51,7 @@ export default function OversigtTab({
   coachTabCleanup = false, a, athleteLogs, athleteReadiness, athleteWeightLogs, currentWeight, editData, editing,
   isMobile, openMeetResult, profilesLastSeen, saveEdit, saving, session,
   setActiveTab, setEditData, setEditing, startEdit, total, trainingTotal,
-  volumenKortFactory, weeks, weightTrend, blokFremgang = false,
+  volumenKortFactory, weeks, weightTrend, blokFremgang = false, openProfile, athletes,
 }) {
   return (
               <div>
@@ -155,7 +155,7 @@ export default function OversigtTab({
                   </div>
                 )
               })()}
-              <CoachWeeklyCheckin key={a.id} athleteId={a.id} />
+              <CoachWeeklyCheckin key={a.id} athleteId={a.id} athletes={athletes} coachId={session?.user?.id} openProfile={openProfile} />
               {coachTabCleanup === true && <NaesteUgeLinje key={`naeste-${a.id}`} athleteId={a.id} weeks={weeks} setActiveTab={setActiveTab} />}
               </div>
               {entropi2Enabled() === true && shouldShowPainHistory({ enabled: true, athleteId: a.id,

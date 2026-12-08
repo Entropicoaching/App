@@ -48,6 +48,8 @@ const own = (rows, id) => rows.filter(row => row && (row.athlete_id == null || r
 // rpeMarkoerVisning2952.test.mjs holder de to ens).
 const RPE_MARKOER = /\n?\[appData2-rpe-v1:([^\n]+)\]$/
 const noteUdenRpeMarkoer = note => String(note || '').replace(RPE_MARKOER, '')
+// Ordre 3255: PAS_LAVET_NOTE i enkelPas.mjs. Et antaget pas er ikke en atletnote.
+const atletTekst = note => { const t = noteUdenRpeMarkoer(note).trim(); return t && t !== 'Pas lavet' ? t : '' }
 export function buildFourWeeks({ athleteId, reads = {}, today = new Date() } = {}) {
   const day = calendarDay(today)
   if (!athleteId || !day) return { weeks: [], undated: 0 }
@@ -77,7 +79,7 @@ export function buildFourWeeks({ athleteId, reads = {}, today = new Date() } = {
     const bucket = at && at <= day && weeks.find(w => at >= w.start && at <= w.end)
     if (!bucket) continue
     bucket.logs.push({ ...log, day: at, delta: fourWeekRpe(log) })
-    if (noteUdenRpeMarkoer(log.note).trim()) bucket.notes.push({ text: noteUdenRpeMarkoer(log.note).trim(), source: `${at} ${log.exercises?.name || 'Sæt'}` })
+    if (atletTekst(log.note)) bucket.notes.push({ text: atletTekst(log.note), source: `${at} ${log.exercises?.name || 'Sæt'}` })
   }
   for (const video of rows('videos')) {
     const at = calendarDay(video.created_at || video.analyzed_at)

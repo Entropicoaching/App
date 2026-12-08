@@ -79,12 +79,12 @@ const TABEL_MANGLER = new Set(['42P01', 'PGRST205'])
  */
 async function klarTilSupabase({ client, coachId }) {
   if (!client || !coachId) return false
-  // Promisen gemmes før await, så samtidige kald deler ét netkald. Fejler
+  // ORDRE 3138: Promise.resolve, så ikke-promise-svar også virker. Promisen gemmes før await, så samtidige kald deler ét netkald. Fejler
   // kaldet, fjernes den igen, så næste forsøg kan hente.
   if (tabelFindesCache.has(client)) return tabelFindesCache.get(client)
-  const promise = client
+  const promise = Promise.resolve(client
     .from(TABELNAVN)
-    .select('id', { head: true, count: 'exact' })
+    .select('id', { head: true, count: 'exact' }))
     .then(({ error }) => {
       if (error && !TABEL_MANGLER.has(error.code)) tabelFindesCache.delete(client)
       return !error

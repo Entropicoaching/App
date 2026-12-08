@@ -104,11 +104,13 @@ export function taellerIKg(exercise) {
 // rpeMarkoerVisning2952.test.mjs holder de to ens).
 const RPE_MARKOER = /\n?\[appData2-rpe-v1:([^\n]+)\]$/
 export const noteUdenRpeMarkoer = note => String(note || '').replace(RPE_MARKOER, '')
+// Ordre 3255: PAS_LAVET_NOTE i enkelPas.mjs. Et antaget pas er ikke atletens stemme.
+const atletTekst = note => { const t = noteUdenRpeMarkoer(note).trim(); return t && t !== 'Pas lavet' ? t : '' }
 export function ugensStemme(pas = [], noter = []) {
   const vurderinger = pas.map(p => Number(p.rating)).filter(v => v >= 1 && v <= 5)
   const tekster = [
     ...pas.filter(p => p.comment && String(p.comment).trim()).map(p => ({ order: Number(p.order) || 0, tekst: String(p.comment).trim() })),
-    ...noter.filter(n => noteUdenRpeMarkoer(n.note).trim()).map(n => ({ order: (Number(n.order) || 0) - 0.5, tekst: noteUdenRpeMarkoer(n.note).trim() })),
+    ...noter.filter(n => atletTekst(n.note)).map(n => ({ order: (Number(n.order) || 0) - 0.5, tekst: atletTekst(n.note) })),
   ].sort((a, b) => b.order - a.order)
   if (!vurderinger.length && !tekster.length) return null
   return {

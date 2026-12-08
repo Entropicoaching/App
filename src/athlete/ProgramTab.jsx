@@ -373,7 +373,32 @@ export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'unde
   return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
 }
 
-export default function ProgramTab({
+// Ordre 3190: enkel visning (atletens valg under Mig) viser ugens pas som en ren liste med "Pas lavet"; "Ret" åbner denne
+// almindelige visning. Hjem lægger valget i hukommelsen (markerEnkelProgram i src/enkelVisning.js), så Program hverken læser
+// lageret eller får nye hooks, når valget er slået fra. Listen hentes først, når valget er slået til; fejler det, er alt som før.
+const ENKEL_PROGRAM_GLOBAL = '__entropiEnkelProgram3190'
+function enkelVisningTil(athleteId) {
+  const valg = globalThis[ENKEL_PROGRAM_GLOBAL]
+  return !!athleteId && !!valg && valg[athleteId] === true
+}
+export default function ProgramTab(props) {
+  if (props.readOnly !== true && enkelVisningTil(props.athlete?.id)) return createElement(ProgramEnkelLaster, { props })
+  return ProgramTabFuld(props)
+}
+function ProgramEnkelLaster({ props }) {
+  const [enkelModul, setEnkelModul] = useState(null)
+  useEffect(() => {
+    let active = true
+    import('../entropi2/enkel/ProgramEnkel.mjs').then(
+      mod => { if (active) setEnkelModul({ Enkel: mod.default }) },
+      () => { if (active) setEnkelModul({ fejl: true }) })
+    return () => { active = false }
+  }, [])
+  if (enkelModul?.Enkel) return createElement(enkelModul.Enkel, { Fuld: ProgramTabFuld, props })
+  return enkelModul?.fejl ? createElement(ProgramTabFuld, props) : null
+}
+
+function ProgramTabFuld({
   readOnly = false, opvarmStige = false, hviledageListe = false, restMobility, programIntensityHelp = false, programUgeFoerst = false, programNaesteUge = false, programBlokOversigt = false, fetchProgramBlockLogs,
   WEEKDAYS_LONG, allWeeks, applyWarmupCorrection, askConfirm, athlete, autoCompleteSession,
   calcWarmupSets, computeActiveWeekIdx, currentWeek, dismissedFeedback, exWarmupExpanded,

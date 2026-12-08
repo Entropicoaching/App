@@ -120,9 +120,18 @@ export function lavLaesninger({
     if (e2Gen) e2Gen.grundlag = null
     return grundlag && Date.now() - grundlag.startet < 30000 ? [...grundlag.laesninger] : null
   }
-  async function refreshCoachInbox() {
+  // ORDRE 3138: et skift forside/Indbakke genlæser ikke grundlaget, når den sidste fuldførte opdatering
+  // af netop de samme atleter er under 30 s gammel (samme grænse som grundlaget ovenfor).
+  const friskNoegle = ids => [...ids].sort().join(',')
+  const indbakkeFrisk = ids => {
+    const frisk = e2Gen?.frisk
+    return !!frisk && Array.isArray(ids) && frisk.noegle === friskNoegle(ids) && Date.now() - frisk.startet < 30000
+  }
+  async function refreshCoachInbox(valg) {
+    if (valg?.hvisFrisk === true && indbakkeFrisk(videoCoachAthletesRef.current.map(athlete => athlete.id))) return undefined
     return inboxRefreshRunnerRef.current(async () => {
       setInboxRefreshing(true)
+      const friskStart = Date.now()
       try {
         const athleteIds = videoCoachAthletesRef.current.map(athlete => athlete.id)
         const requests = tagIndbakkeGrundlag() || [fetchTodayActivity(), fetchVideoReviewQueue(), fetchTrainingSignals(), fetchAutomationAlerts(), fetchCoachBriefingSeen()]
@@ -141,7 +150,8 @@ export function lavLaesninger({
         }
         const results = await Promise.allSettled(requests)
         setInboxRefreshStatus(summarizeRefreshResults(results))
-        await Promise.allSettled(e2Requests)
+        const e2Results = await Promise.allSettled(e2Requests)
+        if (e2Gen && athleteIds.length && [...results, ...e2Results].every(r => r.status === 'fulfilled')) e2Gen.frisk = { startet: friskStart, noegle: friskNoegle(athleteIds) }
       } finally {
         setInboxRefreshing(false)
       }
@@ -836,6 +846,7 @@ export function lavLaesninger({
     setWarmupTemplates(data || [])
   }
 
+  refreshCoachInbox.frisk = indbakkeFrisk
   return {
     refreshCoachInbox, startIndbakkeGrundlag, fetchLastBackup, fetchAthletes, isoMonday, fetchAthleteActivityLogs, fetchAthleteWeekSummaries,
     fetchCalendarWeeks, fetchCalendarProgress, fetchProfilesLastSeen, fetchTodayActivity, fetchVideoReviewQueue, fetchTrainingSignals,

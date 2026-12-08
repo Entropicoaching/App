@@ -23,6 +23,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3233: indkøbsmarkeringer pr. uge i stedet for pr. dag (purchaseMarkers) vokser samlet med ca. 0,1 %; tallet haeves 968000 -> 969000.
 // ORDRE 3234: den fælles vægtgrænse (30 til 250 kg, ét ekstra tryk over 3 kg) i Kost, Hjem og hurtiglog vokser samlet til 1016666 (+0,03 % over grænsen); tallet haeves 968000 -> 969000.
 // ORDRE 3237: 3233, 3234 og 3235 samlet oven på samlet-3232 maaltes til 1018327 (+1783 over 1016544, +0,18 %); tallet haeves 969000 -> 970000.
+// ORDRE 3201p: samlet-3201 gav 1008549 mod grænsen 1008000; samlet hævet 960000 -> 965000 (+0,5 %).
+// ORDRE 3190: enkel visning lægger 3637 bytes til (EnkelUge og ProgramEnkel er lazy chunks, Mig-valget og pausefoden ligger
+// i eksisterende chunks); samlet hævet 965000 -> 968500 (+0,4 %).
 const TAL = { samletGzipJs: 970000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

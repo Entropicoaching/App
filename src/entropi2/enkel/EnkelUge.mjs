@@ -1,0 +1,57 @@
+// Ordre 3190 (Marc 7. dec.: "hvor man kun ser sit program i overview og så antager den bare man har løftet de vægte der stod").
+// Enkel visning på Hjem og Program: ugens pas som en ren liste, og under hvert pas én stor knap "Pas lavet".
+// Ét tryk gemmer alle manglende sæt med planens tal gennem den almindelige sætskriver (gem); "Fortryd" i 10 s.
+// "Ret" åbner det almindelige pas. Ingen sætlogning, timer, RPE-felter eller ekstra kort her.
+import { createElement as h, useEffect, useRef, useState } from 'react'
+import { homeStyles as s } from '../home/homeStyles.mjs'
+import { lavPasLavet, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
+
+export const FORTRYD_SEKUNDER = 10
+
+export default function EnkelUge(props) {
+  const latest = useRef(props); latest.current = props
+  const [, setTick] = useState(0)
+  const ctl = useRef(null)
+  if (!ctl.current) ctl.current = lavPasLavet({ gem: saet => latest.current.gem(saet),
+    ventetid: props.ventetid ?? FORTRYD_SEKUNDER * 1000, timers: props.timers ?? globalThis,
+    onChange: () => setTick(n => n + 1) })
+  // Et ventende tryk gemmes straks, hvis atleten skifter fane eller lukker appen; det må aldrig gå tabt.
+  useEffect(() => {
+    const flush = () => { void ctl.current.flush() }
+    globalThis.addEventListener?.('pagehide', flush)
+    return () => { globalThis.removeEventListener?.('pagehide', flush); flush() }
+  }, [])
+  const { week, exerciseLogs, parsePlannedRpe, readOnly } = props
+  const sessions = (Array.isArray(week?.sessions) ? week.sessions : []).filter(se => Array.isArray(se?.exercises) && se.exercises.length > 0)
+  const kanGemme = readOnly !== true && typeof props.gem === 'function'
+  return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
+    h('p', { style: s.eyebrow }, 'Enkel visning'),
+    h('h2', { style: s.heading }, 'Ugens program'),
+    typeof props.checkinLinje === 'function' && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-checkin-linje': '',
+      onClick: props.checkinLinje }, 'Ugen er klaret. Gå til check-in'),
+    sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
+    ...sessions.map((session, i) => {
+      const status = ctl.current.status(session.id)
+      const { lavet } = pasStatus(session, exerciseLogs)
+      return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
+        h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
+        h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
+          h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
+            h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
+            h('br'), planLinje(ex, parsePlannedRpe)))),
+        status === 'venter' ? h('div', { 'data-enkel-venter': '' },
+            h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
+            h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
+              onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
+          : status === 'gemmer' ? h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, 'Gemmer passet…')
+          : lavet || status === 'gemt' ? h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓')
+          : kanGemme && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
+            onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe)) },
+            'Pas lavet'),
+        typeof props.onRet === 'function' && status !== 'venter' && status !== 'gemmer' &&
+          h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ret': '',
+            onClick: () => props.onRet(session.id) }, 'Ret'))
+    }),
+    typeof props.onFuld === 'function' && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-fuld': '',
+      onClick: props.onFuld }, props.fuldTekst || 'Se det almindelige program'))
+}

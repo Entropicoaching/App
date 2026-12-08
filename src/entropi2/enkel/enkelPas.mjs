@@ -1,0 +1,126 @@
+// Ordre 3190: enkel visning. Ren model: ugens pas som linjer, og hvilke sæt "Pas lavet" gemmer som planlagt.
+// Kun det, planen siger: vægt fra recommended_weight, reps fra planen, RPE fra intensiteten. Ingen forslag,
+// ingen sidste log og ingen opfundne kg: står der kun RPE, gemmes reps og RPE (vægt tom, som et sæt uden kg i dag).
+import { parseRepsPrescription } from '../../repsPrescription.js'
+import { parseInputNumber } from '../../inputValues.js'
+
+const UGEDAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
+const antal = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0 }
+const tal = value => String(value).replace('.', ',')
+
+// Planens kg; 0, tomt eller ugyldigt giver null (så gemmes ingen opfundne kg).
+export function planKg(ex) {
+  const kg = parseInputNumber(ex?.recommended_weight)
+  return Number.isFinite(kg) && kg > 0 ? kg : null
+}
+
+// Planens reps som ét tal: fast tal, eller laveste tal i et interval ("4-6" giver 4). Fri tekst giver første tal eller null.
+export function planReps(reps) {
+  const raw = String(reps ?? '').trim()
+  if (/^\d+$/.test(raw)) return Number(raw)
+  const p = parseRepsPrescription(raw)
+  if (p.type === 'range') return p.min
+  const m = raw.match(/\d+/)
+  return m ? Number(m[0]) : null
+}
+
+// "4 × 4-6 @ 80 kg · RPE 8"; uden kg og RPE står intensiteten, som coachen skrev den.
+export function planLinje(ex, parsePlannedRpe) {
+  const sets = antal(ex?.sets), reps = String(ex?.reps ?? '').trim()
+  const kg = planKg(ex), rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
+  const maengde = [sets ? String(sets) : null, reps || null].filter(Boolean).join(' × ')
+  const last = [kg != null ? `${tal(kg)} kg` : null, rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
+  const intensitet = last.length ? last.join(' · ') : String(ex?.intensity ?? '').trim()
+  return [maengde, intensitet].filter(Boolean).join(' @ ')
+}
+
+// Ordre 3255: fast note på sæt gemt med "Pas lavet", så coach og check-in kan skelne et antaget sæt fra et logget.
+export const PAS_LAVET_NOTE = 'Pas lavet'
+
+const logget = (logs, exId, n) => (Array.isArray(logs) ? logs : []).some(l => l && l.exercise_id === exId && l.set_number === n)
+
+// De sæt, der mangler i passet, med planens tal. input har samme form som atletens felter i dagens pas.
+export function planlagteSaet(session, exerciseLogs, parsePlannedRpe) {
+  const saet = []
+  for (const ex of Array.isArray(session?.exercises) ? session.exercises : []) {
+    if (!ex?.id) continue
+    const totalSets = antal(ex.sets), kg = planKg(ex), reps = planReps(ex.reps)
+    const plannedRpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex.intensity) : null
+    for (let n = 1; n <= totalSets; n++) {
+      if (logget(exerciseLogs, ex.id, n)) continue
+      saet.push({ ex, exerciseId: ex.id, setNumber: n, totalSets, reps, plannedRpe,
+        input: { weight: kg == null ? '' : String(kg), reps: reps == null ? '' : String(reps),
+          rpe: plannedRpe == null ? '' : String(plannedRpe), note: PAS_LAVET_NOTE } })
+    }
+  }
+  return saet
+}
+
+// Den almindelige sætskriver med planens tal; samme kø og samme exercise_logs-række som et sæt logget i hånden.
+// Hjem: Dagens pas' skriver (logDagensPasSet). Program: Log-knappens skriver (logSet).
+export const homeGem = onLogSet => saet => onLogSet(saet.ex, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe, saet.input,
+  { preserveMissingRpe: saet.plannedRpe == null })
+export const programGem = logSet => saet => logSet(saet.exerciseId, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe,
+  { localFallback: true, inputOverride: saet.input, preserveMissingRpe: saet.plannedRpe == null })
+
+// planned: alle planlagte sæt; done: sæt med en række (logget eller sprunget over).
+export function pasStatus(session, exerciseLogs) {
+  let planned = 0, done = 0
+  for (const ex of Array.isArray(session?.exercises) ? session.exercises : []) {
+    const sets = antal(ex?.sets)
+    planned += sets
+    for (let n = 1; n <= sets; n++) if (logget(exerciseLogs, ex?.id, n)) done++
+  }
+  return { planned, done, lavet: planned > 0 && done >= planned }
+}
+
+export function pasTitel(session, index) {
+  const dag = Number.isInteger(session?.weekday) && session.weekday >= 0 && session.weekday <= 6 ? UGEDAGE[session.weekday] : null
+  const titel = typeof session?.title === 'string' && session.title.trim() ? session.title.trim() : `Pas ${index + 1}`
+  return dag ? `${dag} · ${titel}` : titel
+}
+
+// Ét tryk på "Pas lavet": sættene gemmes først efter ventetiden, så "Fortryd" ikke skal slette noget.
+// Lukkes appen eller skiftes fanen inden, gemmes de straks (flush). gem(saet) er den almindelige sætskriver.
+export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChange = () => {} } = {}) {
+  const venter = new Map(), gemmer = new Set(), gemt = new Set()
+  async function udfoer(sessionId) {
+    const job = venter.get(sessionId)
+    if (!job) return false
+    timers.clearTimeout(job.timer)
+    venter.delete(sessionId)
+    gemmer.add(sessionId)
+    onChange()
+    let ok = true
+    // Alle sæt startes med det samme gennem den samme kø som almindelig sætlogning: hvert sæt lægges i den lokale kø
+    // synkront, så en lukket eller genindlæst side aldrig efterlader et halvt pas (ordre 3248).
+    const svar = await Promise.all(job.saet.map(async saet => { try { return await gem(saet) !== false } catch { return false } }))
+    if (svar.includes(false)) ok = false
+    gemmer.delete(sessionId)
+    if (ok) gemt.add(sessionId)
+    onChange()
+    return ok
+  }
+  return {
+    tryk(sessionId, saet) {
+      if (!sessionId || venter.has(sessionId) || gemmer.has(sessionId) || !Array.isArray(saet) || saet.length === 0) return false
+      const timer = timers.setTimeout(() => { void udfoer(sessionId) }, ventetid)
+      venter.set(sessionId, { saet, timer })
+      gemt.delete(sessionId)
+      onChange()
+      return true
+    },
+    fortryd(sessionId) {
+      const job = venter.get(sessionId)
+      if (!job) return false
+      timers.clearTimeout(job.timer)
+      venter.delete(sessionId)
+      onChange()
+      return true
+    },
+    flush() { return Promise.all([...venter.keys()].map(udfoer)) },
+    status(sessionId) {
+      return venter.has(sessionId) ? 'venter' : gemmer.has(sessionId) ? 'gemmer' : gemt.has(sessionId) ? 'gemt' : null
+    },
+  }
+}

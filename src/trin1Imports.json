@@ -45,6 +45,7 @@
   "src/exerciseNames.js": {},
   "src/athlete/mobilityLibrary.mjs": {},
   "src/athlete/ugeHjaelp.js": {
+    "../calendarDate.js": "src/calendarDate.js",
     "../supabase": "@dom"
   },
   "src/athlete/ugeFeedback.js": {
