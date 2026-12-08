@@ -1,7 +1,7 @@
 // Ordre 3190: enkel visning. Ren model: ugens pas som linjer, og hvilke sæt "Pas lavet" gemmer som planlagt.
 // Kun det, planen siger: vægt fra recommended_weight, reps fra planen, RPE fra intensiteten. Ingen forslag,
 // ingen sidste log og ingen opfundne kg: står der kun RPE, gemmes reps og RPE (vægt tom, som et sæt uden kg i dag).
-import { parseRepsPrescription } from '../../repsPrescription.js'
+import { planReps } from './pasLavetRegel.mjs'
 import { parseInputNumber } from '../../inputValues.js'
 import { PAS_LAVET_NOTE } from '../../exerciseProgress.js'
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
@@ -17,16 +17,8 @@ export function planKg(ex) {
   return Number.isFinite(kg) && kg > 0 ? kg : null
 }
 
-// Planens reps som ét tal: fast heltal, laveste tal i et interval ("4-6" giver 4) eller "N pr. side".
-// Ordre 3300: al anden tekst ("30 sek", "5 min", "AMRAP 10", "3x5", "10/8/6") giver null og behandles som AMRAP (ordre 3284).
-export function planReps(reps) {
-  const raw = String(reps ?? '').trim()
-  if (/^\d+$/.test(raw)) return Number(raw)
-  const p = parseRepsPrescription(raw)
-  if (p.type === 'range') return p.min
-  const side = raw.match(/^(\d+)\s*pr\.?\s*side$/i)
-  return side ? Number(side[1]) : null
-}
+// Ordre 3326: planReps bor i pasLavetRegel.mjs, så weekSessions kan bruge samme regel uden at hente enkel visning.
+export { planReps }
 
 // "4 × 4-6 @ 80 kg · RPE 8"; uden kg og RPE står intensiteten, som coachen skrev den.
 // Ordre 3300: rummer teksten mere end et rent RPE-tal ("RPE 7-8", "2 RIR", "80%"), står den, som den er, også ved siden af kg.

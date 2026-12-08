@@ -1,4 +1,6 @@
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
+import { erAntagetSaet } from '../../exerciseProgress.js'
+import { adresseretSomPasLavet } from '../enkel/pasLavetRegel.mjs'
 
 const id = value => (typeof value === 'string' && value.trim() !== '') ||
   (typeof value === 'number' && Number.isSafeInteger(value))
@@ -32,7 +34,7 @@ export function weekSessions({ week, exerciseLogs, athleteId, now,
   }
   const pending = new Set(Array.isArray(pendingSyncKeys) ? pendingSyncKeys : [])
   const parked = Array.isArray(parkedSets) ? parkedSets : []
-  const rows = new Map()
+  const rows = new Map(), antagne = new Set()
   if (ready) for (const row of exerciseLogs) {
     if (!row || !id(row.exercise_id) || !Number.isSafeInteger(row.set_number) || row.set_number < 1 ||
         row._optimistic || (row.athlete_id != null && row.athlete_id !== athleteId) ||
@@ -46,16 +48,18 @@ export function weekSessions({ week, exerciseLogs, athleteId, now,
     const values = slots.get(row.set_number) || new Set()
     values.add(row.skipped === true ? 'skipped' : 'confirmed')
     slots.set(row.set_number, values)
+    if (row.skipped !== true && erAntagetSaet(row)) antagne.add(row.exercise_id)
   }
   return {
     weekId: week?.id ?? null, start, end, today,
     dataMissing: !ready || !Array.isArray(week?.sessions),
     sessions: sessions.map(session => {
       const exercises = session?.exercises
-      const valid = id(session?.id) && sessionIds.get(session.id) === 1 && Array.isArray(exercises) &&
-        exercises.every(ex => id(ex?.id) && occurrences.get(ex.id) === 1 && Number.isSafeInteger(ex.sets) && ex.sets >= 0)
+      const idsOk = id(session?.id) && sessionIds.get(session.id) === 1 && Array.isArray(exercises) &&
+        exercises.every(ex => id(ex?.id) && occurrences.get(ex.id) === 1)
+      const valid = idsOk && exercises.every(ex => Number.isSafeInteger(ex.sets) && ex.sets >= 0)
       const sum = valid ? exercises.reduce((n, ex) => n + ex.sets, 0) : null
-      const planned = Number.isSafeInteger(sum) ? sum : null
+      let planned = Number.isSafeInteger(sum) ? sum : null
       const date = start && Number.isInteger(session?.weekday) && session.weekday >= 0 && session.weekday <= 6
         ? addCalendarDays(start, session.weekday) : null
       let confirmed = 0, skipped = 0, conflict = false
@@ -67,8 +71,23 @@ export function weekSessions({ week, exerciseLogs, athleteId, now,
           else confirmed++
         }
       }
-      const dataMissing = !ready || planned === null || conflict
-      const done = dataMissing ? null : confirmed + skipped
+      let dataMissing = !ready || planned === null || conflict
+      let done = dataMissing ? null : confirmed + skipped
+      // Ordre 3326: et pas, atleten har markeret "Pas lavet", er adresseret, når alle sæt med reps-tal er; AMRAP og tekst-sæt skrives under Ret.
+      if (ready && idsOk && (dataMissing || done !== planned)) {
+        const lavet = adresseretSomPasLavet(exercises, (ex, n) => {
+          const values = rows.get(ex.id)?.get(n)
+          return !values ? undefined : values.size !== 1 ? 'konflikt' : values.has('skipped') ? 'skipped' : 'confirmed'
+        }, exercises.some(ex => antagne.has(ex.id)))
+        if (lavet !== null) {
+          planned = lavet; confirmed = 0; skipped = 0; dataMissing = false
+          for (const ex of exercises) for (const [number, values] of rows.get(ex.id) || []) {
+            if (number > (Number(ex.sets) || 0)) continue
+            if (values.has('skipped')) skipped++; else confirmed++
+          }
+          done = planned
+        }
+      }
       const status = done !== null && planned > 0 && done === planned ? 'klaret'
         : done > 0 ? 'delvist'
           : today && (date ? date > today : start > today) ? 'fremtid' : 'mangler'
