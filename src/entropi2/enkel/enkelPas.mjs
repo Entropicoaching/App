@@ -89,10 +89,10 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
     gemmer.add(sessionId)
     onChange()
     let ok = true
-    // Ét sæt ad gangen gennem den samme kø som almindelig sætlogning.
-    for (const saet of job.saet) {
-      try { if (await gem(saet) === false) ok = false } catch { ok = false }
-    }
+    // Alle sæt startes med det samme gennem den samme kø som almindelig sætlogning: hvert sæt lægges i den lokale kø
+    // synkront, så en lukket eller genindlæst side aldrig efterlader et halvt pas (ordre 3248).
+    const svar = await Promise.all(job.saet.map(async saet => { try { return await gem(saet) !== false } catch { return false } }))
+    if (svar.includes(false)) ok = false
     gemmer.delete(sessionId)
     if (ok) gemt.add(sessionId)
     onChange()
