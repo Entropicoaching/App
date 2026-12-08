@@ -28,7 +28,7 @@ export function checkinLinjeVises(props, storage) {
 }
 
 export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: retLager }) {
-  const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete?.id, storage)
+  const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete ?? null, storage)
   const [retId] = useState(() => enkel ? laesRetSignal(retLager) : null)
   const [fuld, setFuld] = useState(retId !== null)
   // Ordre 3349: "Se ugen" fra Hjem viser næste uge her; signalet fjernes ved mount, og "Tilbage til denne uge" viser den aktive uge.
