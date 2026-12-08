@@ -20,7 +20,7 @@ import { VIDEOCOACH_LIFT_LABELS as ATHLETE_VIDEO_LIFTS, videoCoachVariationLabel
 import { s, today } from '../athleteShared'
 import { athleteVideoPathPreview } from './videoCoachBro'
 import { logFrontendError } from './ugeHjaelp'
-import { sendOnce } from '../sendOnce.mjs'
+import { sendOnce, indsaetMedEgetId } from '../sendOnce.mjs'
 import { ugeBesked } from './dinUge'
 import { parseInputNumber } from './kostNumbers.mjs'
 
@@ -183,8 +183,10 @@ export function lavBeskederOgVaegt({
     // Ryd IKKE feltet før skrivningen er bekræftet — ellers ser en fejlet
     // afsendelse ud som en succes, og beskeden er væk uden mulighed for at prøve igen.
     // U2: et dobbelttryk eller to Enter giver ikke to beskeder.
+    // Ordre 3380a (F7): beskeden har sit eget id; et genforsøg efter et sent svar giver 23505 og tæller som sendt.
     const ok = await sendOnce(`${athlete.id}:${msgTrack}`, () => runGuardedWrite(
-      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: msgTrack }),
+      () => indsaetMedEgetId(`besked:${athlete.id}:${msgTrack}:${content}`,
+        id => supabase.from('messages').insert({ id, athlete_id: athlete.id, sender_role: 'athlete', content, category: msgTrack })),
       () => showFlash('Beskeden blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
     ))
     if (!ok) return
