@@ -122,10 +122,11 @@ export default function HomeSession(props) {
   if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
   // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
+  // Ordre 3372: med athleteId lægges vurderingen i saveFeedbacks kø ved netfejl (svar VURDERING_I_KOE).
   if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)
     latest.current.rateSession = (sessionId, rating, comment) => typeof props.saveFeedback === 'function'
       ? props.saveFeedback(sessionId, { rating, comment: comment || null })
-      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient })
+      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient, athleteId })
   useEffect(() => {
     if (props.enabled !== true || !athleteId || !rpeWriter) return
     let active = true

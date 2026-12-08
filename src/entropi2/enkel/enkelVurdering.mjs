@@ -27,9 +27,11 @@ export function lavVurdering({ vurder, onChange = () => {} } = {}) {
       if (t.status === 'gemmer' || !Number.isInteger(vaerdi) || vaerdi < 1 || vaerdi > 5) return false
       const note = t.note
       t.rating = vaerdi; t.status = 'gemmer'; onChange()
-      Promise.resolve().then(() => vurder(id, vaerdi, note)).then(ok => ok === true, () => false).then(ok => {
-        t.status = ok ? 'gemt' : 'fejl'
-        if (ok) { t.gemtNote = note; t.tidligere = true; husket.set(String(id), { rating: vaerdi, note }) }
+      // Ordre 3372: 'koe' = lagt i køen ved netfejl (homeSessionRating); huskes ikke som gemt, før ugen hentes igen.
+      Promise.resolve().then(() => vurder(id, vaerdi, note)).then(ok => ok === true ? 'gemt' : ok === 'koe' ? 'koe' : 'fejl', () => 'fejl').then(status => {
+        t.status = status
+        if (status !== 'fejl') { t.gemtNote = note; t.tidligere = true }
+        if (status === 'gemt') husket.set(String(id), { rating: vaerdi, note })
         onChange()
       })
       return true
@@ -39,7 +41,7 @@ export function lavVurdering({ vurder, onChange = () => {} } = {}) {
     gemNote(session) {
       const t = tilstand(session)
       if (t.rating == null || t.status === 'gemmer' || t.status === 'sprunget') return false
-      if (t.status === 'gemt' && t.note === t.gemtNote) return false
+      if ((t.status === 'gemt' || t.status === 'koe') && t.note === t.gemtNote) return false
       return ctl.giv(session, t.rating)
     },
     spring(session) { tilstand(session).status = 'sprunget'; onChange(); return true },
@@ -69,6 +71,8 @@ export function VurderingLinje({ ctl, session }) {
     gemmer ? h('p', { role: 'status', style: { ...s.text, margin: '8px 0 0' } }, 'Gemmer…')
       : t.status === 'fejl' ? h('p', { role: 'alert', 'data-enkel-vurdering-fejl': '', style: { ...s.text, margin: '8px 0 0', color: '#e0795f' } },
         'Vurderingen blev ikke gemt. Tryk på tallet igen')
+      : t.status === 'koe' ? h('p', { role: 'status', 'data-enkel-vurdering-koe': '', style: { ...s.text, margin: '8px 0 0' } },
+        `${t.rating} af 5. Gemmes, når du er online`)
       : t.status === 'gemt' ? h('p', { role: 'status', 'data-enkel-vurdering-gemt': '', style: { ...s.text, margin: '8px 0 0', color: '#6cba6c' } },
         `Gemt: ${t.rating} af 5`)
       : null,
