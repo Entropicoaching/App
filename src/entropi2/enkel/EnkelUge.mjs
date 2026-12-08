@@ -27,6 +27,10 @@ export default function EnkelUge(props) {
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
     h('h2', { style: s.heading }, 'Ugens program'),
+    // Ordre 3263: samme linje som Hjems (1669); kun ved ulæste, ét tryk åbner samtalen.
+    props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
+      style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+      'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
     typeof props.checkinLinje === 'function' && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-checkin-linje': '',
       onClick: props.checkinLinje }, 'Ugen er klaret. Gå til check-in'),
     sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),

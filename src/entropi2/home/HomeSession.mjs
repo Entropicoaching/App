@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import AthleteHome from './AthleteHome.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
-import { videoFocusForExercise } from './ulaestBesked.mjs'
+import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
 import { readCoachWarmup } from '../session/opvarmning/coachWarmup.mjs'
 import { mountHomeSession } from './homeSessionBridge.mjs'
@@ -162,6 +162,9 @@ export default function HomeSession(props) {
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe,
+      beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
+        { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
+      onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
       tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
