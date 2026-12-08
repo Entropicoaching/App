@@ -28,6 +28,13 @@ test('full week has exactly three visible lines and existing heaviest-set tie ru
   assert.match(text(tree), /Squat 100 kg × 6/)
   assert.match(text(tree), /Godt pas/)
 })
+test('assumed Pas lavet sets never become best set', () => {
+  const antaget = (weight, extra = {}) => log(weight, { note: 'Pas lavet', ...extra })
+  const mixed = model(fixture({ logs: [antaget(200), log(100)] }))
+  assert.match(mixed.lines[1], /Squat 100 kg × 5/)
+  const only = model(fixture({ logs: [antaget(200), antaget(210)] }))
+  assert.match(only.lines[1], /Ingen gennemførte sæt denne uge/)
+})
 test('empty week and no messages have honest empty states', () => {
   const lines = model(fixture({ logs: [], messages: [] })).lines
   assert.match(lines[0], /0 af 1/)
