@@ -1,3 +1,4 @@
+import { erAntagetSaet } from '../../exerciseProgress.js'
 const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' })
 const number = value => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim()))) return null
@@ -15,9 +16,10 @@ function metrics(day) {
   for (const set of day.slots.values()) {
     volume += set.weight * set.reps
     if (!Number.isFinite(volume) || volume > Number.MAX_SAFE_INTEGER) return null
+    if (set.assumed) continue
     if (!heaviest || set.weight > heaviest.weight || (set.weight === heaviest.weight && set.reps > heaviest.reps)) heaviest = set
   }
-  return { count: day.slots.size, volume, heaviest: { ...heaviest } }
+  return { count: day.slots.size, volume, heaviest: heaviest && { weight: heaviest.weight, reps: heaviest.reps } }
 }
 
 // Read only the supplied confirmed snapshot. Exact exercise IDs, never names or
@@ -60,7 +62,7 @@ export function sessionComparisons(session, logs, p, now, confirmedCurrentLogs =
           !Number.isSafeInteger(reps) || reps < 1) { day.invalid = true; continue }
       const previous = day.slots.get(row.set_number)
       if (day.skipped.has(row.set_number) || (previous && (previous.weight !== weight || previous.reps !== reps))) day.invalid = true
-      day.slots.set(row.set_number, { weight, reps })
+      day.slots.set(row.set_number, { weight, reps, assumed: erAntagetSaet(row) })
     }
     const previousDate = [...days.keys()].filter(date => date < today && (days.get(date).slots.size || days.get(date).invalid)).sort().at(-1)
     const before = metrics(days.get(previousDate)), current = metrics(days.get(today))
