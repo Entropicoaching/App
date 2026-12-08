@@ -17,6 +17,7 @@ import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
 import { homeModel } from './homeModel.mjs'
 import { homeGem } from '../enkel/enkelPas.mjs'
+import EnkelRekord from '../enkel/EnkelRekord.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
@@ -235,6 +236,8 @@ export default function HomeSession(props) {
     : h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
       onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }),
+    // Ordre 3336: samme "Ny rekord" som fuld Hjem, 3 dage.
+    enkel && h(EnkelRekord, { key: `enkel-rekord-${athleteId}`, ...props }),
     // Ordre 3274: vægt og dagsform under ugens pas i Enkel visning.
     enkel && h(EnkelLog, { key: `enkel-log-${athleteId}`, ...props }),
     // Ordre 3289: dagens plan som X af Y måltider og protein, og næste planmåltid med ét tryk (kun kostklient med godkendt plan).

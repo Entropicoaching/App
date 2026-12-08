@@ -1,6 +1,6 @@
 import { messageText } from '../conversation/conversationModel.mjs'
 import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, unreadAreCheckinReplies } from './ulaestBesked.mjs'
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { naesteUgeKlar } from './naesteUgeLinje.mjs'
 import { kommendeUgeDato } from './kommendeUgeDato.mjs'
@@ -17,8 +17,7 @@ import { isMeetDay } from './HomeStaevnedag.mjs'
 import { readHomeReadiness, homeWeekSnapshot } from './homeTrackingRead.mjs'
 import AthleteWeek from '../tracking/ugeatlet/AthleteWeek.mjs'
 import { buildAthleteWeek } from '../tracking/ugeatlet/athleteWeekModel.mjs'
-import { homeRecordSnapshot } from './homeRecord.mjs'
-import { readHomeRecordHistory } from './homeRecordRead.mjs'
+import { useHomeRecordSnapshot, recordFor } from './homeRecordHook.mjs'
 import { formatHistoryKg } from '../analysis/fourWeekHistory.mjs'
 import TodayCard from './today/TodayCard.mjs'
 import { u5TodayEnabled } from './today/flag.mjs'
@@ -174,7 +173,6 @@ export function useHomeTracking(props, readOverride) {
 export default function AthleteHome(props) {
   const { enabled = false } = props
   const [tick, setTick] = useState(0)
-  const [recordHistory, setRecordHistory] = useState(null)
   const headingRef = useRef(null)
   const latest = useRef(props)
   latest.current = props
@@ -182,44 +180,13 @@ export default function AthleteHome(props) {
   // The existing host removes write callbacks in "Se som atlet". Own coach
   // training retains them. Do not read history for a different athlete preview.
   const { ownTracking, tracking, retry: retryTracking } = useHomeTracking(props, props.readHomeReadiness)
-  const ownRecords = enabled === true && !props.sessionReadOnly && !props.readOnly && !!props.athlete?.id &&
-    !props.programError && props.offlineSnapshotAt == null && !!props.currentWeek &&
-    Array.isArray(props.allWeeks) && Array.isArray(props.exerciseLogs) &&
-    typeof props.onLogSet === 'function' && typeof props.setLogInputs === 'function'
-  const recordId = ownRecords ? props.athlete.id : null
-  const recordDay = ownRecords ? calendarDay(props.now ?? (props.getNow ?? clock)()) : null
-  const recordRead = ownRecords ? props.readHomeRecordHistory ?? readHomeRecordHistory : readHomeRecordHistory
-  const recordLogs = ownRecords ? props.exerciseLogs : null
-  const recordWeek = ownRecords ? props.currentWeek : null
-  const recordWeekId = recordWeek?.id ?? null
-  // homeRecordSnapshot overlays the current week's confirmed local logs on the
-  // loaded history, including edits and undo. Refetch only on scope/day changes;
-  // fresh logs and equivalent prescription objects must not reload all history.
-  useEffect(() => {
-    if (!recordId || !recordDay) return
-    let active = true
-    Promise.resolve().then(() => active ? recordRead({ athleteId: recordId }) : null).then(
-      history => { if (active) setRecordHistory({ history, athleteId: recordId, reader: recordRead }) },
-      () => { if (active) setRecordHistory({ history: { status: 'error' }, athleteId: recordId, reader: recordRead }) })
-    return () => { active = false }
-  }, [recordId, recordDay, recordRead, recordWeekId])
+  const recordSnapshot = useHomeRecordSnapshot(props)
   useEffect(() => {
     if (enabled !== true) return
     // Recompute Copenhagen calendar date while mounted.
     const id = setInterval(() => setTick(n => n + 1), 30000)
     return () => clearInterval(id)
   }, [enabled])
-  const recordProps = ownRecords ? props : {}
-  const recordNow = ownRecords ? props.now ?? (props.getNow ?? clock)() : null
-  const recordSnapshot = useMemo(() => ownRecords && recordHistory?.athleteId === recordId && recordHistory?.reader === recordRead
-    ? homeRecordSnapshot({ enabled: true, athlete: { id: recordId }, currentWeek: recordWeek,
-      allWeeks: recordProps.allWeeks, exerciseLogs: recordLogs, pendingSyncKeys: recordProps.pendingSyncKeys, parkedSets: recordProps.parkedSets,
-      exerciseLogsError: recordProps.exerciseLogsError, exerciseLogsLoading: recordProps.exerciseLogsLoading,
-      fremgangError: recordProps.fremgangError, fremgangLoading: recordProps.fremgangLoading }, recordHistory.history, recordNow) : null,
-  // Data/day changes select the record. Clock ticks only expire the snapshot below.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [ownRecords, recordHistory, recordId, recordRead, recordDay, recordWeek, recordLogs, recordProps.allWeeks,
-    recordProps.pendingSyncKeys, recordProps.parkedSets, recordProps.exerciseLogsError, recordProps.exerciseLogsLoading, recordProps.fremgangError, recordProps.fremgangLoading])
   if (enabled !== true) return null
   const { athlete, messages = [], formatMsgTime, setTab, onStartSession, onFilmSet, getNow = clock } = props
   const name = firstName(athlete?.name)
@@ -229,9 +196,7 @@ export default function AthleteHome(props) {
   const programError = props.programError || retryState?.failed === true
   const programProps = { ...props, programLoading, programError, now }
   const model = homeModel(programProps)
-  const recordAt = new Date(now).getTime()
-  const record = recordSnapshot && recordAt < recordSnapshot.expiresAt && recordAt >= recordSnapshot.expiresAt - 3 * 86400000
-    ? recordSnapshot.record : null
+  const record = recordFor(recordSnapshot, now)
   const week = homeWeekOverview(programProps)
   // Ordre 2034f (Marc 23. nov.: kost er en pakke, skjult for dem uden): atletens egen læsning sætter
   // athlete.kostPakke; kun et udtrykkeligt false fjerner Kost fra Hjem (link, Mad-rækken, guiden).
