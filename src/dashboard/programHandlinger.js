@@ -663,7 +663,7 @@ export function lavProgramHandlinger({
 
   async function kopierUge(week) {
     const nextNum = Math.max(...weeks.map(w => w.week_number)) + 1
-    const { data: newWeek } = await supabase.from('weeks').insert({
+    const { data: newWeek, error: ugeFejl } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
       week_number: nextNum,
       block_name: week.block_name,
@@ -671,10 +671,11 @@ export function lavProgramHandlinger({
       block_description: week.block_description,
       start_date: nextWeekStartDate(weeks),
     }).select().single()
+    if (ugeFejl) { visSkrivefejl('Ugen', ugeFejl); return }
     if (!newWeek) return
     let foersteNyePas = null // ordre 2500: første pas i den nye uge står åbent, så første ret er ét tryk kortere
     for (const session of (week.sessions || [])) {
-      const { data: newSession } = await supabase.from('sessions').insert({
+      const { data: newSession, error: pasFejl } = await supabase.from('sessions').insert({
         week_id: newWeek.id,
         title: session.title,
         session_order: session.session_order,
@@ -682,10 +683,11 @@ export function lavProgramHandlinger({
         // ugestrimmel ikke, hvornår passene ligger.
         weekday: session.weekday ?? null,
       }).select().single()
+      if (pasFejl) { visSkrivefejl('Passet', pasFejl); fetchWeeks(selectedAthlete.id); return }
       if (newSession) {
         if (!foersteNyePas || (session.session_order ?? 0) < foersteNyePas.order) foersteNyePas = { id: newSession.id, order: session.session_order ?? 0 }
         for (const ex of (session.exercises || [])) {
-          await supabase.from('exercises').insert({
+          const { error: oevelseFejl } = await supabase.from('exercises').insert({
             session_id: newSession.id,
             name: ex.name,
             sets: ex.sets,
@@ -697,6 +699,7 @@ export function lavProgramHandlinger({
             // retter det, der ændres (før: alle vægte skulle skrives igen).
             recommended_weight: ex.recommended_weight ?? null,
           })
+          if (oevelseFejl) { visSkrivefejl('Øvelserne', oevelseFejl); fetchWeeks(selectedAthlete.id); return }
         }
       }
     }
