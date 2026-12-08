@@ -97,7 +97,7 @@ async function main() {
     await until(() => rows(mock)[0]?.stress === 3, 15000)
     console.log('OK fejl og nyt forsøg ved næste åbning')
 
-    // 4. Coachen ser ugen som tal på Oversigt; kommentaren er foldet ind.
+    // 4. Coachen ser ugen som tal på Oversigt; kommentaren står åben (ordre 3013) og kan foldes ind.
     const cctx = await browser.newContext({ viewport: MOBILE })
     await cctx.addInitScript(init, { id: ATHLETE_ID })
     const coach = await cctx.newPage(); coach.setDefaultTimeout(10000); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
@@ -107,9 +107,10 @@ async function main() {
     const linje = coach.locator('[data-coach-weekly-checkin]')
     await linje.waitFor({ state: 'visible', timeout: 15000 })
     assert.match(await linje.innerText(), /Uge \d+: søvn 7,5 t, energi 3\/5, stress 3\/5, smerte 1\/10/)
-    assert.equal(await linje.getByText(KOMMENTAR).isVisible(), false, 'kommentaren er foldet ind')
-    await linje.getByText('Læs kommentar').click()
     await linje.getByText(KOMMENTAR).waitFor({ state: 'visible' })
+    assert.equal(await linje.getByText(KOMMENTAR).isVisible(), true, 'kommentaren er åben uden tryk')
+    await linje.getByText('Læs kommentar').click()
+    await linje.getByText(KOMMENTAR).waitFor({ state: 'hidden' })
     const bredde = await coach.evaluate(() => document.documentElement.scrollWidth)
     assert.ok(bredde <= MOBILE.width + 1, `vandret scroll hos coachen (${bredde} px)`)
     await coach.screenshot({ path: join(OUT_DIR, 'checkin-send-2949-04-coach.png'), fullPage: true })

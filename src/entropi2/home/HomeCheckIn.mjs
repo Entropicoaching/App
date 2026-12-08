@@ -24,8 +24,8 @@ export default function HomeCheckIn(props = {}) {
 // "pending" på telefonen betyder, at sidste Send ikke nåede frem; så sendes den gemte kladde igen, når Hjem åbner.
 function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client }) {
   const [sendStatus, setSendStatus] = useState(() => sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null)
-  const send = async draft => {
-    const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage })
+  const send = async (draft, { onlyIfPending = false } = {}) => {
+    const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage, onlyIfPending })
     setSendStatus(loadSendStatus(athleteId, weekStart, storage))
     return result
   }
@@ -35,8 +35,9 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   useEffect(() => {
     if (!retryOnOpen || retried.current) return
     retried.current = true
-    const saved = loadDraft(draftKey(athleteId, weekStart), storage)
-    if (saved.status === 'saved') void send(saved.draft).catch(() => {})
+    // Ordre 3198: kladden læses først, når genforsøget er i tur i køen, og kun hvis intet andet Send er nået frem.
+    const latest = () => { const saved = loadDraft(draftKey(athleteId, weekStart), storage); return saved.status === 'saved' ? saved.draft : null }
+    void send(latest, { onlyIfPending: true }).catch(() => {})
   }, [retryOnOpen])
   const [open, setOpen] = useState(false)
   const [snapshot, setSnapshot] = useState(() => ({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage }))
@@ -64,5 +65,5 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     setOpen(false)
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
   },
-    ...(sendEnabled ? { send, sendStatus } : {}) }))
+    ...(sendEnabled ? { send, sendStatus, onCleared: () => setSendStatus(loadSendStatus(athleteId, weekStart, storage)) } : {}) }))
 }

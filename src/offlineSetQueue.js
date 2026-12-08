@@ -60,10 +60,15 @@ export function saveOfflineSet(athleteId, key, entry, storage = globalThis.local
     // flytter det ikke bagerst. clientId (se newSetClientId) arves, så et
     // genforsøg altid sender samme række-id.
     const prev = queue[key]
+    // Ordre 3181: Entropi 2 gemmer posten igen ved hvert tryk, før den sendes. Er det samme sæt
+    // (samme værdier), følger afvisningstællingen med, så sættet kan parkeres efter N afvisninger
+    // (noteOfflineSetFailure). En rettelse af værdierne starter stadig forfra.
+    const sameSet = sameQueuedSet(prev, entry) && failureCount(prev.failures) > 0
     queue[key] = {
       ...entry,
       clientId: entry.clientId || prev?.clientId,
       queuedAt: prev?.queuedAt || Date.now(),
+      ...(sameSet ? { failures: prev.failures, lastErrorCode: prev.lastErrorCode } : {}),
     }
     storage.setItem(offlineSetQueueKey(athleteId), JSON.stringify(queue))
     return true

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { saveSessionSet, sessionStorage } from './sessionSetSave.mjs'
+import { saveSessionSet, sessionStorage, MAX_SET_REFUSALS } from './sessionSetSave.mjs'
 import { loadOfflineSets } from '../../offlineSetQueue.js'
 import { markNetworkSuccess } from '../../offlineSession.js'
 
@@ -66,10 +66,35 @@ test('server refusal parks visibly; rejected promise retains durable queue; empt
     assert.equal(f.confirmed.length, 0)
     assert.ok(loadOfflineSets('synthetic-a', f.storage).lift_1)
   }
+  // Ordre 3181: en afvisning parkerer ikke længere ved første svar; sættet bliver i køen og tælles,
+  // og parkeres først efter MAX_SET_REFUSALS afvisninger (samme grænse som den ældre kø).
   const f = fixture({ send: () => ({ error: { code: '42501', message: 'forbidden' } }) })
+  for (let n = 1; n < MAX_SET_REFUSALS; n++) {
+    const result = await saveSessionSet(f.args)
+    assert.equal(result.phase, 'queued', `afvisning ${n} holder sættet i køen`)
+    assert.equal(result.refusals, n)
+    assert.ok(loadOfflineSets('synthetic-a', f.storage).lift_1, 'køposten bliver liggende')
+    assert.equal(loadOfflineSets('synthetic-a', f.storage).lift_1.failures, n)
+    assert.ok(!f.values.has('entropi_offline_sets_parkeret:synthetic-a'))
+  }
   assert.equal((await saveSessionSet(f.args)).phase, 'parked')
   assert.equal(f.confirmed.length, 0)
   assert.ok(f.values.has('entropi_offline_sets_parkeret:synthetic-a'))
+})
+
+test('ordre 3181: et forbigående PGRST-svar eller udløbet JWT parkerer ikke, og et senere svar gemmer med samme id', async () => {
+  for (const error of [{ code: 'PGRST002', message: 'schema cache' }, { code: 'PGRST301', message: 'JWT expired' }]) {
+    const f = fixture({ send: () => ({ error }) })
+    assert.equal((await saveSessionSet(f.args)).phase, 'queued')
+    const first = loadOfflineSets('synthetic-a', f.storage).lift_1
+    assert.ok(first, 'sættet står i køen')
+    assert.equal(first.failures, 1)
+    assert.ok(!f.values.has('entropi_offline_sets_parkeret:synthetic-a'), 'ikke parkeret: ' + error.code)
+    f.args.send = (...args) => ({ data: { id: args[5] }, error: null })
+    assert.equal((await saveSessionSet(f.args)).phase, 'saved')
+    assert.equal(f.confirmed[0].id, first.clientId)
+    assert.deepEqual(loadOfflineSets('synthetic-a', f.storage), {})
+  }
 })
 
 test('slow response keeps durable queue until late server acknowledgment, then confirms once', async t => {

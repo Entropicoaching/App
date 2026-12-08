@@ -214,3 +214,22 @@ test('plan der starter midt i ugen: dage før start tælles mod profilens mål, 
   p.planDays = planDays('2026-11-01')
   assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 2 dage · protein 1 af 2 dage; øvrige 5 dage mod profilens mål: energi 1 af 5 dage · protein 1 af 5 dage (4 loggede dage).')
 })
+
+// Ordre 3171: ny kostklient uden profilmål, plan fra i dag og log i går og i dag.
+const profilLinje = tree => nodes(tree, n => n.type === 'p' && n.props?.['data-profil-maal'])
+test('3171: ny klient uden profilmål: dag uden plan forsvinder ikke stille, og ental hedder dag', () => {
+  const p = fixture(); p.athlete.kcal_target = null; p.athlete.protein_target = null
+  meal(p, '2026-11-01', 2400, 150); meal(p, today, 2600, 170)
+  p.planDays = planDays(today, { kcal: 2600, protein: 156 })
+  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 1 dag · protein 1 af 1 dag; 1 logget dag uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat (2 loggede dage).')
+  assert.equal(text(profilLinje(render(p))[0]), 'Tallene er dagens mål fra kostplanen. Profilens mål er ikke sat (bruges på dage uden kostplan).')
+})
+test('3171: efter Ret mål ses profilens nye mål ved siden af planens tal', () => {
+  const p = fixture(); p.athlete.kcal_target = 2500; p.athlete.protein_target = 150
+  meal(p, '2026-11-01', 2400, 150); meal(p, today, 2600, 170)
+  p.planDays = planDays(today, { kcal: 2600, protein: 156 })
+  assert.equal(text(profilLinje(render(p))[0]), 'Tallene er dagens mål fra kostplanen. Profilens mål: 2.500 kcal · 150 g protein (bruges på dage uden kostplan).')
+  assert.match(planLine(p), /energi 1 af 1 dag · protein 1 af 1 dag; øvrige 6 dage mod profilens mål: energi 0 af 6 dage · protein 1 af 6 dage/)
+  delete p.planDays
+  assert.equal(profilLinje(render(p)).length, 0)
+})

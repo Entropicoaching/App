@@ -4,7 +4,7 @@ export const RATING_NOTE_LIMIT = 280
 export const RATING_VALUES = Object.freeze([1, 2, 3, 4, 5])
 
 // status: 'idle' | 'saving' | 'saved' | 'failed' | 'skipped'. Sprunget over giver ingen linje.
-export function createSessionRating(doc, { state, onRate, onNote, onSkip, action = run => run }) {
+export function createSessionRating(doc, { state, onRate, onNote, onNoteCommit, onSkip, action = run => run }) {
   if (state.status === 'skipped') return null
   const el = (tag, text, attrs = {}) => {
     const node = doc.createElement(tag)
@@ -29,9 +29,13 @@ export function createSessionRating(doc, { state, onRate, onNote, onSkip, action
   const note = el('textarea', null, { rows: '2', maxlength: RATING_NOTE_LIMIT, 'data-field': 'rating-note' })
   note.value = state.note || ''
   note.addEventListener('input', () => onNote(note.value))
+  // Ordre 3181: en note skrevet efter tallet gemmes, når feltet forlades (change), ellers tabes den.
+  if (typeof onNoteCommit === 'function') note.addEventListener('change', action(() => onNoteCommit()))
   label.append(note); fold.append(el('summary', 'Tilføj en note'), label)
+  if (state.status === 'saved' && (state.note || '') !== (state.savedNote ?? '')) fold.setAttribute('open', '')
   box.append(fold)
   if (state.status === 'saving') box.append(el('p', 'Gemmer…', { role: 'status', class: 'hint' }))
+  else if (state.status === 'saved' && (state.note || '') !== (state.savedNote ?? '')) box.append(el('p', `Gemt: ${state.rating} af 5. Noten gemmes, når du forlader feltet.`, { role: 'status', class: 'hint' }))
   else if (state.status === 'saved') box.append(el('p', `Gemt: ${state.rating} af 5`, { role: 'status', class: 'hint' }))
   else if (state.status === 'failed') box.append(el('p', 'Ikke gemt, prøv igen', { role: 'alert' }))
   if (state.status !== 'saved') {

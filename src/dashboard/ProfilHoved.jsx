@@ -130,7 +130,8 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
               <button onClick={() => setView(profileReturnView)} style={{ background: 'none', border: 'none', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', cursor: 'pointer', padding: 0 }}>
                 ← Tilbage til {profileReturnView === 'inbox' ? 'indbakken' : 'atleter'}
               </button>
-              {priorityQueueContext && (
+              {/* Ordre 3151: køteksten kun når profilen er åbnet fra en opgave; check-in-linjen og "Næste check-in" har ingen. */}
+              {priorityQueueContext && profilePriorityContext && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <span style={{ color: priorityQueueContext.state === 'complete' ? '#6cba6c' : '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
                     {priorityQueueContext.state === 'complete'

@@ -54,16 +54,25 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
   const ratings = new Map()
   function ratingFor(p, s) {
     const key = `${p.athleteId}:${s.session.id}`
-    if (!ratings.has(key)) ratings.set(key, { status: 'idle', rating: null, note: '' })
+    if (!ratings.has(key)) ratings.set(key, { status: 'idle', rating: null, note: '', savedNote: null })
     const state = ratings.get(key)
-    return { state, skip() { state.status = 'skipped'; render(); return true },
+    // Ordre 3181: tallet skrives med den note, der står på tryktidspunktet. Skrives noten bagefter,
+    // skrives den igen med samme tal, når feltet forlades (commitNote), så noten ikke tabes.
+    const api = { state, skip() { state.status = 'skipped'; render(); return true },
       rate(value) {
         if (state.status === 'saving') return false
+        const note = state.note
         state.rating = value; state.status = 'saving'; render()
-        Promise.resolve().then(() => p.rateSession(s.session.id, value, state.note)).then(ok => ok === true, () => false)
-          .then(ok => { state.status = ok ? 'saved' : 'failed'; if (!dead) render() })
+        Promise.resolve().then(() => p.rateSession(s.session.id, value, note)).then(ok => ok === true, () => false)
+          .then(ok => { state.status = ok ? 'saved' : 'failed'; if (ok) state.savedNote = note; if (!dead) render() })
         return true
+      },
+      commitNote() {
+        if (state.rating == null || state.status === 'saving' || state.status === 'skipped') return false
+        if (state.status === 'saved' && state.note === state.savedNote) return false
+        return api.rate(state.rating)
       } }
+    return api
   }
   // RPE-folden staar aaben fra naeste saet, naar atleten har givet RPE i passet; lukker atleten den, respekteres det.
   let rpeShown = false, rpeClosedByUser = false, rpeStamp
@@ -248,7 +257,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         ? ratingFor(p, s) : null
       const rating = rateOf && rateOf.state.status !== 'skipped' && !(rateOf.state.status === 'idle' && s.session.athlete_rating != null)
         ? createSessionRating(doc, { state: rateOf.state, action,
-          onRate: value => rateOf.rate(value), onNote: text => { rateOf.state.note = text }, onSkip: () => rateOf.skip() }) : null
+          onRate: value => rateOf.rate(value), onNote: text => { rateOf.state.note = text }, onNoteCommit: () => rateOf.commitNote(), onSkip: () => rateOf.skip() }) : null
       if (rating) body.append(rating)
       if (s.next) {
         const resume = el('button', 'Fortsæt passet', { type: 'button' })
