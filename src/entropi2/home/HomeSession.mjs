@@ -52,6 +52,18 @@ function HomeCheckinAabner(props) {
   return Kort ? h(Kort, props) : null
 }
 
+// Ordre 3347: enkel visning viser Hjems egen check-in-påmindelse, også når et pas er sprunget over.
+// Hentes først i enkel visning (bundleStoerrelse). Fejler hentningen, vises intet.
+function EnkelCheckinPaamindelse(props) {
+  const [Kort, setKort] = useState(null)
+  useEffect(() => {
+    let active = true
+    import('../enkel/EnkelCheckinPaamindelse.mjs').then(mod => { if (active) setKort(() => mod.default) }, () => {})
+    return () => { active = false }
+  }, [])
+  return Kort ? h(Kort, props) : null
+}
+
 // Ordre 3190: listen hentes først, når atleten har slået enkel visning til (bundleStoerrelse). Fejler hentningen, vises intet.
 function EnkelUge(props) {
   const [Liste, setListe] = useState(null)
@@ -222,6 +234,9 @@ export default function HomeSession(props) {
         storage: props.storage, canLogReadiness: typeof props.saveReadiness === 'function' && typeof props.setReadinessInput === 'function',
         canLogWeight: typeof props.logWeight === 'function' && typeof props.setWeightInput === 'function',
         visKost: props.visKost !== false && props.athlete?.kostPakke !== false, todayCard: false }),
+    // Ordre 3347: ellers står Hjems påmindelse om ugens check-in (én check-in-linje ad gangen).
+    enkel && props.coachOwnTraining !== true && props.readOnly !== true && props.checkinSend !== false && !checkinKanVises(props) &&
+      h(EnkelCheckinPaamindelse, { key: `enkel-paamindelse-${athleteId}`, ...props }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
