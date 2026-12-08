@@ -21,6 +21,16 @@ const note = { color: '#b8b4a8', fontSize: '0.75rem', marginTop: '0.4rem' }
 
 // Ordre 2985: svarfeltet står åbent under check-in'et, så coachen fra Indbakken svarer med to tryk
 // (Check-in uge NN, Send svar). Svaret lander i Beskeder; atletens Hjem siger, at coachen har svaret på check-in'et.
+// Ordre 3429: kun et lykkedes svar melder videre til kortet (besvaret); fejl giver 'error' og intet kald til onSent.
+export async function sendSvar({ send, onSent }) {
+  try { await send() } catch { return 'error' }
+  onSent?.()
+  return 'sent'
+}
+
+// Ordre 3429: kortet er usvaret, til opslaget eller et lykkedes Send svar i denne visning siger andet.
+export const erUsvaret = ({ replied, answered, athleteId }) => !replied && answered !== athleteId
+
 export function CheckinReply({ athleteId, row, client, send, onSent }) {
   const [text, setText] = React.useState('')
   const [status, setStatus] = React.useState({ kind: 'idle' })
@@ -29,12 +39,9 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
     event?.preventDefault?.()
     if (sending || !text.trim()) return
     setStatus({ kind: 'sending' })
-    try {
-      await send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text })
-      setText('')
-      setStatus({ kind: 'sent' })
-      onSent?.()
-    } catch { setStatus({ kind: 'error' }) }
+    const kind = await sendSvar({ send: async () => send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text }), onSent })
+    if (kind === 'sent') setText('')
+    setStatus({ kind })
   }
   return h('form', { onSubmit: submit, 'data-checkin-svar': '' },
     h('textarea', { value: text, onChange: e => { setText(e.target.value); if (status.kind !== 'sending') setStatus({ kind: 'idle' }) },
@@ -111,7 +118,7 @@ export default function CoachWeeklyCheckin({ athleteId, client, read = readLates
   if (!line) return null
   const sent = sentDate(row.sent_at)
   // Ordre 3013: usvaret check-in står først (order -1 i Oversigtens kolonne) og har luft under sig over bundmenuen ved 390 px.
-  const open = !state.replied
+  const open = erUsvaret({ replied: state.replied, answered, athleteId })
   return h('div', { style: open ? { ...card, order: -1, marginBottom: '4.5rem' } : card, 'data-coach-weekly-checkin': open ? 'usvaret' : '' },
     h('div', { style: label }, sent ? `Ugentligt check-in · sendt ${sent}` : 'Ugentligt check-in'),
     h('div', { style: { fontFamily: mono, fontSize: '0.8rem', color: '#edeae2' } }, line),
