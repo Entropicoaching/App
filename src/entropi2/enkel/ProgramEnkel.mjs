@@ -4,8 +4,23 @@
 import { createElement as h, useEffect, useState } from 'react'
 import EnkelUge from './EnkelUge.mjs'
 import { programGem } from './enkelPas.mjs'
-import { isEnkelVisning, laesRetSignal } from '../../enkelVisning.js'
+import { isEnkelVisning, laesRetSignal, kanGaaTilHjem, gaaTilHjem } from '../../enkelVisning.js'
+import { programUge } from '../home/checkinAabnerUge.mjs'
+import { homeCheckInScope } from '../home/homeCheckInModel.mjs'
+import { loadSendStatus } from '../checkin/weeklySend.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
+
+// Ordre 3245: ugens sidste pas er klaret og check-in er ikke sendt: én linje med ét tryk til Hjems check-in.
+export function checkinLinjeVises(props, storage) {
+  try {
+    if (!kanGaaTilHjem()) return false
+    const athleteId = props.athlete?.id
+    const now = typeof props.getNow === 'function' ? props.getNow() : props.now ?? new Date()
+    const scope = homeCheckInScope({ enabled: true, athleteId, now, onHoliday: props.onHoliday })
+    if (!scope || loadSendStatus(athleteId, scope.weekStart, storage)?.state === 'sent') return false
+    return programUge({ ...props, enabled: true, athleteId, now })?.allDone === true
+  } catch { return false }
+}
 
 export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: retLager }) {
   const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete?.id, storage)
@@ -23,7 +38,8 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage': '',
       onClick: () => setFuld(false) }, 'Tilbage til enkel visning'),
     h(Fuld, props))
-  return h(EnkelUge, { week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
+  const checkin = checkinLinjeVises(props, storage)
+  return h(EnkelUge, { checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
     gem: programGem(props.logSet),
     onRet: sessionId => { open(sessionId); setFuld(true) } })
 }

@@ -54,3 +54,14 @@ export function markerEnkelProgram(athleteId, on) {
   if (!athleteId) return
   try { globalThis[ENKEL_PROGRAM_GLOBAL] = { ...(globalThis[ENKEL_PROGRAM_GLOBAL] || {}), [athleteId]: on === true } } catch { /* intet */ }
 }
+
+// Ordre 3245: Program i enkel visning når Hjems check-in uden om AthleteView (hash-låst, ingen ny prop): Hjem lægger sin
+// faneskifter i hukommelsen, og Program kalder den. Uden den (Hjem aldrig set) vises ingen check-in-linje på Program.
+export const ENKEL_HJEM_GLOBAL = '__entropiEnkelHjem3245'
+export function markerEnkelHjem(gaa) {
+  try { globalThis[ENKEL_HJEM_GLOBAL] = typeof gaa === 'function' ? gaa : undefined } catch { /* intet */ }
+}
+export function kanGaaTilHjem() { return typeof globalThis[ENKEL_HJEM_GLOBAL] === 'function' }
+export function gaaTilHjem() {
+  try { const gaa = globalThis[ENKEL_HJEM_GLOBAL]; if (typeof gaa !== 'function') return false; gaa(); return true } catch { return false }
+}
