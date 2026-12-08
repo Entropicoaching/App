@@ -10,6 +10,7 @@ import { mountHomeSession } from './homeSessionBridge.mjs'
 import { subscribeSessionRecordCelebrations } from '../session/sessionRecordCelebration.mjs'
 import { createSessionRecordReceipts } from '../session/sessionRecordReceipt.mjs'
 import AtletUgevideo from '../../ugevideo/AtletUgevideo.mjs'
+import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
 import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
@@ -20,6 +21,8 @@ import { homeGem } from '../enkel/enkelPas.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
+
+const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
 // Ordre 3274: Enkel visning viser Hjems egen vægt og dagsform (QuickLogs, samme læsning og skriver), ikke en kopi.
 function EnkelLog(props) {
@@ -205,6 +208,12 @@ export default function HomeSession(props) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
       typeof props.onLogSet === 'function' && checkinKanVises(props) &&
       h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
+    // Ordre 3343: en ny atlet ser samme velkomst i Enkel visning som på Hjem (samme betingelse), uden de trin enkel ikke har.
+    enkel && props.athlete?.onboarding_completed_at == null &&
+      h(HomeOnboarding, { key: `enkel-onboarding-${athleteId}`, enabled: true, enkel: true, athleteId, firstName: enkelFornavn(props.athlete?.name),
+        storage: props.storage, canLogReadiness: typeof props.saveReadiness === 'function' && typeof props.setReadinessInput === 'function',
+        canLogWeight: typeof props.logWeight === 'function' && typeof props.setWeightInput === 'function',
+        visKost: props.visKost !== false && props.athlete?.kostPakke !== false, todayCard: false }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,

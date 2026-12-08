@@ -16,6 +16,9 @@ const KOST_STEPS = [
   FIRST_VISIT_STEPS[3],
 ]
 
+// Ordre 3343: Enkel visning har hverken Start dagens pas, Godkendt eller Åbn kost; kun Velkommen og dagens trin står.
+const ENKEL_STEPS = [FIRST_VISIT_STEPS[0], FIRST_VISIT_STEPS[3]]
+
 // Ordre 1542: med "I dag"-kortet står vægt og dagsform kun i kortet; knapperne Dagsform og Vægt i dag vises ikke.
 function dailyStep({ canLogReadiness, canLogWeight, visKost, todayCard }) {
   const tips = []
@@ -39,8 +42,8 @@ export default function AthleteIntroduction(props = {}) {
   return h(ScopedIntroduction, { ...props, scopeKey, key: scopeKey })
 }
 
-function ScopedIntroduction({ scopeKey, firstName, storage, headingRef, canLogReadiness, canLogWeight, visKost, todayCard, kostKlient }) {
-  const steps = kostKlient === true ? KOST_STEPS : FIRST_VISIT_STEPS
+function ScopedIntroduction({ scopeKey, firstName, storage, headingRef, canLogReadiness, canLogWeight, visKost, todayCard, kostKlient, enkel }) {
+  const steps = enkel === true ? ENKEL_STEPS : kostKlient === true ? KOST_STEPS : FIRST_VISIT_STEPS
   const initial = () => ({ ...readFirstVisit(scopeKey, storage), storage, step: 0 })
   const [state, setState] = useState(initial)
   const live = useRef(state), active = useRef(true), finished = useRef(false), title = useRef(null)
