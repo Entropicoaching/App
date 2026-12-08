@@ -58,7 +58,7 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
   const hentIgen = props.programError && typeof props.fetchProgram === 'function' ? () => props.fetchProgram(athlete.id) : undefined
   return h(EnkelUge, { tomBudskab: paaFerie ? tomBudskab('holiday', athlete) : null,
     tomTekst: props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined, hentIgen,
-    checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
+    checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, exerciseHistory: props.exerciseHistory, parsePlannedRpe: props.parsePlannedRpe,
     allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
     ugeLinje: paaFerie ? null : ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }),
     gem: programGem(props.logSet), skipSet: props.skipSet,

@@ -57,7 +57,7 @@ export default function EnkelUge(props) {
       h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
         h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
           h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
-          h('br'), planLinje(ex, parsePlannedRpe),
+          h('br'), planLinje(ex, parsePlannedRpe, props.exerciseHistory),
           ex.note && h('div', { 'data-enkel-note': '', style: { fontStyle: 'italic', marginTop: 2 } }, ex.note)))),
       status === 'venter' ? h('div', { 'data-enkel-venter': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
