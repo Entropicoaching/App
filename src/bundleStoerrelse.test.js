@@ -33,7 +33,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3291p: 3284, 3288 og 3289 samlet maalt 1026569; tallet haevet 977000 -> 978000 (maalt/1,05 rundet op).
 // ORDRE 3303: ferie og Hent igen i ProgramEnkel; samlet maalt 1026947; tallet haevet 978000 -> 979000 (maalt/1,05 rundet op).
 // ORDRE 3326: Pas lavet-reglen i weekSessions (adresseretSomPasLavet) lægger ca. 180 bytes til; samlet maalt 1028131; tallet haevet 979000 -> 980000.
-const TAL = { samletGzipJs: 980000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3327: vurdering 1 til 5 efter Pas lavet i enkel visning (enkelVurdering.mjs i de lazy enkel-chunks); samlet maalt 1029044.
+const TAL = { samletGzipJs: 982000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
