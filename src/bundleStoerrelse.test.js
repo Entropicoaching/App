@@ -32,7 +32,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3289: kostlinjen i enkel visning (EnkelKost, lazy chunk, +1168 bytes samlet 1025815); tallet hævet 976000 -> 977000.
 // ORDRE 3291p: 3284, 3288 og 3289 samlet maalt 1026569; tallet haevet 977000 -> 978000 (maalt/1,05 rundet op).
 // ORDRE 3303: ferie og Hent igen i ProgramEnkel; samlet maalt 1026947; tallet haevet 978000 -> 979000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 979000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3332: Ny kostuge er paa vej i Enkel visning (EnkelKost + dagen/programtypen i HomeSession); samlet maalt 1027996 (+46 over); tallet haevet 979000 -> 980000.
+const TAL = { samletGzipJs: 980000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

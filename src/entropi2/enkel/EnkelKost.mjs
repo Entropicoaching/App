@@ -6,6 +6,7 @@ import { homeStyles as s } from '../home/homeStyles.mjs'
 import { readTodayPlan, readTodayMeals } from '../home/today/todayRead.mjs'
 import { planTally } from '../home/today/todayModel.mjs'
 import { bestilPlanMaaltid } from '../kostplan/atlet/kostGemSignal.mjs'
+import { laesNyKostugeSikkert, NY_KOSTUGE_TEKST } from '../kostplan/atlet/nyKostuge.mjs'
 
 // Ren model: antal planmåltider logget, protein og næste åbne planmåltid. null uden plan eller uden måltidsdata.
 export function enkelKostModel(plan, meals) {
@@ -17,16 +18,30 @@ export function enkelKostModel(plan, meals) {
     naeste: naeste ? String(naeste).trim() : null }
 }
 
-export default function EnkelKost({ athleteId, today, client, setTab, readPlan = readTodayPlan, readMeals = readTodayMeals }) {
+// Ordre 3332: kostklient i hul mellem to kostuger får "Ny kostuge er på vej" som fuld Hjem, også når en udløbet plan stadig kan læses
+// (laesNyKostugeSikkert giver aldrig true ved fejl). Ikke-kostklienter læser intet nyt. Læsefejl i planen kaster, så intet vises.
+export async function laesEnkelKost({ athleteId, today, client, readPlan, readMeals, kostKlient, readHul }) {
+  const [plan, meals, hul] = await Promise.all([readPlan({ athleteId, today, client }), readMeals({ athleteId, today, client }),
+    kostKlient ? readHul({ athleteId, today, client }) : false])
+  return hul === true ? { model: null, hul: true } : { model: enkelKostModel(plan, meals), hul: false }
+}
+
+export default function EnkelKost({ athleteId, today, client, setTab, readPlan = readTodayPlan, readMeals = readTodayMeals,
+  kostKlient = false, readHul = laesNyKostugeSikkert }) {
   const [data, setData] = useState(null)
   useEffect(() => {
     let active = true
     setData(null)
-    Promise.all([readPlan({ athleteId, today, client }), readMeals({ athleteId, today, client })]).then(
-      ([plan, meals]) => { if (active) setData({ athleteId, today, model: enkelKostModel(plan, meals) }) }, () => {})
+    laesEnkelKost({ athleteId, today, client, readPlan, readMeals, kostKlient, readHul }).then(
+      svar => { if (active) setData({ athleteId, today, ...svar }) }, () => {})
     return () => { active = false }
-  }, [athleteId, today, client, readPlan, readMeals])
+  }, [athleteId, today, client, readPlan, readMeals, kostKlient, readHul])
   const m = data?.athleteId === athleteId && data.today === today ? data.model : null
+  if (!m && data?.athleteId === athleteId && data.today === today && data.hul === true) {
+    return h('section', { 'data-enkel-kost': '', 'aria-label': 'Dagens kost', style: { ...s.page, paddingTop: 0 } },
+      h('p', { style: s.eyebrow }, 'Mad i dag'),
+      h('p', { 'data-ny-kostuge': '', style: { margin: '4px 0 8px' } }, NY_KOSTUGE_TEKST))
+  }
   if (!m) return null
   const tal = `${m.klaret} af ${m.antal} ${m.antal === 1 ? 'måltid' : 'måltider'}${m.proteinMaal ? `, ${m.protein} af ${m.proteinMaal} g protein` : ''}`
   return h('section', { 'data-enkel-kost': '', 'aria-label': 'Dagens kost', style: { ...s.page, paddingTop: 0 } },
