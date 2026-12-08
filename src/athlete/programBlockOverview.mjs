@@ -112,3 +112,13 @@ function renderBlockNavigation(h, options, model) {
       h('span', null, row.plannedSets == null ? 'Logstatus ikke tilgængelig' : row.status)))))
   )
 }
+
+// Ordre 3437: nøglen, der får Blokslut til at læse igen ved ugeskifte. Helt udaterede planer
+// gav "undefined:NaN"; de får nu ugenummeret for i dag i stedet.
+export function blokslutWeekKey(allWeeks, day) {
+  const at = date => new Date(date + 'T12:00:00Z')
+  const weekStart = (allWeeks || []).map(week => week?.start_date)
+    .filter(start => typeof start === 'string' && start <= day).at(-1)
+  if (weekStart) return weekStart + ':' + Math.floor((at(day) - at(weekStart)) / 604800000)
+  return 'udateret:' + Math.floor(at(day) / 604800000)
+}

@@ -7,7 +7,7 @@ import OpvarmStige from './WarmupLadderView.mjs'
 import { upcomingProgramWeek, programDayPreview, vaelgNaestePas } from './programNaesteUge.mjs'
 import IntensityExplanation from './IntensityExplanation.jsx'
 import { createElement } from 'react'
-import { blockWeeks, renderProgramBlockOverview, DEFAULT_ENTROPI2 } from './programBlockOverview.mjs'
+import { blockWeeks, renderProgramBlockOverview, blokslutWeekKey, DEFAULT_ENTROPI2 } from './programBlockOverview.mjs'
 import RestDays from './RestDays.jsx'
 import { isRestSession } from './restDays.mjs'
 import { chooseRpeInput, visibleRpeNote } from '../rpeEvidence.mjs'
@@ -308,10 +308,7 @@ function ProgramBlokslut({ allWeeks, athlete, programError, viewingWeekIdx }) {
   // Lazy analysis owns its full-block reader. OFF never loads it or touches storage.
   const athleteId = athlete?.id
   const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' })
-  const weekStart = allWeeks.map(week => week.start_date)
-    .filter(start => typeof start === 'string' && start <= day).at(-1)
-  const blokslutWeek = weekStart + ':' + Math.floor(
-    (new Date(day + 'T12:00:00Z') - new Date(weekStart + 'T12:00:00Z')) / 604800000)
+  const blokslutWeek = blokslutWeekKey(allWeeks, day)
   // Plan content, not array identity or per-set logs, defines the read snapshot.
   const blokslutPlan = JSON.stringify(allWeeks)
   // Keep this athlete's previous report visible while confirming/reading a new one.
