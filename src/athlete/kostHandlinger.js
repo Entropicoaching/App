@@ -225,9 +225,9 @@ export function lavKostHandlinger({
     const units = unitsForFood(selectedFood)
     const unit = units[unitIdx] || units[0]
     const amt = parseInputNumber(amount)
-    if (amt === null) return
+    if (amt === null) { showFlash('Skriv et gyldigt tal', 'error'); return }
     const grams = amt * unit.grams
-    if (!Number.isFinite(grams) || grams < 0) return
+    if (!Number.isFinite(grams) || grams < 0) { showFlash('Skriv et gyldigt tal', 'error'); return }
     const ratio = grams / 100
     const nutrients = nutritionValues({ kcal: selectedFood.kcal100, protein: selectedFood.protein100, carb: selectedFood.carb100, fat: selectedFood.fat100 }, ratio)
     if (!nutrients) return
@@ -290,7 +290,7 @@ export function lavKostHandlinger({
     const nutrients = Object.fromEntries(['kcal', 'protein', 'carb', 'fat'].map(key => [key + '100', parseInputNumber(createFood[key + '100'], 0)]))
     const unitGrams = parseInputNumber(createFood.unit_grams)
     if (Object.values(nutrients).some(value => value === null) ||
-      (String(createFood.unit_grams).trim() && (unitGrams === null || unitGrams <= 0))) return
+      (String(createFood.unit_grams).trim() && (unitGrams === null || unitGrams <= 0))) { showFlash('Skriv et gyldigt tal', 'error'); return }
     const food = {
       athlete_id: athlete.id,
       name: createFood.name.trim(),
@@ -368,7 +368,7 @@ export function lavKostHandlinger({
     if (parsed) {
       // Gram-skalering: vægt op/ned proportionalt og opdater gram i navnet.
       const newGrams = parseInputNumber(editGrams)
-      if (newGrams === null || newGrams <= 0) return
+      if (newGrams === null || newGrams <= 0) { showFlash('Skriv et gyldigt tal', 'error'); return }
       const factor = newGrams / parsed.grams
       const nutrients = nutritionValues(l, factor)
       if (!nutrients) return
@@ -376,7 +376,7 @@ export function lavKostHandlinger({
     } else {
       // Direct edits use the same rounding as scaled portions.
       update = nutritionValues(editMacros)
-      if (!update) return
+      if (!update) { showFlash('Skriv et gyldigt tal', 'error'); return }
     }
     const ok = await runGuardedWrite(
       () => supabase.from('meal_logs').update(update).eq('id', l.id),
