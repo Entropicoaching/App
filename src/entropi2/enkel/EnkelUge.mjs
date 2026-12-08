@@ -34,9 +34,10 @@ export default function EnkelUge(props) {
     // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
     const status = ctl.current.status(session.id)
-    const { lavet, skrivSelv } = pasStatus(session, logs)
-    const skrivLinje = skrivSelv > 0 && h('p', { 'data-enkel-skriv-selv': '', style: { ...s.text, margin: '8px 0 0' } },
-      `${skrivSelv} sæt (AMRAP) skal du skrive selv under Ret`)
+    const { lavet, skrivSelv, udenAntal, sprunget } = pasStatus(session, logs)
+    const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt (AMRAP) skal du skrive selv under Ret`,
+      udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse' : 'øvelser'} uden antal sæt skal du skrive selv under Ret`].filter(Boolean)
+    const skrivLinje = skrivTekster.length > 0 && h('p', { 'data-enkel-skriv-selv': '', style: { ...s.text, margin: '8px 0 0' } }, skrivTekster.join('. '))
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
       dag === 'idag' && h('p', { 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
@@ -56,7 +57,7 @@ export default function EnkelUge(props) {
             onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
             'Pas lavet'))
         : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
-          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓'), skrivLinje)
+          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓'), skrivLinje)
         : kanGemme && planlagteSaet(session, ret ? logs : [], parsePlannedRpe).length === 0 ? skrivLinje
         : kanGemme && dag === 'kommer' && bekraeft === session.id ? h('div', { 'data-enkel-bekraeft': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 8px' } }, 'Passet ligger senere i ugen. Har du lavet det nu?'),
