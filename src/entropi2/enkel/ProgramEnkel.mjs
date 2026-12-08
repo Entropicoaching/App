@@ -13,6 +13,7 @@ import { loadSendStatus } from '../checkin/weeklySend.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
 import { tomBudskab } from '../home/AthleteHome.mjs'
 import { today } from '../../athleteShared.js'
+import { naesteUgeFraSignal, brugSignal, ugeDatoer } from './naesteUge3349.mjs'
 
 // Ordre 3245: ugens sidste pas er klaret og check-in er ikke sendt: én linje med ét tryk til Hjems check-in.
 export function checkinLinjeVises(props, storage) {
@@ -30,18 +31,26 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
   const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete?.id, storage)
   const [retId] = useState(() => enkel ? laesRetSignal(retLager) : null)
   const [fuld, setFuld] = useState(retId !== null)
+  // Ordre 3349: "Se ugen" fra Hjem viser næste uge her; signalet fjernes ved mount, og "Tilbage til denne uge" viser den aktive uge.
+  const [naeste, setNaeste] = useState(() => enkel && retId === null ? naesteUgeFraSignal(props.allWeeks, props.currentWeek, retLager) : null)
   const open = sessionId => {
     const gi = Array.isArray(props.allWeeks) ? props.allWeeks.findIndex(w => w?.id === props.currentWeek?.id) : -1
     if (gi >= 0) props.setViewingWeekIdx?.(gi)
     const session = props.currentWeek?.sessions?.find(se => String(se?.id) === String(sessionId))
     if (session) props.setProgOpenSession?.(session.id)
   }
-  useEffect(() => { if (retId !== null) open(retId) }, [])
+  useEffect(() => { if (retId !== null) open(retId); if (enkel) brugSignal(retLager) }, [])
   if (!enkel) return h(Fuld, props)
   if (fuld) return h('div', { 'data-enkel-ret-visning': '' },
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage': '',
       onClick: () => setFuld(false) }, 'Tilbage til enkel visning'),
     h(Fuld, props))
+  if (naeste) return h('div', { 'data-enkel-naeste-uge': '' },
+    h('p', { 'data-enkel-uge-datoer': '', style: { ...s.text, padding: '16px 16px 0', margin: 0 } }, `Næste uge: ${ugeDatoer(naeste)}`),
+    h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage-uge': '',
+      onClick: () => setNaeste(null) }, 'Tilbage til denne uge'),
+    h(EnkelUge, { week: naeste, exerciseLogs: [], parsePlannedRpe: props.parsePlannedRpe, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
+      readOnly: true }))
   const checkin = checkinLinjeVises(props, storage)
   // Ordre 3303: samme ferieregel som AthleteView (onHoliday) og samme fejltekst som Hjem; Hent igen henter programmet igen.
   const athlete = props.athlete
