@@ -166,6 +166,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const spistIgen = meal => {
     const { meal: post, plannavn } = spistIgenMedPlannavn(meal, open)
     if (!plannavn) return logMeal(meal)
+    if (busy(plannavn)) return
     run(plannavn, post, intent => tracker.log(post, intent), { gemt: `Gemt som ${plannavn}` })
   }
   const spisPlan = meal => run(meal.name, meal.values, async () => {
@@ -498,7 +499,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         const navn = gentag.filter(item => item.meal === meal.meal).length > 1 && Number.isFinite(meal.kcal) ? `${meal.meal} · ${fmt(meal.kcal)} kcal` : meal.meal
         const anden = andenMaengde(log, meal)
         const igen = h('button', { key: JSON.stringify([meal.meal, meal.kcal, meal.protein]), type: 'button', style: control,
-          disabled: busy(meal.meal), 'aria-label': `Spist igen: ${navn}`, onClick: () => spistIgen(meal) }, navn)
+          disabled: busy(meal.meal) || busy(spistIgenMedPlannavn(meal, open).plannavn), 'aria-label': `Spist igen: ${navn}`, onClick: () => spistIgen(meal) }, navn)
         // 1921: samme måltid med en anden mængde; felt og Log står straks åbne (3 tryk mod 4).
         return !anden ? igen : h('span', { key: JSON.stringify([meal.meal, meal.kcal, meal.protein]), style: { display: 'inline-flex', gap: 4 } }, igen,
           h('button', { type: 'button', style: control, disabled: busy(meal.meal), 'aria-label': `Anden mængde: ${meal.meal}`,
