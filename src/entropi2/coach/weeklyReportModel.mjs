@@ -67,7 +67,7 @@ function nutritionDays(props, data) {
 }
 
 function training(data, athlete) {
-  const unknown = { start: null, planned: null, completed: null, rpe: null, rpeCount: 0 }
+  const unknown = { start: null, planned: null, completed: null, antagnePas: 0, rpe: null, rpeCount: 0 }
   const weeks = data.plans[athlete.id]
   if (!data.calendarReady || hasUndatedPlannedWeek(weeks)) return unknown
   const active = weeks.filter(w => civil(w.start_date) && w.start_date <= data.day &&
@@ -85,6 +85,10 @@ function training(data, athlete) {
   // A set is evidence of a logged session, not proof all prescribed sets finished.
   if (rows.some(row => !id(sessionId(row)))) return result
   result.completed = new Set(rows.map(sessionId)).size
+  // Ordre 3321: pas hvor alle ikke-sprungne sæt er "Pas lavet" er antagne; et blandet pas tæller som logget.
+  const bySession = new Map()
+  for (const row of rows) bySession.set(sessionId(row), (bySession.get(sessionId(row)) ?? true) && erAntagetSaet(row))
+  result.antagnePas = [...bySession.values()].filter(Boolean).length
   const latest = rows.slice().sort((a, b) => Date.parse(b.logged_at) - Date.parse(a.logged_at))[0]
   if (!latest) return result
   const values = rows.filter(row => sessionId(row) === sessionId(latest))
