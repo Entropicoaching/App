@@ -44,6 +44,7 @@ try {
   const tekst0 = await kort.innerText()
   assert.match(tekst0, /0 af 2 måltider/, tekst0)
   assert.match(tekst0, / 0 af \d+ g protein/, tekst0)
+  assert.match(tekst0, / 0 af \d+ kcal/, tekst0) // 3328
   const knap = kort.locator('button')
   assert.equal(await knap.count(), 1)
   assert.match(await knap.first().innerText(), /som planlagt/)

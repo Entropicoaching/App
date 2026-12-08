@@ -14,6 +14,7 @@ export function enkelKostModel(plan, meals) {
   const naeste = plan.names.find((navn, i) => String(navn ?? '').trim() && planTally(plan.names.slice(0, i + 1), todayNames).logged < i + 1)
   const klaret = Math.min(plan.names.length, planTally(plan.names, todayNames).logged)
   return { klaret, antal: plan.names.length, protein: Number(meals.todayProtein) || 0, proteinMaal: plan.protein ?? null,
+    kcal: Number(meals.todayKcal) || 0, kcalMaal: plan.kcal ?? null,
     naeste: naeste ? String(naeste).trim() : null }
 }
 
@@ -28,7 +29,7 @@ export default function EnkelKost({ athleteId, today, client, setTab, readPlan =
   }, [athleteId, today, client, readPlan, readMeals])
   const m = data?.athleteId === athleteId && data.today === today ? data.model : null
   if (!m) return null
-  const tal = `${m.klaret} af ${m.antal} ${m.antal === 1 ? 'måltid' : 'måltider'}${m.proteinMaal ? `, ${m.protein} af ${m.proteinMaal} g protein` : ''}`
+  const tal = `${m.klaret} af ${m.antal} ${m.antal === 1 ? 'måltid' : 'måltider'}${m.proteinMaal ? `, ${m.protein} af ${m.proteinMaal} g protein` : ''}${m.kcalMaal ? `, ${m.kcal} af ${m.kcalMaal} kcal` : ''}`
   return h('section', { 'data-enkel-kost': '', 'aria-label': 'Dagens kost', style: { ...s.page, paddingTop: 0 } },
     h('p', { style: s.eyebrow }, 'Mad i dag'),
     h('p', { 'data-enkel-kost-tal': '', style: { margin: '4px 0 8px' } }, tal),
