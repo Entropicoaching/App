@@ -37,7 +37,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   const id = athlete.id
   foods = markOwnFoods(foods)
   const yesterdayDate = new Date(calendarTime(date) - 86400000).toISOString().slice(0, 10)
-  const profileTargets = { kcal: parseInputNumber(athlete.kcal_target), protein: parseInputNumber(athlete.protein_target) }
+  let profileTargets = { kcal: parseInputNumber(athlete.kcal_target), protein: parseInputNumber(athlete.protein_target) }
   const dayTargets = contracts?.dayTargets
   const dailyReference = () => {
     const fallback = state => ({ targets: { ...profileTargets }, targetReference: { source: 'profile', state } })
@@ -478,6 +478,15 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         if (!disposed) { phase = 'save-error'; message = 'Måltidet blev ikke gemt. Prøv igen.' }
         return false
       } finally { pending = null; emit() }
+    },
+    // 3412: coachens mål kan skifte, mens skærmen står åben (fx frisk hentning efter offline). Målene skiftes
+    // i samme controller, så ugemte felter og ventende gemninger bliver.
+    setProfileTargets(next) {
+      if (disposed) return
+      const kcal = parseInputNumber(next?.kcal_target), protein = parseInputNumber(next?.protein_target)
+      if (Object.is(kcal, profileTargets.kcal) && Object.is(protein, profileTargets.protein)) return
+      profileTargets = { kcal, protein }
+      emit()
     },
     update(rowId, meal, intent) { return mutate('update', rowId, meal, intent) },
     remove(rowId, intent, confirmed = false) { return mutate('remove', rowId, null, intent, confirmed) },
