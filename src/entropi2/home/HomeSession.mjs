@@ -58,6 +58,17 @@ function EnkelUge(props) {
   return Liste ? h(Liste, props) : null
 }
 
+// Ordre 3289: kostlinjen i enkel visning hentes først, når enkel visning er slået til (bundleStoerrelse). Fejler hentningen, vises intet.
+function EnkelKostHjem(props) {
+  const [Kort, setKort] = useState(null)
+  useEffect(() => {
+    let active = true
+    import('../enkel/EnkelKost.mjs').then(mod => { if (active) setKort(() => mod.default) }, () => {})
+    return () => { active = false }
+  }, [])
+  return Kort ? h(Kort, props) : null
+}
+
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(props) {
   const root = useRef(null), latest = useRef(props), bridge = useRef(null)
@@ -225,7 +236,10 @@ export default function HomeSession(props) {
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
       onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }),
     // Ordre 3274: vægt og dagsform under ugens pas i Enkel visning.
-    enkel && h(EnkelLog, { key: `enkel-log-${athleteId}`, ...props }))
+    enkel && h(EnkelLog, { key: `enkel-log-${athleteId}`, ...props }),
+    // Ordre 3289: dagens plan som X af Y måltider og protein, og næste planmåltid med ét tryk (kun kostklient med godkendt plan).
+    enkel && props.coachOwnTraining !== true && typeof props.setTab === 'function' && h(EnkelKostHjem, { key: `enkel-kost-${athleteId}`, athleteId, setTab: props.setTab,
+      today: homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }).today, client: props.u5Client }))
 }
 
 // Ordre 1881: læseren giver { templates, failed } eller (ældre form) kun listen.
