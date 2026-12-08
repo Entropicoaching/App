@@ -6,7 +6,7 @@ import { naesteUgeKlar } from './naesteUgeLinje.mjs'
 import { kommendeUgeDato } from './kommendeUgeDato.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 import { nutritionTodayModel } from './nutritionTodayModel.mjs'
-import { homeWeekOverview } from './homeWeekOverview.mjs'
+import { homeWeekOverview, weekContainingToday } from './homeWeekOverview.mjs'
 import WeekPlan from './ugeplan/WeekPlan.mjs'
 import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
 import HomeCheckIn, { MERE_GRUPPE } from './HomeCheckIn.mjs'
@@ -217,6 +217,7 @@ export default function AthleteHome(props) {
   const feelingOn = hjemSoevnSmerte(props, kostKlient, model.today)
   // Runde 12: Hjem kan have flyttet sig til en ny kalenderuge, mens appens indlæste uge er den
   // gamle. Registrering kræver samme uge; ellers bedes atleten genindlæse, ikke registrere forgæves.
+  const overskriftUge = weekContainingToday(props.allWeeks, now) || target?.week || props.currentWeek
   const staleWeek = Boolean(target && props.currentWeek && target.week.id !== props.currentWeek.id)
   // Ordre 3179: søndag peger Hjem på mandagens pas i en uge, der ikke er begyndt. Den uge er ikke ny endnu,
   // og en genindlæsning ændrer intet; atleten får at vide, hvornår passet kan registreres.
@@ -258,7 +259,8 @@ export default function AthleteHome(props) {
     !props.coachOwnTraining && !meetEntry && renderStaevneHome(h, { enabled: true, athlete, currentWeek: props.currentWeek, now, setTab }),
     // Marc 3. nov.: datoen stod tre gange (topbjaelke, her og i kortet). Topbjaelken viser datoen;
     // her kun ugen, og kortet siger "I dag" eller en dansk dato.
-    !programLoading && !programError && props.offlineSnapshotAt == null && (target?.week || props.currentWeek)?.week_number != null && h('p', { style: s.eyebrow }, ugeTekst(target?.week || props.currentWeek)),
+    // Ordre 3370a (Marc 8. dec.): søndag aften står ugen nu, ikke næste pas' uge, til mandag kl. 00 (samme uge som "Ugen: N af M pas").
+    !programLoading && !programError && props.offlineSnapshotAt == null && overskriftUge?.week_number != null && h('p', { style: s.eyebrow }, ugeTekst(overskriftUge)),
     // Marc 3. nov.: overskriften maa ikke spoerge til et pas, der allerede er klaret.
     h('h1', { ref: headingRef, tabIndex: -1, style: s.title }, model.kind === 'done' ? (name ? `Godt arbejde i dag, ${name}` : 'Godt arbejde i dag')
       : target ? (name ? `Klar til dit pas, ${name}?` : 'Klar til dit pas?') : (name ? `Dit overblik, ${name}` : 'Dit overblik')),
