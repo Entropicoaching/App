@@ -68,6 +68,9 @@ export default function EnkelUge(props) {
           onClick: () => dag === 'kommer' ? setBekraeft(session.id)
             : ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
           'Pas lavet'),
+      // Ordre 3333: samme videoflow som "Film et sæt til videocoach" på fuld Hjem; kun på dagens pas.
+      dag === 'idag' && typeof props.onFilmSet === 'function' && h('button', { type: 'button', style: { ...s.secondary, marginTop: 12 }, 'data-film-set': session.id,
+        onClick: () => latest.current.onFilmSet?.(session.id) }, 'Film et sæt'),
       ret && typeof props.onRet === 'function' && status !== 'venter' && status !== 'gemmer' &&
         h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ret': '',
           onClick: () => props.onRet(session.id) }, 'Ret'))

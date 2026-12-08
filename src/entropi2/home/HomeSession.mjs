@@ -229,6 +229,7 @@ export default function HomeSession(props) {
           hentIgen: !indlaeser && (fejl || offline) && typeof props.onRetryProgram === 'function' ? () => hentIgen(false) : undefined }
       })(),
       gem: saet => homeGem(latest.current.onLogSet)(saet),
+      onFilmSet: typeof props.onFilmSet === 'function' && (typeof props.onLogSet === 'function' || typeof props.setLogInputs === 'function') ? () => latest.current.onFilmSet() : undefined,
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
