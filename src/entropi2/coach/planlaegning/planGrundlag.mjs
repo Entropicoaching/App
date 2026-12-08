@@ -1,7 +1,7 @@
 import { calendarDay, calendarDaysBetween, addCalendarDays } from '../../../calendarDate.js'
 import { parseInputNumber } from '../../../inputValues.js'
 import { mainLiftName } from '../../../exerciseSetView.js'
-import { estimatedOneRepMax, erTungtSaet, erDeloadBlok } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadBlok, erAntagetSaet } from '../../../exerciseProgress.js'
 import { explicitRpe } from '../../../dataEnough.mjs'
 import { visibleRpeNote } from '../../../rpeEvidence.mjs'
 import { mentionsPain } from '../../../coachBriefingRules.js'
@@ -77,7 +77,7 @@ function logRows(source, athleteId, block, plan) {
     if (positions.has(key) && positions.get(key).signature !== signature ||
         r.id != null && ids.has(r.id) && ids.get(r.id) !== signature) return null
     if (r.id != null) ids.set(r.id, signature)
-    positions.set(key, { signature, day, weight, reps, skipped: r.skipped === true, note, rating, ex,
+    positions.set(key, { signature, day, weight, reps, skipped: r.skipped === true, note, rating, ex, antaget: erAntagetSaet(r),
       lift: mainLiftName(ex.name), key })
   }
   return [...positions.values()].sort((a, b) => a.day.localeCompare(b.day) || a.key.localeCompare(b.key))
@@ -122,7 +122,7 @@ export function planGrundlag(input = {}, now) {
     const points = weeks.map((week, i) => {
       const rows = logs?.filter(r => r.lift === lift && r.ex.week === i && !r.skipped)
       const rated = rows?.filter(r => r.rating !== null) ?? []
-      const estimates = (rows ?? []).filter(r => text(plan.weeks[i].block_name ?? block.name) &&
+      const estimates = (rows ?? []).filter(r => !r.antaget && text(plan.weeks[i].block_name ?? block.name) &&
         r.weight > 0 && erTungtSaet(r.ex.name, r.reps) &&
         !erDeloadBlok(plan.weeks[i].block_name ?? block.name))
         .map(r => ({ value: estimatedOneRepMax(r.weight, r.reps), zone: r.reps <= 3 ? '1–3' : r.reps <= 5 ? '4–5' : '6–8' }))

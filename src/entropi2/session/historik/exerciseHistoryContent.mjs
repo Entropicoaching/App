@@ -45,8 +45,8 @@ export function exerciseHistoryContent(h, props = {}) {
         h('ol', { style: { margin: 0, paddingLeft: 24 } }, ...model.sets.map((s, i) =>
           h('li', { key: i, style: { paddingBlock: 6, lineHeight: 1.5 } },
             h('time', { dateTime: s.day }, s.date), ' · ',
-            `${n(s.weight)} kg × ${s.reps}${s.rpe == null ? '' : ` @ RPE ${n(s.rpe)}`}`)))),
-      Curve(h, { points: model.curve }),
+            `${n(s.weight)} kg × ${s.reps}${s.rpe == null ? '' : ` @ RPE ${n(s.rpe)}`}${s.antaget ? ' (antaget)' : ''}`)))),
+      model.curve.length ? Curve(h, { points: model.curve }) : null,
       h('details', null, h('summary', { style: { minHeight: 44, paddingBlock: 10, boxSizing: 'border-box', cursor: 'pointer' } }, 'Om historikken'),
         h('p', null, 'Op til otte seneste bekræftede sæt, nyeste først. Tunge sæt har 1–8 gentagelser; lette sæt og deload er udeladt. Kun denne øvelses id vises.'),
         h('p', null, 'Estimeret 1RM beregnes med Epley: kg × (1 + gentagelser / 30). Det er et skøn, ikke et testet maksimum. Afstanden mellem datoer følger kalenderen.'))),

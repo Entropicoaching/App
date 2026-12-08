@@ -1,4 +1,4 @@
-import { estimatedOneRepMax, erTungtSaet, erDeloadLog } from '../../../exerciseProgress.js'
+import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erAntagetSaet } from '../../../exerciseProgress.js'
 
 const decimal = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 10 })
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -22,6 +22,7 @@ function timestamp(value) {
 // matching across program IDs. Missing athlete_id is rejected, never inferred.
 // Heavy = existing <=8 reps rule, excluding light set names and deload blocks.
 // Curve = best Epley estimate per Copenhagen day among the latest eight sets.
+// Ordre 3313: a set saved as "Pas lavet" stays in the list (antaget: true) but has no e1RM and no curve point.
 export function exerciseHistory(input = {}) {
   if (input.enabled !== true) return { status: 'off' }
   const { athleteId, exerciseId, exerciseName, logs, now, error, pendingSyncKeys = [], parkedSets = [] } = input
@@ -45,18 +46,19 @@ export function exerciseHistory(input = {}) {
         !Number.isSafeInteger(row.set_number) || row.set_number < 1 ||
         (!missingRpe && (rpe == null || rpe > 10))) { omitted++; continue }
     if (!erTungtSaet(name, reps) || erDeloadLog(row)) continue
-    const e1rm = estimatedOneRepMax(weight, reps)
-    if (!(e1rm > 0)) { omitted++; continue }
+    const antaget = erAntagetSaet(row)
+    const e1rm = antaget ? null : estimatedOneRepMax(weight, reps)
+    if (!antaget && !(e1rm > 0)) { omitted++; continue }
     // Same persisted ID or identical event is never counted twice.
     const identity = typeof row.id === 'string' && row.id ? row.id : JSON.stringify([at, row.set_number, weight, reps, rpe])
     if (seen.has(identity)) continue
     seen.add(identity)
-    sets.push({ at, weight, reps, rpe, setNumber: row.set_number, e1rm,
+    sets.push({ at, weight, reps, rpe, setNumber: row.set_number, e1rm, antaget,
       day: dayFormat.format(at), date: dateFormat.format(at) })
   }
   sets.sort((a, b) => b.at - a.at || b.setNumber - a.setNumber || b.weight - a.weight || b.reps - a.reps)
   const recent = sets.slice(0, 8), best = new Map()
-  for (const set of recent) {
+  for (const set of recent.filter(s => !s.antaget)) {
     const previous = best.get(set.day)
     if (!previous || set.e1rm > previous.e1rm) best.set(set.day, set)
   }
