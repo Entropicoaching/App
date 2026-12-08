@@ -42,7 +42,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3351p: 3347, 3349 og 3350 samlet maalt 1031856; tallet haevet 982000 -> 983000 (maalt/1,05 rundet op).
 // ORDRE 3361: kosten i Entropi 2 laeser egne foedevarer og databaseskabeloner; main 1030752, grenen 1031312 (+560); tallet haevet 982000 -> 983000.
 // ORDRE 3362p: coach 3357+3358+3359 og kost 3361 samlet maalt 1033084; tallet haevet 983000 -> 984000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 984000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3369p: 3363+3364+3367 samlet maalt 1033290; tallet haevet 984000 -> 985000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 985000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
