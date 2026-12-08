@@ -53,7 +53,8 @@ export function pasDag(session, week, allWeeks, now) {
 // Ordre 3255: fast note på sæt gemt med "Pas lavet", så coach og check-in kan skelne et antaget sæt fra et logget.
 export const PAS_LAVET_NOTE = 'Pas lavet'
 
-const logget = (logs, exId, n) => (Array.isArray(logs) ? logs : []).some(l => l && l.exercise_id === exId && l.set_number === n)
+const loggetRaekke = (logs, exId, n) => (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === exId && l.set_number === n)
+const logget = (logs, exId, n) => loggetRaekke(logs, exId, n) != null
 
 // De sæt, der mangler i passet, med planens tal. input har samme form som atletens felter i dagens pas.
 export function planlagteSaet(session, exerciseLogs, parsePlannedRpe) {
@@ -84,17 +85,19 @@ export const programGem = logSet => saet => logSet(saet.exerciseId, saet.setNumb
 // planned: alle planlagte sæt; done: sæt med en række (logget eller sprunget over).
 export function pasStatus(session, exerciseLogs) {
   // Ordre 3284: sæt uden reps-tal (AMRAP, frit) tæller ikke med i "lavet"; skrivSelv er dem, der stadig mangler.
-  let planned = 0, done = 0, taelleligt = 0, taellDone = 0, skrivSelv = 0
+  // Ordre 3297: udenAntal er øvelser uden læseligt sætantal (giver 0 sæt); sprunget er sæt med en række, der er sprunget over.
+  let planned = 0, done = 0, taelleligt = 0, taellDone = 0, skrivSelv = 0, udenAntal = 0, sprunget = 0
   for (const ex of Array.isArray(session?.exercises) ? session.exercises : []) {
     const sets = antal(ex?.sets), tal = planReps(ex?.reps) != null
+    if (sets === 0) udenAntal++
     planned += sets
     for (let n = 1; n <= sets; n++) {
-      const l = logget(exerciseLogs, ex?.id, n)
-      if (l) done++
+      const l = loggetRaekke(exerciseLogs, ex?.id, n)
+      if (l) { done++; if (l.skipped === true) sprunget++ }
       if (tal) { taelleligt++; if (l) taellDone++ } else if (!l) skrivSelv++
     }
   }
-  return { planned, done, skrivSelv, lavet: taelleligt > 0 && taellDone >= taelleligt }
+  return { planned, done, skrivSelv, udenAntal, sprunget, lavet: taelleligt > 0 && taellDone >= taelleligt }
 }
 
 export function pasTitel(session, index) {
