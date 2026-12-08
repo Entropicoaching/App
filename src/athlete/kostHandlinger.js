@@ -17,6 +17,7 @@ import { shiftDate, unitsForFood } from '../athleteShared.js'
 import { mealTemplateItems } from './kostSkabeloner.mjs'
 import { LOCAL_FOODS } from './lokaleFoedevarer.js'
 import { parseInputNumber, nutritionValues, finiteTotal, calendarTime } from './kostNumbers.mjs'
+import { calendarDay } from '../calendarDate.js'
 
 export function lavKostHandlinger({
   amount, athlete, createFood, customFoods, editGrams, editMacros, historicalMealLogs, kostDate,
@@ -65,7 +66,7 @@ export function lavKostHandlinger({
         .from('meal_logs')
         .select(dataEnoughEnabled() ? 'id, date, meal, kcal, protein, carb, fat' : 'date, kcal')
         .eq('athlete_id', athleteId)
-        .gte('date', from.toISOString().slice(0, 10))
+        .gte('date', calendarDay(from))
         .order('date'),
       onReadError('Kosthistorikken', athleteId),
     )
@@ -82,7 +83,7 @@ export function lavKostHandlinger({
         .from('meal_logs')
         .select('meal, kcal, protein, carb, fat, date')
         .eq('athlete_id', athleteId)
-        .gte('date', from.toISOString().slice(0, 10))
+        .gte('date', calendarDay(from))
         .order('date', { ascending: false }),
       onReadError('Hyppige fødevarer', athleteId),
     )

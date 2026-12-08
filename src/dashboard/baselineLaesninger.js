@@ -12,6 +12,7 @@ import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
 import { hentVideoHistorikPrLoeft } from './videoHistorikPrLoeft.mjs'
 import { planlagteReps, taellerIKg, logTegn } from './afvigelse'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion'
+import { calendarDay } from '../calendarDate.js'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords'
 import { danskDag } from '../danskDato'
 
@@ -253,7 +254,7 @@ export function lavLaesninger({
   // Kun dagens træningslogs. Beskedindbakken drives af fetchLatestMessages,
   // så vi ikke henter de samme beskeder gennem to parallelle dataveje.
   async function fetchTodayActivity() {
-    const todayStr = new Date().toISOString().slice(0, 10)
+    const todayStr = calendarDay()
     const { data, error } = await supabase.from('exercise_logs')
       .select('athlete_id, logged_at')
       .gte('logged_at', todayStr)
