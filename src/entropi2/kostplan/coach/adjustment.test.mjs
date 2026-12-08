@@ -65,11 +65,14 @@ test('coverage edges are owned by the calculation: 20/28 passes, 19/28 fails; 10
   assert.equal(portalAdjustment(h), null)
 })
 
-test('duplicate weighing days are excluded and Copenhagen dates use the existing weight parser', () => {
+test('two weighings on one day give the days lowest and Copenhagen dates use the existing weight parser', () => {
   const f = adjustmentFixture()
   f.receipt.weightLogs.push({ ...f.receipt.weightLogs.at(-1), id: 'synthetic-duplicate-day', weight: 350 })
-  assert.equal(proposal(f).evidence.trend.count, 27)
+  assert.equal(proposal(f).evidence.trend.count, 28)
   assert.equal(portalAdjustment(f).nutrition.weightKg, 80)
+  f.receipt.weightLogs.at(-1).weight = 79
+  assert.equal(proposal(f).evidence.trend.count, 28)
+  assert.equal(portalAdjustment(f).nutrition.weightKg, 79)
   f.receipt.weightLogs.at(-1).logged_at = '2026-11-04wrong'
   assert.equal(proposal(f).evidence.trend.count, 28)
   assert.equal(portalAdjustment(f).nutrition.weightKg, 80)

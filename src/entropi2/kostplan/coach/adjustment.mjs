@@ -34,9 +34,9 @@ export function portalAdjustment(options = {}) {
   const weights = r.weightLogs.map(row => ({ date: loggedDay(row.logged_at),
     kg: parseInputNumber(row.weight) }))
   const valid = weights.filter(row => day(row.date) && row.date >= r.from && row.date <= date && row.kg >= 25 && row.kg <= 350)
-  const counts = new Map()
-  for (const row of valid) counts.set(row.date, (counts.get(row.date) ?? 0) + 1)
-  const latest = valid.filter(row => counts.get(row.date) === 1).sort((a, b) => b.date.localeCompare(a.date))[0]
+  // 3225: two weigh-ins on one day give the day's lowest, like the athlete's calculation.
+  const latest = valid.reduce((best, row) => !best || row.date > best.date
+    || (row.date === best.date && row.kg < best.kg) ? row : best, null)
   if (!latest) return null
   // Exclude today's confirmations: the existing diary only confirms past days.
   const dietDays = confirmedMealDays(r.mealLogs.filter(row => row.date < date))
