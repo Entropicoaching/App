@@ -5,6 +5,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import EnkelUge from './EnkelUge.mjs'
 import { programGem } from './enkelPas.mjs'
 import { writeSessionRating } from '../home/homeSessionRating.mjs'
+import { ugeLinje } from './enkelFremgang.mjs'
 import { isEnkelVisning, laesRetSignal, kanGaaTilHjem, gaaTilHjem } from '../../enkelVisning.js'
 import { programUge } from '../home/checkinAabnerUge.mjs'
 import { homeCheckInScope } from '../home/homeCheckInModel.mjs'
@@ -50,6 +51,7 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     tomTekst: props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined, hentIgen,
     checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, parsePlannedRpe: props.parsePlannedRpe,
     allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
+    ugeLinje: paaFerie ? null : ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }),
     gem: programGem(props.logSet),
     // Ordre 3327: samme regel som Hjem (HomeSession rateSession): saveFeedback vinder, ellers homeSessionRating. Ikke coachens egen træning.
     vurder: props.coachOwnTraining === true ? undefined : (id, rating, comment) => typeof props.saveFeedback === 'function'

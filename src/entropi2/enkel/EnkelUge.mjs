@@ -84,6 +84,8 @@ export default function EnkelUge(props) {
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
     h('h2', { style: s.heading }, 'Ugens program'),
+    // Ordre 3335: samme ugelinje som fuld Hjem.
+    !props.tomBudskab && props.ugeLinje && h('p', { role: 'status', 'data-enkel-fremgang': '', style: { ...s.text, margin: '0 0 12px' } }, props.ugeLinje),
     // Ordre 3288: coachens ugenote, som i Program og på Hjem.
     !props.tomBudskab && week?.coach_note && h('p', { 'data-enkel-ugenote': '', style: s.text }, week.coach_note),
     // Ordre 3263: samme linje som Hjems (1669); kun ved ulæste, ét tryk åbner samtalen.
