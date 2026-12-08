@@ -590,7 +590,7 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     // Svigter åbningen (gem i gang, kostloggen ikke skrivbar), siges det; et nyt tryk prøver igen.
     setNotReady(!foodGate?.current || foodEntry?.openFoodLog?.(trackerFold?.current) !== true)
   }, [custom, layerOpen])
-  const waterLog = h(WaterDayLog, { ...water, compact: quick && !layerOpen })
+  const waterLog = h(WaterDayLog, { key: 'vand', ...water, compact: quick && !layerOpen })
   const kids = [].concat(children)
   const ugeAt = kids.findIndex(k => (k?.key ?? k?.props?.key) === 'din-uge')
   return h('div', { style: { textAlign: 'left' } },
