@@ -1,6 +1,6 @@
 import { estimatedOneRepMax, erAntagetSaet } from '../../exerciseProgress.js'
 import { adaptPublicContract } from './publicContract.mjs'
-import { MAIN_LIFTS } from './weekOverview.mjs'
+import { MAIN_LIFTS, e1rmOrder } from './weekOverview.mjs'
 
 // Pure read of the existing loaded logs, with the adapter's validation and
 // local edit/undo ownership. No freshness/evidence gate: these are recorded
@@ -19,7 +19,7 @@ export function personalRecords(props = {}, now = new Date()) {
         .filter(r => r.value > 0 && Number.isFinite(r.value))
       if (!sets.length) continue
       const heaviest = [...sets].sort((a, b) => b.weight - a.weight || b.reps - a.reps || a.date.localeCompare(b.date))[0]
-      const bestEstimate = [...sets].sort((a, b) => b.value - a.value || b.weight - a.weight || a.date.localeCompare(b.date))[0]
+      const bestEstimate = [...sets].sort((a, b) => e1rmOrder(a.value, b.value) || b.weight - a.weight || a.date.localeCompare(b.date))[0]
       lifts.push({ lift, heaviest, bestEstimate })
     }
   }
