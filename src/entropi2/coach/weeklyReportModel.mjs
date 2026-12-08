@@ -28,7 +28,10 @@ function nutritionDays(props, data) {
     seen.add(row.id)
     if (typeof row.meal === 'string' && row.meal.trimStart().startsWith('[appData2-day-v1]')) continue
     const protein = parseInputNumber(row.protein), kcal = parseInputNumber(row.kcal)
-    if (typeof row.meal !== 'string' || !row.meal.trim() || protein === null || kcal === null) return result
+    if (typeof row.meal !== 'string' || !row.meal.trim()) return result
+    // Ordre 3396: meal_logs.protein/kcal kan være null; kun den ene række springes over, aldrig hele holdet.
+    if (row.protein == null || row.kcal == null) continue
+    if (protein === null || kcal === null) return result
     if (!totals.has(row.athlete_id)) totals.set(row.athlete_id, new Map())
     const days = totals.get(row.athlete_id), sum = days.get(row.date) || { protein: 0, kcal: 0 }
     sum.protein += protein; sum.kcal += kcal
