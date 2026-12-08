@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { nutritionWeek } from './nutritionWeek.mjs'
 import { coachNutritionLines } from '../coach/coachNutrition.mjs'
+import { medKvitteringer } from '../coach/coachProductionFixture.mjs'
 import { mount, nodes, one, text } from './reactFixture.mjs'
 
 registerHooks({ resolve(specifier, context, next) {
@@ -25,7 +26,11 @@ function fixture(count = 3) {
         meal: 'Synthetic meal', kcal: 2430, protein: 152 })) } }
 }
 const render = props => mount(KostMaal, props).render()
-const coach = p => coachNutritionLines(p, p.today, [p.athlete], true).get(p.athlete.id)
+// 3283: coachens linje tæller kun bekræftede hele dage før i dag, så rækkerne får kvitteringer; atletens uge tæller i dag med.
+const sealed = p => !Array.isArray(p.coachNutrition?.rows) || p.coachNutrition.rows.some(r => !r || typeof r !== 'object') ? p
+  : { ...p, coachNutrition: { ...p.coachNutrition, rows: medKvitteringer(p.coachNutrition.rows, p.today) } }
+const coach = p => coachNutritionLines(sealed(p), p.today, [p.athlete], true).get(p.athlete.id)
+const utenIDag = p => ({ ...p, coachNutrition: { ...p.coachNutrition, rows: p.coachNutrition.rows.filter(r => r.date !== p.today) } })
 
 test('missing data and fewer than three distinct logged days stay hidden', () => {
   assert.equal(nutritionWeek(), null)
@@ -52,11 +57,13 @@ test('exactly three days render a neutral whole-number line next to existing goa
 })
 
 test('daily sums divide by logged days, never number of meals or seven', () => {
-  const p = fixture(4)
-  p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'extra', kcal: 400, protein: 20 })
+  const p = fixture(5)
+  p.coachNutrition.rows.push({ ...p.coachNutrition.rows[1], id: 'extra', kcal: 400, protein: 20 })
   const result = nutritionWeek(p)
-  assert.equal(result.days, 4); assert.equal(result.kcal, 2530); assert.equal(result.protein, 157)
-  for (const key of ['days', 'kcal', 'protein']) assert.equal(result[key], coach(p)[key])
+  assert.equal(result.days, 5); assert.equal(result.kcal, 2510); assert.equal(result.protein, 156)
+  // Coachen udelader i dag: samme regning på de fire hele dage.
+  const hele = nutritionWeek(utenIDag(p))
+  for (const key of ['days', 'kcal', 'protein']) assert.equal(hele[key], coach(p)[key])
 })
 
 test('appData2 metadata contributes neither a day nor nutrients', () => {
@@ -84,10 +91,12 @@ test('zero, comma decimals and numeric syntax use the existing nutrition parser'
   for (const [kcal, protein, expectedKcal, expectedProtein] of [
     ['2430,5', '152,5', 2430.5, 152.5], [0, 0, 0, 0], ['+2e3', '.5', 2000, 0.5],
   ]) {
-    const p = fixture(4); p.coachNutrition.rows.forEach(r => Object.assign(r, { kcal, protein }))
+    const p = fixture(5); p.coachNutrition.rows.forEach(r => Object.assign(r, { kcal, protein }))
     const result = nutritionWeek(p)
     assert.equal(result.kcal, expectedKcal); assert.equal(result.protein, expectedProtein)
-    assert.equal(result.kcal, coach(p).kcal); assert.equal(result.protein, coach(p).protein)
+    // Kvitteringen kræver tal i kcal (som i databasen); tekst som '2430,5' bekræftes aldrig for coachen.
+    if (typeof kcal === 'number') { assert.equal(result.kcal, coach(p).kcal); assert.equal(result.protein, coach(p).protein) }
+    else assert.equal(coach(p), undefined)
   }
   const p = fixture(); p.coachNutrition.rows.forEach(r => { r.kcal = '2430,5'; r.protein = '152,5' })
   assert.match(nutritionWeek(p).text, /2\.431 kcal \/ 153 g protein/)

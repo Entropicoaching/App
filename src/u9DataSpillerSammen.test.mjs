@@ -20,6 +20,7 @@ import { sessionCounts } from './entropi2/u3/sessionCounts.mjs'
 import { fakeU3Client } from './entropi2/u3/fakeU3Client.mjs'
 import { weeklyReportModel as coachReportModel } from './entropi2/coach/weeklyReportModel.mjs'
 import { coachNutritionLines } from './entropi2/coach/coachNutrition.mjs'
+import { medKvitteringer } from './entropi2/coach/coachProductionFixture.mjs'
 import { adaptCoachState } from './entropi2/coach/coachModel.mjs'
 import { nutritionWeek, nutritionBasis } from './entropi2/kostMaal/nutritionWeek.mjs'
 import { hovedloeftStatus } from './coachFremgang.js'
@@ -122,7 +123,7 @@ function coachProps(now) {
           sessions: { id: r.exercises.sessions.id, session_order: r.exercises.sessions.session_order,
             weeks: { week_number: r.exercises.sessions.weeks.week_number } } } })) } },
     coachNutrition: { coachId: COACH, day, athleteIds: [ATLET], state: 'ready', complete: true, from, through: day,
-      rows: meals.filter(m => m.date >= from && m.date <= day), targets: [{ athlete_id: ATLET, kcal_target: 2800, protein_target: 180 }] },
+      rows: medKvitteringer(meals.filter(m => m.date >= from && m.date <= day), day), targets: [{ athlete_id: ATLET, kcal_target: 2800, protein_target: 180 }] },
   }
 }
 
@@ -257,10 +258,10 @@ test('U9 data: kost for samme syv dage er ens i Fremgang (Min uge og ugerapport)
   // Atletens ugerapport i Fremgang tæller kostdage i den aktuelle uge; søndag er det samme uge.
   const sunday = athleteProps(uge3, SOENDAG)
   assert.equal(athleteReportModel(sunday, sunday.now).mealDays, kost.days)
-  // Onsdag 11. nov. bruger visningerne bevidst forskellige vinduer: coachen 5. til 11. nov. (fem dage),
-  // atletens ugerapport kun den aktuelle uge 9. til 11. nov. (tre dage). Det er ikke et misforhold.
+  // Onsdag 11. nov. bruger visningerne bevidst forskellige vinduer: coachen 5. til 11. nov. (fem dage med kost, men kun de
+  // fire bekræftede hele dage før i dag tæller, 3283), atletens ugerapport kun den aktuelle uge 9. til 11. nov. (tre dage). Det er ikke et misforhold.
   const wednesday = coachProps(NU)
   const wData = adaptCoachState(wednesday, new Date(NU))
-  assert.equal(coachNutritionLines(wednesday, '2026-11-11', wData.athletes, wData.rosterReady).get(ATLET).days, 5)
+  assert.equal(coachNutritionLines(wednesday, '2026-11-11', wData.athletes, wData.rosterReady).get(ATLET).days, 4)
   assert.equal(athleteReportModel(athleteProps(uge4, NU), new Date(NU)).mealDays, 3)
 })

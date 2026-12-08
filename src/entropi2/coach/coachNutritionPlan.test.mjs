@@ -9,6 +9,7 @@ import { historyFixture, uuid } from '../kostplan/dailyReference.fixture.mjs'
 import { tableNames } from '../kostplan/coach/activation.fixture.mjs'
 import { mineDataWithPlan } from '../analysis/analysisMineData.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
+import { medKvitteringer } from './coachProductionFixture.mjs'
 
 const coachId = 'synthetic-plan-coach', athlete = 'synthetic-plan-athlete', today = '2026-11-17'
 const context = () => ({ coachId, day: today, athleteIds: [athlete] })
@@ -23,7 +24,7 @@ function setup({ archived = false, noPlan = false, planFails = false, rows = log
     f.plan(1, '2026-11-01', 'godkendt', athlete); f.version(10, uuid(1), '2026-11-01', 1, 2000, 150, carbFat[0] ?? 0, carbFat[1]); f.approve(10, uuid(1), '2026-11-01T10:00:00Z', athlete)
     if (archived) { f.plan(2, '2026-11-10', 'arkiveret', athlete); f.version(12, uuid(2), '2026-11-10', 1, 2000, 150); f.approve(12, uuid(2), '2026-11-10T10:00:00Z', athlete) }
   }
-  const db = nutritionDatabase(rows, { goals: [{ id: athlete, kcal_target: 2400, protein_target: 150 }] })
+  const db = nutritionDatabase(medKvitteringer(rows, today), { goals: [{ id: athlete, kcal_target: 2400, protein_target: 150 }] })
   const client = { from(table) {
     if (!tableNames.includes(table)) return db.client.from(table)
     if (planFails) throw Error('Syntetisk planfejl')

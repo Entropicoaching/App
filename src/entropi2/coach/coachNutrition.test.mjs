@@ -3,20 +3,24 @@ import assert from 'node:assert/strict'
 import CoachScreen, { CoachView } from './CoachScreen.mjs'
 import AthleteOverview from './AthleteOverview.mjs'
 import { DEFAULT_ENTROPI2_COACH, coachHomeModel } from './coachModel.mjs'
+import { medKvitteringer } from './coachProductionFixture.mjs'
 
 const today = '2026-11-02'
-const days = ['2026-10-27', '2026-10-28', '2026-10-29', '2026-11-02']
+const days = ['2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30']
 function fixture() {
   return { session: { user: { id: 'owner-1' } },
     readContext: { coachId: 'owner-1', day: today, athleteIds: ['athlete-1'] },
     athletes: [{ id: 'athlete-1' }], loading: false, loadError: false,
     coachNutrition: { coachId: 'owner-1', day: today, athleteIds: ['athlete-1'],
       from: '2026-10-27', through: today, state: 'ready', complete: true,
-      rows: days.map((date, i) => ({ id: `meal-${i}`, athlete_id: 'athlete-1', date,
-        meal: 'Syntetisk måltid', kcal: 2000, protein: 100 })),
+      rows: medKvitteringer(days.map((date, i) => ({ id: `meal-${i}`, athlete_id: 'athlete-1', date,
+        meal: 'Syntetisk måltid', kcal: 2000, protein: 100 })), today),
       targets: [{ athlete_id: 'athlete-1', kcal_target: 2400, protein_target: 150 }] } }
 }
-const model = (p, day = today) => coachHomeModel(p, day)
+// 3283: kostlinjen tæller kun bekræftede hele dage; prøverne ændrer rækkerne bagefter, så kvitteringerne tegnes om her.
+const forsegl = (p, day) => !Array.isArray(p?.coachNutrition?.rows) ? p : { ...p, coachNutrition: { ...p.coachNutrition,
+  rows: medKvitteringer(p.coachNutrition.rows.filter(r => !String(r?.id).startsWith('kvit-')), day) } }
+const model = (p, day = today) => coachHomeModel(forsegl(p, day), day)
 const line = p => model(p).nutrition.get('athlete-1')
 // React stores children in props; the hermetic adapter uses a children field.
 // Ordre 1692: atletens kostlinje står i rækken i Dine atleter (en komponent); udvid den, som visningen gør.
@@ -45,15 +49,15 @@ test('all meals sum before dividing by logged days', () => {
   assert.equal(line(p).kcal, 2100); assert.equal(line(p).protein, 105)
 })
 test('many meals on only three days stay silent', () => {
-  const p = fixture(); p.coachNutrition.rows.pop()
+  const p = fixture(); p.coachNutrition.rows.splice(3, 1)
   p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'extra' })
   assert.equal(line(p), undefined)
 })
-test('seven days use seven as denominator', () => {
+test('six whole days use seven as the window and six as denominator', () => {
   const p = fixture()
-  for (const date of ['2026-10-30', '2026-10-31', '2026-11-01'])
+  for (const date of ['2026-10-31', '2026-11-01'])
     p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: date, date })
-  assert.equal(line(p).days, 7); assert.equal(line(p).kcal, 2000)
+  assert.equal(line(p).days, 6); assert.equal(line(p).kcal, 2000)
 })
 test('missing target rows display Ingen mål endnu', () => {
   const p = fixture(); p.coachNutrition.targets = []; assert.match(line(p).text, /Ingen mål endnu · mod profilens mål$/)
@@ -65,7 +69,7 @@ for (const value of [undefined, null, '', 0, -1, 'bad', Infinity, false]) test(`
   assert.equal(line(p).proteinReachedDays, null)
 })
 test('decimal strings follow existing app number parser', () => {
-  const p = fixture(); p.coachNutrition.rows.forEach(r => { r.kcal = '2000,5'; r.protein = '100.5' })
+  const p = fixture(); p.coachNutrition.rows.forEach(r => { r.kcal = 2000.5; r.protein = '100.5' })
   assert.equal(line(p).kcal, 2000.5); assert.match(line(p).text, /2001 kcal \/ 101 g/)
 })
 test('zero nutrient values are valid logged days', () => {
@@ -115,7 +119,7 @@ for (const [label, mutate] of Object.entries(invalid)) test(`${label} hides the 
   assert.equal(nutritionNodes(CoachView({ ...p, enabled: true, today })).length, 0)
 })
 test('confirmation metadata neither adds days nor nutrients', () => {
-  const p = fixture(); p.coachNutrition.rows.pop()
+  const p = fixture(); p.coachNutrition.rows.splice(3, 1)
   p.coachNutrition.rows.push({ id: 'receipt', athlete_id: 'athlete-1', date: today,
     meal: '[appData2-day-v1][]', kcal: 9999, protein: 9999 })
   assert.equal(line(p), undefined)
@@ -132,7 +136,7 @@ test('multiple athletes stay separate including no-action athletes', () => {
   assert.equal(model(p).nutrition.get('athlete-2').kcal, 1000)
   assert.equal(line(p).kcal, 2000)
   assert.equal(model(p).actions.length, 0)
-  assert.equal(nutritionNodes(CoachView({ ...p, enabled: true, today })).length, 2)
+  assert.equal(nutritionNodes(CoachView({ ...forsegl(p, today), enabled: true, today })).length, 2)
 })
 test('one line per athlete only in overview, no inbox duplication', () => {
   const p = fixture()
@@ -146,7 +150,7 @@ test('Danish day at UTC midnight boundary controls scope', () => {
 test('seven calendar days across DST are inclusive', () => {
   const p = fixture(); const day = '2026-10-26'
   p.readContext.day = day; Object.assign(p.coachNutrition, { day, from: '2026-10-20', through: day })
-  p.coachNutrition.rows.forEach((r, i) => { r.date = ['2026-10-20', '2026-10-24', '2026-10-25', day][i] })
+  p.coachNutrition.rows.forEach((r, i) => { r.date = ['2026-10-20', '2026-10-24', '2026-10-25', '2026-10-21'][i] })
   assert.equal(model(p, '2026-10-25T23:30:00Z').nutrition.size, 1)
 })
 test('OFF boundary does not read props, model or start hooks', () => {
@@ -195,12 +199,12 @@ test('confirmation on a logged day cannot contribute to protein attainment', () 
   assert.match(line(p).text, / · Protein nået 0 af 4 dage · mod profilens mål$/)
 })
 
-test('all seven days in the window count; inputs stay unchanged', () => {
+test('all six whole days in the window count; inputs stay unchanged', () => {
   const p = fixture()
-  for (const date of ['2026-10-30', '2026-10-31', '2026-11-01'])
+  for (const date of ['2026-10-31', '2026-11-01'])
     p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: date, date, protein: 150 })
   const before = structuredClone(p)
-  assert.match(line(p).text, / · Protein nået 3 af 7 dage · mod profilens mål$/)
+  assert.match(line(p).text, / · Protein nået 2 af 6 dage · mod profilens mål$/)
   assert.deepEqual(p, before)
 })
 
