@@ -232,6 +232,7 @@ export default function HomeSession(props) {
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       // Ordre 3327: vurderingen efter "Pas lavet" bruger Hjems egen skriver (rateSession ovenfor, homeSessionRating.mjs).
       vurder: typeof latest.current.rateSession === 'function' ? (id, rating, note) => latest.current.rateSession?.(id, rating, note) : undefined,
+      onFilmSet: typeof props.onFilmSet === 'function' && (typeof props.onLogSet === 'function' || typeof props.setLogInputs === 'function') ? () => latest.current.onFilmSet() : undefined,
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
