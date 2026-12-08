@@ -40,5 +40,7 @@ test('2920: dagens måltider står lige under Kostmål, og gennemsnittet siger a
   const syv = renderToStaticMarkup(React.createElement(KostMaal, lav(7)))
   assert.doesNotMatch(syv, /dage logget\)/)
   assert.match(syv, /7 loggede dage/)
-  assert.doesNotMatch(renderToStaticMarkup(React.createElement(KostMaal, lav(2))), /Seneste 7 dage: gns|dage logget\)/)
+  // 3393: snittet vises fra 2 loggede dage (samme tærskel som weekText); 1 dag er ikke et snit.
+  assert.match(renderToStaticMarkup(React.createElement(KostMaal, lav(2))), /2 af 7 dage logget\)/)
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(KostMaal, lav(1))), /Seneste 7 dage: gns|dage logget\)/)
 })

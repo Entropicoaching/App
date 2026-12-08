@@ -65,9 +65,9 @@ test('actual copied strength model distinguishes plateau, drop and missing weeks
   assert.match(getSignalExplanation('fald i e1RM').explanation, /mere end 5 %/)
 })
 
-test('actual copied nutrition model uses seven logged dates, including older history', () => {
-  const dates = ['2026-10-01', '2026-10-03', '2026-10-10', '2026-10-19',
-    '2026-10-27', '2026-11-01', '2026-11-03']
+test('actual copied nutrition model uses seven logged dates within the last 14 days', () => {
+  const dates = ['2026-10-21', '2026-10-23', '2026-10-25', '2026-10-27',
+    '2026-10-30', '2026-11-01', '2026-11-03']
   const meals = dates.map((date, i) => ({ date, meal: 'Syntetisk måltid',
     kcal: 100, protein: i < 4 ? 7 : 10, carb: 5, fat: 2 }))
   const goals = { kcal_target: 100, protein_target: 10 }
@@ -77,6 +77,7 @@ test('actual copied nutrition model uses seven logged dates, including older his
   assert.equal(nutritionTrend(meals.slice(1), goals, dates.at(-1)).signal, null)
   assert.equal(nutritionTrend(meals, null, dates.at(-1)).signal, null)
   assert.match(getSignalExplanation(result.signal).dataBasis, /Uregistrerede dage tælles ikke som nul/)
+  assert.match(getSignalExplanation(result.signal).dataBasis, /seneste 14 dage/)
 })
 
 test('actual copied weight model requires two changes in the same direction', () => {
