@@ -111,7 +111,9 @@ export function mealsModel(rows, athleteId, today) {
   // 2353: dagens navne, så "Jeg spiste som i går" ikke kopierer et planmåltid, der allerede er logget.
   // 3289: dagens protein (samme rækker) til Enkel visnings protein mod plan.
   const todayProtein = Math.round(todayRows.reduce((sum, row) => sum + (Number.isFinite(Number(row.protein)) ? Number(row.protein) : 0), 0))
-  return { status: 'ready', today: todayRows.length, todayNames: todayRows.map(row => String(row.meal ?? '')), todayProtein, yesterday }
+  // 3342: dagens kcal fra samme rækker, til Enkel visnings kostlinje uden plan.
+  const todayKcal = Math.round(todayRows.reduce((sum, row) => sum + (Number.isFinite(Number(row.kcal)) ? Number(row.kcal) : 0), 0))
+  return { status: 'ready', today: todayRows.length, todayNames: todayRows.map(row => String(row.meal ?? '')), todayProtein, todayKcal, yesterday }
 }
 
 // Første sæt uden coachens vægt forudfyldes med sidste pas for samme øvelse.
