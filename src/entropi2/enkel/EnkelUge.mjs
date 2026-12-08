@@ -107,7 +107,9 @@ export default function EnkelUge(props) {
       h('h3', { style: { ...s.heading, fontSize: 19 } }, tom.titel), tom.tekst && h('p', { style: s.text }, tom.tekst)),
     !tom && sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
     // Ordre 3267: ved programfejl eller gemt program uden net kan atleten hente igen, som på Hjem.
-    !tom && sessions.length === 0 && typeof props.hentIgen === 'function' && h('button', { type: 'button', style: s.primary, 'data-enkel-hent-igen': '',
+    // Ordre 3354: med pas og et program, der kan være gammelt eller ikke hentet, står samme tekst og knap over passene.
+    !tom && sessions.length > 0 && typeof props.hentIgen === 'function' && props.tomTekst && h('p', { role: 'status', 'data-enkel-gammelt': '', style: s.text }, props.tomTekst),
+    !tom && typeof props.hentIgen === 'function' && (sessions.length === 0 || props.tomTekst) && h('button', { type: 'button', style: s.primary, 'data-enkel-hent-igen': '',
       onClick: props.hentIgen }, 'Hent igen'),
     !tom && forrige.length > 0 && h('section', { 'data-enkel-forrige-uge': '', 'aria-label': 'Fra sidste uge' },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, 'Fra sidste uge'),

@@ -18,3 +18,17 @@ test('uden hentIgen eller med pas er der ingen knap', () => {
   assert.doesNotMatch(render(null, { tomTekst: 'x' }), /Hent igen/)
   assert.doesNotMatch(render(week, { hentIgen: () => {} }), /Hent igen/)
 })
+
+// Ordre 3354: med pas og gemt/gammelt program står teksten og knappen over passene; uden fejl intet.
+test('med pas og gemt program står linjen og knappen over passene', () => {
+  const tekst = 'Opdatér programmet, når du har net, før du registrerer et pas.'
+  const html = render(week, { tomTekst: tekst, hentIgen: () => {} })
+  assert.match(html, /data-enkel-gammelt[^>]*>Opdatér programmet/)
+  assert.match(html, /data-enkel-hent-igen[^>]*>Hent igen</)
+  assert.ok(html.indexOf('data-enkel-hent-igen') < html.indexOf('data-enkel-pas='))
+})
+
+test('med pas uden fejl er der hverken linje eller knap', () => {
+  const html = render(week, { tomTekst: undefined, hentIgen: undefined })
+  assert.doesNotMatch(html, /data-enkel-gammelt|Hent igen/)
+})
