@@ -33,6 +33,10 @@ export default function EnkelUge(props) {
     props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
       style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
+    // Ordre 3266: samme linje som Hjem om stævne, blok slut og næste uge; højst én ad gangen.
+    props.kommer && (props.kommer.aabn ? h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
+      'data-enkel-kommer': props.kommer.art, onClick: props.kommer.aabn }, props.kommer.tekst)
+      : h('p', { role: 'status', style: s.text, 'data-enkel-kommer': props.kommer.art }, props.kommer.tekst)),
     typeof props.checkinLinje === 'function' && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-checkin-linje': '',
       onClick: props.checkinLinje }, 'Ugen er klaret. Gå til check-in'),
     tom && h('div', { 'data-enkel-tom': '', role: 'status' },

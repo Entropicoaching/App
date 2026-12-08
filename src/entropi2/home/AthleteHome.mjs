@@ -11,7 +11,7 @@ import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
 import HomeCheckIn, { MERE_GRUPPE } from './HomeCheckIn.mjs'
 import QuickLogs from './QuickLogs.mjs'
 import { calendarDay } from '../../calendarDate.js'
-import { renderStaevneHome } from '../../athlete/staevneHome.mjs'
+import { renderStaevneHome, staevneHome } from '../../athlete/staevneHome.mjs'
 import { isMeetDay } from './HomeStaevnedag.mjs'
 import { readHomeReadiness, homeWeekSnapshot } from './homeTrackingRead.mjs'
 import AthleteWeek from '../tracking/ugeatlet/AthleteWeek.mjs'
@@ -98,6 +98,19 @@ export function tomBudskab(kind, athlete) {
   const holiday = holidayEnd(athlete?.vacation_until)
   return { titel: holiday ? `Du er på ferie til ${holiday.until}` : labels.holiday,
     tekst: holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.' }
+}
+
+// Ordre 3266: Enkel visning viser én linje om det, der kommer (stævne går forud, så blokken er slut, så næste uge), med Hjems tekster.
+// Stævnedagen har sit eget kort (HomeStaevnedag); coachens egen træning og læsning/fejl giver intet, som på Hjem.
+export function kommerBudskab(props, kind, now) {
+  if (props.coachOwnTraining === true || props.sessionReadOnly || props.programLoading || props.programError || props.offlineSnapshotAt != null) return null
+  const athlete = props.athlete
+  const meetDay = Boolean(athlete?.id) && props.readOnly !== true && isMeetDay(athlete, now)
+  const staevne = meetDay ? null : staevneHome({ enabled: true, athlete, currentWeek: props.currentWeek, now })
+  if (staevne) return { art: 'staevne', tekst: `${staevne.countdown} · Se Stævne`, rute: 'stævnedag' }
+  if (kind === 'no-next' && blokSlut(props.allWeeks, calendarDay(now))) return { art: 'blok-slut', tekst: 'Blokken er slut. Din coach lægger næste blok.' }
+  const uge = naesteUgeKlar({ allWeeks: props.allWeeks, currentWeek: props.currentWeek, now })
+  return uge ? { art: 'naeste-uge', tekst: 'Næste uges program er klar · Se ugen', rute: 'program', ugeId: uge.id } : null
 }
 
 export default function AthleteHome(props) {

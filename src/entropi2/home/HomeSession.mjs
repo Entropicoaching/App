@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import AthleteHome, { tomBudskab } from './AthleteHome.mjs'
+import AthleteHome, { tomBudskab, kommerBudskab } from './AthleteHome.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
@@ -166,7 +166,14 @@ export default function HomeSession(props) {
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
-      tomBudskab: tomBudskab(homeModel({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }).kind, props.athlete),
+      ...(() => { // Ordre 3266
+        const nu = props.now ?? props.getNow?.() ?? new Date(), art = homeModel({ ...props, now: nu }).kind
+        const kommer = kommerBudskab(props, art, nu)
+        return { tomBudskab: tomBudskab(art, props.athlete), kommer: kommer && { ...kommer,
+          aabn: kommer.rute && typeof props.setTab === 'function' ? () => {
+            if (kommer.ugeId != null) { try { sessionStorage.setItem('entropi-se-ugen-2909', String(kommer.ugeId)) } catch { /* uden signal åbner Program som før */ } }
+            latest.current.setTab(kommer.rute) } : undefined } }
+      })(),
       tomTekst: props.programLoading ? 'Indlæser dit program…' : props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined,
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
