@@ -77,6 +77,23 @@ function e2Generation(owner, on) {
   return generation
 }
 
+// Ordre 3419: PostgREST giver højst 1000 rækker pr. svar. Et svar med præcis 1000 rækker kan være
+// afskåret; så hentes resten side for side med samme forespørgsel. Fejler en side, er svaret en fejl
+// (data null), så et halvt billede aldrig vises som helt. Samme regel som src/supabaseSider.mjs; her
+// lokalt, fordi prøveharnesserne låser denne fils importer.
+async function medResten(build, first, side = 1000, loft = 20000) {
+  if (first?.error || !Array.isArray(first?.data) || first.data.length !== side) return first
+  const rows = first.data.slice()
+  while (rows.length < loft) {
+    let page
+    try { page = await build().range(rows.length, rows.length + side - 1) } catch (error) { page = { data: null, error } }
+    if (page?.error || !Array.isArray(page?.data)) return { data: null, error: page?.error || new Error('Side mangler') }
+    rows.push(...page.data)
+    if (page.data.length < side) break
+  }
+  return { ...first, data: rows }
+}
+
 export function lavLaesninger({
   coachTabCleanup = false, blokFremgang = false,
   coachMeetSoon = false, setCoachMeetData = () => {},
@@ -222,12 +239,16 @@ export function lavLaesninger({
   // fra forsidens kritiske kæde uden at ændre hvad der vises.
   async function fetchAthleteActivityLogs(athleteIds) {
     if (!athleteIds.length) return
-    const { data } = await readCoachActivity(coachActions, athleteIds, setCoachActionsStatus, () => readMorningSource(coachMorning, 'logs', athleteIds, setCoachMorningData, () => supabase
+    // Ordre 3419: over 1000 sæt hentes resten side for side; før mistede atleter uden for de
+    // første 1000 rækker "sidst logget" og ugens pas. id gør siderne stabile ved ens logged_at.
+    const build = () => supabase
       .from('exercise_logs')
       .select('athlete_id, logged_at, rpe_actual, note, exercises(sessions(id))')
       .in('athlete_id', athleteIds)
       .eq('skipped', false)
-      .order('logged_at', { ascending: false }), morningStartDay))
+      .order('logged_at', { ascending: false })
+      .order('id')
+    const { data } = await readCoachActivity(coachActions, athleteIds, setCoachActionsStatus, () => readMorningSource(coachMorning, 'logs', athleteIds, setCoachMorningData, async () => medResten(build, await build()), morningStartDay))
     if (!data) return
     const lastLogMap = {}
     for (const log of data) {
@@ -271,10 +292,13 @@ export function lavLaesninger({
 
   async function fetchAthleteWeekSummaries(athleteIds) {
     if (!athleteIds.length) return
-    const { data } = await supabase
+    // Ordre 3419: over 1000 uger hentes resten side for side (se medResten).
+    const build = () => supabase
       .from('weeks')
       .select('athlete_id, week_number, block_name, start_date, sessions(id)')
       .in('athlete_id', athleteIds)
+      .order('id')
+    const { data } = await medResten(build, await build())
     if (!data) return
     const summary = {}
     for (const w of data) {
