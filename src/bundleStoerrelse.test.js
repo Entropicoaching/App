@@ -35,6 +35,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3326: Pas lavet-reglen i weekSessions (adresseretSomPasLavet) lægger ca. 180 bytes til; samlet maalt 1028131; tallet haevet 979000 -> 980000.
 // ORDRE 3327: vurdering 1 til 5 efter Pas lavet i enkel visning (enkelVurdering.mjs i de lazy enkel-chunks); samlet maalt 1029044.
 // ORDRE 3330p: 3326, 3327 og 3328 samlet maalt 1029388; tallet haevet 979000 -> 981000 (maalt/1,05 rundet op).
+// ORDRE 3331: seneste besked og videosvar som tekst i Enkel visning (senesteBesked.mjs i lazy chunk, senesteVideoSvar); samlet maalt 1028327 (+1380); tallet haevet 979000 -> 980000.
 const TAL = { samletGzipJs: 981000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

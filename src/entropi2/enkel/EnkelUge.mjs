@@ -3,6 +3,7 @@
 // Ét tryk gemmer alle manglende sæt med planens tal gennem den almindelige sætskriver (gem); "Fortryd" i 10 s.
 // "Ret" åbner det almindelige pas. Ingen sætlogning, timer, RPE-felter eller ekstra kort her.
 import { createElement as h, useEffect, useRef, useState } from 'react'
+import { senesteBeskedLinjer } from './senesteBesked.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
 import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
@@ -26,6 +27,7 @@ export default function EnkelUge(props) {
     return () => { globalThis.removeEventListener?.('pagehide', flush); flush() }
   }, [])
   const { week, exerciseLogs, parsePlannedRpe, readOnly } = props
+  const senesteBesked = props.senesteBesked ?? senesteBeskedLinjer(props.messages, props.athleteId)
   const sessions = (Array.isArray(week?.sessions) ? week.sessions : []).filter(se => Array.isArray(se?.exercises) && se.exercises.length > 0)
   // Ordre 3265: uden program eller på ferie står Hjems budskab i stedet for passene (ingen "Pas lavet" under ferie).
   const tom = props.tomBudskab
@@ -85,6 +87,11 @@ export default function EnkelUge(props) {
     props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
       style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
+    // Ordre 3331: coachens seneste besked og videosvar som tekst, også når de er læst; ét tryk åbner samtalen.
+    ...[['besked', senesteBesked.besked, 'Seneste besked fra din coach'], ['video', senesteBesked.video, 'Svar på din video']]
+      .filter(([, tekst]) => tekst && typeof props.onBesked === 'function').map(([art, tekst, titel]) =>
+        h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
+          'data-enkel-seneste': art, onClick: props.onBesked }, h('strong', null, titel), h('br'), tekst)),
     // Ordre 3266: samme linje som Hjem om stævne, blok slut og næste uge; højst én ad gangen.
     props.kommer && (props.kommer.aabn ? h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
       'data-enkel-kommer': props.kommer.art, onClick: props.kommer.aabn }, props.kommer.tekst)

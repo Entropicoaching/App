@@ -210,6 +210,7 @@ export default function HomeSession(props) {
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
+      messages: props.messages, athleteId,
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
       ...(() => { // Ordre 3266
         const nu = props.now ?? props.getNow?.() ?? new Date(), art = homeModel({ ...props, now: nu }).kind
