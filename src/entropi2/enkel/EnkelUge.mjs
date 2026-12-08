@@ -4,13 +4,14 @@
 // "Ret" åbner det almindelige pas. Ingen sætlogning, timer, RPE-felter eller ekstra kort her.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { homeStyles as s } from '../home/homeStyles.mjs'
-import { lavPasLavet, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
+import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
 
 export const FORTRYD_SEKUNDER = 10
 
 export default function EnkelUge(props) {
   const latest = useRef(props); latest.current = props
   const [, setTick] = useState(0)
+  const [bekraeft, setBekraeft] = useState(null)
   const ctl = useRef(null)
   if (!ctl.current) ctl.current = lavPasLavet({ gem: saet => latest.current.gem(saet),
     ventetid: props.ventetid ?? FORTRYD_SEKUNDER * 1000, timers: props.timers ?? globalThis,
@@ -28,23 +29,34 @@ export default function EnkelUge(props) {
   const kanGemme = readOnly !== true && typeof props.gem === 'function'
   // Ordre 3262: "Fra sidste uge" (mandag) bruger samme kort og samme skriver; forrige uges pas har ingen logs og intet "Ret".
   const forrige = Array.isArray(props.forrigeUge) ? props.forrigeUge : []
+  const nu = typeof props.getNow === 'function' ? props.getNow() : props.now ?? new Date()
   const pas = (session, i, logs, ret) => {
+    // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
+    const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
     const status = ctl.current.status(session.id)
     const { lavet } = pasStatus(session, logs)
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
+      dag === 'idag' && h('p', { 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
       h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
         h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
           h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
-          h('br'), planLinje(ex, parsePlannedRpe)))),
+          h('br'), planLinje(ex, parsePlannedRpe),
+          ex.note && h('div', { 'data-enkel-note': '', style: { fontStyle: 'italic', marginTop: 2 } }, ex.note)))),
       status === 'venter' ? h('div', { 'data-enkel-venter': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
             onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
         : status === 'gemmer' ? h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, 'Gemmer passet…')
         : lavet || status === 'gemt' ? h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, 'Pas lavet ✓')
+        : kanGemme && dag === 'kommer' && bekraeft === session.id ? h('div', { 'data-enkel-bekraeft': '' },
+          h('p', { role: 'status', style: { ...s.text, margin: '16px 0 8px' } }, 'Passet ligger senere i ugen. Har du lavet det nu?'),
+          h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-bekraeft-ja': '',
+            onClick: () => { setBekraeft(null); ctl.current.tryk(session.id, planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe)) } }, 'Ja, pas lavet'),
+          h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-bekraeft-nej': '', onClick: () => setBekraeft(null) }, 'Nej'))
         : kanGemme && h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
-          onClick: () => ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
+          onClick: () => dag === 'kommer' ? setBekraeft(session.id)
+            : ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) },
           'Pas lavet'),
       ret && typeof props.onRet === 'function' && status !== 'venter' && status !== 'gemmer' &&
         h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ret': '',
@@ -53,6 +65,8 @@ export default function EnkelUge(props) {
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
     h('h2', { style: s.heading }, 'Ugens program'),
+    // Ordre 3288: coachens ugenote, som i Program og på Hjem.
+    !props.tomBudskab && week?.coach_note && h('p', { 'data-enkel-ugenote': '', style: s.text }, week.coach_note),
     // Ordre 3263: samme linje som Hjems (1669); kun ved ulæste, ét tryk åbner samtalen.
     props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
       style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },

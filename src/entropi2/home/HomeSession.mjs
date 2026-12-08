@@ -190,7 +190,7 @@ export default function HomeSession(props) {
       h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
-      parsePlannedRpe: props.parsePlannedRpe, forrigeUge,
+      parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
