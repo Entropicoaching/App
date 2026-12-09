@@ -71,7 +71,9 @@ export default function WaterDayLog({ enabled = false, athleteId, date, client, 
   useEffect(() => {
     if (serverMl == null || !controller?.isCurrent() || seeded.current === scope) return
     const snap = controller.snapshot()
-    if (snap.status !== 'ready' && snap.status !== 'saved') return
+    // 3545: også med en ulæselig post på telefonen lægges databasens vand ind; ellers overskriver
+    // første tryk dagens total i databasen med telefonens lille total.
+    if (snap.status !== 'ready' && snap.status !== 'saved' && snap.status !== 'unreadable') return
     seeded.current = scope
     // Over 10.000 ml lægges forskellen ind i flere poster, så totalen ikke bliver mindre end databasens.
     let rest = serverMl - snap.totalMl, added = false
