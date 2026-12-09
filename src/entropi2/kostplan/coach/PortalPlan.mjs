@@ -34,6 +34,16 @@ export function dagTilRaekker(dag) {
   return meals.map((_, i) => raekker[i] ?? [{ foodId: '', grams: '' }])
 }
 
+// 3557: the editor's unsaved meal choices as rows for a fresh editor. Null when they do not fit the form.
+function maaltiderTilRaekker(planMeals) {
+  const ids = new Set(FOODS.map(food => food.id))
+  if (planMeals.length > meals.length || planMeals.some(meal => !meal.items.length || meal.items.length > 12
+    || meal.items.some(item => !ids.has(item.food?.id)))) return null
+  const text = value => value === undefined || value === null ? '' : String(value)
+  return meals.map((_, i) => planMeals[i]?.items.map(item => ({ foodId: item.food.id, grams: text(item.grams),
+    minGrams: text(item.minGrams), maxGrams: text(item.maxGrams) })) ?? [{ foodId: '', grams: '' }])
+}
+
 // Mounted only in the enabled coach tab. The keyed parent resets all local UI
 // immediately on coach, athlete or date changes; opening does not write anything.
 export default function PortalPlan(props = {}) {
@@ -92,6 +102,16 @@ function ScopedPortalPlan(props) {
   const disclosure = React.useRef(null)
   const [refresh, setRefresh] = React.useState(0)
   const [date, setDate] = React.useState(props.date)
+  // 3557: a profile change still opens a fresh editor on the new basis, but the unsaved
+  // meal choices of the open editor move into it instead of vanishing without a word.
+  const unsaved = React.useRef(null)
+  const [profileCarry, setProfileCarry] = React.useState(null)
+  const basis = JSON.stringify([props.athlete.age, props.athlete.bodyweight, props.athlete.goal, profileCalculation(props.athlete, date)])
+  if (opened && (profileCarry?.date !== date || profileCarry.basis !== basis)) {
+    const changed = profileCarry?.date === date
+    setProfileCarry({ date, basis, prefill, changed, rows: changed ? unsaved.current?.() ?? null : null })
+  }
+  const carried = profileCarry?.changed && profileCarry.date === date && profileCarry.prefill === prefill ? profileCarry : null
   // The disclosure needs no effect before interaction. A host ref retires launch
   // callbacks synchronously at detachment, including StrictMode ref replays.
   // U10b: with the host's own client, Claude's week comes first and the manual
@@ -135,7 +155,8 @@ function ScopedPortalPlan(props) {
     } },
     h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Kostplan'),
     h('style', { dangerouslySetInnerHTML: { __html: formCss } }),
-    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
+    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, prefillRows: carried?.rows ?? (prefill?.date === date ? prefill.rows : null),
+      profileCarried: Boolean(carried), carriedRows: Boolean(carried?.rows), unsaved, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
       key: JSON.stringify([date, prefill?.date === date ? prefill.rows : null, props.athlete.age, props.athlete.bodyweight, props.athlete.goal,
         profileCalculation(props.athlete, date)]) }))]
   const status = [
@@ -255,6 +276,9 @@ function PlanEditor(props) {
   const current = React.useRef(true)
   const liveController = React.useRef(opened.controller)
   React.useLayoutEffect(() => {
+    if (props.unsaved) props.unsaved.current = () => snapshot.meals.length ? maaltiderTilRaekker(snapshot.meals) : rows
+  }, [props.unsaved, snapshot, rows])
+  React.useLayoutEffect(() => {
     current.current = true; liveController.current = opened.controller
     return () => { current.current = false }
   }, [opened.controller])
@@ -267,6 +291,12 @@ function PlanEditor(props) {
           if (current.current && !live.busy && !live.activationPending && planDate(value)) props.onDate(value)
         } })),
     h('p', { role: 'status' }, `Kladden og aktiveringen gælder ${props.date}. Gem hver dato og aktivér den særskilt. Datoændring åbner datoens senest gemte kladde; ugemte rettelser følger ikke med.`),
+    props.profileCarried && h('p', { role: 'status', 'data-profil-aendret': true },
+      'Atletens profil (alder, kropsvægt, mål eller træning) er ændret, mens editoren var åben. Målene er beregnet igen ud fra den nye profil. '
+      + (props.carriedRows && !opened.restored
+        ? 'Dine ugemte måltidsvalg er bevaret nedenfor; generér forslaget igen.'
+        : opened.restored ? 'Den senest gemte kladde er indlæst; ændringer efter sidste gem kunne ikke bevares, fordi målene skal beregnes igen.'
+          : 'Dine måltidsvalg kunne ikke overføres; vælg dem igen.')),
     props.date > props.today && h('p', { 'data-future-plan': true },
       'Fremtidig plandag: grundlaget nedenfor er den aktuelt kendte profil, herunder eventuelt oplyst træningsbelastning. Det bekræfter ikke fremtidens træning, dagsform eller indtag. Fremtidigt indtag er ukendt; dagens kostregistrering er ikke evidens for denne dato. Ingen nye tal anbefales automatisk ved datovalg.'),
     h(PlanActivation, { controller: opened.controller, athleteId: props.athlete.id, date: props.date,
