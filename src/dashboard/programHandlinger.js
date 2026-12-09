@@ -237,11 +237,23 @@ export function lavProgramHandlinger({
     showFlash(coachTabCleanup ? `${hvad} blev ikke gemt. Prøv igen.` : `Kunne ikke gemme ${hvad.toLowerCase()}: ${error.message}`, 'error')
   }
 
+  // 3598: ugenummeret skal være et helt tal fra 1 og op, som ingen anden uge bruger.
+  // Ellers gemmes intet, og coachen får én besked.
+  function gyldigtUgenummer(raw, ownId = null) {
+    const text = String(raw ?? '').trim()
+    const num = /^\d+$/.test(text) ? Number(text) : NaN
+    if (Number.isSafeInteger(num) && num >= 1 && !weeks.some(w => w.id !== ownId && Number(w.week_number) === num)) return num
+    showFlash('Ugenummeret skal være et helt tal fra 1 og op, som ikke er brugt.', 'error')
+    return null
+  }
+
   async function addWeek() {
     const nextNum = weeks.length > 0 ? Math.max(...weeks.map(w => w.week_number)) + 1 : 1
+    const weekNumber = String(weekForm.week_number ?? '').trim() ? gyldigtUgenummer(weekForm.week_number) : nextNum
+    if (weekNumber == null) return false
     const { data: ny, error } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
-      week_number: weekForm.week_number ? parseInt(weekForm.week_number) : nextNum,
+      week_number: weekNumber,
       block_name: weekForm.block_name || null,
       coach_note: weekForm.coach_note || null,
       block_description: weekForm.block_description || null,
@@ -256,8 +268,10 @@ export function lavProgramHandlinger({
   }
 
   async function updateWeek(weekId) {
+    const weekNumber = gyldigtUgenummer(weekForm.week_number, weekId)
+    if (weekNumber == null) return false
     const { error } = await supabase.from('weeks').update({
-      week_number: parseInt(weekForm.week_number),
+      week_number: weekNumber,
       block_name: weekForm.block_name || null,
       coach_note: weekForm.coach_note || null,
       block_description: weekForm.block_description || null,
