@@ -281,7 +281,7 @@ export default function HomeSession(hostProps) {
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
-    : h(AthleteHome, { ...props, sessionRootRef: root, sessionLoading: loading,
+    : h(AthleteHome, { ...props, logsHentes: props.exerciseLogsLoading === true && logsHentetUge.current !== props.currentWeek?.id, logsFejl: props.exerciseLogsError === true, sessionRootRef: root, sessionLoading: loading,
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
       onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }),
     // Ordre 3336: samme "Ny rekord" som fuld Hjem, 3 dage.
