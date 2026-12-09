@@ -38,6 +38,9 @@ export default function EnkelUge(props) {
   // Ordre 3262: "Fra sidste uge" (mandag) bruger samme kort og samme skriver; forrige uges pas har ingen logs og intet "Ret".
   const forrige = Array.isArray(props.forrigeUge) ? props.forrigeUge : []
   const nu = typeof props.getNow === 'function' ? props.getNow() : props.now ?? new Date()
+  // Ordre 3563: mens ugens sæt hentes, eller hentningen fejlede, er listen tom; "Pas lavet" ville da skrive planens tal
+  // oven i sæt, atleten allerede har logget. Ugens knapper venter derfor, til sættene er hentet.
+  const logsUkendt = props.logsHentes === true || props.logsFejl === true
   const pas = (session, i, logs, ret) => {
     // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
@@ -64,6 +67,7 @@ export default function EnkelUge(props) {
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
             onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
         : status === 'gemmer' ? h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, 'Gemmer passet…')
+        : ret && logsUkendt && !lavet && status !== 'gemt' ? null
         : status === 'fejl' && kanGemme ? h('div', { 'data-enkel-fejl': '' },
           h('p', { role: 'alert', style: { ...s.text, margin: '16px 0 8px', color: '#e0795f' } }, 'Passet blev ikke gemt. Prøv igen'),
           h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
@@ -125,6 +129,10 @@ export default function EnkelUge(props) {
     !tom && sessions.length > 0 && typeof props.hentIgen === 'function' && props.tomTekst && h('p', { role: 'status', 'data-enkel-gammelt': '', style: s.text }, props.tomTekst),
     !tom && typeof props.hentIgen === 'function' && (sessions.length === 0 || props.tomTekst) && h('button', { type: 'button', style: s.primary, 'data-enkel-hent-igen': '',
       onClick: props.hentIgen }, 'Hent igen'),
+    !tom && sessions.length > 0 && kanGemme && logsUkendt && h('p', { role: props.logsFejl === true ? 'alert' : 'status', 'data-enkel-logs': props.logsFejl === true ? 'fejl' : 'henter', style: s.text },
+      props.logsFejl === true ? 'Dine sæt kunne ikke hentes. "Pas lavet" kan bruges, når de er hentet.' : 'Henter dine sæt…'),
+    !tom && sessions.length > 0 && kanGemme && props.logsFejl === true && typeof props.hentLogsIgen === 'function' && h('button', { type: 'button', style: s.primary,
+      'data-enkel-logs-igen': '', onClick: props.hentLogsIgen }, 'Hent igen'),
     !tom && forrige.length > 0 && h('section', { 'data-enkel-forrige-uge': '', 'aria-label': 'Fra sidste uge' },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, 'Fra sidste uge'),
       ...forrige.map((session, i) => pas(session, i, [], false))),
