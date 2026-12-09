@@ -393,7 +393,10 @@ export function lavProgramHandlinger({
   }
 
   async function updateSession(sessionId) {
-    const { error } = await supabase.from('sessions').update({ title: sessionForm.title, weekday: sessionForm.weekday ?? null }).eq('id', sessionId)
+    // 3562: tom eller blank titel beholder passets gamle titel i stedet for at gemme et pas uden navn.
+    const gammel = (weeks || []).flatMap(w => w.sessions || []).find(s => s.id === sessionId)
+    const title = (sessionForm.title || '').trim() ? sessionForm.title : (gammel?.title || 'Træning')
+    const { error } = await supabase.from('sessions').update({ title, weekday: sessionForm.weekday ?? null }).eq('id', sessionId)
     if (error) { visSkrivefejl('Træningen', error); return }
     setEditingSession(null)
     fetchWeeks(selectedAthlete.id)
@@ -540,7 +543,7 @@ export function lavProgramHandlinger({
   }
 
   function canonicalName(typed) {
-    if (!typed.trim()) return typed
+    if (!typed.trim()) return ''
     const lower = typed.trim().toLowerCase()
     const match = exerciseLibrary.find(e => e.name.toLowerCase() === lower)
     return match ? match.name : typed.trim()
@@ -602,8 +605,10 @@ export function lavProgramHandlinger({
       const sat = { ...ex, ...direkte }
       felter = { name: sat.name, sets: parseInt(sat.sets) || null, reps: sat.reps || null, intensity: sat.intensity || null, note: sat.note || null }
     } else {
+      // 3562: tomt eller blankt navn beholder øvelsens gamle navn.
+      const gammel = (weeks || []).flatMap(w => w.sessions || []).flatMap(x => x.exercises || []).find(e => e.id === exerciseId)
       felter = {
-        name: canonicalName(exerciseForm.name),
+        name: canonicalName(exerciseForm.name) || gammel?.name || 'Øvelse',
         sets: parseInt(exerciseForm.sets) || null,
         reps: exerciseForm.reps || null,
         intensity: buildIntensity(),
