@@ -38,6 +38,9 @@ export async function retAtletMail({ athlete, email, client = supabase } = {}) {
   return { ok: true, athlete: opdateret, besked: 'Mailen er gemt. Kopiér invitationen igen, så atleten får den nye mail.' }
 }
 
+// Handlerne bygges i hvert render, så låsen mod dobbelt oprettelse ligger her (ordre 3595).
+let opretterAtlet = false
+
 export function lavAtletHandlinger({
   askConfirm, editData, emptyNewAthlete, exerciseLibrary, fetchAthletePRs, fetchMeetPlan,
   fetchMeetResults, fetchWarmupTemplates, meetPlanForm, meetResultForm, newAthlete, openProfile,
@@ -95,13 +98,27 @@ export function lavAtletHandlinger({
 
   async function addAthlete() {
     if (!newAthlete?.name?.trim()) return
+    // Andet tryk under gem gør intet, også fra en nyere render-udgave af handlerne (ordre 3595).
+    if (opretterAtlet) return
+    opretterAtlet = true
     setSaving(true)
+    try {
+      await opretAtlet()
+    } catch (thrown) {
+      showFlash('Kunne ikke oprette atlet: ' + danskFejl(thrown, 'prøv igen.'), 'error')
+    } finally {
+      opretterAtlet = false
+      setSaving(false)
+    }
+  }
+
+  async function opretAtlet() {
     const na = newAthlete
     const num = v => parseInputNumber(v)
     const int = v => inputInteger(v)
     const invalid = ['bodyweight', 'height', 'weightClass', 'squat', 'bench', 'deadlift', 'ohp'].some(k => !optionalInput(na[k]) && num(na[k]) === null) ||
       ['age', 'kcal_target', 'protein_target'].some(k => !optionalInput(na[k]) && int(na[k]) === null)
-    if (invalid || (!optionalInput(na.competition_date) && calendarTime(na.competition_date) === null)) { showFlash('Brug gyldige tal i atletens felter.', 'error'); setSaving(false); return }
+    if (invalid || (!optionalInput(na.competition_date) && calendarTime(na.competition_date) === null)) { showFlash('Brug gyldige tal i atletens felter.', 'error'); return }
     const { data, error } = await supabase.from('athletes').insert({
       coach_id: session.user.id,
       name: na.name.trim(),
@@ -148,7 +165,6 @@ export function lavAtletHandlinger({
     } else {
       showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
-    setSaving(false)
   }
 
   async function saveEdit() {
