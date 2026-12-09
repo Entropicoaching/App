@@ -20,7 +20,7 @@ function fakeClient(net) {
       inserts.push(value)
       const run = async () => {
         if (net.mode === 'off') throw new TypeError('Failed to fetch')
-        if (net.mode === 'server') return { data: null, error: { code: '42501', message: 'nej' } }
+        if (net.mode === 'server') return { data: null, status: 400, error: { code: '22P02', message: 'nej' } }
         if (rows.some(row => row.id === value.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } }
         rows.push({ ...value }); return { data: [{ id: value.id }], error: null }
       }

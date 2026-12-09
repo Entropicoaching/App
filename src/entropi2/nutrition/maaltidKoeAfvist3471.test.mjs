@@ -21,8 +21,8 @@ function client(net) {
     inserts.push(value)
     const run = async () => {
       if (net.mode === 'off') throw new TypeError('Failed to fetch')
-      if (net.mode === 'afvis') return { data: null, error: { code: '42501', message: 'nej' } }
-      if (net.mode === 'status') return { data: null, error: { code: '', status: 503, message: 'nede' } }
+      if (net.mode === 'afvis') return { data: null, status: 400, error: { code: '22P02', message: 'nej' } }
+      if (net.mode === 'status') return { data: null, status: 503, error: { code: 'PGRST002', message: 'nede' } }
       return { data: [{ id: value.id }], error: null }
     }
     return { select: () => run(), then: (res, rej) => run().then(res, rej) }
