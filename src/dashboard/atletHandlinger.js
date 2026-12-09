@@ -224,7 +224,7 @@ export function lavAtletHandlinger({
       showFlash('Brug gyldige tal i resultatet.', 'error'); setSaving(false); return
     }
     const meet_type = picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom'
-    const { error: insErr } = await supabase.from('meet_results').insert({
+    const resultRow = {
       athlete_id: selectedAthlete.id,
       meet_date: f.meet_date,
       meet_name: String(f.meet_name || '').trim() || null,
@@ -233,7 +233,15 @@ export function lavAtletHandlinger({
       total: total || null,
       bodyweight: parseInputNumber(f.bodyweight),
       notes: String(f.notes || '').trim() || null,
-    })
+    }
+    // Ordre 3462: har atleten sendt dagen (entered_by athlete), overtager coachen den række (2948 regel 4)
+    // i stedet for at lægge en ekstra række for samme dag ved siden af. Fejler opslaget, indsættes som før.
+    const { data: athleteRows, error: readErr } = await supabase.from('meet_results').select('id')
+      .eq('athlete_id', selectedAthlete.id).eq('meet_date', f.meet_date).eq('entered_by', 'athlete')
+    const ownRow = !readErr && Array.isArray(athleteRows) ? athleteRows.find(r => r?.id != null) : null
+    const { error: insErr } = ownRow
+      ? await supabase.from('meet_results').update({ ...resultRow, entered_by: 'coach' }).eq('id', ownRow.id)
+      : await supabase.from('meet_results').insert(resultRow)
     if (insErr) { showFlash('Kunne ikke gemme resultat', 'error'); setSaving(false); return }
     // Opdater kun de konkurrerede løfts maks (+ status/dato) — og kun hvis det nye
     // resultat faktisk er tungere end atletens nuværende maks. Et lavere stævneløft

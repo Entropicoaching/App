@@ -10,10 +10,11 @@ const kg = value => {
 }
 
 // Coachens meet_plans-række som AthleteMeetDay's plans. Et løft uden tre gyldige forsøg er uden plan.
+// Ordre 3462: "Kun bænkpres" gemmer stadig squat og dead fra en tidligere SBD-plan; de er ikke konkurreret.
 export function plansFromMeetPlan(row) {
   return Object.fromEntries(Object.keys(LIFTS).map(lift => {
     const attempts = [1, 2, 3].map(n => kg(row?.[`${PLAN_COLUMNS[lift]}${n}`]))
-    return [lift, attempts.every(value => value !== null)
+    return [lift, (row?.meet_type !== 'bench' || lift === 'bench') && attempts.every(value => value !== null)
       ? { status: 'ready', attempts, warmup: [], openerTime: null } : { status: 'empty' }]
   }))
 }
