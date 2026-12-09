@@ -127,8 +127,10 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       committed.add(intent)
       if (disposed) return false
       if (undo?.rowId === row.id) clearUndo()
-      selectedParts.delete(row)
-      rows = kind === 'remove' ? rows.filter(r => r !== row) : rows.map(r => r === row ? { ...row, ...value } : r)
+      const wasSelected = selectedParts.delete(row)
+      const updated = kind === 'remove' ? null : { ...row, ...value }
+      rows = kind === 'remove' ? rows.filter(r => r !== row) : rows.map(r => r === row ? updated : r)
+      if (wasSelected && updated) selectedParts.add(updated)
       templates = refreshTemplates()
       phase = 'saved'; message = undoing ? 'Måltid fortrudt.' : kind === 'remove' ? 'Måltid fjernet.' : 'Måltid rettet.'; return true
     } catch {

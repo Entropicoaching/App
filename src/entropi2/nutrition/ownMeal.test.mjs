@@ -127,3 +127,18 @@ test('own meal: in-flight remote log blocks selection and local favorite save', 
   complete(true); await saving
   assert.equal(c.saveOwnMeal('Samlet'), true); assert.equal(writes.length, 1)
 })
+
+// 3552 (3520 TJEK fund 5): valget af dele følger rækkens id, når en række rettes.
+test('own meal: valgt del forbliver valgt efter rettelse af rækken', async t => {
+  const values = new Map([[key, '[]']])
+  const storage = { getItem: k => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const c = createNutritionController({ enabled: true, athlete, date, storage,
+    contracts: { load: async () => [meal(1), meal(2)], save: async () => true, update: async () => true } })
+  t.after(() => c.dispose()); await c.load()
+  select(c, 2)
+  assert.deepEqual(c.snapshot().selectedParts, [0, 1])
+  assert.equal(await c.update('row-1', { meal: 'Del 1 rettet', kcal: 20, protein: 3, carb: 4, fat: 1 }, 'ret-3552'), true)
+  assert.deepEqual(c.snapshot().selectedParts, [0, 1], 'begge dele er stadig valgt efter rettelsen')
+  assert.equal(c.saveOwnMeal('Samlet'), true)
+  assert.equal(c.snapshot().favorites[0].kcal, 30.25)
+})

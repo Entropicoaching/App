@@ -270,6 +270,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     }, { gemmer: `Fjerner ${navn}…`, gemt: `${navn} er fjernet.`, fejl: `${navn} blev ikke fjernet. Det er stadig gemt.` })
   }
   const fortrydFjern = async () => {
+    if (!fjernRef.current) return
     const { row, planMeal } = fjernRef.current
     const navn = String(row.meal ?? '').trim()
     fjernRef.current = null

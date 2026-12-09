@@ -44,7 +44,7 @@ test('review: actual mounted contracts save local favorite, remount, then insert
   assert.equal(host.querySelectorAll('input').some(n => n.getAttribute('data-focus') === 'meal-part-3'), true)
 })
 
-test('review: removing or editing a selected row cannot silently reuse obsolete values', async t => {
+test('review: removing a selected row drops it and editing keeps it with the new values', async t => {
   for (const kind of ['remove', 'update']) {
     const row = i => ({ id: 'r' + i, athlete_id: 'synthetic-review', date: '2026-11-03', meal: 'Part ' + i, kcal: 1, protein: 1, carb: 1, fat: 1 })
     let writes = 0
@@ -53,6 +53,11 @@ test('review: removing or editing a selected row cannot silently reuse obsolete 
     t.after(() => c.dispose()); await c.load(); c.toggleMealPart(0); c.toggleMealPart(1)
     if (kind === 'remove') await c.remove('r1', 'remove-part', true)
     else await c.update('r1', { ...row(1), kcal: 99 }, 'edit-part')
+    // 3552: en rettet række bliver valgt og bruger de rettede værdier; en fjernet række forlader valget.
+    if (kind === 'update') {
+      assert.equal(c.saveOwnMeal('Samlet'), true); assert.equal(c.snapshot().favorites[0].kcal, 100)
+      continue
+    }
     assert.equal(c.saveOwnMeal('Samlet'), false); assert.equal(writes, 0)
     assert.match(c.snapshot().favoriteError, /mindst to/)
   }
