@@ -29,15 +29,31 @@ const primary = { ...s.secondary, marginTop: 0, minHeight: 48 }
 // 3172: en vægt, der ikke nåede frem, ligger lokalt pr. atlet til den er sendt (med sin dag; se 3591 nedenfor).
 const offlineKey = athleteId => `entropi_offline_weight:${athleteId}`
 const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
-export function readOfflineWeight(athleteId) {
-  try { const v = JSON.parse(store()?.getItem(offlineKey(athleteId)) ?? 'null'); return v && typeof v.value === 'string' && typeof v.day === 'string' ? v : null } catch { return null }
+// 3619: køen har én plads pr. atlet og dato (en liste); det gamle format med ét objekt læses stadig.
+const validWeight = v => v && typeof v.value === 'string' && typeof v.day === 'string'
+export function readOfflineWeights(athleteId) {
+  try {
+    const v = JSON.parse(store()?.getItem(offlineKey(athleteId)) ?? 'null')
+    const byDay = new Map((Array.isArray(v) ? v : [v]).filter(validWeight).map(w => [w.day, { day: w.day, value: w.value }]))
+    return [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
+  } catch { return [] }
 }
-function keepOfflineWeight(athleteId, day, value) { try { store()?.setItem(offlineKey(athleteId), JSON.stringify({ day, value })) } catch { /* intet lager: beskeden står stadig */ } }
-function forgetOfflineWeight(athleteId) { try { store()?.removeItem(offlineKey(athleteId)) } catch { /* intet lager */ } }
+export function readOfflineWeight(athleteId) { return readOfflineWeights(athleteId)[0] ?? null }
+function writeOfflineWeights(athleteId, list) {
+  try { if (list.length) store()?.setItem(offlineKey(athleteId), JSON.stringify(list)); else store()?.removeItem(offlineKey(athleteId)) } catch { /* intet lager: beskeden står stadig */ }
+}
+function keepOfflineWeight(athleteId, day, value) { writeOfflineWeights(athleteId, [...readOfflineWeights(athleteId).filter(w => w.day !== day), { day, value }].sort((a, b) => (a.day < b.day ? -1 : 1))) }
+function forgetOfflineWeight(athleteId, day) { writeOfflineWeights(athleteId, readOfflineWeights(athleteId).filter(w => w.day !== day)) }
 // 3591: en vægt fra i går (op til en uge tilbage) sendes med sin egen dato i stedet for at blive slettet stille.
 const SEND_DAGE = 7
 const dayMs = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN }
 const sendableDay = (day, today) => day === today || (day < today && dayMs(today) - dayMs(day) <= SEND_DAGE * 86400000)
+// 3619: ældre end en uge droppes; den ældste ventende dag står i beskeden og sendes først.
+function nextOfflineWeight(athleteId, today) {
+  const list = readOfflineWeights(athleteId), keep = list.filter(w => sendableDay(w.day, today))
+  if (keep.length !== list.length) writeOfflineWeights(athleteId, keep)
+  return keep[0] ? { ...keep[0], athleteId, retry: true } : null
+}
 
 export default function TodayCard(props) {
   const { athlete, today } = props
@@ -128,8 +144,9 @@ export default function TodayCard(props) {
     if (!weightCheck || !athleteId) return
     setWeightCheck(null)
     const ok = latest.current.weightInput === ''
-    if (ok) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
     const day = weightCheck.day ?? today
+    // 3619: kun den sendte dag glemmes; en anden dag i køen venter stadig og sendes som den næste.
+    if (ok) { forgetOfflineWeight(athleteId, day); setWeightOffline(current => !current || current.day === day ? nextOfflineWeight(athleteId, today) : current); return }
     keepOfflineWeight(athleteId, day, weightCheck.value)
     setWeightOffline({ value: weightCheck.value, athleteId, day })
     // 3591: gårsdagens tal må ikke blive stående i dagens felt, hvor et tryk på Gem ville gemme det på i dag.
@@ -137,9 +154,8 @@ export default function TodayCard(props) {
   }, [weightCheck, props.weightInput, athleteId, today])
   React.useEffect(() => {
     if (!athleteId || !today) return
-    const saved = readOfflineWeight(athleteId)
-    if (saved && sendableDay(saved.day, today)) setWeightOffline({ value: saved.value, athleteId, day: saved.day, retry: true })
-    else if (saved) forgetOfflineWeight(athleteId)
+    const next = nextOfflineWeight(athleteId, today)
+    if (next) setWeightOffline(next)
   }, [athleteId, today])
   const offlineDay = weightOffline?.athleteId === athleteId && sendableDay(weightOffline?.day, today) ? weightOffline.day : null
   const offlineValue = offlineDay ? weightOffline.value : null
@@ -147,7 +163,7 @@ export default function TodayCard(props) {
     const p = latest.current
     if (!offlineValue || p.sessionReadOnly || typeof p.setWeightInput !== 'function' || typeof p.logWeight !== 'function') return
     // 3546: har dagen fået en vægt siden (fx via Kost), ville genafsendelsen rette den nyere række til den gamle værdi.
-    if (weightDone(p.weightLogs, athleteId, offlineDay)) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
+    if (weightDone(p.weightLogs, athleteId, offlineDay)) { forgetOfflineWeight(athleteId, offlineDay); setWeightOffline(nextOfflineWeight(athleteId, p.today)); return }
     p.setWeightInput(offlineValue)
     setPending(current => current ?? { kind: 'weight', value: offlineValue, resend: true, day: offlineDay })
   }, [offlineValue, offlineDay, athleteId])
@@ -155,8 +171,8 @@ export default function TodayCard(props) {
   const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, offlineDay)
   React.useEffect(() => {
     if (!doneElsewhere) return
-    forgetOfflineWeight(athleteId); setWeightOffline(null)
-  }, [doneElsewhere, athleteId])
+    forgetOfflineWeight(athleteId, offlineDay); setWeightOffline(nextOfflineWeight(athleteId, today))
+  }, [doneElsewhere, athleteId, offlineDay, today])
   // Sendes igen én gang, når kortet åbner med en gemt vægt, og hver gang nettet kommer tilbage; ikke i ring ved serverfejl.
   React.useEffect(() => {
     if (!offlineValue || !weightOffline?.retry) return
