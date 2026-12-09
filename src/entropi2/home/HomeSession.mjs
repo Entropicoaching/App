@@ -122,10 +122,11 @@ export default function HomeSession(props) {
   if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
   // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
+  // Ordre 3372: med athleteId lægges vurderingen i saveFeedbacks kø ved netfejl (svar VURDERING_I_KOE).
   if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)
     latest.current.rateSession = (sessionId, rating, comment) => typeof props.saveFeedback === 'function'
       ? props.saveFeedback(sessionId, { rating, comment: comment || null })
-      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient })
+      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient, athleteId })
   useEffect(() => {
     if (props.enabled !== true || !athleteId || !rpeWriter) return
     let active = true
@@ -171,7 +172,7 @@ export default function HomeSession(props) {
   // Ordre 3190: enkel visning (atletens valg under Mig): ugens pas som en ren liste med "Pas lavet" i stedet for Hjems kort.
   // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
   const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
-    typeof props.onLogSet === 'function' && isEnkelVisning(athleteId, props.storage)
+    typeof props.onLogSet === 'function' && isEnkelVisning(props.athlete, props.storage)
   // Ordre 3262: om mandagen læses forrige uges pas uden logs én gang (kun læsning); "Pas lavet" bruger ugens skriver.
   const [forrigeUge, setForrigeUge] = useState([])
   const forrigeVal = enkel ? forrigeUgeMandag({ allWeeks: props.allWeeks, currentWeek: props.currentWeek,

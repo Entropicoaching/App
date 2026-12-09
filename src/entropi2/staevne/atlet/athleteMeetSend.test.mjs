@@ -122,3 +122,31 @@ test('2958: Send til coach gemmer kladden først, og en fejl bevarer forsøgene'
   assert.equal(descendants(plain.tree).some(n => n.type === 'button' && textContent(n) === 'Send til coach'), false)
   assert.match(textContent(plain.tree), /sendes ikke til din coach/)
 })
+
+function sendHost(onSend) {
+  const host = createHost(AthleteMeetDay, { enabled: true, athleteId: ATHLETE, meetId: DAY, planRevision: 'p1', plans, storage: memoryStorage(), onSend })
+  const nodes = () => descendants(host.tree)
+  const radio = (index, value) => { nodes().filter(n => n.type === 'fieldset')[index].children.flatMap(descendants)
+    .find(n => n.type === 'input' && n.props.value === value).props.onChange(); host.render() }
+  const button = label => nodes().find(n => n.type === 'button' && textContent(n) === label)
+  return { host, radio, button }
+}
+
+test('3378: et forsøg ændret mens der sendes, vises ikke som sendt', async () => {
+  let release
+  const { host, radio, button } = sendHost(() => new Promise(resolve => { release = () => resolve({ status: 'sent' }) }))
+  radio(0, 'good')
+  const sending = button('Send til coach').props.onClick(); host.render()
+  radio(0, 'miss')
+  release(); await sending; host.render()
+  assert.doesNotMatch(textContent(host.tree), /Sendt til din coach/)
+})
+
+test('3378: Slet kladde fjerner gammel Sendt-tekst', async () => {
+  const { host, radio, button } = sendHost(async () => ({ status: 'sent' }))
+  radio(0, 'good')
+  await button('Send til coach').props.onClick(); host.render()
+  assert.match(textContent(host.tree), /Sendt til din coach/)
+  button('Slet kladde').props.onClick(); host.render()
+  assert.doesNotMatch(textContent(host.tree), /Sendt til din coach/)
+})

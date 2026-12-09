@@ -661,9 +661,11 @@ export function lavLaesninger({
     if (!athlete) return false
     setSavingReadiness(true)
     setReadinessError(null)
-    const { error, count } = await trainingDatabase.from('readiness_logs').delete({ count: 'exact' })
-      .eq('athlete_id', athlete.id).eq('logged_date', today())
-    setSavingReadiness(false)
+    let error, count
+    try {
+      ({ error, count } = await trainingDatabase.from('readiness_logs').delete({ count: 'exact' })
+        .eq('athlete_id', athlete.id).eq('logged_date', today()))
+    } catch (e) { error = e } finally { setSavingReadiness(false) }
     if (error || count === 0) {
       logFrontendError('undoReadiness fejlede', error ?? new Error('ingen række fjernet'), athlete.id)
       setReadinessError('Kunne ikke fortryde dagsformen. Tjek din forbindelse og prøv igen.')

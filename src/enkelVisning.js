@@ -2,14 +2,45 @@
 // ser sit program i overview og så antager den bare man har løftet de vægte der stod").
 // Atletens eget valg: enkel visning til eller fra. Huskes pr. atlet i localStorage, samme mønster som
 // restTimerVisning.js (storage sendes eksplicit, enhver fejl sluger sig selv). Ingen migration. Standard: fra.
-// Coachens valg pr. atlet kræver en ny kolonne; udkastet ligger i plan\3190\MIGRATION.md (Dhurva kører det).
+// Ordre 3370b: coachens valg pr. atlet ligger i athletes.enkel_visning (migration 3190, kørt 8. dec.).
+// true eller false vinder over telefonen; null giver atletens eget valg.
 const ENKEL_VISNING_PREFIX = 'entropi_enkel_visning'
 
 function enkelVisningKey(athleteId) {
   return `${ENKEL_VISNING_PREFIX}:${athleteId}`
 }
 
-export function isEnkelVisning(athleteId, storage = globalThis.localStorage) {
+// Steder, der kun kender atlet-ID'et (pausetimeren), læser coachens valg fra hukommelsen,
+// som sættes, hver gang isEnkelVisning får hele atletrækken (Hjem, Program, Mig).
+const COACH_VALG_GLOBAL = '__entropiEnkelCoach3370'
+function coachValgHukommelse() {
+  try { return globalThis[COACH_VALG_GLOBAL] || (globalThis[COACH_VALG_GLOBAL] = {}) } catch { return {} }
+}
+
+// Coachens valg for atleten: true, false eller null (atletens eget valg).
+export function coachensEnkelValg(athlete) {
+  const v = athlete && typeof athlete === 'object' ? athlete.enkel_visning : undefined
+  return typeof v === 'boolean' ? v : null
+}
+
+export function isEnkelVisning(athleteOrId, storage = globalThis.localStorage) {
+  try {
+    const rk = athleteOrId && typeof athleteOrId === 'object' ? athleteOrId : null
+    const athleteId = rk ? rk.id : athleteOrId
+    if (!athleteId) return false
+    const hukommelse = coachValgHukommelse()
+    if (rk) hukommelse[athleteId] = coachensEnkelValg(rk)
+    const coach = hukommelse[athleteId]
+    if (typeof coach === 'boolean') return coach
+    if (!storage) return false
+    return storage.getItem(enkelVisningKey(athleteId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+// Atletens eget valg på telefonen, uden coachens valg (Mig viser begge).
+export function isEgetEnkelValg(athleteId, storage = globalThis.localStorage) {
   try {
     if (!storage || !athleteId) return false
     return storage.getItem(enkelVisningKey(athleteId)) === '1'

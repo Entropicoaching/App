@@ -28,7 +28,7 @@ export function checkinLinjeVises(props, storage) {
 }
 
 export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: retLager }) {
-  const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete?.id, storage)
+  const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete ?? null, storage)
   const [retId] = useState(() => enkel ? laesRetSignal(retLager) : null)
   const [fuld, setFuld] = useState(retId !== null)
   // Ordre 3349: "Se ugen" fra Hjem viser næste uge her; signalet fjernes ved mount, og "Tilbage til denne uge" viser den aktive uge.
@@ -64,6 +64,6 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     gem: programGem(props.logSet), skipSet: props.skipSet,
     // Ordre 3327: samme regel som Hjem (HomeSession rateSession): saveFeedback vinder, ellers homeSessionRating. Ikke coachens egen træning.
     vurder: props.coachOwnTraining === true ? undefined : (id, rating, comment) => typeof props.saveFeedback === 'function'
-      ? props.saveFeedback(id, { rating, comment: comment || null }) : writeSessionRating({ sessionId: id, rating, comment }),
+      ? props.saveFeedback(id, { rating, comment: comment || null }) : writeSessionRating({ sessionId: id, rating, comment, athleteId: props.athlete?.id }),
     onRet: sessionId => { open(sessionId); setFuld(true) } })
 }

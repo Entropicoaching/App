@@ -12,9 +12,9 @@ import { spistIgenMedPlannavn } from './kostIDagModel.mjs'
 const foods = []
 const hist = (navn, kcal, protein, i) => ({ athlete_id: athleteId, date: '2026-11-04', meal: navn, kcal, protein, carb: 20, fat: 5, id: `h${i}`, created_at: `2026-11-04T1${i}:00:00Z` })
 
-async function mount(t, { rows, plan = true } = {}) {
+async function mount(t, { rows, plan = true, options } = {}) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(date + 'T12:00:00+01:00') })
-  const f = fixture(); if (plan) f.approve()
+  const f = fixture(options); if (plan) f.approve()
   f.rows.push(...rows)
   const dom = hostFixture(), root = createRoot(dom.host)
   dom.globals({ localStorage: f.storage })
@@ -72,4 +72,18 @@ test('Spist igen 2604: kcal på knappen kun når navnet står flere gange', asyn
   assert.ok(r.labelled('Spist igen: Skyr med nødder · 410 kcal'))
   assert.equal(!!r.labelled('Spist igen: Skyr med nødder'), false)
   assert.ok(r.labelled('Spist igen: Havregryn'))
+})
+
+// 3377: knappen skal også låse, mens rækken gemmes under planmåltidets navn; et andet tryk må ikke give en dobbelt række.
+test('Spist igen 3377: andet tryk, mens den første række gemmes under planmåltidets navn, giver ikke en række mere', async t => {
+  let slip
+  const hold = new Promise(resolve => { slip = resolve })
+  const r = await mount(t, { rows: [hist('Skyr med nødder', 210, 21, 0)], options: { beforeLog: async call => { if (call.action === 'insert') await hold } } })
+  const label = 'Spist igen: Skyr med nødder'
+  await r.press(r.labelled(label))
+  assert.equal(propsOf(r.labelled(label)).disabled, true)
+  await r.press(r.labelled(label))
+  slip()
+  await act(async () => { for (let i = 0; i < 12; i++) await tick() })
+  assert.deepEqual(r.inserts(), ['Frokost <syntetisk>'])
 })

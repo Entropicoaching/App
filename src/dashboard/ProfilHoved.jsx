@@ -38,7 +38,7 @@ function naesteStyrkeTilstand(prev, athleteId, svar) {
 }
 
 export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgning = false, adherenceContent = null, mobilitetCoach = false, mobilityCoachId, onMobilitySaved, mobilitetHjalp = false, coachRyd = false,
-  coachTabCleanup = false, a, activeTab, isMobile, navMenuOpen, nextPriorityItem, openCoachPriorityItem,
+  coachTabCleanup = false, enkelVisningCoach, a, activeTab, isMobile, navMenuOpen, nextPriorityItem, openCoachPriorityItem,
   priorityQueueContext, profilePriorityContext, profileReturnView, profilesLastSeen, setActiveTab, setEditing,
   setNavMenuOpen, setShowDeleteModal, setView, showFlash, unreadCounts,
 }) {
@@ -56,6 +56,31 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
     const { invitationTekst, kopierInvitation } = await import('./invitationTekst.mjs')
     const tekst = invitationTekst({ email: a.email, appAdresse: typeof __APP_ADRESSE__ === 'string' ? __APP_ADRESSE__ : '' })
     setInvitationSvar(await kopierInvitation(tekst, globalThis.navigator?.clipboard))
+  }
+  // Ordre 3370b: coachen vælger enkel visning for atleten (athletes.enkel_visning: null = atletens eget valg).
+  // Bag en prop; uden prop følger den Entropi 2-profilen (coachTabCleanup), så de gamle baselines er uændrede.
+  const visEnkelKontakt = (enkelVisningCoach ?? coachTabCleanup) === true
+  const [enkelSvar, setEnkelSvar] = useState(null)
+  const [gemmerEnkel, setGemmerEnkel] = useState(false)
+  const [enkelAtlet, setEnkelAtlet] = useState(a.id)
+  if (enkelAtlet !== a.id) { setEnkelAtlet(a.id); setEnkelSvar(null) }
+  const enkelValg = typeof a.enkel_visning === 'boolean' ? a.enkel_visning : null
+  async function gemEnkelVisning(vaerdi) {
+    if (gemmerEnkel || vaerdi === enkelValg) return
+    setGemmerEnkel(true)
+    setEnkelSvar(null)
+    try {
+      let q = supabase.from('athletes').update({ enkel_visning: vaerdi }).eq('id', a.id)
+      if (typeof mobilityCoachId === 'string' && mobilityCoachId) q = q.eq('coach_id', mobilityCoachId)
+      const { data, error } = await q.select().maybeSingle()
+      if (error || !data) { setEnkelSvar({ ok: false, besked: 'Valget blev ikke gemt. Prøv igen.' }); return }
+      setEnkelSvar({ ok: true, besked: 'Gemt. Atleten ser det næste gang appen åbnes.' })
+      onMobilitySaved?.(data)
+    } catch {
+      setEnkelSvar({ ok: false, besked: 'Valget blev ikke gemt. Prøv igen.' })
+    } finally {
+      setGemmerEnkel(false)
+    }
   }
   // Ordre 1600: coachen retter login-mailen, så længe atleten ikke er koblet. Skrivningen
   // hentes ved tryk fra atletHandlinger.js (dynamisk import, uændret importgraf), og kortet
@@ -219,6 +244,22 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
             {a.user_id === null && invitationSvar?.ok === true && String(a.email || '').trim() !== ''
               ? <details data-invitation-kopieret style={{ marginBottom: '1rem', color: '#7a7770', fontSize: '0.75rem' }}><summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>{invitationSvar.besked}&nbsp;·&nbsp;Ret login-mail</summary>{loginBlok(true)}</details>
               : loginBlok(false)}
+
+            {visEnkelKontakt && (
+              <div role="group" aria-label="Enkel visning" data-coach-enkel-visning={enkelValg === null ? 'atlet' : enkelValg ? 'til' : 'fra'} style={{ marginBottom: '1rem' }}>
+                <div style={{ ...s.fieldLabel, color: '#b8b4a8', marginBottom: '0.35rem' }}>Enkel visning</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {[[null, 'Atletens valg'], [true, 'Til'], [false, 'Fra']].map(([v, label]) => (
+                    <button key={label} type="button" aria-pressed={enkelValg === v} disabled={gemmerEnkel} onClick={() => gemEnkelVisning(v)}
+                      style={{ ...s.btnGhost, minHeight: 44, minWidth: 44, ...(enkelValg === v ? { borderColor: '#c8923a', color: '#edeae2' } : {}) }}>{label}</button>
+                  ))}
+                </div>
+                <div style={{ color: '#7a7770', fontSize: '0.75rem', lineHeight: 1.5, marginTop: '0.4rem' }}>
+                  {enkelValg === null ? 'Atleten vælger selv under Mig.' : enkelValg ? 'Atleten ser kun ugens pas og trykker "Pas lavet".' : 'Atleten ser den fulde visning.'}
+                </div>
+                {enkelSvar && <div role={enkelSvar.ok ? 'status' : 'alert'} style={{ color: enkelSvar.ok ? '#b8b4a8' : '#e0a555', fontSize: '0.75rem', lineHeight: 1.5, marginTop: '0.4rem' }}>{enkelSvar.besked}</div>}
+              </div>
+            )}
 
             {/* Sektions-navigation: de sektioner man bruger dagligt står som
                 tydelige TEKST-faner; resten ligger i en "Mere"-menu. Erstatter den

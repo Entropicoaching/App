@@ -1,22 +1,28 @@
 // Ordre 3190 (Marc 7. dec.: "hvor man kun ser sit program i overview og så antager den bare man har løftet de vægte der stod").
 // Valget står under Mig ved pausetimeren og huskes pr. atlet på telefonen (enkelVisning.js). Standard: fra.
+// Ordre 3370b: har coachen valgt for atleten (athletes.enkel_visning), viser feltet coachens valg og kan ikke ændres her.
 import { createElement as h, useState } from 'react'
-import { isEnkelVisning, setEnkelVisning } from '../../enkelVisning.js'
+import { isEgetEnkelValg, setEnkelVisning, coachensEnkelValg } from '../../enkelVisning.js'
 
-export function EnkelVisningValg({ athleteId, storage, style } = {}) {
-  const [on, setOn] = useState(() => isEnkelVisning(athleteId, storage))
+export function EnkelVisningValg({ athleteId, athlete, storage, style } = {}) {
+  const id = athlete?.id ?? athleteId
+  const coach = coachensEnkelValg(athlete)
+  const [eget, setEget] = useState(() => isEgetEnkelValg(id, storage))
+  const on = coach ?? eget
   const toggle = () => {
-    const next = !on
-    setEnkelVisning(athleteId, next, storage)
-    setOn(next)
+    if (coach !== null) return
+    const next = !eget
+    setEnkelVisning(id, next, storage)
+    setEget(next)
   }
   return h('div', { role: 'group', 'aria-label': 'Enkel visning', 'data-enkel-visning-valg': '', style: { marginTop: 12, ...style } },
     h('p', { style: { margin: '0 0 6px', fontSize: 13, color: 'var(--e-tekst2)' } }, 'Enkel visning'),
-    h('label', { style: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, cursor: 'pointer', fontSize: 15 } },
-      h('input', { type: 'checkbox', checked: on, onChange: toggle, 'data-enkel-visning-til': '',
+    h('label', { style: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, cursor: coach === null ? 'pointer' : 'default', fontSize: 15 } },
+      h('input', { type: 'checkbox', checked: on, onChange: toggle, disabled: coach !== null, 'data-enkel-visning-til': '',
         style: { width: 22, height: 22, margin: 0, accentColor: 'var(--e-amber)' } }),
       'Vis kun mit program'),
     h('p', { style: { margin: '4px 0 0', fontSize: 13, color: 'var(--e-tekst2)' } },
-      on ? 'Hjem og Program viser kun ugens pas. Tryk "Pas lavet", når du har løftet det, der står.'
-        : 'Slå til, hvis du kun vil se dit program og trykke "Pas lavet" efter hvert pas.'))
+      coach !== null ? (coach ? 'Din coach har slået enkel visning til for dig.' : 'Din coach har slået enkel visning fra for dig.')
+        : on ? 'Hjem og Program viser kun ugens pas. Tryk "Pas lavet", når du har løftet det, der står.'
+          : 'Slå til, hvis du kun vil se dit program og trykke "Pas lavet" efter hvert pas.'))
 }
