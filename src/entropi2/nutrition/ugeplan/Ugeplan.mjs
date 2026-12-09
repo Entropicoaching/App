@@ -118,7 +118,7 @@ export function UgeplanView(props = {}) {
           disabled: readFailed || templates.length === 0 || day.entries.length >= 20,
           onChange: event => { if (event.currentTarget.value) onAdd?.(index, event.currentTarget.value) } },
         h('option', { value: '' }, 'Vælg egen skabelon'),
-        ...templates.map(template => h('option', { key: template.id, value: template.id }, template.name)))),
+        ...templates.map(template => h('option', { key: template.id, value: template.id }, template.note ? `${template.name} (${template.note})` : template.name)))),
       day.entries.length >= 20 && h('p', null, 'Der er plads til 20 måltider pr. dag. Fjern et for at tilføje et nyt.'))]),
     (hasEntries || shopping.error) && h('details', null,
       h('summary', { style: buttonStyle }, `Ugens indkøbsliste${shopping.missingMeals.length + shopping.unavailableCount > 0 ? ' · ufuldstændig' : ''}`),

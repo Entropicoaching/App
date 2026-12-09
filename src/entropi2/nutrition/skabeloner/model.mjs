@@ -8,6 +8,8 @@ const validId = value => typeof value === 'string' && value.trim().length > 0
 const clone = value => structuredClone(value)
 const nameOf = value => typeof value === 'string' && value.trim().length > 0
   && value.trim().length <= 80 ? value.trim() : null
+// 3527: et langt navn forkortes i visningen i stedet for at skjule skabelonen.
+const shownName = value => typeof value === 'string' && value.trim().length > 0 ? value.trim().slice(0, 80).trim() : null
 
 function cleanMeal(row) {
   const meal = mealTemplateItems([row])?.[0]
@@ -59,10 +61,13 @@ export function databaseTemplates(rows, athleteId) {
   if (!Array.isArray(rows) || !validId(athleteId)) return []
   const result = [], seen = new Set()
   for (const row of rows) {
-    const name = nameOf(row?.name)
+    const name = shownName(row?.name)
     if (row?.athlete_id !== athleteId || !validId(row.id) || !name) continue
-    const items = mealTemplateItems(row.items)
-    if (!items) continue
+    // 3527: en ugyldig vare springes over; de gyldige kan stadig logges.
+    const rawItems = Array.isArray(row.items) ? row.items : []
+    const items = rawItems.flatMap(item => mealTemplateItems([item]) || [])
+    if (!items.length) continue
+    const skipped = rawItems.length - items.length
     const meal = cleanMeal(items.length === 1 ? items[0]
       // 3404: summen rundes til hundrededele, så 0,1 + 0,2 ikke gemmes som 0.30000000000000004.
       : { meal: name, ...Object.fromEntries(metrics.map(key => [key, Math.round(items.reduce((sum, item) => sum + item[key], 0) * 100) / 100])) })
@@ -70,7 +75,9 @@ export function databaseTemplates(rows, athleteId) {
     const same = name + '\u0000' + keyOf(meal)
     if (seen.has(same)) continue
     seen.add(same)
-    result.push({ id: 'db:' + row.id, name, meal, source: 'database' })
+    result.push({ id: 'db:' + row.id, name, meal, source: 'database',
+      ...(skipped > 0 ? { note: skipped === 1 ? 'Én vare i skabelonen var ugyldig og er sprunget over.'
+        : `${skipped} varer i skabelonen var ugyldige og er sprunget over.` } : {}) })
   }
   return result
 }
