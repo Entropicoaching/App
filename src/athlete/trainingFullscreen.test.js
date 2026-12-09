@@ -461,7 +461,7 @@ test('OFF integration reconstructs exact base; only current Hjem entry changes',
     .replace('(preserveMissingRpe === true || dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))', '(dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))')
     .replace('plannedRpe, inputOverride, { preserveMissingRpe = false } = {}) {', 'plannedRpe, inputOverride) {')
     .replace('{ localFallback: true, inputOverride, preserveMissingRpe })', '{ localFallback: true, inputOverride })')
-  assert.equal(createHash('sha256').update(handler).digest('hex'), '165007ced9abf15edab42f8de73cef4f956fe7bed95783077cb695d93b355a69') // 3456: fejlet Fortryd spring over svarer false
+  assert.equal(createHash('sha256').update(handler).digest('hex'), '24e26d6fcdbcdccbea81ff5b92346529c8011a0c768f70d28a8f950b37489b14') // 3469: genafspillet sletning paa server-id, Spring over svarer false
 })
 
 test('empty and rest-day programs offer no write action or invented session', t => {

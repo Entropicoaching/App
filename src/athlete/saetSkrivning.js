@@ -588,7 +588,19 @@ export function lavSaetSkrivning({
           // Fortryd uden net af et sæt der måske nåede serveren (se undoLoggedSet).
           let markSent
           const sent = new Promise((resolve) => { markSent = resolve })
-          const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('exercise_logs').delete().eq('id', clientId).eq('athlete_id', athlete.id), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
+          let { data: slettet, error } = await withSlowNetCutoff(queueWrite(() => supabase.from('exercise_logs').delete().eq('id', clientId).eq('athlete_id', athlete.id).select('id'), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
+          // Ordre 3469: ramte id'et ingen række, kan sættet være gemt med et andet
+          // server-id (opslagsvejen, 406), og appen døde, før posten blev rettet.
+          // Så slettes sættets række (atlet, øvelse, sæt) på dens eget id. En nyere
+          // logning af samme sæt ville have erstattet sletningen i køen.
+          if (!error && Array.isArray(slettet) && slettet.length === 0) {
+            const { data: found, error: lookupError } = await withSlowNetCutoff(findSetRow(exerciseId, setNumber))
+            error = lookupError
+            const rowId = found?.[0]?.id
+            if (!error && rowId && rowId !== clientId) {
+              ;({ error } = await withSlowNetCutoff(queueWrite(() => supabase.from('exercise_logs').delete().eq('id', rowId).eq('athlete_id', athlete.id), { giveUpIf: seemsOffline })))
+            }
+          }
           if (!error) { clearOfflineSetIfSame(athlete.id, key, entry); noterBekraeftet(athlete.id, exerciseId, setNumber) }
           else if (seemsOffline()) break
           continue
@@ -808,7 +820,9 @@ export function lavSaetSkrivning({
         : supabase.from('exercise_logs').insert({ exercise_id: exerciseId, athlete_id: athlete.id, set_number: setNumber, ...payload }),
       () => showFlash('Sættet kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    // Ordre 3469: false, så Entropi 2-passet (sessionModel writeSkip) viser fejlen og
+    // frigiver knapperne; undefined fik den til at vente på en række, der aldrig kom.
+    if (!ok) return false
     noterBekraeftet(athlete.id, exerciseId, setNumber)
     if (pasFaerdigtEfter(exerciseId, setNumber)) { clearRestPause(athlete.id); setRestPause(null) }
     fetchExerciseLogs(athlete.id, currentWeek)
@@ -835,7 +849,7 @@ export function lavSaetSkrivning({
       ),
       () => showFlash('Øvelsen kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    if (!ok) return false // Ordre 3469: som skipSet.
     fetchExerciseLogs(athlete.id, currentWeek)
   }
 
