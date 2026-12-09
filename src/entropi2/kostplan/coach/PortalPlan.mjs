@@ -23,13 +23,30 @@ const h = React.createElement
 const meals = ['Morgenmad', 'Frokost', 'Aftensmad']
 const foods = catalogFoods(FOODS)
 
+// 3473: planen har kun gram pr. portion; generatoren kraever min/max i trin paa 5 g, saa grænserne er +-20 % rundet ud.
+// Min og max faar hver sin vaerdi, ogsaa for gram der ikke gaar op i 5 (fx 87 g), saa "Generér" kan ramme malet.
+function graenser(grams) {
+  const g = Number(grams)
+  const min = Math.min(1000, Math.max(5, Math.floor(g * 0.8 / 5) * 5))
+  const max = Math.min(1000, Math.max(min + 5, Math.ceil(g * 1.2 / 5) * 5))
+  return { minGrams: String(Math.min(min, max - 5)), maxGrams: String(max) }
+}
+
+// 3473: "Ret denne dag" genopbygger editoren. Under gemning eller aktivering sker intet; med ugemte rettelser skal coachen sige ja.
+export function retDagTilladt(live, spoerg) {
+  if (!live) return true
+  if (live.busy || live.activationPending) return false
+  if (!live.dirty) return true
+  return typeof spoerg === 'function' && spoerg('Du har ugemte rettelser i kostplanen. Vil du kassere dem og rette denne dag?') === true
+}
+
 // 2490: en sendt dags måltider som editorens rækker, så ét måltid kan rettes uden at bygge dagen forfra.
 // Kun når dagen har højst tre måltider og alle fødevarer findes i editorens katalog; ellers står editoren tom som før.
 export function dagTilRaekker(dag) {
   const ids = new Set(FOODS.map(food => food.id))
   const maaltider = dag?.meals
   if (!Array.isArray(maaltider) || !maaltider.length || maaltider.length > meals.length) return null
-  const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), minGrams: String(p.grams), maxGrams: String(p.grams) })))
+  const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), ...graenser(p.grams) })))
   if (raekker.some(items => !items.length || items.length > 12 || items.some(item => !ids.has(item.foodId) || !(Number(item.grams) > 0)))) return null
   return meals.map((_, i) => raekker[i] ?? [{ foodId: '', grams: '' }])
 }
@@ -91,6 +108,8 @@ function ScopedPortalPlan(props) {
   const current = React.useRef(true)
   const disclosure = React.useRef(null)
   const [refresh, setRefresh] = React.useState(0)
+  // 3473: editorens seneste tilstand, saa "Ret denne dag" ikke genopbygger editoren midt i gem/aktivering eller over ugemte rettelser.
+  const editorState = React.useRef(null)
   const [date, setDate] = React.useState(props.date)
   // The disclosure needs no effect before interaction. A host ref retires launch
   // callbacks synchronously at detachment, including StrictMode ref replays.
@@ -99,6 +118,7 @@ function ScopedPortalPlan(props) {
   const week = props.weekClient && h(ClaudeWeek, { client: props.weekClient, athlete: props.athlete, today: props.date,
     onRetDag: dag => {
       if (!current.current) return
+      if (!retDagTilladt(editorState.current, globalThis.confirm)) return
       setPrefill({ date: dag.date, rows: dagTilRaekker(dag) })
       setDate(dag.date); setRetOpen(true); retRef.current?.setAttribute('open', '')
       if (!chosen.current) { chosen.current = true; setReferenceRequested(true) }
@@ -135,7 +155,7 @@ function ScopedPortalPlan(props) {
     } },
     h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Kostplan'),
     h('style', { dangerouslySetInnerHTML: { __html: formCss } }),
-    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
+    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, stateRef: editorState, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
       key: JSON.stringify([date, prefill?.date === date ? prefill.rows : null, props.athlete.age, props.athlete.bodyweight, props.athlete.goal,
         profileCalculation(props.athlete, date)]) }))]
   const status = [
@@ -229,6 +249,7 @@ function PlanEditor(props) {
   const [notes, setNotes] = React.useState({ preferences: '', allergies: '', budget: '' })
   const snapshot = React.useSyncExternalStore(opened.controller.subscribe, opened.controller.snapshot, opened.controller.snapshot)
   const gramGenerator = snapshot.gramGenerator
+  if (props.stateRef) props.stateRef.current = snapshot
   const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => m !== mi ? meal
     : meal.map((item, i) => i !== ii ? item : { ...item, [key]: value })))
   const start = event => {
