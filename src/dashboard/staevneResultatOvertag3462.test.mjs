@@ -74,6 +74,6 @@ test('3462: uden atletens række indsættes resultatet som før', async () => {
   const writes = calls.filter(c => c.table === 'meet_results' && c.op !== 'select')
   assert.equal(writes.length, 1)
   assert.equal(writes[0].op, 'insert')
-  assert.equal(writes[0].values.entered_by, undefined)
+  assert.equal(writes[0].values.entered_by, 'coach') // 3534: 3483 saetter coach eksplicit (kolonnens standard)
   assert.equal(writes[0].values.meet_date, DAY)
 })
