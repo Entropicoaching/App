@@ -36,9 +36,11 @@ test('et svar uden { error }-form sendes uændret videre, så skrivevagten stadi
   assert.equal(await indsaetMedEgetId('k4', async () => undefined), undefined)
 })
 
-test('besked og hurtigt måltid sender id fra indsaetMedEgetId', () => {
+test('besked (indsaetBesked) og hurtigt måltid (indsaetMedEgetId) sender eget id', () => {
   const besked = readFileSync(new URL('./athlete/beskederOgVaegt.jsx', import.meta.url), 'utf8')
-  assert.match(besked, /indsaetMedEgetId\(`besked:[^`]+`,\s*id => supabase\.from\('messages'\)\.insert\(\{ id, /)
+  // Ordre 3649: beskeden bruger 3560's indsaetBesked (eget id, 23505 på id'et tæller som sendt) i stedet for indsaetMedEgetId.
+  assert.match(besked, /indsaetBesked\(supabase, noegle, \{ athlete_id: athlete\.id, sender_role: 'athlete', content, category: msgTrack \}\)/)
+  assert.match(besked, /client\.from\('messages'\)\.insert\(\{ id: ventende\.id, \.\.\.row \}\)/)
   const kost = readFileSync(new URL('./athlete/kostHandlinger.js', import.meta.url), 'utf8')
   assert.match(kost, /indsaetMedEgetId\([^,]+, id => supabase\.from\('meal_logs'\)\.insert\(\{\s*id, /)
 })
