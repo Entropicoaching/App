@@ -47,18 +47,20 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
-      let gone = [], known = false
+      let gone = [], known = false, failed = false
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
           .order('valid_from', { ascending: false }).limit(7)
         if (!alive() || token !== attempt) return false
-        if (!response?.error && Array.isArray(response?.data) && response.data.length > 0) {
+        failed = Boolean(response?.error) || !Array.isArray(response?.data)
+        if (!failed && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
           gone = datesAfterWeek(shoppingWindow(today), froms); known = weekEnd(froms) !== null
         }
-      } catch { if (!alive() || token !== attempt) return false }
-      if (defaulted && !known) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
-      defaulted = false
+      } catch { if (!alive() || token !== attempt) return false; failed = true }
+      // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
+      if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
+      if (!failed) defaulted = false
       outside = gone
       if (gone.length) {
         const kept = selected.filter(d => !gone.includes(d))
