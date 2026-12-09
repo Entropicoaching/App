@@ -294,7 +294,7 @@ export default function AthleteHome(props) {
         kommende ? h('p', { style: s.text, 'data-kommende-dato': '' }, kommende.dag)
           : model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
         kommende?.foersteUge && h('p', { style: s.text, 'data-foerste-uge': '' }, kommende.foersteUge),
-        !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true || model.logs === 'loading', onClick: start },
+        !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true || model.logs === 'loading' || model.logs === 'error', onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text, ...(futureWeek ? { 'data-uge-ikke-begyndt': '' } : {}) }, futureWeek
           ? `Passet hører til næste uge. Du kan registrere det fra ${danishDate(target.week.start_date.slice(0, 10))}.`

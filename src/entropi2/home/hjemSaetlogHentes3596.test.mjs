@@ -32,6 +32,7 @@ test('sætlog fejler: én dansk besked og nyt forsøg, ikke 0 af N', () => {
   assert.doesNotMatch(out, /0 af 3 sæt/)
   assert.match(out, /Dine sæt kunne ikke hentes/)
   assert.match(out, /data-saetlog-igen/)
+  assert.match(out, /data-pas-start=""[^>]*disabled/)
 })
 
 test('sætlog hentet: tallet vises som før', () => {
