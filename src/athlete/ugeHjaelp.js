@@ -62,20 +62,19 @@ function computeActiveWeekIdx(weeks, now = new Date()) {
 
 // En uge regnes som fuldt logget når alle planlagte sæt har en log.
 // Skippede/auto-udfyldte sæt tæller med, samme "done"-regel
-// som per-session isDone i programmet. Tomme uger/sessioner tæller som ikke-done.
+// som per-session isDone i programmet. Et pas uden planlagte sæt (coachen har
+// endnu ikke lagt øvelser i) tæller ikke med og blokerer ikke ugen (3538);
+// en uge helt uden planlagte sæt er stadig ikke logget.
 function weekFullyLogged(week, logs) {
-  const sessions = week?.sessions || []
-  if (!sessions.length) return false
-  return sessions.every(s => {
-    const total = (s.exercises || []).reduce((a, e) => a + (e.sets || 0), 0)
-    if (total === 0) return false
-    return (s.exercises || []).every(e => {
-      for (let setNumber = 1; setNumber <= (e.sets || 0); setNumber++) {
-        if (!(logs || []).some(l => l.exercise_id === e.id && l.set_number === setNumber)) return false
-      }
-      return true
-    })
-  })
+  const planned = (week?.sessions || []).filter(s =>
+    (s?.exercises || []).reduce((a, e) => a + (e.sets || 0), 0) > 0)
+  if (!planned.length) return false
+  return planned.every(s => (s.exercises || []).every(e => {
+    for (let setNumber = 1; setNumber <= (e.sets || 0); setNumber++) {
+      if (!(logs || []).some(l => l.exercise_id === e.id && l.set_number === setNumber)) return false
+    }
+    return true
+  }))
 }
 
 // Brug ugens egen startdato, ellers den tidligste daterede uge (anker + 7 dage pr.
