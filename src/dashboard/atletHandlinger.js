@@ -130,7 +130,10 @@ export function lavAtletHandlinger({
         ['Dødløft', num(na.deadlift)], ['OHP', num(na.ohp)],
       ].filter(([, w]) => w && w > 0)
         .map(([exercise_name, weight]) => ({ athlete_id: data.id, exercise_name, weight, reps: 1 }))
-      if (prs.length) await supabase.from('personal_records').insert(prs)
+      let prError = null
+      if (prs.length) {
+        try { ({ error: prError } = await supabase.from('personal_records').insert(prs)) } catch (thrown) { prError = thrown || new Error('insert failed') }
+      }
       setAthletes(prev => [...prev, data])
       setShowAddModal(false)
       setAddStep(0)
@@ -139,7 +142,9 @@ export function lavAtletHandlinger({
       setAddingWeek(true)
       setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '',
         start_date: nextWeekStartDate([]) })
-      showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
+      // En afvist startmaks må ikke skjules bag en ren succes (ordre 3583).
+      if (prError) showFlash(`${data.name} er oprettet, men startmaks blev ikke gemt. Tilføj dem under Rekorder.`, 'error')
+      else showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
     } else {
       showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
@@ -150,7 +155,9 @@ export function lavAtletHandlinger({
     setSaving(true)
     const payload = { ...editData }
     const integers = new Set(['age', 'kcal_target', 'protein_target'])
-    for (const key of ['age', 'bodyweight', 'height', 'weight_class', 'squat', 'bench', 'deadlift', 'kcal_target', 'protein_target']) {
+    // Træningsmaks skal også normaliseres: '' og '182,5' afvises ellers af numeric-kolonnen (ordre 3583).
+    for (const key of ['age', 'bodyweight', 'height', 'weight_class', 'squat', 'bench', 'deadlift',
+      'training_squat', 'training_bench', 'training_deadlift', 'kcal_target', 'protein_target']) {
       if (!(key in payload)) continue
       const value = (integers.has(key) ? inputInteger : parseInputNumber)(payload[key])
       if (value === null && !optionalInput(payload[key])) {
