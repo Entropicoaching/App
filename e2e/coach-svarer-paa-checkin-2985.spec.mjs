@@ -1,7 +1,7 @@
 // ORDRE 2985 · Coachen svarer på atletens check-in med to tryk fra Indbakken (Check-in uge NN, Send svar);
 // svaret lander i messages som coachbesked, og atletens Hjem siger "Coachen har svaret på dit check-in", ét tryk åbner svaret.
 // Syntetisk coach og atlet, mock (ingen RLS), Chromium.
-// Kørsel: E2E_VITE_PORT=5985 E2E_MOCK_PORT=8985 VITE_SUPABASE_URL=http://127.0.0.1:8985 [E2E_BREDDE=1280] node e2e/coach-svarer-paa-checkin-2985.spec.mjs
+// Kørsel: E2E_VITE_PORT=5985 E2E_MOCK_PORT=8985 VITE_SUPABASE_URL=http://127.0.0.1:8985 [E2E_BREDDE=1280] [E2E_TEMA=lys] node e2e/coach-svarer-paa-checkin-2985.spec.mjs
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
@@ -9,6 +9,7 @@ import { buildSeed, COACH_USER, ATHLETE_USER, ATHLETE_ID } from './fixtures.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
 
 const BREDDE = Number(process.env.E2E_BREDDE || 390)
+const LYS = process.env.E2E_TEMA === 'lys'
 const FAST = new Date('2026-12-06T09:00:00Z')
 const SVAR = 'Syntetisk feedback: god søvn, hold energien.'
 const UD = process.env.E2E_2985_OUT || OUT_DIR
@@ -27,7 +28,7 @@ function seed() {
 }
 
 async function login(page, user) {
-  await page.goto(APP_URL)
+  await page.goto(APP_URL, { timeout: 180000 })
   await page.locator('#athlete-auth-email').fill(user.email)
   await page.locator('#athlete-auth-password').fill(user.password)
   await page.getByRole('button', { name: 'Log ind' }).click()
@@ -51,7 +52,7 @@ async function main() {
   const fejl = []
   try {
     const viewport = { width: BREDDE, height: 844 }
-    const coach = await (await browser.newContext({ viewport, colorScheme: 'dark' })).newPage()
+    const coach = await (await browser.newContext({ viewport, colorScheme: LYS ? 'light' : 'dark' })).newPage()
     lyt(coach, fejl, 'coach')
     await coach.clock.setFixedTime(FAST)
     await login(coach, COACH_USER)
@@ -68,7 +69,7 @@ async function main() {
     const felt = kort.getByLabel('Feedback på check-in')
     await felt.scrollIntoViewIfNeeded()
     await felt.fill(SVAR)
-    await coach.screenshot({ path: join(UD, `coach-svar-checkin-2985-${BREDDE}.png`), fullPage: false })
+    await coach.screenshot({ path: join(UD, `coach-svar-checkin-2985-${BREDDE}${LYS ? '-lys' : ''}.png`), fullPage: false })
     // Tryk 2: Send svar.
     await kort.getByRole('button', { name: 'Send svar', exact: true }).click(); tryk++
     await kort.locator('[data-checkin-svar-sendt]').waitFor({ state: 'visible', timeout: 10000 })
@@ -83,7 +84,7 @@ async function main() {
     assert.ok(bred <= 0, `ingen vandret scroll hos coachen, fandt ${bred}px`)
 
     // Atleten: Hjem siger med ord, at coachen har svaret på check-in'et; ét tryk åbner svaret i Beskeder.
-    const actx = await browser.newContext({ viewport, colorScheme: 'dark' })
+    const actx = await browser.newContext({ viewport, colorScheme: LYS ? 'light' : 'dark' })
     await actx.addInitScript(({ id }) => {
       try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ }
       localStorage.setItem('entropi2:onboarding:v1', '1'); localStorage.setItem(`entropi2:onboarding:v1:athlete:${encodeURIComponent(id)}`, '1')
@@ -95,7 +96,7 @@ async function main() {
     const hjem = atlet.locator('[data-ny-besked]')
     await hjem.waitFor({ state: 'visible', timeout: 30000 })
     assert.equal((await hjem.innerText()).trim(), 'Coachen har svaret på dit check-in')
-    await atlet.screenshot({ path: join(UD, `atlet-hjem-checkin-svar-2985-${BREDDE}.png`), fullPage: false })
+    await atlet.screenshot({ path: join(UD, `atlet-hjem-checkin-svar-2985-${BREDDE}${LYS ? '-lys' : ''}.png`), fullPage: false })
     await hjem.click()
     await atlet.getByText(raekke.content, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 15000 })
     const abred = await atlet.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

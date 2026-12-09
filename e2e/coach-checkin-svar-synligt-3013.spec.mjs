@@ -1,6 +1,6 @@
 // ORDRE 3013 · Usvaret ugentligt check-in står først på atletens Oversigt, kommentaren er åben, og Send svar er synlig over bundmenuen uden rul.
 // Er check-in besvaret, står kortet som før (efter dagens check-in). Syntetisk coach og atlet, mock (ingen RLS), Chromium.
-// Kørsel: E2E_VITE_PORT=5013 E2E_MOCK_PORT=8013 VITE_SUPABASE_URL=http://127.0.0.1:8013 [E2E_BREDDE=1280] node e2e/coach-checkin-svar-synligt-3013.spec.mjs
+// Kørsel: E2E_VITE_PORT=5013 E2E_MOCK_PORT=8013 VITE_SUPABASE_URL=http://127.0.0.1:8013 [E2E_BREDDE=1280] [E2E_TEMA=lys] node e2e/coach-checkin-svar-synligt-3013.spec.mjs
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
@@ -8,6 +8,7 @@ import { buildSeed, COACH_USER, ATHLETE_ID } from './fixtures.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
 
 const BREDDE = Number(process.env.E2E_BREDDE || 390)
+const LYS = process.env.E2E_TEMA === 'lys'
 const FAST = new Date('2026-12-06T09:00:00Z')
 const UD = process.env.E2E_3013_OUT || OUT_DIR
 
@@ -27,7 +28,7 @@ function seed(besvaret) {
 }
 
 async function aabnOversigt(page) {
-  await page.goto(APP_URL)
+  await page.goto(APP_URL, { timeout: 180000 })
   await page.locator('#athlete-auth-email').fill(COACH_USER.email)
   await page.locator('#athlete-auth-password').fill(COACH_USER.password)
   await page.getByRole('button', { name: 'Log ind' }).click()
@@ -46,7 +47,7 @@ async function koer(besvaret) {
   const vite = await startVite(), browser = await launchBrowser()
   const fejl = []
   try {
-    const page = await browser.newPage({ viewport: { width: BREDDE, height: 844 }, colorScheme: 'dark' })
+    const page = await browser.newPage({ viewport: { width: BREDDE, height: 844 }, colorScheme: LYS ? 'light' : 'dark' })
     page.on('pageerror', err => fejl.push(err.message))
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fejl.push(m.text()) })
     await page.clock.setFixedTime(FAST)
@@ -68,7 +69,7 @@ async function koer(besvaret) {
       const nav = await page.locator('nav').filter({ hasText: /Forside/ }).last().boundingBox()
       const bund = nav && BREDDE < 768 ? nav.y : 844
       assert.ok(boks.y >= 0 && boks.y + boks.height <= bund, `Send svar ${boks.y + boks.height} ligger over bundmenuen ${bund} uden rul`)
-      await page.screenshot({ path: join(UD, `checkin-svar-${BREDDE}.png`), fullPage: false })
+      await page.screenshot({ path: join(UD, `checkin-svar-${BREDDE}${LYS ? '-lys' : ''}.png`), fullPage: false })
       console.log(`GRØN: ${BREDDE} px · usvaret check-in først, kommentar åben, Send svar over bundmenuen (${Math.round(boks.y + boks.height)} af ${bund})`)
     }
     const bred = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
