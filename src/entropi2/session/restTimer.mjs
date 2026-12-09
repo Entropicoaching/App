@@ -29,8 +29,20 @@ export function createRestTimer(doc, clock = globalThis) {
   const status = el('p', '', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' })
   const controls = el('div', null, { class: 'e2-rest-controls', role: 'group', 'aria-label': 'Styr pause-uret' })
   let identity = null, seen = new Set(), observedAt = 0, startedAt = null, interval = null
-  let duration = 0, deadline = 0, paused = null, signalled = false, dead = false
-  const left = () => paused ?? Math.max(0, deadline - clock.Date.now())
+  let duration = 0, deadline = 0, paused = null, signalled = false, dead = false, lastNow = null
+  // Ordre 3418: stilles uret tilbage, flyttes alle gemte tidspunkter samme stykke, så pausen
+  // hverken vokser eller holder næste sæt ude. Et ur stillet frem kan ikke skelnes fra ventetid.
+  const now = () => {
+    const t = clock.Date.now()
+    if (lastNow != null && t < lastNow) {
+      const back = lastNow - t
+      deadline -= back; observedAt -= back
+      if (startedAt != null) startedAt -= back
+    }
+    lastNow = t
+    return t
+  }
+  const left = () => { const t = now(); return paused ?? Math.max(0, deadline - t) }
   const active = () => !dead && !node.hidden && startedAt != null
   const action = (label, run) => {
     const b = el('button', label, { type: 'button' })
@@ -39,14 +51,14 @@ export function createRestTimer(doc, clock = globalThis) {
   }
   const pause = action('Pause', () => {
     if (paused == null) paused = left()
-    else { deadline = clock.Date.now() + paused; paused = null }
+    else { deadline = now() + paused; paused = null }
   })
   const reset = action('Nulstil', () => {
-    deadline = clock.Date.now() + duration * 1000; paused = null; signalled = false
+    deadline = now() + duration * 1000; paused = null; signalled = false
   })
   const extend = action('+30 s', () => {
     if (paused != null) paused += 30000
-    else deadline = clock.Date.now() + left() + 30000
+    else deadline = now() + left() + 30000
     signalled = false
   })
   node.append(style, el('p', 'Pause mellem sæt'), timer, source, controls, status)
@@ -108,12 +120,13 @@ export function createRestTimer(doc, clock = globalThis) {
         exercises.some(ex => ex.id === row.exercise_id && Number.isInteger(row.set_number) && row.set_number > 0 && row.set_number <= ex.sets))
       const key = row => `${row.exercise_id}_${row.set_number}`
       if (nextIdentity !== identity) {
-        stop(); identity = nextIdentity; seen = new Set(rows.map(key)); startedAt = null; observedAt = clock.Date.now()
+        stop(); identity = nextIdentity; seen = new Set(rows.map(key)); startedAt = null; observedAt = now()
       } else {
+        const at0 = now()
         let newest = null, newestAt = startedAt ?? observedAt
         for (const row of rows) {
           const at = typeof row.logged_at === 'string' ? Date.parse(row.logged_at) : NaN
-          if (!seen.has(key(row)) && Number.isFinite(at) && at >= observedAt && at <= clock.Date.now() && at >= newestAt) {
+          if (!seen.has(key(row)) && Number.isFinite(at) && at >= observedAt && at <= at0 && at >= newestAt) {
             newest = row; newestAt = at
           }
           seen.add(key(row))
