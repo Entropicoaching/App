@@ -19,6 +19,7 @@ import { smerteStopFor, historikSomLogs } from '../saetSmerte.js'
 import { supabase as database, withRetry, queueWrite } from '../supabase.js'
 import { mergeAthleteSetInputs } from '../athleteTrainingInputs.js'
 import { danskFejl } from '../danskFejl.js'
+import { calendarDay, addCalendarDays } from '../calendarDate.js'
 import { guideGennemfoert, huskGuide } from './guideHuskLokalt.mjs'
 import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
@@ -67,7 +68,7 @@ export function claimUdenKobling(error) {
 // Kun atletens egen visning kalder den; coachen ser altid alt.
 export const KOST_PAKKE_DAGE = 42
 export function kostPakkeFra(now = new Date()) {
-  return new Date(now.getTime() - KOST_PAKKE_DAGE * 86400000).toISOString().slice(0, 10)
+  return addCalendarDays(calendarDay(now), -KOST_PAKKE_DAGE)
 }
 export async function laesKostPakke(client, athleteId, now = new Date()) {
   if (typeof athleteId !== 'string' || !athleteId) return undefined

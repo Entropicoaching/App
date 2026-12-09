@@ -126,3 +126,11 @@ test('coachens forhåndsvisning læser ikke kostpakken og ser alt', async () => 
   assert.equal(db.kald.includes('kostplan_v1_plans'), false)
   assert.equal(kostSynlig(s.athlete[0]), true)
 })
+
+test('kostPakkeFra: 42-dages grænsen regnes i dansk dato, også kl. 00:30 dansk tid (ordre 3438)', () => {
+  // 23:30 UTC den 8. dec. er 00:30 den 9. dec. i Danmark: 42 dage før er 28. okt., ikke 27. okt.
+  assert.equal(kostPakkeFra(new Date('2026-12-08T23:30:00Z')), '2026-10-28')
+  // Sommertid: 22:30 UTC den 8. juli er 00:30 den 9. juli dansk tid.
+  assert.equal(kostPakkeFra(new Date('2026-07-08T22:30:00Z')), '2026-05-28')
+  assert.equal(kostPakkeFra(new Date('2026-11-24T12:00:00Z')), '2026-10-13')
+})
