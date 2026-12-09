@@ -114,6 +114,11 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     && rows.filter(r => r.id === row.id).length === 1
   const ready = intent => !disposed && validId(intent) && !pending && !committed.has(intent)
     && ['ready', 'saved', 'save-error'].includes(phase)
+  // 3549: lander en sletning, men svaret tabes, rammer næste forsøg 0 rækker. Dagen læses
+  // igen; er rækken væk i databasen, er den fjernet. Fejler læsningen, står fejlen.
+  const goneAfterLostReply = async rowId => {
+    try { return !checkedRows(await contracts.load(id, date)).some(r => r.id === rowId) } catch { return false }
+  }
   const mutate = async (kind, rowId, meal, intent, confirmed, undoing = false) => {
     if (!ready(intent) || typeof contracts?.[kind] !== 'function' || (kind === 'remove' && confirmed !== true)) return false
     const row = rows.find(r => r.id === rowId)
@@ -123,7 +128,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     const payload = { id: row.id, athlete_id: id, date, ...(value || {}) }
     writeVersion++; pending = intent; phase = 'saving'; message = kind === 'remove' ? 'Fjerner måltid…' : 'Gemmer ændring…'; emit()
     try {
-      if (await contracts[kind](payload) !== true) throw new Error()
+      if (await contracts[kind](payload) !== true && !(kind === 'remove' && await goneAfterLostReply(row.id))) throw new Error()
       committed.add(intent)
       if (disposed) return false
       if (undo?.rowId === row.id) clearUndo()
