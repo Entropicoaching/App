@@ -853,7 +853,9 @@ export function lavSaetSkrivning({
       () => supabase.from('exercise_logs').delete().eq('id', existing.id),
       () => showFlash('Kunne ikke fortryde spring over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    // Ordre 3456: false, så Entropi 2-passet (sessionModel writeSkip) frigiver knapperne;
+    // undefined fik den til at vente på, at rækken forsvandt, til genindlæsning.
+    if (!ok) return false
     noterBekraeftet(athlete.id, exerciseId, setNumber)
     fetchExerciseLogs(athlete.id, currentWeek)
   }
