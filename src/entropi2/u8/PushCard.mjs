@@ -79,7 +79,7 @@ export default function PushCard({ athleteId, client, storage: givenStorage, set
   const run = async work => {
     if (busy) return
     setBusy(true)
-    try { await work() } finally { setBusy(false) }
+    try { await work() } catch { setMessage('Det lykkedes ikke. Prøv igen.') } finally { setBusy(false) }
   }
   const turnOn = () => run(async () => {
     const registration = await registrationOf(env.current)
@@ -95,7 +95,8 @@ export default function PushCard({ athleteId, client, storage: givenStorage, set
       setMessage(`Påmindelser er slået til. Du hører fra os kl. ${danishTime(chosen)}, hvis noget mangler.`)
     } else setMessage(result === 'denied'
       ? 'Telefonen sagde nej til påmindelser. Du kan slå dem til for Entropi i telefonens indstillinger.'
-      : 'Det lykkedes ikke. Prøv igen.')
+      : result === 'dismissed' ? 'Du lukkede spørgsmålet, så påmindelser er ikke slået til. Tryk igen, hvis du vil have dem.'
+        : 'Det lykkedes ikke. Prøv igen.')
   })
   const store = () => run(async () => {
     const result = await saveTime({ client: resolved, time: chosen })

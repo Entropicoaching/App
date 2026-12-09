@@ -171,7 +171,7 @@ test('U8 2/4: nej til tilladelse gemmer intet; gammel nøgle erstattes; forkert 
   assert.deepEqual(failing.db.push_preferences_v1, [])
 })
 
-test('U8 2/4: skift tidspunkt og slå fra; rækken slettes før telefonen afmeldes', async () => {
+test('U8 2/4: skift tidspunkt og slå fra; telefonen afmeldes før rækken slettes', async () => {
   const f = fakeClient(), phone = fakePhone()
   await enablePush({ client: f.client, ...phone, publicKey: PUBLIC_KEY })
   assert.equal(await saveTime({ client: f.client, time: '21:15' }), 'saved')
@@ -180,8 +180,8 @@ test('U8 2/4: skift tidspunkt og slå fra; rækken slettes før telefonen afmeld
   const failing = fakeClient({ failOn: 'delete:push_subscriptions_v1' })
   const other = fakePhone({ permission: 'granted' })
   other.existing({ applicationServerKey: keyBytes(PUBLIC_KEY).buffer })
-  assert.equal(await disablePush({ client: failing.client, registration: other.registration }), 'error')
-  assert.deepEqual(other.log, [])
+  assert.equal(await disablePush({ client: failing.client, registration: other.registration }), 'off')
+  assert.deepEqual(other.log, ['unsubscribe'])
   assert.equal(await disablePush({ client: f.client, registration: phone.registration }), 'off')
   assert.deepEqual(f.db.push_subscriptions_v1, [])
   assert.equal(phone.log.at(-1), 'unsubscribe')

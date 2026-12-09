@@ -35,11 +35,13 @@ async function readSetup(client) {
   } catch { return { status: 'error' } }
 }
 
-// Ét tryk: tilladelse, abonnement, række og tidspunkt. Svarer 'on', 'denied' eller 'error'.
+// Ét tryk: tilladelse, abonnement, række og tidspunkt. Svarer 'on', 'dismissed', 'denied' eller 'error'.
 export async function enablePush({ client, registration, notification, publicKey, time = DEFAULT_TIME, userAgent } = {}) {
   if (!validTime(time) || !validPublicKey(publicKey) || !registration?.pushManager || !notification) return 'error'
   try {
     const permission = notification.permission === 'granted' ? 'granted' : await notification.requestPermission()
+    // En lukket dialog giver 'default'; kun et ægte afslag er 'denied'.
+    if (permission === 'default') return 'dismissed'
     if (permission !== 'granted') return 'denied'
     let subscription = await registration.pushManager.getSubscription()
     // En gammel adresse med en anden nøgle kan ikke bruges; den erstattes.
@@ -70,14 +72,15 @@ export async function saveTime({ client, time } = {}) {
   } catch { return 'error' }
 }
 
-// Slå fra: rækken slettes først, så funktionen ikke sender mere, og derefter afmeldes telefonen.
+// Slå fra: telefonen afmeldes først. Fejler det, står både telefon og række uændret, og atleten kan prøve igen.
+// Er telefonen afmeldt, men rækken ikke kan slettes, er påmindelserne slået fra på telefonen; en død adresse
+// i rækken rydder serveren selv, når afsendelsen til den fejler.
 export async function disablePush({ client, registration } = {}) {
   try {
     const subscription = await registration?.pushManager?.getSubscription()
     if (!subscription) return 'off'
-    const removed = await client.from(SUBSCRIPTIONS).delete().eq('endpoint', subscription.endpoint)
-    if (removed?.error) return 'error'
-    await subscription.unsubscribe()
+    if ((await subscription.unsubscribe()) === false) return 'error'
+    try { await client.from(SUBSCRIPTIONS).delete().eq('endpoint', subscription.endpoint) } catch { /* rækken rydes af serveren */ }
     return 'off'
   } catch { return 'error' }
 }
