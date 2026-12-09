@@ -1,9 +1,10 @@
 import { threadFor, validId } from '../conversationModel.mjs'
 
 // Require an explicit offset: neither the host timezone nor its clock is consulted.
+// Ordre 3506: PostgREST sends up to six fraction digits; accept them like conversationDate.
 function instant(value) {
   if (typeof value !== 'string') return NaN
-  const match = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.exec(value)
+  const match = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.exec(value)
   if (!match) return NaN
   const [, year, month, day] = match.map(Number)
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
