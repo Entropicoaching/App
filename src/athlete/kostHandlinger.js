@@ -11,7 +11,7 @@ import { runGuardedWrite } from '../athleteWriteGuard.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
 // Ordre 3183 (fund F2 i 3181): den gamle kostfane indsatte måltider uden vagt mod dobbelttryk; to tryk før
 // gen-rendering gav to rækker. Nøglen er atlet, dato og handling, så andre handlinger og dage ikke spærres.
-import { sendOnce } from '../sendOnce.mjs'
+import { sendOnce, indsaetMedEgetId } from '../sendOnce.mjs'
 import { delKald } from '../sammeKald.js'
 import { shiftDate, unitsForFood } from '../athleteShared.js'
 import { mealTemplateItems } from './kostSkabeloner.mjs'
@@ -99,11 +99,13 @@ export function lavKostHandlinger({
 
   async function quickLogFood(f) {
     if (!athlete) return
-    const ok = await sendOnce(`kost:${athlete.id}:${kostDate}:hyppig:${f?.meal}`, () => runGuardedWrite(
-      () => supabase.from('meal_logs').insert({
-        athlete_id: athlete.id, date: kostDate,
+    // Ordre 3380a (F7): måltidet har sit eget id; et genforsøg efter et sent svar giver 23505 og tæller som logget.
+    const noegle = `kost:${athlete.id}:${kostDate}:hyppig:${f?.meal}`
+    const ok = await sendOnce(noegle, () => runGuardedWrite(
+      () => indsaetMedEgetId(`${noegle}:${f?.kcal}:${f?.protein}:${f?.carb}:${f?.fat}`, id => supabase.from('meal_logs').insert({
+        id, athlete_id: athlete.id, date: kostDate,
         meal: f.meal, kcal: f.kcal, protein: f.protein, carb: f.carb, fat: f.fat,
-      }),
+      })),
       () => showFlash('Måltidet blev ikke logget. Tjek din forbindelse og prøv igen.', 'error'),
     ))
     if (ok) fetchLogs(athlete.id)

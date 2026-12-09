@@ -34,6 +34,22 @@ import { join } from 'node:path'
 // Uden denne default insertede rækker med `undefined`, og fx Dashboard.jsx's
 // fetchAthleteLastLogs crashede på `.slice()` af et undefined felt — samme
 // slags stille fejl ordre 153 findes for at fange, blot her i mocken selv.
+// Ordre 3380a: migrationspakken uge 50 (prod 8. dec.) gav unikke nøgler ud over id. Et INSERT uden on_conflict,
+// der rammer en eksisterende række på nøglen, afvises som i Postgres (409/23505). Manglende kolonner får
+// databasens standard først (meet_results.entered_by = 'coach').
+const UNIQUE_KEYS = {
+  readiness_logs: { name: 'readiness_logs_en_pr_dag', cols: ['athlete_id', 'logged_date'] },
+  meet_results: { name: 'meet_results_en_pr_dag', cols: ['athlete_id', 'meet_date', 'entered_by'] },
+}
+const INSERT_DEFAULTS = { meet_results: { entered_by: 'coach' } }
+// nutrition_targets_v1_ingen_gentagelse: samme mål som det, der gælder nu (atlet og dato), gemmes ikke; insert giver intet.
+const TARGET_FIELDS = ['set_by', 'kcal', 'protein_g', 'water_ml']
+const sameTarget = (rows, item) => {
+  const now = rows.filter(r => r.athlete_id === item.athlete_id && r.effective_from === item.effective_from)
+    .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+  return !!now && TARGET_FIELDS.every(c => (now[c] ?? null) === (item[c] ?? null))
+}
+
 const TIMESTAMP_DEFAULTS = {
   exercise_logs: ['logged_at'],
   // personal_records: AthleteView.jsx's fetchPRs sorterer på `created_at`,
@@ -458,8 +474,14 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       if (!onConflict && incoming.some(item => item?.id != null && rows.some(r => r.id === item.id))) {
         return sendJson(res, 409, { code: '23505', message: `duplicate key value violates unique constraint "${table}_pkey"`, details: null, hint: null })
       }
+      for (const item of incoming) for (const [col, value] of Object.entries(INSERT_DEFAULTS[table] || {})) if (item && item[col] == null) item[col] = value
+      const key = UNIQUE_KEYS[table]
+      if (key && !onConflict && incoming.some((item, i) => [...rows, ...incoming.slice(0, i)].some(r => key.cols.every(c => r[c] === item?.[c])))) {
+        return sendJson(res, 409, { code: '23505', message: `duplicate key value violates unique constraint "${key.name}"`, details: null, hint: null })
+      }
       const created = []
       for (const item of incoming) {
+        if (table === 'nutrition_targets_v1' && sameTarget(rows, item)) continue
         if (ownUser) item.user_id = ownUser
         if (onConflict) {
           // 1938: en sammensat nøgle (fx athlete_id,version_id) matches på alle kolonner, som i Postgres.
