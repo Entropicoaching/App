@@ -133,6 +133,11 @@ test('F5: feedback selection, comments, pending/failed save and persisted feedba
   props.allWeeks[1].sessions[0].athlete_rating = 4
   tree = view.render(props)
   assert.match(text(tree), /Træningsfeedback gemt · Testpas · pas 1, uge 1: 4 af 5/)
+  // Ordre 3537: vurdering sat uden kommentar giver kun kommentarfeltet (ingen vurderingsknapper); med kommentar skjules feltet.
+  assert.equal(nodes(tree, n => n.type === 'textarea').length, 1)
+  assert.equal(nodes(tree, n => /^Vurder træningen/.test(n.props['aria-label'] || '')).length, 0)
+  props.allWeeks[1].sessions[0].athlete_comment = 'Syntetisk kommentar'
+  tree = view.render(props)
   assert.equal(nodes(tree, n => n.type === 'textarea').length, 0)
 })
 
