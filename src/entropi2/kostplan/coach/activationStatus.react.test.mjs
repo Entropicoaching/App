@@ -102,3 +102,19 @@ test('real React keeps unresolved edits disabled and exposes an explicit status 
     assert.doesNotMatch(html, /Planen er aktiveret|bekræftede aktive plan/)
   } finally { stop() }
 })
+
+test('recheck that confirms a lost activation answer tells the portal to refresh the report', async () => {
+  const storage = memoryStorage(), c = editor(storage), f = syntheticTables({ lost: tableNames[2] })
+  c.set('maintenanceKcal', 2400); c.set('fat', 70); c.generate(); await c.save()
+  let confirmed = 0
+  const stop = startPlanActivation({ controller: c, ...scope, client: f.client, onConfirmed: () => { confirmed += 1 } }); await settle()
+  assert.equal(await c.activate(), false)
+  assert.equal(c.snapshot().activationPending, true)
+  assert.equal(confirmed, 0)
+  stop()
+  const again = startPlanActivation({ controller: c, ...scope, client: f.client, onConfirmed: () => { confirmed += 1 } }); await settle()
+  try {
+    assert.equal(c.snapshot().activationPending, false)
+    assert.equal(confirmed, 1)
+  } finally { again() }
+})
