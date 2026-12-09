@@ -67,7 +67,8 @@ test('pakkens nøgler findes i PGlite som i prod', async () => {
   } finally { await s.close() }
 })
 
-test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 læser rækken og viser den som gemt, ingen fejl', async () => {
+// Ordre 3578: efter 23505 retter denne telefons nye svar dagens række (før blev den anden telefons tal vist og de nye smidt væk).
+test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 retter dagens række med de nye svar, ingen fejl', async () => {
   const s = await scene()
   try {
     const atlet = s.klient(PEOPLE.athlete)
@@ -92,8 +93,8 @@ test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 læser rækken o
     assert.deepEqual(set.saving, [true, false])
     const dag = await s.rows('select * from public.readiness_logs where athlete_id = $1 and logged_date = $2', [ATHLETES.mine, today()])
     assert.equal(dag.length, 1, 'én række på dagen')
-    assert.equal(set.log.at(-1).id, dag[0].id, 'den viste række er den, der står i databasen')
-    assert.equal(set.log.at(-1).energy, 2)
+    assert.equal(dag[0].energy, 5, 'databasen har denne telefons nye energi')
+    assert.equal(set.log.at(-1).energy, 5, 'Hjem viser det, der står i databasen')
     // Næste tryk retter dagens række (opslaget før gem), stadig én række.
     await lavLaesninger({ athlete: { id: ATHLETES.mine }, guardWrite: () => atlet, readinessInput: { sleep: '8', energy: '5', motivation: '4', stress: '2', soreness: '1' },
       setSavingReadiness: () => {}, setReadinessError: v => set.fejl.push(v), setReadinessLog: v => set.log.push(v) }).saveReadiness()
