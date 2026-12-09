@@ -68,7 +68,8 @@ for (const id of Object.keys(DATA_MESSAGES)) test(`${id}: missing/unknown eviden
   for (let i=0;i<3;i++) assert.ok(text(app.render()).includes(MISSING_REQUIREMENTS[id]))
   assert.equal(writes.length, 0)
   await button(app.render()).onClick()
-  assert.deepEqual(writes, [{ athlete_id: 'athlete', sender_role: 'coach', category: 'besked', content: MISSING_REQUIREMENTS[id] }])
+  assert.match(writes[0]?.id, /^[0-9a-f-]{36}$/) // ordre 3593: klientens id
+  assert.deepEqual(writes.map(({ id, ...row }) => row), [{ athlete_id: 'athlete', sender_role: 'coach', category: 'besked', content: MISSING_REQUIREMENTS[id] }])
   assert.equal(button(app.render()).disabled, true)
   await button(app.render()).onClick(); assert.equal(writes.length, 1)
   assert.equal(mount(Missing, { ...props, rule: id, evidence: enough[id] }).render(), null)

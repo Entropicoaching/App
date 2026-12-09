@@ -19,9 +19,14 @@ export function saveCoachTemplates(storage, coachId, rows) {
 export function fillCoachTemplate(text, athleteName) {
   return text.replace(/\{atlet\}/g, () => String(athleteName))
 }
+// Ordre 3593 (samme mønster som 3560): beskeden får sit id i klienten før første forsøg. Et genforsøg med samme
+// modtager og tekst bruger samme id, og 23505 på id'et betyder, at første forsøg landede, så det tæller som sendt.
+const coachIdLandet = error => error?.code === '23505'
+  && /messages_pkey|\(id\)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`)
 // Only the explicit Send handler calls this function. No reads or writes on creation.
 export function createCoachTemplateSender({ enabled = false, database, getScope, onSent = () => {} }) {
   let pending = false
+  const ventende = new Map()
   return async ({ coachId, athleteId, text }) => {
     if (enabled !== true) throw Error('Funktionen er slået fra.')
     const scope = getScope()
@@ -30,8 +35,16 @@ export function createCoachTemplateSender({ enabled = false, database, getScope,
     if (pending) return false
     pending = true
     try {
-      const { error } = await database.from('messages').insert({ athlete_id: athleteId, sender_role: 'coach', content: text.trim(), category: 'besked' })
-      if (error) throw error
+      const content = text.trim()
+      let v = ventende.get(athleteId)
+      if (!v || v.content !== content) {
+        v = { content, id: globalThis.crypto?.randomUUID?.() }
+        ventende.set(athleteId, v)
+      }
+      const row = { athlete_id: athleteId, sender_role: 'coach', content, category: 'besked' }
+      const { error } = await database.from('messages').insert(v.id ? { id: v.id, ...row } : row)
+      if (error && !(v.id && coachIdLandet(error))) throw error
+      ventende.delete(athleteId)
       // A refresh failure must not invite a duplicate send of a persisted message.
       try { await onSent(athleteId) } catch { /* The sent message is already saved. */ }
       return true

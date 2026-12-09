@@ -26,7 +26,11 @@ test('svaret får ugenummeret foran og afvises tomt, for langt eller uden uge', 
 test('send skriver én coachbesked i messages til atletens samtale', async () => {
   const client = fakeClient()
   const content = await sendCheckinReply({ client, athleteId: 'synthetic-a', row, text: 'Godt arbejde' })
-  assert.deepEqual(client.inserts, [{ table: 'messages', values: { athlete_id: 'synthetic-a', sender_role: 'coach', content, category: 'besked' } }])
+  // Ordre 3593: rækken får klientens id, så et genforsøg ikke giver en dublet.
+  const [{ values: { id, ...values } }] = client.inserts
+  assert.match(id, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(client.inserts, [{ table: 'messages', values: { id, ...values } }])
+  assert.deepEqual(values, { athlete_id: 'synthetic-a', sender_role: 'coach', content, category: 'besked' })
   await assert.rejects(sendCheckinReply({ client: fakeClient({ message: 'nej' }), athleteId: 'synthetic-a', row, text: 'Hej' }))
   await assert.rejects(sendCheckinReply({ client, athleteId: 'synthetic-a', row, text: ' ' }))
   assert.equal(client.inserts.length, 1)

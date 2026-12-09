@@ -11,6 +11,13 @@ import { RESOLVE_AUTOMATION_ALERT_RPC, automationAlertResolveErrorMessage } from
 import { trainingSignalFingerprint } from '../coachInboxState'
 import { sendOnce } from '../sendOnce.mjs'
 
+// Ordre 3593 (samme mønster som 3560): coachens besked får sit id i klienten før første forsøg. Fabrikken bygges
+// hvert render, så id'erne ligger her. Samme atlet, spor og tekst bruger samme id ved genforsøg, og 23505 på
+// id'et betyder, at første forsøg landede, så det tæller som sendt.
+const ventendeCoachIds = new Map()
+const coachIdLandet = error => error?.code === '23505'
+  && /messages_pkey|\(id\)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`)
+
 export function lavIndbakkeHandlinger({
   athletes, coachMsgTrack, fetchLatestMessages, fetchMessages, messageInput, messageThreadAthleteRef,
   selectedAthlete, sendingMessage, session, setAutomationAlertActionError, setAutomationAlerts, setAutomationAlertUpdatingId,
@@ -118,13 +125,22 @@ export function lavIndbakkeHandlinger({
     setSendingMessage(true)
     setMessageSendError(null)
     try {
-      let query = supabase.from('messages').insert({ athlete_id: athleteId, sender_role: 'coach', content, category: coachMsgTrack })
+      const noegle = `coach:${athleteId}:${coachMsgTrack}`
+      let ventende = ventendeCoachIds.get(noegle)
+      if (!ventende || ventende.content !== content) {
+        ventende = { content, id: globalThis.crypto?.randomUUID?.() }
+        ventendeCoachIds.set(noegle, ventende)
+      }
+      const row = { athlete_id: athleteId, sender_role: 'coach', content, category: coachMsgTrack }
+      let query = supabase.from('messages').insert(ventende.id ? { id: ventende.id, ...row } : row)
       if (confirmed) query = query.select('id,athlete_id,sender_role,content,category').single()
-      const { data, error } = await query
+      let { data, error } = await query
+      if (error && ventende.id && coachIdLandet(error)) ({ data, error } = { data: confirmed ? { id: ventende.id, ...row } : null, error: null })
       if (error) throw error
       if (confirmed && (!data?.id || data.athlete_id !== athleteId || data.sender_role !== 'coach' ||
           data.content !== content || data.category !== coachMsgTrack))
         throw new Error('Databasen bekræftede ikke beskeden')
+      ventendeCoachIds.delete(noegle)
       if (messageThreadAthleteRef.current === athleteId) setMessageInput('')
       const refresh = Promise.all([
         fetchMessages(athleteId),

@@ -17,11 +17,25 @@ export function isCheckinReply(message) {
   return message?.sender_role === 'coach' && typeof message.content === 'string' && message.content.startsWith(REPLY_PREFIX)
 }
 
+// Ordre 3593 (samme mønster som 3560): svaret får sit id i klienten før første forsøg. Samme atlet, uge og tekst
+// bruger samme id ved genforsøg, og 23505 på id'et betyder, at første forsøg landede, så det tæller som sendt.
+const ventendeSvar = new Map()
+const svarIdLandet = error => error?.code === '23505'
+  && /messages_pkey|\(id\)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`)
+
 // Én række i messages som coachens øvrige beskeder (indbakkeHandlinger.js). Fejl kastes, så kortet kan sige det.
 export async function sendCheckinReply({ client, athleteId, row, text }) {
   const content = checkinReplyContent(row, text)
   if (!client || !athleteId || !content) throw Error('Svaret kan ikke sendes.')
-  const { error } = await client.from('messages').insert({ athlete_id: athleteId, sender_role: 'coach', content, category: 'besked' })
-  if (error) throw error
+  const noegle = `${athleteId}:${row.week_start}`
+  let v = ventendeSvar.get(noegle)
+  if (!v || v.content !== content) {
+    v = { content, id: globalThis.crypto?.randomUUID?.() }
+    ventendeSvar.set(noegle, v)
+  }
+  const values = { athlete_id: athleteId, sender_role: 'coach', content, category: 'besked' }
+  const { error } = await client.from('messages').insert(v.id ? { id: v.id, ...values } : values)
+  if (error && !(v.id && svarIdLandet(error))) throw error
+  ventendeSvar.delete(noegle)
   return content
 }

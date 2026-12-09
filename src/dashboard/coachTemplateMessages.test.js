@@ -53,7 +53,9 @@ test('choose, edit and explicitly Send uses edited text and exact recipient/cate
   assert.equal(writes.length, 0)
   field(app.render(), 'Beskedkladde').onChange({ target: { value: 'Rettet af coachen' } })
   await button(app.render(), 'Send').onClick()
-  assert.deepEqual(writes, [{ athlete_id: athlete.id, sender_role: 'coach', content: 'Rettet af coachen', category: 'besked' }])
+  // Ordre 3593: rækken får klientens id, så et genforsøg ikke giver en dublet.
+  assert.match(writes[0]?.id, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(writes.map(({ id, ...row }) => row), [{ athlete_id: athlete.id, sender_role: 'coach', content: 'Rettet af coachen', category: 'besked' }])
   assert.match(text(app.render()), /Beskeden er sendt/)
   assert.equal(nodes(app.render(), n => n.type === 'textarea' && n.props['aria-label'] === 'Beskedkladde').length, 0)
 })

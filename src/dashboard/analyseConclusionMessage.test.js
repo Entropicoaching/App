@@ -49,7 +49,8 @@ test('actual tab: opening and editing send nothing; explicit Send uses the exist
   tree = s.app.render(); s.app.render()
   assert.equal(s.writes.length, 0)
   await button(tree, 'Send').onClick()
-  assert.deepEqual(s.writes, [{ athlete_id: 'demo', sender_role: 'coach', category: 'besked', content: 'Din pause er stabil.\n\nNæste handling: Bevar pausen i næste sæt.' }])
+  assert.match(s.writes[0]?.id, /^[0-9a-f-]{36}$/) // ordre 3593: klientens id
+  assert.deepEqual(s.writes.map(({ id, ...row }) => row), [{ athlete_id: 'demo', sender_role: 'coach', category: 'besked', content: 'Din pause er stabil.\n\nNæste handling: Bevar pausen i næste sæt.' }])
   await button(tree, 'Send').onClick()
   assert.equal(s.writes.length, 1)
   assert.match(text(s.app.render()), /Beskeden er sendt/)
