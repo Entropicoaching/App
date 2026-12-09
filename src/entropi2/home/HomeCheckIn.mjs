@@ -3,6 +3,7 @@ const { createElement: h, useState } = React
 // Ordre 2949: de syntetiske prøve-React'er har kun useState; uden effekt sker intet nyt forsøg der.
 const useEffect = React.useEffect ?? (() => {})
 const useRef = React.useRef ?? (value => ({ current: value }))
+import { addCalendarDays } from '../../calendarDate.js'
 import { homeCheckInScope } from './homeCheckInModel.mjs'
 import { draftKey, loadDraft } from '../checkin/weeklyDraft.mjs'
 import WeeklyCheckIn from '../checkin/WeeklyCheckIn.mjs'
@@ -33,14 +34,19 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   }
   // Kun det, der ventede, da Hjem åbnede; en fejl lige nu prøves først igen ved næste åbning.
   const [retryOnOpen] = useState(() => sendStatus?.state === 'pending')
+  // Ordre 3519: et Send, der fejlede sidst i ugen, prøves også igen, når Hjem først åbner i den nye uge; ellers når ugen aldrig coachen.
+  const forrigeUge = addCalendarDays(weekStart, -7)
+  const [retryForrige] = useState(() => sendEnabled && loadSendStatus(athleteId, forrigeUge, storage)?.state === 'pending')
   const retried = useRef(false)
   useEffect(() => {
-    if (!retryOnOpen || retried.current) return
+    if ((!retryOnOpen && !retryForrige) || retried.current) return
     retried.current = true
     // Ordre 3198: kladden læses først, når genforsøget er i tur i køen, og kun hvis intet andet Send er nået frem.
-    const latest = () => { const saved = loadDraft(draftKey(athleteId, weekStart), storage); return saved.status === 'saved' ? saved.draft : null }
-    void send(latest, { onlyIfPending: true }).catch(() => {})
-  }, [retryOnOpen])
+    const latest = week => () => { const saved = loadDraft(draftKey(athleteId, week), storage); return saved.status === 'saved' ? saved.draft : null }
+    if (retryOnOpen) void send(latest(weekStart), { onlyIfPending: true }).catch(() => {})
+    if (retryForrige) void sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart: forrigeUge,
+      draft: latest(forrigeUge), storage, onlyIfPending: true }).catch(() => {})
+  }, [retryOnOpen, retryForrige])
   const [open, setOpen] = useState(false)
   // Ordre 3105 (Marc 6. dec.): når kortet åbnes, læses ugens dagsform én gang med Hjems egen læsning, og søvnens
   // snit står som forslag, så længe ugens kladde er tom. Uden dagsform, eller hvis læsningen fejler, er feltet som før.

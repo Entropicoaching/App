@@ -74,7 +74,9 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       return null
     }
   }
-  const { draft, status, previous, suggested, sentAt, prefilled = [], sendFailed = false } = state
+  const { draft, status, previous, suggested, prefilled = [], sendFailed = false } = state
+  // Ordre 3519: Hjems genforsøg kan nå frem, efter formen er vist; så står værtens "sent" som sidste afsendelse.
+  const sentAt = state.sentAt ?? (sendStatus?.state === 'sent' ? sendStatus.at : null)
   const facts = Array.isArray(prefill?.facts) ? prefill.facts.filter(f => typeof f === 'string' && f.trim()) : []
   const update = (field, value) => {
     const next = { ...draft, [field]: value }
