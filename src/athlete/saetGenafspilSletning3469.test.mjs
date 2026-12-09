@@ -36,6 +36,7 @@ function klient(raekker) {
           if (op.kind === 'select' && net.opslagFejler) return { data: null, error: { code: '57014', message: 'syntetisk' } }
           if (op.kind === 'select') return { data: net.raekker.filter(passer).map(r => ({ id: r.id, logged_at: r.logged_at })), error: null }
           net.kald.push(op)
+          if (op.kind === 'delete' && op.filters.id === net.sletFejlerPaaId) return { data: null, error: { code: '57014', message: 'syntetisk' } }
           if (op.kind === 'delete') {
             const ramt = net.raekker.filter(passer)
             net.raekker = net.raekker.filter(r => !passer(r))
@@ -128,6 +129,16 @@ test('genafspillet sletning: fejlet opslag lader sletningen blive i køen', asyn
   await roligt()
   assert.deepEqual(net.raekker.map(r => r.id), ['srv-6'])
   assert.equal(loadOfflineSets('gs-a4')['ex-7_1']?.op, 'delete')
+})
+
+test('genafspillet sletning: fejl i sletningen paa rækkens eget id lader posten blive i køen', async t => {
+  const { net, handlers } = opsaet(t, 'gs-a5', { raekker: [raekke('srv-8', 'gs-a5', 'ex-8', 1)] })
+  net.sletFejlerPaaId = 'srv-8'
+  saveOfflineSet('gs-a5', 'ex-8_1', { exerciseId: 'ex-8', setNumber: 1, op: 'delete', clientId: 'klient-5', payload: null })
+  await handlers().flushOfflineSets()
+  await roligt()
+  assert.deepEqual(net.raekker.map(r => r.id), ['srv-8'])
+  assert.equal(loadOfflineSets('gs-a5')['ex-8_1']?.op, 'delete')
 })
 
 test('skipSet direkte vej: fejlet skrivning giver false og en fejlbesked', async t => {
