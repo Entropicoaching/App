@@ -9,6 +9,8 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
   let skjulTraening = false, active = true, generation = 0, busy = false, loading = false, error = '', draft = '', operation = null
   // writes tæller bekræftede skrivninger (afsendelse, læst), så en ældre baggrundshentning ikke overskriver dem.
   let messages = [], analyses = [], submissions = new Map(), loaded = false, writes = 0
+  // Ordre 3433 (F6): en fejl fra set/åbn/upload er en handlingsfejl; den må ikke gøre atletens kvitteringsknap død.
+  let actionError = ''
   const usage = createQuickReplyUsage(storage)
   const ownReplies = createOwnQuickReplies(storage)
   const listeners = new Set()
@@ -84,7 +86,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
   }
   async function action(fn, failure) {
     try { guard(); error = ''; const result = await fn(); guard(); return result }
-    catch (e) { if (active) error = failure || e.message; return false }
+    catch (e) { if (active) error = actionError = failure || e.message; return false }
     finally { emit() }
   }
   function send({ analysisId, seconds } = {}) {
@@ -106,8 +108,9 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
   function athleteSend(content) {
     try {
       const s = guard()
-      if (s.role !== 'athlete' || !loaded || loading || busy || error
+      if (s.role !== 'athlete' || !loaded || loading || busy || (error && error !== actionError)
         || operation?.status === 'error' || draft.trim()) return Promise.resolve(false)
+      if (error) { error = ''; actionError = '' }
       draft = content()
       return send()
     } catch (e) { error = e.message; emit(); return Promise.resolve(false) }
