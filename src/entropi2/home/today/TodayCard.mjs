@@ -58,13 +58,15 @@ export default function TodayCard(props) {
   React.useEffect(() => () => { clearTimeout(timer.current); clearTimeout(undoTimer.current) }, [])
   const showMeals = !props.sessionReadOnly && !!athleteId && !!today && props.visKost !== false
   const readMeals = props.u5ReadMeals ?? readTodayMeals
+  // 3590: Prøv igen på Mad-rækken læser måltiderne en gang til.
+  const [mealsTry, setMealsTry] = React.useState(0)
   React.useEffect(() => {
     if (!showMeals) return
     let active = true
     Promise.resolve(readMeals({ athleteId, today, client: latest.current.u5Client }))
       .then(data => { if (active) setMeals({ data, athleteId, day: today }) }, () => { if (active) setMeals({ status: 'error' }) })
     return () => { active = false }
-  }, [showMeals, athleteId, today, readMeals])
+  }, [showMeals, athleteId, today, readMeals, mealsTry])
   // Ordre 1690: Mad-rækken kender dagens godkendte kostplan. Læses én gang pr. atlet og dag som
   // måltiderne. Prøver, der giver deres egen måltidslæser, får ingen planlæsning uden u5ReadPlan.
   const [plan, setPlan] = React.useState(null)
@@ -170,8 +172,12 @@ export default function TodayCard(props) {
   const copyList = copy?.list && !copy.undoResult ? copy.list.slice(copy.saved ?? 0)
     : mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
   const training = props.u5Training
+  // 3590 (3563 fund 6): kunne måltiderne ikke hentes (fejl, afvist læsning eller over loftet), står Mad med "kunne ikke hente" og Prøv igen.
+  const mealsError = meals?.status === 'error' || (meals?.athleteId === athleteId && meals?.day === today && meals.data?.status === 'error')
+  const partialCopy = Boolean(copy && !copy.undoResult && !copy.running && copy.saved < copy.total)
+  const mealItem = mealData ? { ...mealData, partial: partialCopy } : mealsError ? { status: 'error' } : null
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
-    training: training ? { ...training, today: true } : null, meal: showMeals ? mealData : null }, { passKort: true })
+    training: training ? { ...training, today: true } : null, meal: showMeals ? mealItem : null }, { passKort: true })
   // Ordre 2991 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"): søvnkvalitet og smerte tastes her i
   // dagsformen, ikke under Mere i dag. Samme DayFeeling og samme kolonner i tracking_daily_v1; værten giver
   // u7DayFeeling ({ client, storage }), når søvn og smerte gælder for atleten. Rækken står, også når resten er logget.
@@ -307,9 +313,14 @@ export default function TodayCard(props) {
     'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
   // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
-  const partialLine = () => copy && !copy.undoResult && !copy.running && copy.saved < copy.total
+  const partialLine = () => partialCopy
     ? h('p', { key: 'meal-partial', role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`) : null
-  const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
+  const mealErrorRow = () => h('div', { key: 'meal', style: row, 'data-u5-meal': '', 'data-u5-meal-error': '' },
+    h('p', { style: label }, 'Mad'),
+    h('p', { role: 'alert', style: { ...hint, margin: '0 0 8px' } }, 'Maden kunne ikke hentes. Tjek nettet, og hent igen.'),
+    h('button', { type: 'button', style: primary, disabled: meals?.retrying === true,
+      onClick: () => { setMeals(current => ({ ...current, retrying: true })); setMealsTry(n => n + 1) } }, meals?.retrying ? 'Henter…' : 'Hent mad igen'))
+  const mealRow = () => !mealData && mealsError ? mealErrorRow() : mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
     naesteKnap(),
     copyList.length && !copy?.undoResult
