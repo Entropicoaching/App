@@ -51,12 +51,13 @@ const PORTION_UNITS = {
 
 // Returnerer tilgængelige enheder for en fødevare. Gram er altid først (standard).
 // Indbyggede fødevarer slår op i PORTION_UNITS; egne fødevarer kan have én
-// brugerdefineret enhed via unit_label/unit_grams.
+// brugerdefineret enhed via unit_label/unit_grams. 3487: det gælder også delte
+// fødevarer, ellers tabes ejerens enhed eller katalogets gram bruges.
 export function unitsForFood(food) {
   const units = [{ label: 'g', grams: 1 }]
   if (!food) return units
   const grams = parseInputNumber(food.unit_grams)
-  if (food.isCustom && food.unit_label && grams > 0) {
+  if ((food.isCustom || food.isShared) && food.unit_label && grams > 0) {
     units.push({ label: food.unit_label, grams })
   } else if (PORTION_UNITS[food.name]) {
     units.push(...PORTION_UNITS[food.name])
