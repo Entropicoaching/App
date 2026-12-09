@@ -361,7 +361,7 @@ export function lavAtletHandlinger({
       for (const log of (logsRes.data || [])) {
         const ex = log.exercises
         const sess = ex?.sessions
-        const date = log.logged_at.slice(0, 10)
+        const date = calendarDay(log.logged_at) || String(log.logged_at).slice(0, 10)
         const key = `${ex?.session_id}_${date}`
         if (!sessionDays[key]) {
           sessionDays[key] = {
@@ -424,18 +424,31 @@ export function lavAtletHandlinger({
 
   async function exportBackup() {
     setExportingBackup(true)
-    const dateStr = calendarDay()
-    const tables = ['athletes', 'weeks', 'sessions', 'exercises', 'exercise_logs', 'meal_logs', 'weight_logs', 'readiness_logs', 'personal_records', 'messages', 'meet_plans', 'warmup_templates', 'exercise_library', 'custom_foods', 'meal_templates']
-    const backup = { exported_at: new Date().toISOString(), tables: {} }
-    for (const table of tables) {
-      const { data } = await supabase.from(table).select('*')
-      backup.tables[table] = data || []
+    try {
+      const dateStr = calendarDay()
+      const tables = ['athletes', 'weeks', 'sessions', 'exercises', 'exercise_logs', 'meal_logs', 'weight_logs', 'readiness_logs', 'personal_records', 'messages', 'meet_plans', 'warmup_templates', 'exercise_library', 'custom_foods', 'meal_templates']
+      const backup = { exported_at: new Date().toISOString(), tables: {} }
+      const mangler = []
+      for (const table of tables) {
+        const { data, error } = await supabase.from(table).select('*')
+        if (error || !Array.isArray(data)) { mangler.push(table); continue }
+        backup.tables[table] = data
+      }
+      // En ufuldstændig sikkerhedskopi må hverken hentes eller stemples som lykkedes.
+      if (mangler.length) {
+        showFlash(`Sikkerhedskopien blev ikke lavet. ${mangler.length === 1 ? 'Én tabel' : mangler.length + ' tabeller'} kunne ikke hentes. Prøv igen.`, 'error')
+        return
+      }
+      downloadJSON(backup, `entropi-backup-${dateStr}`)
+      const now = new Date().toISOString()
+      const { error } = await supabase.from('profiles').update({ last_backup_at: now }).eq('id', session.user.id)
+      if (error) { showFlash('Sikkerhedskopien er hentet, men tidspunktet blev ikke gemt: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+      setLastBackup(now)
+    } catch {
+      showFlash('Sikkerhedskopien blev ikke lavet. Forbindelsen blev afbrudt. Prøv igen.', 'error')
+    } finally {
+      setExportingBackup(false)
     }
-    downloadJSON(backup, `entropi-backup-${dateStr}`)
-    const now = new Date().toISOString()
-    await supabase.from('profiles').update({ last_backup_at: now }).eq('id', session.user.id)
-    setLastBackup(now)
-    setExportingBackup(false)
   }
 
   return {
