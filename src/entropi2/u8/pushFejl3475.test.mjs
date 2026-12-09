@@ -38,6 +38,15 @@ test('3475 fund 5: afmelding fejler foer serverraekken slettes, saa de ikke staa
   assert.deepEqual(client.calls, [])
 })
 
+test('3475 fund 5: unsubscribe der giver false er en fejl, og raekken staar', async () => {
+  const rows = [{ endpoint: SUB.endpoint }]
+  const client = clientWith(rows)
+  const registration = { pushManager: { getSubscription: async () => ({ endpoint: SUB.endpoint, unsubscribe: async () => false }) } }
+  assert.equal(await disablePush({ client, registration }), 'error')
+  assert.equal(rows.length, 1)
+  assert.deepEqual(client.calls, [])
+})
+
 test('3475 fund 5: telefonen afmeldes foer raekken slettes', async () => {
   const order = []
   const client = clientWith([{ endpoint: SUB.endpoint }])
@@ -77,5 +86,25 @@ test('3475 fund 3: kaster getSubscription efter tilmelding, faar atleten en besk
   const button = [...dom.host.querySelectorAll('button')].find(el => el.textContent === 'Slå påmindelser til')
   await act(async () => { propsOf(button).onClick({ preventDefault() {} }); for (let i = 0; i < 12; i++) await tick() })
   assert.match(dom.host.textContent, /Det lykkedes ikke\. Prøv igen\./)
+  await act(async () => { root.unmount(); await tick() }); dom.restore()
+})
+
+test('3475 fund 4: lukket dialog giver kortets egen besked, ikke afslag eller fejl', { skip: missingReact ? 'Kræver ægte React.' : false }, async () => {
+  const { default: PushCard } = await import('./PushCard.mjs')
+  const registration = { pushManager: { getSubscription: async () => null, subscribe: async () => assert.fail('ingen tilmelding efter lukket dialog') } }
+  const notification = { permission: 'default', requestPermission: async () => 'default' }
+  const client = { functions: { invoke: async () => ({ data: { publicKey: PUBLIC_KEY } }) }, from: () => {
+    const b = { select: () => b, limit: () => b, delete: () => b, eq: () => b, insert: () => b, upsert: () => b,
+      then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject) }
+    return b } }
+  const dom = hostFixture(), root = createRoot(dom.host)
+  const env = { navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130.0 Mobile Safari/537.36', serviceWorker: {} },
+    hasPushManager: true, notification, registration }
+  await act(async () => { root.render(React.createElement(PushCard, { athleteId: 'a1', client, env })); for (let i = 0; i < 12; i++) await tick() })
+  const button = [...dom.host.querySelectorAll('button')].find(el => el.textContent === 'Slå påmindelser til')
+  await act(async () => { propsOf(button).onClick({ preventDefault() {} }); for (let i = 0; i < 12; i++) await tick() })
+  assert.match(dom.host.textContent, /Du lukkede spørgsmålet/)
+  assert.doesNotMatch(dom.host.textContent, /sagde nej|Det lykkedes ikke/)
+  assert.ok(dom.host.querySelector('p[role="status"]'))
   await act(async () => { root.unmount(); await tick() }); dom.restore()
 })
