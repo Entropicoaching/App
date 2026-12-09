@@ -9,6 +9,7 @@ import ApprovedPlanShopping from './kostplan/atlet/ApprovedPlanShopping.mjs'
 import { markSentWeekSeen } from './kostplan/atlet/markSeen.mjs'
 import { laesKostHul } from './kostplan/atlet/nyKostuge.mjs'
 import { calendarDay } from '../calendarDate.js'
+import { startDayClock } from './dayClock.mjs'
 
 // Montering af kostskærmen med de aktuelle vægtprops. Navigation går altid til den nyeste handler.
 export function mountKost(host, { athlete, date, client, foods, storage, contracts }, latest, weight = {}) {
@@ -68,17 +69,25 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
   // Ordre 2145: kostklient uden træning og hul efter sidste sendte kostuge; kun svaret for den viste atlet bruges.
   const [hul, setHul] = useState(null)
   const latest = useRef({ onNavigate, onCoach, currentDay, onDayChanged })
+  const nyesteAtlet = useRef(athlete)
+  // 3412: eget dagsur, så hul og ny-uge-banner læses med den nye dag, når skærmen står åben over midnat.
+  const [idag, setIdag] = useState(calendarDay(new Date()))
+  useEffect(() => {
+    if (enabled !== true) return undefined
+    setIdag(calendarDay(new Date()))
+    return startDayClock({ today: () => calendarDay(new Date()), onDay: setIdag })
+  }, [enabled])
   const weight = { weightLogs, weightInput, onWeightInput, logWeight, savingWeight, weightStatus, retryWeight }
-  useEffect(() => { latest.current = { onNavigate, onCoach, currentDay, onDayChanged } })
+  useEffect(() => { latest.current = { onNavigate, onCoach, currentDay, onDayChanged }; nyesteAtlet.current = athlete })
   useEffect(() => { if (enabled === true) loadEntropi2Styles() }, [enabled])
   useEffect(() => {
     if (enabled !== true || !athlete?.id) return undefined
     let active = true
-    const today = calendarDay(new Date())
+    const today = idag || calendarDay(new Date())
     Promise.resolve(laesKostHul({ athlete, today, client })).then(
       value => { if (active) setHul({ athleteId: athlete.id, ...value }) }, () => { if (active) setHul(null) })
     return () => { active = false }
-  }, [enabled, athlete?.id, athlete?.kostPakke, client])
+  }, [enabled, athlete?.id, athlete?.kostPakke, client, idag])
   useEffect(() => {
     if (enabled !== true || !athlete?.id) return undefined
     // Resolve from this effect's client owner. The memoized boundary is also
@@ -105,7 +114,9 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     setSession({ ...day, foodEntry, markSeen, attachTracker(container, currentWeight) {
       if (!trackerHost) {
         const target = container.ownerDocument.createElement('div')
-        cleanup = mountKost(target, { athlete, date, client, foods, storage, contracts: day.contracts }, latest, currentWeight)
+        // 3412: monteres trackeren efter et målskift, bruges de nyeste mål for samme atlet.
+        const nyeste = nyesteAtlet.current?.id === athlete.id ? nyesteAtlet.current : athlete
+        cleanup = mountKost(target, { athlete: nyeste, date, client, foods, storage, contracts: day.contracts }, latest, currentWeight)
         trackerHost = target
         screen.current = cleanup
         if (active && cleanup?.checkin) setCheckin({ athleteId: athlete.id, date, tracker: cleanup.checkin })
@@ -115,7 +126,12 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     } })
     void day.controller.load()
     return () => { active = false; setCheckin(null); day.dispose(); if (screen.current === cleanup) screen.current = null; cleanup?.() }
-  }, [enabled, athlete?.id, athlete?.kcal_target, athlete?.protein_target, date, client, foods])
+  }, [enabled, athlete?.id, date, client, foods])
+  // 3412: ændrede mål går ind i den åbne tracker uden genmontering, så en ugemt indtastning bliver.
+  const kcalTarget = athlete?.kcal_target, proteinTarget = athlete?.protein_target
+  useEffect(() => {
+    screen.current?.updateTargets?.({ kcal_target: kcalTarget, protein_target: proteinTarget })
+  }, [kcalTarget, proteinTarget])
   const current = session?.athleteId === athlete?.id && session?.date === date && session?.client === planClient ? session : null
   return enabled === true && athlete?.id ? createElement(KostShoppingFrame, { controller: current?.controller, athleteId: athlete.id, date, client: planClient, currentDay,
     weightLogs, weightStatus, weight,
