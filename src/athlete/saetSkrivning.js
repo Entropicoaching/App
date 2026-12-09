@@ -508,6 +508,10 @@ export function lavSaetSkrivning({
   // giver ingen dublet. Køens runde sender køpostens pr (replayPr).
   async function logSessionOnly(exerciseId, setNumber, payload, realId, { replayPr } = {}) {
     const key = `${exerciseId}_${setNumber}`, storage = sessionStorage()
+    // Ordre 3579: en fortryd-sletning, serveren afviste med nettet oppe, tælles
+    // ikke af countOfflineSets, så 20 s-runden sender den aldrig. Godkendt prøver
+    // den igen her, før saveSessionSet ellers svarer "slettes stadig".
+    if (replayPr === undefined && loadOfflineSets(athlete.id, storage)[key]?.op === 'delete' && !seemsOffline()) await flushOfflineSets()
     const exerciseName = allWeeks.flatMap(w => w.sessions || []).flatMap(s => s.exercises || []).find(e => e.id === exerciseId)?.name || null
     const pr = replayPr !== undefined ? replayPr
       : exerciseName && rekordForSaet(exerciseId, key, exerciseName, payload) ? { exercise_name: exerciseName, weight: payload.weight, reps: payload.reps_completed } : null
