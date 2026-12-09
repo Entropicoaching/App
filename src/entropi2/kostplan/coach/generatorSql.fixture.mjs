@@ -94,7 +94,12 @@ export async function mounted(client, storage, body, props = {}) {
     if (tag === 'option') Object.defineProperty(n, 'value', { get: () => n.getAttribute('value') ?? n.textContent, set: value => { n.setAttribute('value', value) } })
     return n
   }
-  const replacements = { window: document.defaultView, localStorage: storage, IS_REACT_ACT_ENVIRONMENT: true, __independentClient: client }
+  // PGlite reads window.location.pathname and window.encodeURIComponent whenever a database starts
+  // while this stand-in window is installed (a timed-out test body keeps it installed).
+  const win = document.defaultView
+  if (!win.location) Object.defineProperty(win, 'location', { configurable: true, value: { pathname: '/' } })
+  if (!win.encodeURIComponent) Object.defineProperty(win, 'encodeURIComponent', { configurable: true, value: encodeURIComponent })
+  const replacements = { window: win, localStorage: storage, IS_REACT_ACT_ENVIRONMENT: true, __independentClient: client }
   const original = new Map(Object.keys(replacements).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]))
   for (const [k, value] of Object.entries(replacements)) Object.defineProperty(globalThis, k, { configurable: true, value })
   const activationURL = new URL('./activation.mjs', import.meta.url).href

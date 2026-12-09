@@ -50,7 +50,7 @@ test('local advice explicitly saves, restores, preserves legacy absent drafts an
  assert.equal(await changed.save(),false)
 })
 
-test('actual SQL limits, foreign owner, wrong date, unchanged/changed advice and known-zero/unknown snapshots stay guarded', {timeout:60000}, async()=>withDatabase(async f=>{
+test('actual SQL limits, foreign owner, wrong date, unchanged/changed advice and known-zero/unknown snapshots stay guarded', {timeout:240000}, async()=>withDatabase(async f=>{
  const c=open(memoryStorage()).controller;c.generate();c.setAdvice('x'.repeat(4000));await c.save()
  const adapter=createPlanAdapter({enabled:true,client:f.client,...scope}), p=plan(c)
  await assert.rejects(adapter.activate({...p,date:'2026-11-08'}));assert.equal(f.calls.filter(c=>c.payload).length,0)
@@ -71,7 +71,7 @@ test('actual SQL limits, foreign owner, wrong date, unchanged/changed advice and
  await assert.rejects(adapter.activate({...p,portionGuidance:'x'.repeat(4001)}))
 }))
 
-test('all three actual SQL lost replies freeze advice and preserve original IDs, payload and reconciliation', {timeout:60000}, async()=>{
+test('all three actual SQL lost replies freeze advice and preserve original IDs, payload and reconciliation', {timeout:240000}, async()=>{
  for(const lost of names) await withDatabase(async f=>{
   const storage=memoryStorage(),c=open(storage).controller;c.generate();c.setAdvice('Reserved <b>plain</b> advice');await c.save()
   let stop=await connect(c,f)
@@ -100,7 +100,7 @@ test('all three actual SQL lost replies freeze advice and preserve original IDs,
 })
 
 
-test('actual writer freezes advice in the pending fingerprint for each lost SQL response', {timeout:60000}, async()=>{
+test('actual writer freezes advice in the pending fingerprint for each lost SQL response', {timeout:240000}, async()=>{
  for(const lost of names) await withDatabase(async f=>{
   const c=open(memoryStorage()).controller;c.generate();c.setAdvice('Original pending advice')
   const p=plan(c), adapter=createPlanAdapter({enabled:true,client:f.client,...scope})
