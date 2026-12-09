@@ -12,7 +12,7 @@ export const supabase = {
       insert(payload) { kind = 'insert'; writes.push({ table, kind, payload }); return query },
       update(payload) { kind = 'update'; writes.push({ table, kind, payload }); return query },
       upsert(payload) { kind = 'upsert'; writes.push({ table, kind, payload }); return query },
-      then(resolve, reject) { return Promise.resolve(reply).then(resolve, reject) },
+      then(resolve, reject) { return Promise.resolve(typeof reply === 'function' ? reply(table, kind) : reply).then(resolve, reject) },
     }
     return query
   },

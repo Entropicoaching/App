@@ -50,6 +50,19 @@ test('lykkedes: download, last_backup_at skrives og vises', async () => {
   assert.equal(calls.flash.length, 0)
 })
 
+test('fejlet last_backup_at-skrivning: coachen ser fejlen, tidspunktet vises ikke, knappen frigives', async () => {
+  resetFake((table, kind) => kind === 'update' ? { data: null, error: { code: '500', message: 'synthetic' } } : { data: [], error: null })
+  const { h, calls } = setup()
+  await h.exportBackup()
+  assert.equal(stempler().length, 1)
+  assert.deepEqual(calls.last, [])
+  assert.equal(calls.downloads.length, 1)
+  assert.equal(calls.flash.length, 1)
+  assert.equal(calls.flash[0][1], 'error')
+  assert.match(calls.flash[0][0], /tidspunktet blev ikke gemt/)
+  assert.deepEqual(calls.busy, [true, false])
+})
+
 test('sæt logget kl. 23:30 UTC (efter midnat dansk tid) lander paa dansk dag', async () => {
   resetFake({ data: [{ logged_at: '2026-12-05T23:30:00Z', exercise_id: 'e', set_number: 1, exercises: { session_id: 's', name: 'X', sessions: {} } }], error: null })
   let json = ''
