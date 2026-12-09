@@ -2,6 +2,7 @@
 // Kor: E2E_VITE_PORT=5454 E2E_MOCK_PORT=8954 VITE_SUPABASE_URL=http://127.0.0.1:8954 node e2e/atlet-mere-2454.spec.mjs
 import { ATHLETE_USER, buildSeed, kostPakkeTilAtlet } from './fixtures.mjs'
 
+const { overvaag } = await import('./sidefejl.mjs')
 const { createMockSupabase } = await import('./mock-supabase.mjs')
 const { startVite, launchBrowser, APP_URL, MOCK_PORT } = await import('./harness.mjs')
 const s = buildSeed({ withLogs: true }); kostPakkeTilAtlet(s.tables)
@@ -11,9 +12,7 @@ const res = []; let fejl = 0
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const page = await ctx.newPage()
-  const konsol = []
-  page.on('pageerror', e => konsol.push(e.message))
-  page.on('console', m => { if (m.type() === 'error') konsol.push(m.text()) })
+  const sf = overvaag(page, 'atlet')
   // Safari/iOS giver ikke en trykket knap fokus: fokus forlader summary uden relatedTarget.
   // Emuler det ved at tage fokus fra det aktive element, naar et tryk starter paa en knap i menuen.
   await page.addInitScript(() => {
@@ -22,7 +21,7 @@ try {
     })
   })
   await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
-  await page.goto(APP_URL)
+  await page.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email)
   await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
   await page.getByRole('button', { name: 'Log ind' }).click()
@@ -50,7 +49,7 @@ try {
     res.push({ navn, aktiv, aaben, tegn: tekst.length })
     if (!aaben) fejl++
   }
-  console.log(JSON.stringify(res)); console.log(JSON.stringify((await page.locator('body').innerText()).slice(0, 300))); console.log('konsolfejl:', JSON.stringify(konsol.slice(0, 5)))
+  console.log(JSON.stringify(res)); console.log(JSON.stringify((await page.locator('body').innerText()).slice(0, 300))); const konsol = sf.fund(); console.log('konsolfejl:', JSON.stringify(konsol.slice(0, 5))); if (konsol.length) fejl++
 } finally { await browser.close().catch(() => {}); await mock.close().catch(() => {}); await vite.stop?.() }
 if (fejl) { console.error(`FEJL: ${fejl} Mere-punkter aabner intet`); process.exit(1) }
 console.log('OK: alle Mere-punkter aabner en visning')

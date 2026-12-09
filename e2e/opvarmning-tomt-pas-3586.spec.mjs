@@ -4,6 +4,7 @@
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
 import { COACH_USER, ATHLETE_USER, buildSeed } from './fixtures.mjs'
+import { overvaag } from './sidefejl.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
 
 const MOBILE = { width: 390, height: 844 }
@@ -24,13 +25,13 @@ async function main() {
   t.sessions.push({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', week_id: uge.id, title: 'Dag 2 - Tomt', session_order: 2, weekday: null, athlete_rating: null, athlete_comment: null })
   const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
   const vite = await startVite(); const browser = await launchBrowser()
-  const fejl = []; const brud = []
+  const fejl = []; const brud = []; const sf = []
   const shot = (p, n) => p.screenshot({ path: join(OUT_DIR, `opvarmning-tomt-pas-3586-${SCHEME}-${n}.png`), fullPage: true })
   const scroll = async (p, hvad) => { if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) brud.push('vandret scroll: ' + hvad) }
   try {
     // Coach: skriver ugens kommentar
     const cctx = await browser.newContext({ viewport: MOBILE, colorScheme: SCHEME })
-    const coach = await cctx.newPage(); coach.setDefaultTimeout(30000); coach.on('pageerror', e => fejl.push(e.message))
+    const coach = await cctx.newPage(); coach.setDefaultTimeout(30000); const sfC = overvaag(coach, 'coach')
     await login(coach, COACH_USER)
     await coach.getByRole('button', { name: /Åbn programmet for Testatlet/ }).first().click({ timeout: 120000 })
     await coach.waitForTimeout(1200)
@@ -41,11 +42,12 @@ async function main() {
     for (let i = 0; i < 50 && mock.table('weeks')[0].coach_note !== NOTE; i++) await coach.waitForTimeout(200)
     if (mock.table('weeks')[0].coach_note !== NOTE) brud.push('coachens note blev ikke gemt i weeks')
     await scroll(coach, 'coach')
+    sf.push(sfC)
     await cctx.close()
 
     // Atlet: ser noten og opvarmningssaettene; tomt pas kan aabnes
     const actx = await browser.newContext({ viewport: MOBILE, colorScheme: SCHEME })
-    const atlet = await actx.newPage(); atlet.setDefaultTimeout(30000); atlet.on('pageerror', e => fejl.push(e.message))
+    const atlet = await actx.newPage(); atlet.setDefaultTimeout(30000); const sfA = overvaag(atlet, 'atlet')
     await login(atlet, ATHLETE_USER)
     await atlet.getByRole('button', { name: 'Start dagens pas' }).first().waitFor({ timeout: 30000 })
     await atlet.getByRole('button', { name: /^Program$/ }).click()
@@ -75,9 +77,12 @@ async function main() {
     for (let i = 0; i < 50 && !mock.table('exercise_logs').some(l => !l.skipped); i++) await atlet.waitForTimeout(200)
     if (!mock.table('exercise_logs').some(l => !l.skipped)) brud.push('saet blev ikke logget i en uge med tomt pas')
     await shot(atlet, '3-logget'); await scroll(atlet, 'logget')
+    sf.push(sfA)
     await actx.close()
   } catch (e) { brud.push('undtagelse: ' + e.message.split('\n')[0]) }
   finally { await browser.close(); await vite.stop(); await mock.close() }
+  for (const x of sf) fejl.push(...x.fund())
+  if (fejl.length) brud.push('sidefejl: ' + fejl.slice(0, 3).join(' | '))
   console.log(`[${SCHEME}] fejl i browser: ${fejl.length}`, fejl.slice(0, 3))
   if (brud.length) { console.log('BRUD:', brud); process.exitCode = 1 } else console.log(`GROEN ${SCHEME}`)
 }
