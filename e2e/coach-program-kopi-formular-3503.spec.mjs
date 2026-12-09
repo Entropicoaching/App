@@ -96,6 +96,21 @@ async function main() {
     const oOrd = kopiOev.map(e => e.exercise_order)
     if (new Set(oOrd).size !== oOrd.length) brud.push('dublet i exercise_order: ' + oOrd.join(','))
 
+    // Ordre 3542: kopi af en enkelt oevelse til et andet pas faar naeste ledige exercise_order, ogsaa naar samme oevelse kopieres to gange.
+    const dagB = mock.table('sessions').find(s => s.week_id === uge1.id && s.title === 'Dag B')
+    const kopierOevelse = async navn => {
+      const raekke = coach.locator('div').filter({ has: coach.getByRole('button', { name: `Rediger ${navn}` }) }).last()
+      await raekke.getByRole('button', { name: 'Kopiér', exact: true }).click()
+      await coach.getByLabel(`Kopiér ${navn} til træning`).selectOption(dagB.id)
+      await coach.waitForTimeout(900)
+    }
+    await kopierOevelse('Squat'); await kopierOevelse('Bænk'); await kopierOevelse('Squat')
+    const enkelt = mock.table('exercises').filter(e => e.session_id === dagB?.id).sort((a, b) => a.exercise_order - b.exercise_order)
+    console.log('ENKELT ' + JSON.stringify(enkelt.map(e => [e.name, e.exercise_order])))
+    if (enkelt.map(e => e.name).join() !== 'Squat,Bænk,Squat') brud.push('enkelt-oevelse-kopi: ' + enkelt.map(e => e.name).join())
+    const eOrd = enkelt.map(e => e.exercise_order)
+    if (new Set(eOrd).size !== eOrd.length || eOrd.join() !== '0,1,2') brud.push('enkelt-oevelse-kopi exercise_order: ' + eOrd.join(','))
+
     await coach.screenshot({ path: join(OUT_DIR, `3503-${SCHEME}-efter-kopi.png`) })
     if (await coach.evaluate(() => document.documentElement.scrollWidth) > MOBILE.width + 1) brud.push('vandret scroll paa 390 px')
     if (fejl.length) brud.push('browserfejl: ' + fejl.join(' | ').slice(0, 300))
