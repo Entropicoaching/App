@@ -3,15 +3,18 @@ import { u7Enabled } from '../u7/flag.mjs'
 import { readCoachDaily } from '../u7/coachData.mjs'
 import { stilstandHarToppen } from '../../coachBriefingRules.js'
 import { flatLog } from './coachAttention.mjs'
+import { medResten } from '../../supabaseSider.mjs'
 
 // L1 (U3-planen afsnit 2): readiness og noter for coachens synlige atleter.
 // R2: der hentes loft plus 1. Rammer en af de to dele loftet eller fejler den,
 // er hele L1 ufuldstændig, og ingen af de nye grunde vises for nogen.
 export const L1_CAPS = Object.freeze({ readiness: 2000, notes: 1000, messages: 1000 })
 
+// Ordre 3419: serveren giver højst 1000 rækker pr. svar, så loft plus 1 kom aldrig tilbage, og et
+// afskåret svar så komplet ud. Et fuldt svar fortsætter nu side for side op til loft plus 1.
 async function capped(build, cap) {
   try {
-    const result = await build().limit(cap + 1)
+    const result = await medResten(build, await build().limit(cap + 1), { loft: cap + 1 })
     if (result?.error || !Array.isArray(result?.data) || result.data.length > cap) return null
     return result.data
   } catch {
@@ -111,16 +114,16 @@ export async function readCoachAttention(client, athleteIds, today, { daily = u7
   if (!ids.length) return { ...base, complete: true, readiness: [], notes: [], messages: [] }
   const [readiness, notes, dayRows, stagnation, messages] = await Promise.all([
     capped(() => client.from('readiness_logs').select('athlete_id, logged_date, readiness_score, soreness_level')
-      .in('athlete_id', ids).gte('logged_date', addCalendarDays(day, -35)).order('logged_date'), L1_CAPS.readiness),
+      .in('athlete_id', ids).gte('logged_date', addCalendarDays(day, -35)).order('logged_date').order('id'), L1_CAPS.readiness),
     // Danske dage: hent fra dagen før, så tidszonen aldrig taber en note. Modellen filtrerer på dansk dato.
     capped(() => client.from('exercise_logs').select('athlete_id, logged_at, note')
-      .in('athlete_id', ids).not('note', 'is', null).gte('logged_at', `${addCalendarDays(day, -15)}T00:00:00Z`).order('logged_at'), L1_CAPS.notes),
+      .in('athlete_id', ids).not('note', 'is', null).gte('logged_at', `${addCalendarDays(day, -15)}T00:00:00Z`).order('logged_at').order('id'), L1_CAPS.notes),
     daily ? readCoachDaily(client, ids, day).catch(() => null) : null,
     readStagnation(client, ids, day, now),
     // Ordre 2747: atletens egne beskeder (kolonnerne fra Indbakken). Som daily gør en fejlet læsning
     // kun beskederne null; resten af L1 er komplet som før.
     capped(() => client.from('messages').select('id, athlete_id, sender_role, content, created_at')
-      .in('athlete_id', ids).eq('sender_role', 'athlete').gte('created_at', `${addCalendarDays(day, -15)}T00:00:00Z`).order('created_at'), L1_CAPS.messages),
+      .in('athlete_id', ids).eq('sender_role', 'athlete').gte('created_at', `${addCalendarDays(day, -15)}T00:00:00Z`).order('created_at').order('id'), L1_CAPS.messages),
   ])
   return { ...base, complete: readiness !== null && notes !== null, readiness, notes, daily: Array.isArray(dayRows) ? dayRows : null,
     messages, ...(stagnation ? { stagnation } : {}) }
