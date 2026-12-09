@@ -440,7 +440,8 @@ export function lavProgramHandlinger({
 
   async function copySessionToWeek(session, targetWeekId) {
     const targetWeek = weeks.find(w => w.id === targetWeekId)
-    const nextOrder = targetWeek?.sessions?.length || 0
+    // 3477: største eksisterende plus én, så en kopi efter en sletning ikke deler nummer.
+    const nextOrder = (targetWeek?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
     const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
       week_id: targetWeekId,
       title: session.title,
@@ -471,7 +472,7 @@ export function lavProgramHandlinger({
 
   async function copyExerciseToSession(ex, targetSessionId) {
     const targetSession = weeks.flatMap(w => w.sessions || []).find(s => s.id === targetSessionId)
-    const nextOrder = targetSession?.exercises?.length || 0
+    const nextOrder = (targetSession?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
     const { error } = await supabase.from('exercises').insert({
       session_id: targetSessionId,
       name: ex.name,
@@ -593,6 +594,9 @@ export function lavProgramHandlinger({
     if (direkte) {
       const ex = (weeks || []).flatMap(w => w.sessions || []).flatMap(x => x.exercises || []).find(e => e.id === exerciseId)
       if (!ex) return false
+      // 3477: et tomt eller ugyldigt felt i rækken gemmes ikke som null; den gamle værdi bliver stående.
+      if ('sets' in direkte && !(parseInt(direkte.sets) > 0)) return true
+      if ('reps' in direkte && !String(direkte.reps ?? '').trim()) return true
       const sat = { ...ex, ...direkte }
       felter = { name: sat.name, sets: parseInt(sat.sets) || null, reps: sat.reps || null, intensity: sat.intensity || null, note: sat.note || null }
     } else {
