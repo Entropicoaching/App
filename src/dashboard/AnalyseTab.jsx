@@ -572,7 +572,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                   {/* 2. Træningskonsistens heatmap */}
                   {(() => {
                     if (coachTabCleanup && !athleteLogs.length) return null
-                    const trainingDates = new Set(athleteLogs.filter(l => !dataEnoughEnabled() || !l.skipped).map(l => l.logged_at.slice(0, 10)))
+                    const trainingDates = new Set(athleteLogs.filter(l => !dataEnoughEnabled() || !l.skipped).map(l => danskDag(l.logged_at))) // ORDRE 3446: dansk dag, ikke UTC
                     const todayDate = new Date()
                     const WEEKS = 16, CELL = 22, GAP = 3, STEP = CELL + GAP
                     const PAD_LEFT = 18, PAD_TOP = 20
@@ -674,7 +674,9 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                          if (dataEnoughEnabled() && !volumeWeeks([log], basisToday, true).length) continue
                         const cat = kategoriFor(log.exercises?.name, nameToCat)
                         if (cat !== category) continue
-                        const d = new Date(log.logged_at.slice(0, 10) + 'T12:00:00')
+                        const dag = danskDag(log.logged_at) // ORDRE 3446: mandag nat hører til den nye uge
+                        if (!dag) continue
+                        const d = new Date(dag + 'T12:00:00')
                         const day = d.getDay() || 7
                         const monday = new Date(d); monday.setDate(d.getDate() - day + 1)
                         const weekKey = monday.toISOString().slice(0, 10)
