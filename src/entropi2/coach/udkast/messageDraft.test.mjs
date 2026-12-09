@@ -86,3 +86,20 @@ test('missing target, invalid RPE and inconsistent protein counts are omitted', 
   const report = weeklyReportModel(props(), day); report.rows[0].nutrition.reached = 2
   assert.doesNotMatch(createCoachMessageDraft(report, 'synthetic-a').text, /Proteinmålet/)
 })
+
+// Ordre 3458: med kostplan tæller reached kun øvrige dage; udkastet må ikke dele det med alle loggede dage.
+test('kostplan: plandage og øvrige dage nævnes hver for sig, aldrig reached af logged', () => {
+  const report = { ready: true, rows: [{ athlete: { id: 'synthetic-a' }, training: {},
+    nutrition: { logged: 5, proteinGoal: 150, reached: 1, profileLogged: 1, plan: { logged: 4, reached: 4 } } }] }
+  const text = createCoachMessageDraft(report, 'synthetic-a').text
+  assert.doesNotMatch(text, /nået på 1 af 5/)
+  assert.match(text, /kost på 5 af de seneste 7 dage/)
+  assert.match(text, /kostplanen er registreret nået på 4 af 4 loggede dage/)
+  assert.match(text, /øvrige dage er profilens proteinmål nået på 1 af 1 logget dag/)
+  report.rows[0].nutrition = { logged: 4, proteinGoal: null, reached: null, profileLogged: 0, plan: { logged: 4, reached: 2 } }
+  const kunPlan = createCoachMessageDraft(report, 'synthetic-a').text
+  assert.match(kunPlan, /kostplanen er registreret nået på 2 af 4 loggede dage/)
+  assert.doesNotMatch(kunPlan, /øvrige dage/)
+  report.rows[0].nutrition = { logged: 3, proteinGoal: 150, reached: 0, profileLogged: 0, plan: { logged: 5, reached: 1 } }
+  assert.doesNotMatch(createCoachMessageDraft(report, 'synthetic-a').text, /Protein|protein/)
+})
