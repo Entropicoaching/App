@@ -26,16 +26,12 @@ import {
   sameTargetWeekId,
   targetWeekIdFromState,
 } from "../_shared/forecastPlanTarget.js";
+import { copenhagenDate, dayForSession, sessionWeekdayUpdates } from "../_shared/draftWeekDays.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
-};
-const DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-const DAY_FROM_PREFIX: Record<string, string> = {
-  man: "monday", tir: "tuesday", ons: "wednesday", tor: "thursday",
-  fre: "friday", "lør": "saturday", lor: "saturday", "søn": "sunday", son: "sunday",
 };
 
 const json = (body: unknown, status = 200) =>
@@ -45,12 +41,6 @@ function num(txt: unknown): number | null {
   if (txt === null || txt === undefined) return null;
   const m = String(txt).replace(",", ".").match(/[\d.]+/);
   return m ? parseFloat(m[0]) : null;
-}
-
-function dayForSession(s: { weekday?: number | null; title?: string | null }): string {
-  if (typeof s.weekday === "number" && s.weekday >= 0 && s.weekday <= 6) return DAY_NAMES[s.weekday];
-  const key = (s.title || "").trim().slice(0, 3).toLowerCase();
-  return DAY_FROM_PREFIX[key] || "monday";
 }
 
 // (ny vægt, note) ud fra progressionsreglerne — spejler drafter._adjust
@@ -216,19 +206,16 @@ Deno.serve(async (req: Request) => {
         if (rpcErr) return json({ error: `create_program_week fejlede: ${rpcErr.message}` }, 500);
         res = newRes;
       }
-      // weekday på sessioner: RPC'en sorterer sessioner efter dag — sortér payload ens og match på session_order
-      const dayIdx = (d: string) => { const i = DAY_NAMES.indexOf((d || "").toLowerCase()); return i < 0 ? 99 : i; };
-      const sorted = [...(payload.p_payload.sessions || [])].sort((a, b) => dayIdx(a.day) - dayIdx(b.day));
-      const { data: dbSess } = await svc.from("sessions")
+      // weekday på sessioner: RPC'en sorterer sessioner efter dag (ukendt sidst); pas uden dag får ingen weekday (3486)
+      const { data: dbSess, error: sessReadErr } = await svc.from("sessions")
         .select("id, session_order").eq("week_id", res.week_id).order("session_order");
+      const weekdayErrors: string[] = [];
+      if (sessReadErr) weekdayErrors.push(`Passene kunne ikke læses: ${sessReadErr.message}`);
       let weekdaysSet = 0;
-      for (let i = 0; i < sorted.length; i++) {
-        const wd = DAY_NAMES.indexOf((sorted[i].day || "").toLowerCase());
-        const db = (dbSess || []).find((s) => s.session_order === i);
-        if (wd >= 0 && db) {
-          const { error } = await svc.from("sessions").update({ weekday: wd }).eq("id", db.id);
-          if (!error) weekdaysSet++;
-        }
+      for (const upd of sessionWeekdayUpdates(payload.p_payload.sessions, dbSess)) {
+        const { error } = await svc.from("sessions").update({ weekday: upd.weekday }).eq("id", upd.id);
+        if (error) weekdayErrors.push(`Ugedag kunne ikke sættes: ${error.message}`);
+        else weekdaysSet++;
       }
       const { data: linkedState, error: stateLinkError } = await svc
         .from("training_progression_states")
@@ -238,11 +225,17 @@ Deno.serve(async (req: Request) => {
       const progressionWarning = stateLinkError || !linkedState
         ? "Ugen er oprettet, men progressionstilstanden kunne ikke kobles til den. Gennemgå før næste forecast."
         : null;
-      return json({ ...res, start_date: sd, weekdays_set: weekdaysSet, planned_week: Boolean(targetWeekId), progression_warning: progressionWarning });
+      return json({
+        ...res, start_date: sd, weekdays_set: weekdaysSet, planned_week: Boolean(targetWeekId), progression_warning: progressionWarning,
+        ...(weekdayErrors.length ? {
+          weekday_errors: weekdayErrors,
+          warning: `Ugen er oprettet, men ugedagene blev ikke alle gemt: ${weekdayErrors.join(" · ")}`,
+        } : {}),
+      });
     }
 
     // ---------- PREVIEW ----------
-    const today = new Date().toISOString().slice(0, 10);
+    const today = copenhagenDate();
     let { data: weeks } = await svc.from("weeks")
       .select("*, sessions(*, exercises(*))")
       .eq("athlete_id", athlete_id).lte("start_date", today)
@@ -293,7 +286,7 @@ Deno.serve(async (req: Request) => {
     const sessionsSrc = [...(week.sessions || [])].sort(
       (a, b) => (a.session_order ?? 0) - (b.session_order ?? 0));
     const sessionsOut = sessionsSrc.map((s) => ({
-      day: dayForSession(s),
+      ...(dayForSession(s) ? { day: dayForSession(s) } : {}),
       label: s.title,
       exercises: [...(s.exercises || [])]
         .sort((a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0))
@@ -382,7 +375,7 @@ Deno.serve(async (req: Request) => {
     }
     const noWd = sessionsSrc.filter((s) =>
       !(typeof s.weekday === "number" && s.weekday >= 0 && s.weekday <= 6)).map((s) => s.title || "?");
-    if (noWd.length) warnings.push(`weekday mangler på: ${noWd.join(", ")} (dag udledes af titlen).`);
+    if (noWd.length) warnings.push(`weekday mangler på: ${noWd.join(", ")} (dag udledes af titlen; uden dag i titlen får passet ingen ugedag).`);
     if (!targetWeek.is_planned) {
       const { data: clash } = await svc.from("weeks")
         .select("week_number, block_name").eq("athlete_id", athlete_id).eq("start_date", targetWeek.start_date);
