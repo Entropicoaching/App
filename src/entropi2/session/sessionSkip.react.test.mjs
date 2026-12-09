@@ -208,3 +208,32 @@ test('real mounted SessionScreen: offline skip stays in the existing queue witho
     assert.equal(f.receipts.length, 0)
   }, f)
 })
+
+// Ordre 3456: en fejlet "Fortryd spring over" (sæt gemt på serveren, sletningen fejler) gav
+// undefined fra unskipSet. writeSkip så det som afgjort, skipBusy ventede på at rækken forsvandt,
+// og alle knapper i passet var låst til genindlæsning. Nu svarer handleren false.
+test('real mounted HomeSession: failed undo of a saved skip releases the buttons and says so', async t => {
+  const f = sessionRecordFixture(t)
+  const { mode } = await import('./sessionSaveBoundary.mjs')
+  f.p.onSkipSet = (...args) => f.handlers().skipSet(...args)
+  f.p.onUnskipSet = (...args) => f.handlers().unskipSet(...args)
+  await mounted(HomeSession, async ({ host, press, update, button }) => {
+    await press('Start dagens pas')
+    await press('Spring sættet over'); await update()
+    f.p.exerciseLogs = [...rows.values()]; await update()
+    assert.match(host.querySelector('dialog').textContent, /Sæt 2 af 2/)
+    assert.equal(Object.keys(loadOfflineSets(f.p.athleteId)).length, 0)
+    mode('offline')
+    await press('Fortryd spring over: Squat, sæt 1'); await update()
+    assert.equal(transportCalls.filter(c => c.op === 'delete').length, 1)
+    assert.equal(rows.size, 1, 'the skipped row is still on the server')
+    assert.match(host.querySelector('dialog').textContent, /kunne ikke bekræftes/)
+    assert.equal(button('Fortryd spring over: Squat, sæt 1').disabled, false, 'undo can be retried')
+    assert.equal(button('Spring sættet over').disabled, false, 'the next set is not locked')
+    mode('ok')
+    await press('Fortryd spring over: Squat, sæt 1')
+    f.p.exerciseLogs = [...rows.values()]; await update()
+    assert.equal(rows.size, 0)
+    assert.match(host.querySelector('dialog').textContent, /Sæt 1 af 2/)
+  }, f)
+})
