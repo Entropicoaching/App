@@ -116,14 +116,17 @@ export function dropDayDone(athleteId, date) {
   if (isDayDoneQueued(athleteId, date)) writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== doneId(date)))
 }
 
-// 3471: serveren har svaret med en afvisning (4xx eller en fejlkode), som et nyt forsøg ikke ændrer.
-// 5xx, 408 og 429 er midlertidige og bliver i køen.
-export function isRejection(error) {
+// 3471/3499: kun en varig afvisning (400, 409, 422), som et nyt forsøg ikke ændrer, tager
+// rækken ud. 401 (udløbet login), 403, 408, 429 og 5xx bliver i køen og prøves igen.
+// supabase-js lægger status på svaret, ikke på fejlen; flushMealQueue giver den med.
+// Uden status tæller kun Postgres-klasse 22 (data) og 23 (integritet), som PostgREST giver 400/409.
+const PERMANENT = new Set([400, 409, 422])
+export function isRejection(error, responseStatus) {
   if (!error || isNetworkError(error)) return false
-  const status = Number(error.status)
-  if (status === 408 || status === 429 || status >= 500) return false
-  if (status >= 400) return true
-  return typeof error.code === 'string' && error.code.trim() !== ''
+  const status = Number(responseStatus) || Number(error.status)
+  if (status > 0) return PERMANENT.has(status)
+  const code = typeof error.code === 'string' ? error.code.trim() : ''
+  return /^2[23][0-9A-Z]{3}$/.test(code)
 }
 
 // Afviste måltider gemmes (kun navnet), til skærmen har vist beskeden én gang.
@@ -159,8 +162,12 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
         if (state === 'saved' || state === 'missing') dropDayDone(athleteId, row.date)
         continue
       }
-      let lastError = null
-      const ok = await runGuardedWrite(() => client.from('meal_logs').insert(row), error => { lastError = error })
+      let lastError = null, status = 0
+      const ok = await runGuardedWrite(async () => {
+        const res = await client.from('meal_logs').insert(row)
+        status = Number(res?.status) || 0
+        return res
+      }, error => { lastError = error })
       if (ok || duplicate(lastError)) {
         writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== row.id))
         sent++
@@ -169,7 +176,7 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
       // Stadig intet net: resten venter til næste hændelse. Serveren afviste (3471): rækken
       // tages ud af køen og atleten får én besked. Andre fejl prøves igen ved næste hændelse.
       if (isNetworkError(lastError)) break
-      if (isRejection(lastError)) {
+      if (isRejection(lastError, status)) {
         writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== row.id))
         noteRejected(athleteId, row.meal)
         rejected.push(row.meal)
