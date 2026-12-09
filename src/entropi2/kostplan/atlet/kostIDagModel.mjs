@@ -1,5 +1,6 @@
 import { mealKey } from '../../nutrition/controller.mjs'
 import { foodChoices } from '../../nutrition/foodSearch.mjs'
+import { erFriRaekke } from '../friPulje.mjs'
 
 // 1899 (Marc 19. nov.: "rigtig simpelt og overskueligt at indtaste"): ren model
 // for kortet "Kost i dag". Ingen ny tabel eller læsning; kun kostloggens og
@@ -99,13 +100,14 @@ export function gemDetaljer(storage, athleteId, open) {
 
 // 2154: "Alt fra i går" kopierer gårsdagens rækker. Samme navn som et planmåltid i dag beholdes; resten får dagens plannavn
 // på plads i rækkefølgen (omdøbt måltid). Overskydende rækker beholder deres eget navn og tæller ikke som basemåltid.
+// 3621: en "Fri: "-række er fri pulje, ikke et omdøbt måltid; den beholder sit navn og tager ikke et plannavn.
 export function iGaarMedPlannavne(iGaar, planNavne) {
   const fri = (planNavne ?? []).map(navn => String(navn ?? '').trim()).filter(Boolean)
   const tildelt = iGaar.map(meal => {
     const i = fri.indexOf(String(meal.meal ?? '').trim())
     return i === -1 ? null : fri.splice(i, 1)[0]
   })
-  return iGaar.map((meal, i) => tildelt[i] ? meal : fri.length ? { ...meal, meal: fri.shift() } : meal)
+  return iGaar.map((meal, i) => tildelt[i] || erFriRaekke(meal) ? meal : fri.length ? { ...meal, meal: fri.shift() } : meal)
 }
 
 // 2359b: "Spist igen" på et historisk måltid, hvis kcal og protein ligger inden for 10 % af et åbent planmåltid, logges under

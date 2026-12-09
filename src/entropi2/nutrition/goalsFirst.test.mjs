@@ -78,7 +78,9 @@ test('goals first: overflow actions preserve focus, pending lock, external error
   success = true
   focus(f.host, 'more-meals').open = true
   await find(f.host, 'button', button.textContent).fire('click'); await flush()
-  assert.deepEqual(f.saves[1], { athlete_id: id, date, ...meal(4) })
+  // 3621: rækken bærer trykkets faste client_id, så Prøv igen ikke giver to rækker.
+  assert.match(f.saves[1].client_id, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(f.saves[1], { athlete_id: id, date, ...meal(4), client_id: f.saves[1].client_id })
   focus(f.host, 'more-meals').open = false; f.cleanup.updateWeight({})
   const undo = find(f.host, 'button', 'Fortryd')
   assert.ok(undo)

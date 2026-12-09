@@ -59,7 +59,9 @@ test('QOL: actual food form defaults to 100 g, six large gram actions clamp at 1
   await find(f.host, 'button', '+10 g').fire('click')
   assert.equal(amount(f.host).value, '130'); assert.equal(unitChoice(f.host).value, '0')
   await foodForm(f.host).fire('submit')
-  assert.deepEqual(f.saves[0], { athlete_id: athleteId, date, ...foodPortion(foods[2], 130) })
+  // 3621: rækken bærer trykkets faste client_id, så Prøv igen ikke giver to rækker.
+  assert.match(f.saves[0].client_id, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(f.saves[0], { athlete_id: athleteId, date, ...foodPortion(foods[2], 130), client_id: f.saves[0].client_id })
   assert.equal(f.controller.foodAmount(2), 130)
   assert.equal(f.writes[0][0], portionKey(athleteId))
 })

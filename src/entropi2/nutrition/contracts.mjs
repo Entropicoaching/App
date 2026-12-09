@@ -3,7 +3,7 @@ import { runGuardedRead } from '../../athleteReadGuard.js'
 import { calendarTime } from '../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
-import { clientMealId, isNetworkError, queueMeal, rememberMealClient } from './maaltidKoe.mjs'
+import { clientMealId, duplicate, isNetworkError, queueMeal, rememberMealClient } from './maaltidKoe.mjs'
 
 // Same meal_logs fields and guards as lavKostHandlinger. No client singleton.
 // The assembly supplies its existing authenticated client; tests supply a fake.
@@ -71,6 +71,8 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
         if (Array.isArray(result?.data) && result.data.length === 1 && typeof value === 'string' && value.trim() && !value.startsWith('local:')) id = value
         return result
       }, error => { writeError = error; onWriteError(error) })
+      // 3621: kalderens eget id afvist som dublet: et tidligere forsøg med samme id landede. Kalderen afgør, om det tæller.
+      if (ok !== true && clientId === row.client_id && duplicate(writeError)) return { ok: false, id: null, duplicate: true, clientId }
       if (ok !== true && queue && isNetworkError(writeError) && queueMeal(client, insert)) return { ok: false, id: null, queued: true, clientId }
       return { ok: ok === true, id: ok === true ? id : null }
     },

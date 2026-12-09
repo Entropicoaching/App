@@ -6,6 +6,7 @@ import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
 import { unitsForFood } from '../../athleteShared.js'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { calendarDay } from '../../calendarDate.js'
+import { clientMealId } from './maaltidKoe.mjs'
 
 const metrics = ['kcal', 'protein', 'carb', 'fat']
 const receipt = isDayReceipt
@@ -61,6 +62,8 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   const storageKey = 'entropi2:nutrition:favorites:v1:' + encodeURIComponent(id)
   let rows = [], favorites = [], phase = 'idle', message = '', disposed = false, loadToken = 0
   let pending = null, history = false, favoriteError = '', committed = new Set()
+  // 3621: ét række-id pr. tryk (intent). Prøv igen efter et tabt svar sender samme id, og serveren afviser en dublet.
+  const clientIds = new Map()
   let portions = foods.length ? createPortionMemory(storage, id) : null
   let fridaStatus = 'off', fridaMessage = '', fridaGate = null, fridaToken = 0
   let extendedStatus = 'off', extendedMessage = '', extendedGate = null, extendedToken = 0
@@ -430,7 +433,9 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         // The production adapter returns the identity from this exact insert.
         // Legacy boolean fixtures retain their existing unambiguous read-back path.
         const identified = typeof contracts.saveWithIdentity === 'function'
-        const result = identified ? await contracts.saveWithIdentity(payload) : await contracts.save(payload)
+        if (identified && !clientIds.has(intent)) clientIds.set(intent, clientMealId())
+        let result = identified ? await contracts.saveWithIdentity({ ...payload, client_id: clientIds.get(intent) }) : await contracts.save(payload)
+        if (identified && result?.duplicate === true && result.clientId === clientIds.get(intent)) result = { ok: true, id: result.clientId }
         // 3202: intet net; rækken ligger på telefonen og sendes én gang senere.
         // Samme tryk må ikke lægge den i kø igen, og dagbogen viser den først, når den er sendt.
         if (identified && result?.queued === true) {

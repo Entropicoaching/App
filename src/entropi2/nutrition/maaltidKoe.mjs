@@ -111,7 +111,7 @@ export function dropDayDone(athleteId, date) {
   if (isDayDoneQueued(athleteId, date)) writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== doneId(date)))
 }
 
-const duplicate = error => error?.code === '23505' || /duplicate key/i.test(String(error?.message ?? ''))
+export const duplicate = error => error?.code === '23505' || /duplicate key/i.test(String(error?.message ?? ''))
 
 // Sender køen én gang, række for række, med samme id som første forsøg. Kører
 // allerede en sending for atleten i denne fane, gives den samme tilbage.
