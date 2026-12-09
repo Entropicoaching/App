@@ -72,6 +72,7 @@ const basis = Object.fromEntries(['weight_trend', 'training_volume', 'training_i
 const canonical = value => JSON.stringify(value && typeof value === 'object'
   ? Array.isArray(value) ? value.map(item => JSON.parse(canonical(item)))
     : Object.fromEntries(Object.keys(value).sort().map(key => [key, JSON.parse(canonical(value[key]))])) : value)
+const ACTIVE_PLAN_WINDOW = 60
 const fail = () => { throw Error('Kostplanen kunne ikke bekræftes.') }
 const rows = result => {
   if (!result || result.error || !Array.isArray(result.data) || result.data.length >= 501) fail()
@@ -295,23 +296,27 @@ export function createPlanAdapter(options = {}) {
         return null
       }
       const readPlans = () => client.from(tables[0]).select('id,athlete_id,valid_from,status')
-        .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', date).limit(501)
+        .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', date)
+        .order('valid_from', { ascending: false }).order('id', { ascending: false }).limit(ACTIVE_PLAN_WINDOW)
+      // 3435: kun de nyeste dagsplaner hentes, så loftet på 500 rækker aldrig rammes.
+      const chunked = async (ids, read) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) => read(ids.slice(i * 10, i * 10 + 10)).then(rows)))).flat()
       const unique = (items, key) => { if (new Set(items.map(item => item[key])).size !== items.length) fail() }
       const plans = rows(await readPlans())
+      const truncated = plans.length >= ACTIVE_PLAN_WINDOW
       unique(plans, 'id')
       if (plans.some(p => p.athlete_id !== athleteId || p.status !== 'godkendt' || !day(p.valid_from) || p.valid_from > date || !uuid(p.id))) fail()
       if (!plans.length) return null
-      const versions = rows(await client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
-        .in('plan_id', plans.map(p => p.id)).lte('effective_from', date).limit(501))
+      const versions = await chunked(plans.map(p => p.id), ids => client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
+        .in('plan_id', ids).lte('effective_from', date).limit(501))
       unique(versions, 'id')
       unique(versions.map(v => ({ key: `${v.plan_id}:${v.version_no}` })), 'key')
       if (versions.some(v => !plans.some(p => p.id === v.plan_id && v.effective_from >= p.valid_from)
         || !uuid(v.id) || !day(v.effective_from) || v.effective_from > date
         || !Number.isSafeInteger(v.version_no) || v.version_no < 1)) fail()
-      if (!versions.length) return null
+      if (!versions.length) { if (truncated) fail(); return null }
       // The existing approval ledger is keyed by version_id, with no id column.
-      const approvals = rows(await client.from(tables[2]).select('version_id,plan_id,athlete_id,approved_at,approval_kind')
-        .in('version_id', versions.map(v => v.id)).eq('athlete_id', athleteId).limit(501))
+      const approvals = await chunked(versions.map(v => v.id), ids => client.from(tables[2]).select('version_id,plan_id,athlete_id,approved_at,approval_kind')
+        .in('version_id', ids).eq('athlete_id', athleteId).limit(501))
       unique(approvals, 'version_id')
       if (approvals.some(a => a.athlete_id !== athleteId || !['coach', 'automatic'].includes(a.approval_kind)
         || !versions.some(v => v.id === a.version_id && v.plan_id === a.plan_id))) fail()
@@ -325,7 +330,7 @@ export function createPlanAdapter(options = {}) {
       // Equal effective dates and times are ambiguous; UUID/row order is no clock.
       approved.sort((x, y) => y.v.effective_from.localeCompare(x.v.effective_from)
         || (x.time.stamp < y.time.stamp ? 1 : x.time.stamp > y.time.stamp ? -1 : 0))
-      if (!approved.length) return null
+      if (!approved.length) { if (truncated) fail(); return null }
       if (approved.length > 1 && approved[0].v.effective_from === approved[1].v.effective_from
         && approved[0].time.stamp === approved[1].time.stamp) fail()
       const { v } = approved[0], snapshot = createPlanSnapshot(v)
