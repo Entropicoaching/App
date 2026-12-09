@@ -52,7 +52,6 @@ export function lavAtletHandlinger({
     if (attemptKeys.some(k => !optionalInput(meetPlanForm[k]) && parseInputNumber(meetPlanForm[k]) === null)) {
       showFlash('Brug gyldige tal i stævneplanen.', 'error'); return
     }
-    setSavingMeetPlan(true)
     const payload = {
       athlete_id: athleteId,
       meet_type: meetPlanForm.meet_type,
@@ -62,10 +61,20 @@ export function lavAtletHandlinger({
       notes: meetPlanForm.notes || null,
       updated_at: new Date().toISOString(),
     }
-    const { error } = await supabase.from('meet_plans').upsert(payload, { onConflict: 'athlete_id' })
-    if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + danskFejl(error, 'prøv igen.'), 'error'); setSavingMeetPlan(false); return }
-    await fetchMeetPlan(athleteId)
-    setSavingMeetPlan(false)
+    setSavingMeetPlan(true)
+    // Ordre 3489 (3459 fund 8): knappen slippes også, når gemning eller genindlæsning kaster.
+    try {
+      let error
+      try {
+        ({ error } = await supabase.from('meet_plans').upsert(payload, { onConflict: 'athlete_id' }))
+      } catch (thrown) {
+        error = thrown || new Error('save failed')
+      }
+      if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+      await fetchMeetPlan(athleteId)
+    } finally {
+      setSavingMeetPlan(false)
+    }
   }
 
 
@@ -131,7 +140,15 @@ export function lavAtletHandlinger({
         ['Dødløft', num(na.deadlift)], ['OHP', num(na.ohp)],
       ].filter(([, w]) => w && w > 0)
         .map(([exercise_name, weight]) => ({ athlete_id: data.id, exercise_name, weight, reps: 1 }))
-      if (prs.length) await supabase.from('personal_records').insert(prs)
+      // Ordre 3489 (3459 fund 8): en afvist startmaks må ikke se gemt ud; atleten er stadig oprettet.
+      let prFejl = null
+      if (prs.length) {
+        try {
+          ({ error: prFejl } = await supabase.from('personal_records').insert(prs))
+        } catch (thrown) {
+          prFejl = thrown || new Error('save failed')
+        }
+      }
       setAthletes(prev => [...prev, data])
       setShowAddModal(false)
       setAddStep(0)
@@ -140,7 +157,8 @@ export function lavAtletHandlinger({
       setAddingWeek(true)
       setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '',
         start_date: nextWeekStartDate([]) })
-      showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
+      if (prFejl) showFlash(`${data.name} er oprettet, men startmaks blev ikke gemt som rekorder: ` + danskFejl(prFejl, 'tilføj dem igen på profilen.'), 'error')
+      else showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
     } else {
       showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
@@ -224,6 +242,9 @@ export function lavAtletHandlinger({
         (!optionalInput(f.bodyweight) && parseInputNumber(f.bodyweight) === null)) {
       showFlash('Brug gyldige tal i resultatet.', 'error'); setSaving(false); return
     }
+    // Ordre 3489 (3459 fund 7): et valgt løft uden tal giver ingen total, ellers ligner fx bænk plus
+    // dødløft en sbd-total. Resultatet gemmes stadig, og coachen får én besked om det.
+    const tomme = picked.filter(k => vals[k] == null)
     const meet_type = picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom'
     const resultat = {
       athlete_id: selectedAthlete.id,
@@ -231,7 +252,7 @@ export function lavAtletHandlinger({
       meet_name: String(f.meet_name || '').trim() || null,
       meet_type,
       squat: vals.squat ?? null, bench: vals.bench ?? null, deadlift: vals.deadlift ?? null,
-      total: total || null,
+      total: tomme.length ? null : total || null,
       bodyweight: parseInputNumber(f.bodyweight),
       notes: String(f.notes || '').trim() || null,
       entered_by: 'coach',
@@ -281,7 +302,10 @@ export function lavAtletHandlinger({
     await fetchAthletePRs(selectedAthlete.id)
     setMeetResultForm(null)
     setSaving(false)
-    showFlash('Stævneresultat registreret', 'success')
+    if (tomme.length) {
+      const navne = { squat: 'squat', bench: 'bænkpres', deadlift: 'dødløft' }
+      showFlash(`Stævneresultat registreret uden total, fordi ${tomme.map(k => navne[k]).join(' og ')} mangler.`, 'success')
+    } else showFlash('Stævneresultat registreret', 'success')
   }
 
   function deleteMeetResult(id) {
