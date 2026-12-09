@@ -159,14 +159,16 @@ export default function TodayCard(props) {
   const baseMeals = meals?.athleteId === athleteId && meals?.day === today && meals.data?.status === 'ready' ? meals.data : null
   // 2359: for en kostklient tæller Hjem kun rækker med et plannavn; kopierede rækker har plannavne (withIds),
   // og Fortryd fjerner dem igen. Fri mad vises som "+ N fri" (uden fri pulje "+ N uden for planen") og lukker aldrig Mad. Uden plan: alle rækker som før.
-  const copiedNames = baseMeals && planNames && !copy?.undoResult ? yesterdayToCopy(baseMeals.yesterday, planNames, baseMeals.todayNames).slice(0, copy?.saved ?? 0).map(row => row.meal) : []
+  const copiedNames = baseMeals && planNames && !copy?.undoResult ? (copy?.list ?? yesterdayToCopy(baseMeals.yesterday, planNames, baseMeals.todayNames)).slice(0, copy?.saved ?? 0).map(row => row.meal) : []
   const tally = baseMeals && planNames ? planTally(planNames, [...(baseMeals.todayNames ?? []), ...copiedNames]) : null
   const mealData = baseMeals
     ? { ...baseMeals, today: baseMeals.today + (copy?.saved ?? 0) - (copy?.undone ?? 0),
       planned: plan?.athleteId === athleteId && plan?.day === today ? plan.planned : null,
       ...(tally ? { planLogged: tally.logged, free: tally.free } : {}) } : null
   // 2353: for en kostklient får kopien plannavne som i Kost i dag; uden plan er listen gårsdagens som før.
-  const copyList = mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
+  // 3520: efter en delvis kopi er resten kun det, der ikke blev gemt; et nyt tryk må ikke gemme hele gårsdagen igen.
+  const copyList = copy?.list && !copy.undoResult ? copy.list.slice(copy.saved ?? 0)
+    : mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
   const training = props.u5Training
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
     training: training ? { ...training, today: true } : null, meal: showMeals ? mealData : null }, { passKort: true })
@@ -263,13 +265,17 @@ export default function TodayCard(props) {
 
   const repeatYesterday = async () => {
     if (copy?.running || copy?.undoing || !copyList.length) return
-    const list = copyList, withIds = !!planNames
+    // 3520: et nyt tryk efter en delvis kopi fortsætter samme gruppe, så tælling og Fortryd gælder hele gårsdagen.
+    const prior = copy?.list && !copy.undoResult ? copy : null
+    const full = prior ? prior.list : copyList, done = prior?.saved ?? 0, priorIds = prior?.ids ?? []
+    const list = full.slice(done), withIds = !!planNames
     clearTimeout(undoTimer.current)
-    setCopy({ running: true, saved: 0, total: list.length })
+    setCopy({ running: true, saved: done, total: full.length, list: full, ids: priorIds })
     const result = await copyYesterdayMeals({ athleteId, today, meals: list, client: latest.current.u5Client, withIds })
+    const saved = done + result.saved, ids = withIds ? [...priorIds, ...(result.ids ?? [])] : undefined
     // Fortryd gælder kun hele gruppen, ligesom "Alt fra i går" i Kost i dag; mangler et id, vises den ikke.
-    const canUndo = withIds && result.saved === result.total && result.ids?.length === result.total
-    setCopy({ running: false, ...result, undo: canUndo })
+    const canUndo = withIds && saved === full.length && ids.length === full.length
+    setCopy({ running: false, saved, total: full.length, ...(withIds ? { ids } : {}), list: full, undo: canUndo })
     if (canUndo) undoTimer.current = setTimeout(() => setCopy(current => current?.undo ? { ...current, undo: false } : current), props.u5UndoMs ?? UNDO_MS)
   }
   const undoCopy = async () => {
