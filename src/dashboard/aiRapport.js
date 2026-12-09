@@ -4,6 +4,7 @@ import { erTungtSaet, erAntagetSaet } from '../exerciseProgress.js'
 // "AI-rapport" på Analyse-fanen: bygger teksten coachen kopierer til en AI
 // (instruktion, nøgletal, e1RM/tonnage-digest, træningslog, PR, parathed,
 // kropsvægt, stævner). Handler-fabrik: Dashboard kalder den i hvert render.
+import { copenhagenDay } from '../programOverblik.mjs'
 import { parsePlannedRpe } from '../dashboardShared'
 import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
 import { byggKategoriOpslag, kategoriFor } from '../exerciseNames'
@@ -16,8 +17,9 @@ export function lavAiRapport({
     const ath = selectedAthlete
     if (!ath) return
 
-    const cutoff = new Date()
-    cutoff.setDate(cutoff.getDate() - weeksBack * 7)
+    // Dansk dag (ordre 3553): cutoff og sætdato følger København, ikke UTC.
+    const cutoff = new Date(copenhagenDay(new Date()) + 'T12:00:00Z')
+    cutoff.setUTCDate(cutoff.getUTCDate() - weeksBack * 7)
     const cutoffStr = cutoff.toISOString().slice(0, 10)
 
     const fmtDato = str => new Date(str + 'T12:00:00').toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -30,7 +32,7 @@ export function lavAiRapport({
       const ex = log.exercises
       const sess = ex?.sessions
       const week = sess?.weeks
-      const date = log.logged_at.slice(0, 10)
+      const date = copenhagenDay(log.logged_at) ?? log.logged_at.slice(0, 10)
       if (date < cutoffStr) continue
       const key = `${ex?.session_id}_${date}`
       if (!sessionMap[key]) {
