@@ -1,6 +1,6 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
-import { flushMealQueue, mealQueueCount, readMealQueue, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
+import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, readRejectedMeals, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
@@ -131,12 +131,23 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       setNote(r.left ? { koe: true, text: koeTekst(r.left), retry: sendKoe }
         : { text: r.sent === 1 ? 'Måltidet fra telefonen er sendt.' : `${r.sent} måltider fra telefonen er sendt.` })
     } else if (r.left) setNote({ koe: true, text: koeTekst(r.left), retry: sendKoe })
+    visAfvist()
+  }
+  // 3471: et måltid, serveren afviste, er taget ud af køen; atleten får én besked om det.
+  const visAfvist = () => {
+    const navne = readRejectedMeals(athleteId)
+    if (!navne.length) return false
+    clearRejectedMeals(athleteId)
+    setNote({ error: true, text: navne.length === 1 ? `${navne[0]} blev afvist af serveren og sendes ikke igen. Log det igen.`
+      : `${navne.length} måltider blev afvist af serveren og sendes ikke igen. Log dem igen.` })
+    return true
   }
   const sendRef = useRef(sendKoe)
   sendRef.current = sendKoe
   useEffect(() => {
     if (!athleteId) return undefined
     rememberMealClient(athleteId, client)
+    visAfvist()
     if (mealQueueCount(athleteId)) void sendRef.current()
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
     const online = () => { if (mealQueueCount(athleteId)) void sendRef.current() }

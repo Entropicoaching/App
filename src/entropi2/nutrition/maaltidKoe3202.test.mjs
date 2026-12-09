@@ -64,7 +64,7 @@ test('3202: serverfejl lægges ikke i kø; en række i køen, som serveren afvis
   const before = client.inserts.length
   await flushMealQueue(A, client)
   assert.equal(client.inserts.length, before + 1, 'ét forsøg pr. hændelse')
-  assert.equal(readMealQueue(A).length, 1)
+  assert.equal(readMealQueue(A).length, 0, '3471: en afvist række tages ud af køen')
 })
 
 test('3202: en række, der landede, men hvis svar gik tabt, bliver ikke dobbelt (23505 tæller som sendt)', async () => {
