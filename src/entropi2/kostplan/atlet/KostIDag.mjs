@@ -599,8 +599,11 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     if (!wantNext) return undefined
     let live = true
     const r = nextRead.current
-    const read = r?.athleteId === athleteId && r?.date === date && r?.client === client ? r
-      : (nextRead.current = { athleteId, date, client, promise: readNextPlanStart({ client, athleteId, today: date }) })
+    // 3457: en læsefejl glemmes, så næste gang Kost i dag vises, læses igen.
+    const fresh = () => { const entry = { athleteId, date, client }
+      entry.promise = readNextPlanStart({ client, athleteId, today: date, onFail: () => { if (nextRead.current === entry) nextRead.current = null } })
+      return (nextRead.current = entry) }
+    const read = r?.athleteId === athleteId && r?.date === date && r?.client === client ? r : fresh()
     void read.promise.then(start => { if (live) setNext({ athleteId, date, client, start }) })
     return () => { live = false }
   }, [wantNext, client, athleteId, date])
