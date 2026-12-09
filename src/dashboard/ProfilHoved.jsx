@@ -55,8 +55,20 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
   // Ordre 3479: et svar for en anden atlet end den viste ignoreres, saa hurtigt skift ikke viser forrige atlets mail eller besked.
   const visAtlet = useRef(a.id)
   visAtlet.current = a.id
+  // Ordre 3515: en atlet med et kald undervejs faar ikke et nyt kald, heller ikke efter skift til en anden atlet og tilbage.
+  const undervejs = useRef(new Set())
   async function kopierInvitationTekst() {
     const atletId = a.id
+    const noegle = 'invitation:' + atletId
+    if (undervejs.current.has(noegle)) return
+    undervejs.current.add(noegle)
+    try {
+      await kopierInvitationFor(atletId)
+    } finally {
+      undervejs.current.delete(noegle)
+    }
+  }
+  async function kopierInvitationFor(atletId) {
     const { invitationTekst, kopierInvitation } = await import('./invitationTekst.mjs')
     const tekst = invitationTekst({ email: a.email, appAdresse: typeof __APP_ADRESSE__ === 'string' ? __APP_ADRESSE__ : '' })
     const svar = await kopierInvitation(tekst, globalThis.navigator?.clipboard)
@@ -74,6 +86,9 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
     event?.preventDefault?.()
     if (gemmerMail) return
     const atletId = a.id
+    const noegle = 'mail:' + atletId
+    if (undervejs.current.has(noegle)) return
+    undervejs.current.add(noegle)
     setGemmerMail(true)
     try {
       const { retAtletMail } = await import('./atletHandlinger.js')
@@ -87,6 +102,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
     } catch {
       if (visAtlet.current === atletId) setMailSvar({ ok: false, besked: 'Mailen blev ikke gemt. Prøv igen.' })
     } finally {
+      undervejs.current.delete(noegle)
       if (visAtlet.current === atletId) setGemmerMail(false)
     }
   }
