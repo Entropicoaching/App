@@ -135,9 +135,17 @@ export default function TodayCard(props) {
   const resendWeight = React.useCallback(() => {
     const p = latest.current
     if (!offlineValue || p.sessionReadOnly || typeof p.setWeightInput !== 'function' || typeof p.logWeight !== 'function') return
+    // 3546: har dagen fået en vægt siden (fx via Kost), ville genafsendelsen rette den nyere række til den gamle værdi.
+    if (weightDone(p.weightLogs, athleteId, today)) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
     p.setWeightInput(offlineValue)
     setPending(current => current ?? { kind: 'weight', value: offlineValue })
-  }, [offlineValue])
+  }, [offlineValue, athleteId, today])
+  // 3546: kommer dagens vægt ind ad en anden vej, er den lokale kopi forældet; den glemmes, og beskeden forsvinder.
+  const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, today)
+  React.useEffect(() => {
+    if (!doneElsewhere) return
+    forgetOfflineWeight(athleteId); setWeightOffline(null)
+  }, [doneElsewhere, athleteId])
   // Sendes igen én gang, når kortet åbner med en gemt vægt, og hver gang nettet kommer tilbage; ikke i ring ved serverfejl.
   React.useEffect(() => {
     if (!offlineValue || !weightOffline?.retry) return
