@@ -64,7 +64,8 @@ export function databaseTemplates(rows, athleteId) {
     const items = mealTemplateItems(row.items)
     if (!items) continue
     const meal = cleanMeal(items.length === 1 ? items[0]
-      : { meal: name, ...Object.fromEntries(metrics.map(key => [key, items.reduce((sum, item) => sum + item[key], 0)])) })
+      // 3404: summen rundes til hundrededele, så 0,1 + 0,2 ikke gemmes som 0.30000000000000004.
+      : { meal: name, ...Object.fromEntries(metrics.map(key => [key, Math.round(items.reduce((sum, item) => sum + item[key], 0) * 100) / 100])) })
     if (!meal) continue
     const same = name + '\u0000' + keyOf(meal)
     if (seen.has(same)) continue

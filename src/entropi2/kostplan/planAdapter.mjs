@@ -301,8 +301,15 @@ export function createPlanAdapter(options = {}) {
       unique(plans, 'id')
       if (plans.some(p => p.athlete_id !== athleteId || p.status !== 'godkendt' || !day(p.valid_from) || p.valid_from > date || !uuid(p.id))) fail()
       if (!plans.length) return null
-      const versions = rows(await client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
-        .in('plan_id', plans.map(p => p.id)).lte('effective_from', date).limit(501))
+      // 3404: en kostuge er syv planer, og hver ny fri-pulje er syv versioner til.
+      // Læs i bidder af 50 id'er, så historikken aldrig rammer grænsen på 501.
+      const inParts = async (ids, read) => {
+        const parts = []
+        for (let i = 0; i < ids.length; i += 50) parts.push(ids.slice(i, i + 50))
+        return (await Promise.all(parts.map(async part => rows(await read(part))))).flat()
+      }
+      const versions = await inParts(plans.map(p => p.id), ids => client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
+        .in('plan_id', ids).lte('effective_from', date).limit(501))
       unique(versions, 'id')
       unique(versions.map(v => ({ key: `${v.plan_id}:${v.version_no}` })), 'key')
       if (versions.some(v => !plans.some(p => p.id === v.plan_id && v.effective_from >= p.valid_from)
@@ -310,8 +317,8 @@ export function createPlanAdapter(options = {}) {
         || !Number.isSafeInteger(v.version_no) || v.version_no < 1)) fail()
       if (!versions.length) return null
       // The existing approval ledger is keyed by version_id, with no id column.
-      const approvals = rows(await client.from(tables[2]).select('version_id,plan_id,athlete_id,approved_at,approval_kind')
-        .in('version_id', versions.map(v => v.id)).eq('athlete_id', athleteId).limit(501))
+      const approvals = await inParts(versions.map(v => v.id), ids => client.from(tables[2]).select('version_id,plan_id,athlete_id,approved_at,approval_kind')
+        .in('version_id', ids).eq('athlete_id', athleteId).limit(501))
       unique(approvals, 'version_id')
       if (approvals.some(a => a.athlete_id !== athleteId || !['coach', 'automatic'].includes(a.approval_kind)
         || !versions.some(v => v.id === a.version_id && v.plan_id === a.plan_id))) fail()
