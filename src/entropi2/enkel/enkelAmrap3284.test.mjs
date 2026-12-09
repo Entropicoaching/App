@@ -42,6 +42,7 @@ test('lavPasLavet gemmer 3 sæt uden fejl', async () => {
   const timers = { setTimeout: fn => { setImmediate(fn); return 1 }, clearTimeout() {} }
   const ctl = lavPasLavet({ gem: s => { gemt.push(s); return true }, timers })
   ctl.tryk('s1', planlagteSaet(session, [], rpe))
-  await new Promise(r => setTimeout(r, 30))
+  // Ordre 3589: vent på status i stedet for 30 ms; under last kører timeren før setImmediate.
+  for (let i = 0; i < 200 && ctl.status('s1') !== 'gemt'; i++) await new Promise(r => setTimeout(r, 10))
   assert.equal(gemt.length, 3); assert.equal(ctl.status('s1'), 'gemt')
 })

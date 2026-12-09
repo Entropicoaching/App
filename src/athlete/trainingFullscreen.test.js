@@ -461,7 +461,7 @@ test('OFF integration reconstructs exact base; only current Hjem entry changes',
     .replace('(preserveMissingRpe === true || dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))', '(dataEnoughEnabled() ? null : parseInputNumber(plannedRpe))')
     .replace('plannedRpe, inputOverride, { preserveMissingRpe = false } = {}) {', 'plannedRpe, inputOverride) {')
     .replace('{ localFallback: true, inputOverride, preserveMissingRpe })', '{ localFallback: true, inputOverride })')
-  assert.equal(createHash('sha256').update(handler).digest('hex'), 'd8c7282d184249cf2352392bfe5f5f44a28f0295b36048f856cef264669e8348') // 3285: sætskriver med Pas lavet-reglen
+  assert.equal(createHash('sha256').update(handler).digest('hex'), '4131de0b3a58a8553dfb55f7e8341c447d77733df7be6f4e47c47416ee17980a') // 3285: sætskriver med Pas lavet-reglen. 3589: svar true/false
 })
 
 test('empty and rest-day programs offer no write action or invented session', t => {

@@ -122,7 +122,9 @@ export function pasTitel(session, index) {
 // Lukkes appen eller skiftes fanen inden, gemmes de straks (flush). gem(saet) er den almindelige sætskriver.
 export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChange = () => {} } = {}) {
   const venter = new Map(), gemmer = new Set(), gemt = new Set(), fejlet = new Set(), skrevet = new Map()
-  const noegle = s => `${s?.exerciseId}:${s?.setNumber}`
+  // Ordre 3589: nøglen rummer slagsen (sprunget eller gemt), så et sæt sprunget over i et fejlet "Ikke lavet"
+  // ikke tæller som gemt, når atleten bagefter trykker "Pas lavet".
+  const noegle = s => `${s?.sprunget === true ? 'sprunget' : 'gemt'}:${s?.exerciseId}:${s?.setNumber}`
   async function udfoer(sessionId) {
     const job = venter.get(sessionId)
     if (!job) return false
@@ -137,6 +139,7 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
     const klar = skrevet.get(sessionId) ?? new Set(); skrevet.set(sessionId, klar)
     const svar = await Promise.all(job.saet.filter(saet => !klar.has(noegle(saet))).map(async saet => {
       let sat = false
+      // Ordre 3589: skriverne svarer true/false; kun et udtrykkeligt false (eller en kastet fejl) er ikke gemt.
       try { sat = await gem(saet) !== false } catch { sat = false }
       if (sat) klar.add(noegle(saet))
       return sat

@@ -471,11 +471,12 @@ export function lavSaetSkrivning({
         parkOfflineSet(athlete.id, key, { exerciseId, setNumber, payload, clientId, exerciseName: loggedExercise?.name || null }, error.code)
         logFrontendError('Sæt kunne ikke gemmes: øvelsen findes ikke mere', error, athlete.id)
         setPendingSyncCount(countOfflineSets(athlete.id))
-        return
+        return false
       }
+      // Ordre 3589: sættet ligger i køen og sendes senere; det tæller som gemt. Ellers false, så "Pas lavet" ser fejlen.
       if (localFallback && queued) {
         setPendingSyncCount(countOfflineSets(athlete.id))
-        return
+        return true
       }
       clearTimeout(fadeTimer)
       setSetConfirm(p => ({ ...p, [key]: 'error' }))
@@ -485,7 +486,7 @@ export function lavSaetSkrivning({
       } else {
         setExerciseLogs(prev => prev.filter(l => !(l._optimistic && l.exercise_id === exerciseId && l.set_number === setNumber)))
       }
-      return
+      return false
     }
     if (localFallback) {
       clearOfflineSetIfSame(athlete.id, key, { payload })
@@ -497,6 +498,7 @@ export function lavSaetSkrivning({
     fetchExerciseLogs(athlete.id, currentWeek)
     // ORDRE 456 (A5): rekorden i personal_records (se gemRekordRaekke).
     gemRekordRaekke(pr)
+    return true
   }
 
   // E2-OFFLINE-SAET1: save adapter begin
@@ -534,7 +536,8 @@ export function lavSaetSkrivning({
   async function logDagensPasSet(ex, setNumber, totalSets, repsToLog, plannedRpe, inputOverride, { preserveMissingRpe = false, sessionOnly = false } = {}) {
     setLastLoggedSet({ exerciseId: ex.id, setNumber })
     if (sessionOnly === true) return logSet(ex.id, setNumber, totalSets, repsToLog, plannedRpe, { localFallback: true, inputOverride, preserveMissingRpe, sessionOnly })
-    await logSet(ex.id, setNumber, totalSets, repsToLog, plannedRpe, { localFallback: true, inputOverride, preserveMissingRpe })
+    // Ordre 3589: svaret sendes videre, så "Pas lavet" kan se et sæt, der ikke blev gemt (false).
+    return logSet(ex.id, setNumber, totalSets, repsToLog, plannedRpe, { localFallback: true, inputOverride, preserveMissingRpe })
   }
 
   // ORDRE 280 · commit 4 — sender ventende sæt (offlineSetQueue.js) igen når
@@ -793,11 +796,12 @@ export function lavSaetSkrivning({
     return true
   }
 
+  // Ordre 3589: true = sættet står som sprunget over (sendt eller i køen); false = det blev ikke gemt.
   async function skipSet(exerciseId, setNumber, plannedRpe) {
     const spring = springOverIKoe(exerciseId, setNumber, plannedRpe, { pause: true })
     if (spring) {
       if (await sendSpring(spring)) fetchExerciseLogs(athlete.id, currentWeek)
-      return
+      return true
     }
     // Lageret kunne ikke tage sættet: direkte, med garden, som før 456.
     const existing = exerciseLogs.find(l => l.exercise_id === exerciseId && l.set_number === setNumber)
@@ -808,10 +812,11 @@ export function lavSaetSkrivning({
         : supabase.from('exercise_logs').insert({ exercise_id: exerciseId, athlete_id: athlete.id, set_number: setNumber, ...payload }),
       () => showFlash('Sættet kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    if (!ok) return false
     noterBekraeftet(athlete.id, exerciseId, setNumber)
     if (pasFaerdigtEfter(exerciseId, setNumber)) { clearRestPause(athlete.id); setRestPause(null) }
     fetchExerciseLogs(athlete.id, currentWeek)
+    return true
   }
 
   async function skipExercise(ex) {

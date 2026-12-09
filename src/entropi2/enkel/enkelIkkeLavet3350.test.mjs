@@ -47,7 +47,8 @@ test('ikke lavet skriver alle sæt, når ventetiden er gået', async () => {
   const kald = []
   const ctl = lavPasLavet({ gem: gemEllerSpring(() => true, (id, n) => { kald.push(`${id}:${n}`) }), timers })
   ctl.tryk('s1', ikkeLavetSaet(pas1, [], rpe))
-  await new Promise(r => setTimeout(r, 30))
+  // Ordre 3589: vent på status i stedet for 30 ms; under last kører timeren før setImmediate.
+  for (let i = 0; i < 200 && ctl.status('s1') !== 'gemt'; i++) await new Promise(r => setTimeout(r, 10))
   assert.deepEqual(kald, ['e1:1', 'e1:2', 'e1:3', 'e2:1'])
   assert.equal(ctl.status('s1'), 'gemt')
 })
