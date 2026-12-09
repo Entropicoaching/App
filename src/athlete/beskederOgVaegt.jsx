@@ -30,6 +30,27 @@ const kvitteredeBeskeder = new Map()
 // Ordre 3181: vægtskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
 const vaegtSkrivninger = new Set()
 
+// 3560 START. Ordre 3560 (3181 F7): en besked, der nåede frem, men svarede for sent (12 s fetch eller 30 s vagt),
+// må ikke blive til to rækker, når atleten trykker Send igen. Samme handling (nøgle og tekst) beholder sit id,
+// til afsendelsen er bekræftet; 23505 på id'et betyder, at første forsøg landede, og tæller som sendt.
+// Ingen ny import her (lukkede prøve-loadere); blokken læses af src/athlete/beskedGenforsoeg3560.sql.test.mjs.
+const ventendeBeskedIds = new Map()
+const beskedIdLandet = error => error?.code === '23505'
+  && /messages_pkey|\(id\)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`)
+async function indsaetBesked(client, noegle, row) {
+  let ventende = ventendeBeskedIds.get(noegle)
+  if (!ventende || ventende.content !== row.content) {
+    const id = globalThis.crypto?.randomUUID?.()
+    if (!id) return client.from('messages').insert(row) // ældre browser: som før
+    ventende = { content: row.content, id }
+    ventendeBeskedIds.set(noegle, ventende)
+  }
+  const result = await client.from('messages').insert({ id: ventende.id, ...row })
+  return beskedIdLandet(result?.error) ? { ...result, error: null } : result
+}
+const beskedBekraeftet = noegle => { ventendeBeskedIds.delete(noegle) }
+// 3560 SLUT
+
 export function lavBeskederOgVaegt({
   athlete, messageInput, msgTrack, onReadError, openSharedVideoId, setMessageInput, setMessages, setOpenSharedVideoId,
   setSavingWeight, setSharedVideoAnalyses, setUnreadMsgCount, setWeightInput, setWeightLogs, sharedVideoAnalyses, showFlash, weightInput,
@@ -183,11 +204,13 @@ export function lavBeskederOgVaegt({
     // Ryd IKKE feltet før skrivningen er bekræftet — ellers ser en fejlet
     // afsendelse ud som en succes, og beskeden er væk uden mulighed for at prøve igen.
     // U2: et dobbelttryk eller to Enter giver ikke to beskeder.
+    const noegle = `${athlete.id}:${msgTrack}`
     const ok = await sendOnce(`${athlete.id}:${msgTrack}`, () => runGuardedWrite(
-      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: msgTrack }),
+      () => indsaetBesked(supabase, noegle, { athlete_id: athlete.id, sender_role: 'athlete', content, category: msgTrack }),
       () => showFlash('Beskeden blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
     ))
     if (!ok) return
+    beskedBekraeftet(noegle)
     setMessageInput('')
     fetchAthleteMessages(athlete.id)
   }
@@ -197,11 +220,12 @@ export function lavBeskederOgVaegt({
   async function sendUgeLinje(ugeNr, tekst) {
     const content = ugeBesked(ugeNr, tekst)
     if (!content || !athlete) return false
+    const noegle = `${athlete.id}:uge:${ugeNr}`
     const ok = await sendOnce(`${athlete.id}:uge:${ugeNr}`, () => runGuardedWrite(
-      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: 'besked' }),
+      () => indsaetBesked(supabase, noegle, { athlete_id: athlete.id, sender_role: 'athlete', content, category: 'besked' }),
       () => showFlash('Beskeden blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
     ))
-    if (ok) fetchAthleteMessages(athlete.id)
+    if (ok) { beskedBekraeftet(noegle); fetchAthleteMessages(athlete.id) }
     return ok
   }
 
@@ -209,11 +233,13 @@ export function lavBeskederOgVaegt({
   async function sendVideoKvittering(analysis, liftLabel) {
     if (!athlete || videoKvitteret(kvitteredeBeskeder.get(athlete.id), analysis?.id)) return false
     const content = videoKvitteringTekst(analysis, liftLabel)
-    const ok = await sendOnce(`${athlete.id}:kvittering:${analysis.id}`, () => runGuardedWrite(
-      () => supabase.from('messages').insert({ athlete_id: athlete.id, sender_role: 'athlete', content, category: 'teknik' }),
+    const noegle = `${athlete.id}:kvittering:${analysis.id}`
+    const ok = await sendOnce(noegle, () => runGuardedWrite(
+      () => indsaetBesked(supabase, noegle, { athlete_id: athlete.id, sender_role: 'athlete', content, category: 'teknik' }),
       () => showFlash('Kvitteringen blev ikke sendt. Tjek din forbindelse og prøv igen.', 'error'),
     ))
     if (!ok) return false
+    beskedBekraeftet(noegle)
     kvitteredeBeskeder.set(athlete.id, [...(kvitteredeBeskeder.get(athlete.id) || []), { sender_role: 'athlete', content }])
     await fetchAthleteMessages(athlete.id)
     return true
