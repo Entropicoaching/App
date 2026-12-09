@@ -8,6 +8,7 @@ import { FOODS } from '../foedevarer/index.mjs'
 import { calculateNutrition } from '../beregning.mjs'
 import { generateGramPlan } from '../generator/index.mjs'
 import { strengthDays, selection } from '../generator/days.fixture.mjs'
+import { MEAL_DRAFT_SCHEMA } from './mealDraft.mjs'
 
 const date = '2026-11-05'
 const athlete = { id: 'synthetic-adult', age: 30, bodyweight: 80, goal: 'maintain', kcal_target: 9999, protein_target: 999 }
@@ -181,4 +182,19 @@ test('four named coach meals retain variation through scoped save, restore and r
   assert.equal(restored.generate(), true)
   assert.deepEqual(restored.snapshot().meals.map(meal => meal.items.map(item => item.food.name)), selected)
   assert.equal(JSON.parse([...storage.data.values()][0]).plan.status, 'draft')
+})
+
+test('a restored manual draft in gram mode gets min and max like a new draft and can be generated', async () => {
+  const { controller: c, storage } = setup()
+  const manual = JSON.stringify({ schema: MEAL_DRAFT_SCHEMA, coachId: scope.coachId, athleteId: athlete.id, date,
+    meals: [{ id: 'm0', name: '08:00 Syntetisk', items: [{ foodId: selection('Ris kogt').foodId, grams: 101.125 }] }] })
+  assert.equal(c.importMealDraft(manual, c.snapshot().version), true)
+  assert.equal(await c.save(), true)
+  const restored = setup(storage).controller
+  assert.equal(restored.snapshot().manualImport, true)
+  assert.equal(restored.snapshot().meals[0].items[0].minGrams, undefined)
+  assert.equal(restored.generate(), true)
+  assert.equal(restored.snapshot().error, null)
+  const item = restored.snapshot().meals[0].items[0]
+  assert.equal(item.minGrams, 100); assert.equal(item.maxGrams, 100); assert.equal(item.grams, 100)
 })
