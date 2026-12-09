@@ -184,6 +184,18 @@ async function appendTargetNow({ client, athleteId, day, fields }) {
   const state = await tableState(client, TARGETS)
   if (state !== 'ready') return state
   try {
+    // Ordre 3373: atletens eget væskemål samme dag rettes på sin række (update på id) i stedet for en ny række.
+    // Kan rækken ikke rettes (ingen række, eller rettigheden mangler), lægges en ny som før.
+    if (row.kcal == null && row.protein_g == null) {
+      const found = await client.from(TARGETS).select('id, kcal, protein_g, water_ml, created_at')
+        .eq('athlete_id', athleteId).eq('effective_from', day).order('created_at')
+      const own = !found?.error && Array.isArray(found?.data)
+        ? found.data.filter(r => r?.id != null && r.kcal == null && r.protein_g == null && r.water_ml != null).at(-1) : null
+      if (own) {
+        const changed = await client.from(TARGETS).update({ water_ml: row.water_ml }).eq('id', own.id).select('id')
+        if (!changed?.error && Array.isArray(changed?.data) && changed.data.length === 1) return 'saved'
+      }
+    }
     const result = await client.from(TARGETS).insert(row)
     if (!result?.error) return 'saved'
     return tableMissing(result.error) ? 'missing' : 'error'

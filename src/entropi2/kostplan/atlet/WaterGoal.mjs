@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalLimits, waterGoalValue, waterProgress } from './waterGoalModel.mjs'
+import { readWaterGoal, saveWaterGoal, serverWaterGoal, waterGoalKey, waterGoalLimits, waterGoalValue, waterProgress } from './waterGoalModel.mjs'
 
 const h = React.createElement
 const { useEffect, useMemo, useState } = React
@@ -46,13 +46,22 @@ export default function WaterGoal({ athleteId, storage, totalMl, add, canAdd, se
   const p = waterProgress(totalMl, goal)
   const glas = goal ? p : waterProgress(totalMl, GLAS_UDEN_MAAL_ML)
   const kanDrikke = canAdd === true && typeof add === 'function'
-  const save = event => {
+  const save = async event => {
     event.preventDefault()
     if (waterGoalValue(draft) === null) { setMessage(`Skriv et mål mellem ${ml(waterGoalLimits.min)} og ${ml(waterGoalLimits.max)} ml.`); return }
+    const before = readWaterGoal(device, athleteId)
     const saved = saveWaterGoal(device, athleteId, draft)
     if (saved === null) { setMessage('Målet kunne ikke gemmes på denne enhed. Prøv igen.'); return }
+    // Ordre 3373: er serveren med, afventes dens svar; ved fejl rulles målet tilbage i visningen og på telefonen.
+    if (typeof onGoalSaved === 'function') {
+      const result = await Promise.resolve(onGoalSaved(saved)).catch(() => 'error')
+      if (result !== undefined && result !== 'saved') {
+        try { if (before) saveWaterGoal(device, athleteId, String(before)); else device?.removeItem(waterGoalKey(athleteId)) } catch { /* telefonen kunne ikke rulles tilbage */ }
+        setMessage('Målet blev ikke gemt i din profil. Prøv igen.')
+        return
+      }
+    }
     setGoal(saved); setEditing(false); setDraft(''); setMessage('')
-    onGoalSaved?.(saved)
   }
   const form = h('form', { onSubmit: save, style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' } },
     h('label', { style: { display: 'block' } }, 'Dagens væskemål (ml)',
