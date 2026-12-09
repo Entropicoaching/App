@@ -39,6 +39,8 @@ export async function retAtletMail({ athlete, email, client = supabase } = {}) {
   return { ok: true, athlete: opdateret, besked: 'Mailen er gemt. Kopiér invitationen igen, så atleten får den nye mail.' }
 }
 
+const warmupGemmerNu = new Set()
+
 export function lavAtletHandlinger({
   askConfirm, editData, emptyNewAthlete, exerciseLibrary, fetchAthletePRs, fetchMeetPlan,
   fetchMeetResults, fetchWarmupTemplates, meetPlanForm, meetResultForm, newAthlete, openProfile,
@@ -52,7 +54,6 @@ export function lavAtletHandlinger({
     if (attemptKeys.some(k => !optionalInput(meetPlanForm[k]) && parseInputNumber(meetPlanForm[k]) === null)) {
       showFlash('Brug gyldige tal i stævneplanen.', 'error'); return
     }
-    setSavingMeetPlan(true)
     const payload = {
       athlete_id: athleteId,
       meet_type: meetPlanForm.meet_type,
@@ -62,30 +63,56 @@ export function lavAtletHandlinger({
       notes: meetPlanForm.notes || null,
       updated_at: new Date().toISOString(),
     }
-    const { error } = await supabase.from('meet_plans').upsert(payload, { onConflict: 'athlete_id' })
-    if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + danskFejl(error, 'prøv igen.'), 'error'); setSavingMeetPlan(false); return }
-    await fetchMeetPlan(athleteId)
-    setSavingMeetPlan(false)
+    setSavingMeetPlan(true)
+    // Ordre 3489 (3459 fund 8): knappen slippes også, når gemning eller genindlæsning kaster.
+    try {
+      let error
+      try {
+        ({ error } = await supabase.from('meet_plans').upsert(payload, { onConflict: 'athlete_id' }))
+      } catch (thrown) {
+        error = thrown || new Error('save failed')
+      }
+      if (error) { showFlash('Kunne ikke gemme stævneplanen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+      await fetchMeetPlan(athleteId)
+    } finally {
+      setSavingMeetPlan(false)
+    }
   }
 
 
   async function saveWarmupTemplate(category, steps, athleteId) {
-    const existing = warmupTemplates.find(t => t.exercise_category === category && t.athlete_id === athleteId)
-    let error
-    if (existing) {
-      ({ error } = await supabase.from('warmup_templates').update({ steps }).eq('id', existing.id))
-    } else {
-      ({ error } = await supabase.from('warmup_templates').insert({
-        coach_id: session.user.id,
-        athlete_id: athleteId,
-        exercise_category: category,
-        steps,
-      }))
+    // Ordre 3459: handlerne laves i hvert render, så låsen ligger i modulet. Uden den gav
+    // et dobbeltklik to insert-kald (to skabeloner for samme kategori), og saving blev aldrig sat.
+    const laas = `${athleteId ?? ''}:${category}`
+    if (warmupGemmerNu.has(laas)) return
+    warmupGemmerNu.add(laas)
+    setSaving?.(true)
+    let gemt = false
+    try {
+      const existing = warmupTemplates.find(t => t.exercise_category === category && t.athlete_id === athleteId)
+      let error
+      if (existing) {
+        ({ error } = await supabase.from('warmup_templates').update({ steps }).eq('id', existing.id))
+      } else {
+        ({ error } = await supabase.from('warmup_templates').insert({
+          coach_id: session.user.id,
+          athlete_id: athleteId,
+          exercise_category: category,
+          steps,
+        }))
+      }
+      if (error) { showFlash('Kunne ikke gemme opvarmningen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+      gemt = true
+      setEditingWarmup(null)
+      setWarmupNewStep('')
+      await fetchWarmupTemplates(selectedAthlete.id)
+    } catch (fejl) {
+      if (gemt) showFlash('Opvarmningen er gemt, men listen kunne ikke hentes igen. Genindlæs profilen.', 'error')
+      else showFlash('Kunne ikke gemme opvarmningen: ' + danskFejl(fejl, 'prøv igen.'), 'error')
+    } finally {
+      warmupGemmerNu.delete(laas)
+      setSaving?.(false)
     }
-    if (error) { showFlash('Kunne ikke gemme opvarmningen: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
-    fetchWarmupTemplates(selectedAthlete.id)
-    setEditingWarmup(null)
-    setWarmupNewStep('')
   }
 
   async function deleteWarmupTemplate(templateId) {
@@ -131,7 +158,15 @@ export function lavAtletHandlinger({
         ['Dødløft', num(na.deadlift)], ['OHP', num(na.ohp)],
       ].filter(([, w]) => w && w > 0)
         .map(([exercise_name, weight]) => ({ athlete_id: data.id, exercise_name, weight, reps: 1 }))
-      if (prs.length) await supabase.from('personal_records').insert(prs)
+      // Ordre 3489 (3459 fund 8): en afvist startmaks må ikke se gemt ud; atleten er stadig oprettet.
+      let prFejl = null
+      if (prs.length) {
+        try {
+          ({ error: prFejl } = await supabase.from('personal_records').insert(prs))
+        } catch (thrown) {
+          prFejl = thrown || new Error('save failed')
+        }
+      }
       setAthletes(prev => [...prev, data])
       setShowAddModal(false)
       setAddStep(0)
@@ -140,7 +175,8 @@ export function lavAtletHandlinger({
       setAddingWeek(true)
       setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '',
         start_date: nextWeekStartDate([]) })
-      showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
+      if (prFejl) showFlash(`${data.name} er oprettet, men startmaks blev ikke gemt som rekorder: ` + danskFejl(prFejl, 'tilføj dem igen på profilen.'), 'error')
+      else showFlash(`${data.name} er oprettet. Opret den første programuge.`, 'success')
     } else {
       showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
@@ -224,6 +260,9 @@ export function lavAtletHandlinger({
         (!optionalInput(f.bodyweight) && parseInputNumber(f.bodyweight) === null)) {
       showFlash('Brug gyldige tal i resultatet.', 'error'); setSaving(false); return
     }
+    // Ordre 3489 (3459 fund 7): et valgt løft uden tal giver ingen total, ellers ligner fx bænk plus
+    // dødløft en sbd-total. Resultatet gemmes stadig, og coachen får én besked om det.
+    const tomme = picked.filter(k => vals[k] == null)
     const meet_type = picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom'
     const resultat = {
       athlete_id: selectedAthlete.id,
@@ -231,57 +270,97 @@ export function lavAtletHandlinger({
       meet_name: String(f.meet_name || '').trim() || null,
       meet_type,
       squat: vals.squat ?? null, bench: vals.bench ?? null, deadlift: vals.deadlift ?? null,
-      total: total || null,
+      total: tomme.length ? null : total || null,
       bodyweight: parseInputNumber(f.bodyweight),
       notes: String(f.notes || '').trim() || null,
       entered_by: 'coach',
     }
-    let { error: insErr } = await supabase.from('meet_results').insert(resultat)
-    // Ordre 3380a (F8, meet_results_en_pr_dag i prod 8. dec.): coachens resultat for dagen findes allerede
-    // (dobbelttryk, anden fane); rækken slås op og rettes i stedet for en fejl.
-    if (erDublet(insErr)) {
-      const { data: fundet, error: laesFejl } = await supabase.from('meet_results').select('id')
-        .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'coach').limit(1)
-      insErr = laesFejl || (fundet?.[0]?.id
-        ? (await supabase.from('meet_results').update(resultat).eq('id', fundet[0].id)).error
-        : insErr)
-    }
-    if (insErr) { showFlash('Kunne ikke gemme resultat', 'error'); setSaving(false); return }
-    // Opdater kun de konkurrerede løfts maks (+ status/dato) — og kun hvis det nye
-    // resultat faktisk er tungere end atletens nuværende maks. Et lavere stævneløft
-    // må ikke trumfe en eksisterende rekord.
-    const upd = {}
-    picked.forEach(k => { if (vals[k] != null && vals[k] > (parseInputNumber(selectedAthlete[k]) || 0)) upd[k] = vals[k] })
-    if (f.setOffseason) upd.status = 'offseason'
-    if (f.clearDate) upd.competition_date = null
-    else if (f.newDate) upd.competition_date = f.newDate
-    if (Object.keys(upd).length) {
-      const { data: updated } = await supabase.from('athletes').update(upd).eq('id', selectedAthlete.id).select().single()
-      if (updated) { setSelectedAthlete(updated); setAthletes(prev => prev.map(x => x.id === updated.id ? updated : x)) }
-    }
-    if (f.savePR) {
-      const labelMap = { squat: 'Squat', bench: 'Bænkpres', deadlift: 'Dødløft' }
-      const candidates = picked.filter(k => vals[k] != null)
-      // Hent nuværende bedste pr. løft, så vi kun gemmer en PR hvis stævnet slår den.
-      const { data: existingPRs } = await supabase
-        .from('personal_records')
-        .select('exercise_name, weight')
-        .eq('athlete_id', selectedAthlete.id)
-        .in('exercise_name', candidates.map(k => labelMap[k]))
-      const bestByName = {}
-      for (const pr of (existingPRs || [])) {
-        bestByName[pr.exercise_name] = Math.max(bestByName[pr.exercise_name] || 0, pr.weight || 0)
+    // Ordre 3459: efter et gemt resultat må en fejlet status-, dato- eller rekordskrivning ikke
+    // vises som succes, og en kastet fejl må ikke låse Gemmer. Formularen lukkes, når resultatet
+    // er gemt, så et nyt forsøg ikke laver en dublet.
+    let gemt = false
+    const mangler = []
+    try {
+      // Ordre 3462: har atleten sendt dagen (entered_by athlete), overtager coachen den række (2948 regel 4)
+      // i stedet for at lægge en ekstra række for samme dag ved siden af. Fejler opslaget, indsættes som før.
+      const { data: athleteRows, error: readErr } = await supabase.from('meet_results').select('id')
+        .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'athlete')
+      const ownRow = !readErr && Array.isArray(athleteRows) ? athleteRows.find(r => r?.id != null) : null
+      let { error: insErr } = ownRow
+        ? await supabase.from('meet_results').update(resultat).eq('id', ownRow.id)
+        : await supabase.from('meet_results').insert(resultat)
+      // Ordre 3380a (F8, meet_results_en_pr_dag i prod 8. dec.): coachens resultat for dagen findes allerede
+      // (dobbelttryk, anden fane); rækken slås op og rettes i stedet for en fejl.
+      if (erDublet(insErr)) {
+        const { data: fundet, error: laesFejl } = await supabase.from('meet_results').select('id')
+          .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'coach').limit(1)
+        insErr = laesFejl || (fundet?.[0]?.id
+          ? (await supabase.from('meet_results').update(resultat).eq('id', fundet[0].id)).error
+          : insErr)
       }
-      const prRows = candidates
-        .filter(k => vals[k] > (bestByName[labelMap[k]] || 0))
-        .map(k => ({ athlete_id: selectedAthlete.id, exercise_name: labelMap[k], weight: vals[k], reps: 1, logged_at: f.meet_date }))
-      if (prRows.length) await supabase.from('personal_records').insert(prRows)
+      if (insErr) { showFlash('Kunne ikke gemme resultat', 'error'); return }
+      gemt = true
+      // Opdater kun de konkurrerede løfts maks (+ status/dato) — og kun hvis det nye
+      // resultat faktisk er tungere end atletens nuværende maks. Et lavere stævneløft
+      // må ikke trumfe en eksisterende rekord.
+      const upd = {}
+      picked.forEach(k => { if (vals[k] != null && vals[k] > (parseInputNumber(selectedAthlete[k]) || 0)) upd[k] = vals[k] })
+      if (f.setOffseason) upd.status = 'offseason'
+      if (f.clearDate) upd.competition_date = null
+      else if (f.newDate) upd.competition_date = f.newDate
+      let atletFejl = false
+      if (Object.keys(upd).length) {
+        const { data: updated, error: updErr } = await supabase.from('athletes').update(upd).eq('id', selectedAthlete.id).select().single()
+        if (updated && !updErr) { setSelectedAthlete(updated); setAthletes(prev => prev.map(x => x.id === updated.id ? updated : x)) }
+        else { atletFejl = true; mangler.push('atletens status, stævnedato og maks') }
+      }
+      if (f.savePR) {
+        // Ordre 3534 (3462 fund 3): fejler opdateringen af atleten, skrives heller ingen rekord, så maks
+        // og rekord ikke kommer ud af trit; coachen retter begge på profilen.
+        if (atletFejl) mangler.push('rekorden')
+        else {
+          const labelMap = { squat: 'Squat', bench: 'Bænkpres', deadlift: 'Dødløft' }
+          const candidates = picked.filter(k => vals[k] != null)
+          // Hent nuværende bedste pr. løft, så vi kun gemmer en PR hvis stævnet slår den.
+          const { data: existingPRs, error: prLaesFejl } = await supabase
+            .from('personal_records')
+            .select('exercise_name, weight')
+            .eq('athlete_id', selectedAthlete.id)
+            .in('exercise_name', candidates.map(k => labelMap[k]))
+          // En fejlet læsning af rekorderne må ikke give en ny rekord, der ikke slår den gamle.
+          if (prLaesFejl) mangler.push('rekorden')
+          else {
+            const bestByName = {}
+            for (const pr of (existingPRs || [])) {
+              bestByName[pr.exercise_name] = Math.max(bestByName[pr.exercise_name] || 0, pr.weight || 0)
+            }
+            const prRows = candidates
+              .filter(k => vals[k] > (bestByName[labelMap[k]] || 0))
+              .map(k => ({ athlete_id: selectedAthlete.id, exercise_name: labelMap[k], weight: vals[k], reps: 1, logged_at: f.meet_date }))
+            if (prRows.length) {
+              const { error: prErr } = await supabase.from('personal_records').insert(prRows)
+              if (prErr) mangler.push('rekorden')
+            }
+          }
+        }
+      }
+      await fetchMeetResults(selectedAthlete.id)
+      await fetchAthletePRs(selectedAthlete.id)
+      setMeetResultForm(null)
+      const navne = { squat: 'squat', bench: 'bænkpres', deadlift: 'dødløft' }
+      const udenTotal = tomme.length ? `uden total, fordi ${tomme.map(k => navne[k]).join(' og ')} mangler` : ''
+      if (mangler.length) {
+        showFlash(`Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}, men ${mangler.join(' og ')} blev ikke opdateret. Ret det på profilen.`, 'error')
+      } else if (udenTotal) showFlash(`Stævneresultat registreret ${udenTotal}.`, 'success')
+      else showFlash('Stævneresultat registreret', 'success')
+    } catch {
+      if (gemt) {
+        setMeetResultForm(null)
+        showFlash('Resultatet er gemt, men forbindelsen blev afbrudt bagefter. Tjek status, stævnedato og rekord på profilen.', 'error')
+      } else showFlash('Kunne ikke gemme resultat', 'error')
+    } finally {
+      setSaving(false)
     }
-    await fetchMeetResults(selectedAthlete.id)
-    await fetchAthletePRs(selectedAthlete.id)
-    setMeetResultForm(null)
-    setSaving(false)
-    showFlash('Stævneresultat registreret', 'success')
   }
 
   function deleteMeetResult(id) {
