@@ -5,7 +5,7 @@ import * as React from 'react'
 import { formatHistoryKg } from './fourWeekHistory.mjs'
 import { developmentDate } from './developmentModel.mjs'
 
-export const MEET_FIELDS = 'meet_date, meet_name, squat, bench, deadlift, total'
+export const MEET_FIELDS = 'meet_date, meet_name, meet_type, squat, bench, deadlift, total'
 export const MEET_LIMIT = 5
 const LIFTS = [['squat', 'Squat'], ['bench', 'Bænkpres'], ['deadlift', 'Dødløft']]
 // PostgREST kan sende numeric som tekst; tomme og ikke konkurrerede løft er null og vises ikke.
@@ -26,7 +26,7 @@ export async function readMeetResults({ client, athleteId }) {
 export function meetRows(rows) {
   return (Array.isArray(rows) ? rows : [])
     .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(String(row?.meet_date ?? '').slice(0, 10)))
-    .map(row => ({ day: row.meet_date.slice(0, 10), name: String(row.meet_name ?? '').trim() || 'Stævne',
+    .map(row => ({ day: row.meet_date.slice(0, 10), type: String(row.meet_type ?? '').trim() || 'sbd', name: String(row.meet_name ?? '').trim() || 'Stævne',
       total: kg(row.total), lifts: LIFTS.filter(([key]) => kg(row[key]) !== null).map(([key, label]) => [label, kg(row[key])]) }))
     .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
     .slice(0, MEET_LIMIT)
@@ -57,8 +57,10 @@ const signed = delta => {
   const d = Math.round(delta * 100) / 100
   return d === 0 ? '0' : `${d > 0 ? '+' : '-'}${formatHistoryKg(Math.abs(d))}`
 }
+// Ordre 3511: kun mod forrige stævne af samme type (sbd, kun ét løft, custom); ellers ingen ændringslinje.
+export const olderSameType = (rows, i) => rows.slice(i + 1).find(older => older.type === rows[i].type)
 export function meetChange(row, older) {
-  if (!older || row.total === null || older.total === null) return null
+  if (!older || older.type !== row.type || row.total === null || older.total === null) return null
   const total = Math.round((row.total - older.total) * 100) / 100
   const head = total === 0 ? 'Total uændret' : `Total ${signed(total)} kg`
   const value = (r, label) => r.lifts.find(([name]) => name === label)?.[1]
@@ -81,7 +83,7 @@ export function MeetList({ rows }) {
         (row.total !== null || row.lifts.length > 0) && h('p', { style: { margin: '4px 0 0', lineHeight: 1.5 } },
           [row.total !== null ? `Total ${formatHistoryKg(row.total)} kg` : null,
             ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · ')),
-        meetChange(row, rows[i + 1]) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, rows[i + 1]))))))
+        meetChange(row, olderSameType(rows, i)) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, olderSameType(rows, i)))))))
 }
 
 export default function StaevnerView({ client, athleteId, rows }) {

@@ -95,7 +95,7 @@ test('Atlet S med 2 stævner ser "Stævner" med dato, navn, total og tre løft, 
     assert.equal(reads.length, 1)
     assert.deepEqual(reads[0].eq, [['athlete_id', 'synthetic-s']])
     assert.deepEqual(reads[0].select.split(',').map(s => s.trim()).sort(),
-      ['bench', 'deadlift', 'meet_date', 'meet_name', 'squat', 'total'])
+      ['bench', 'deadlift', 'meet_date', 'meet_name', 'meet_type', 'squat', 'total'])
     assert.deepEqual(reads[0].order, ['meet_date', { ascending: false }])
     assert.equal(reads[0].limit, 5)
     assert.deepEqual(calls.flatMap(call => call.writes), [])
@@ -174,4 +174,19 @@ test('manglende total eller løft: ingen linje, eller kun total', async () => {
 
 test('ét stævne giver ingen ændringslinje', async () => {
   assert.deepEqual(await changeLines([meetsS[0]]), [null])
+})
+
+test('3511: ændring regnes kun mod forrige stævne af samme type', async () => {
+  const sbd = meet('2026-03-14', 'A', 180, 120, 220, 520)
+  const bench = meet('2026-06-01', 'B', null, 130, null, 130, { meet_type: 'bench' })
+  const sbd2 = meet('2026-09-20', 'C', 185, 122.5, 225, 532.5)
+  const bench2 = meet('2026-10-20', 'D', null, 132.5, null, 132.5, { meet_type: 'bench' })
+  // Nyeste først: bænk, sbd, bænk, sbd. Bænk sammenlignes med bænk, sbd med sbd.
+  assert.deepEqual(await changeLines([sbd, bench, sbd2, bench2]),
+    ['Total +2,5 kg siden forrige stævne', 'Total +12,5 kg siden forrige stævne (SQ +5 · BP +2,5 · DL +5)', null, null])
+  // Kun to stævner af forskellig type: ingen linje.
+  assert.deepEqual(await changeLines([sbd, bench]), [null, null])
+  // Ukendt type tæller som sbd.
+  assert.deepEqual(await changeLines([sbd, meet('2026-09-20', 'B', 185, 122.5, 225, 532.5, { meet_type: null })]),
+    ['Total +12,5 kg siden forrige stævne (SQ +5 · BP +2,5 · DL +5)', null])
 })
