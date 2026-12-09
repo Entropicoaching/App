@@ -41,15 +41,28 @@ export function markerReplyPreview(message) {
   const reply = markerRepliesEnabled() && parseMarkerReply(message)
   return reply ? `${prefix} ved ${decimaler(reply.start, 2)} s: ${reply.reply}` : messageText(message)
 }
+// Ordre 3594 (samme moenster som 3560): et svar, der landede men svarede for sent, maa ikke blive til to raekker ved genforsoeg.
+// Samme markering og tekst beholder sit id, til afsendelsen er bekraeftet; 23505 paa id'et tael som sendt. Fabrikken bygges hver render,
+// saa det ventende id ligger paa modulet. Ingen ny import (lukkede proeve-loadere).
+const ventendeSvarIds = new Map()
+const svarIdLandet = error => error?.code === '23505' && /messages_pkey|\(id\)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`)
 export function createMarkerReplySender({ athleteId, analysisId, insert }) {
   let busy = false
   return async (marker, text) => {
     if (!markerRepliesEnabled() || busy) return false
     const content = markerReplyContent({ athleteId, analysisId }, marker, text)
+    const noegle = `${athleteId}:${analysisId}:${marker.id}`
+    let ventende = ventendeSvarIds.get(noegle)
+    if (!ventende || ventende.content !== content) {
+      ventende = { content, id: globalThis.crypto?.randomUUID?.() }
+      ventendeSvarIds.set(noegle, ventende)
+    }
     busy = true
     try {
-      const result = await insert({ athlete_id: athleteId, sender_role: 'athlete', category: 'teknik', content })
-      if (!result || result.error) throw Error('Beskeden blev ikke sendt. Din tekst er bevaret. Prøv igen.')
+      const row = { athlete_id: athleteId, sender_role: 'athlete', category: 'teknik', content }
+      const result = await insert(ventende.id ? { id: ventende.id, ...row } : row)
+      if (!result || (result.error && !svarIdLandet(result.error))) throw Error('Beskeden blev ikke sendt. Din tekst er bevaret. Prøv igen.')
+      ventendeSvarIds.delete(noegle)
       return true
     } finally { busy = false }
   }
