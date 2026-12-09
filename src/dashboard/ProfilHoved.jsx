@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { s, initials, formatLastSeen } from '../dashboardShared.js'
 import { styrkeLinje, styrkeSmerteRegel } from '../coachFremgang.js'
+import { calendarDay, addCalendarDays } from '../calendarDate.js'
 import { statusLabels, holidayInfo, ferieBadgeLabel } from './coachKonstanter.js'
 import { HUB_SECTIONS } from './hubSektioner.jsx'
 
@@ -57,6 +58,15 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
     const tekst = invitationTekst({ email: a.email, appAdresse: typeof __APP_ADRESSE__ === 'string' ? __APP_ADRESSE__ : '' })
     setInvitationSvar(await kopierInvitation(tekst, globalThis.navigator?.clipboard))
   }
+  // Ordre 3491: "kopieret" vises kun, naar clipboard lykkes.
+  async function kopierAtletId() {
+    try {
+      await globalThis.navigator.clipboard.writeText(a.id)
+      showFlash('Atlet-ID kopieret')
+    } catch {
+      showFlash('Kunne ikke kopiere atlet-ID')
+    }
+  }
   // Ordre 1600: coachen retter login-mailen, så længe atleten ikke er koblet. Skrivningen
   // hentes ved tryk fra atletHandlinger.js (dynamisk import, uændret importgraf), og kortet
   // opdateres via onMobilitySaved, der lægger den gemte række i selectedAthlete og athletes.
@@ -86,7 +96,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
   }
   useEffect(() => {
     let ignore = false
-    const fra = new Date(Date.now() - STYRKE_LOG_DAGE * 864e5).toISOString().slice(0, 10)
+    const fra = addCalendarDays(calendarDay(new Date(Date.now())), -STYRKE_LOG_DAGE)
     hentStyrkeLogs(supabase, a.id, fra).then(svar => { if (!ignore) setStyrkeTilstand(prev => naesteStyrkeTilstand(prev, a.id, svar)) })
     return () => { ignore = true }
   }, [a.id])
@@ -185,12 +195,12 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                 {!isMobile && <div style={{ fontSize: '0.8rem', color: '#7a7770', marginTop: '0.2rem' }}>{a.email}{a.age ? ' · ' + a.age + ' år' : ''}</div>}
                 {coachTabCleanup ? <details style={{ marginTop: '0.3rem', color: '#7a7770', fontSize: '0.75rem' }}>
                   <summary>Supportoplysninger</summary>
-                  <button style={s.btnGhost} onClick={() => { navigator.clipboard?.writeText(a.id); showFlash('Atlet-ID kopieret') }}>Kopiér atlet-ID</button>
+                  <button style={s.btnGhost} onClick={kopierAtletId}>Kopiér atlet-ID</button>
                   <div style={{ wordBreak: 'break-all' }}>{a.id}</div>
                 </details> : <>
                 {/* Det lange atlet-ID er skjult på mobil — det bruges kun til scripts på desktop */}
                 {!isMobile && <div
-                  onClick={() => { navigator.clipboard?.writeText(a.id); showFlash('Atlet-ID kopieret') }}
+                  onClick={kopierAtletId}
                   title="Klik for at kopiere — bruges som athleteId i cowork-scripts"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.04em', color: '#4a4844', marginTop: '0.3rem', cursor: 'pointer', wordBreak: 'break-all' }}
                 >
