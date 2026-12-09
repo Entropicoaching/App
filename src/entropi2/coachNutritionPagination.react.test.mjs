@@ -220,3 +220,34 @@ test('Hent kost igen viser Henter, giver op efter tidsgrænsen og tilbyder knapp
     } finally { mock.timers.reset() }
   })
 })
+
+// Ordre 3541: skift af scope nulstiller tidsgrænsen, så "gav op" ikke står tilbage for en anden læsning.
+test('skift af scope efter tidsgrænsen fjerner beskeden og henter-tilstanden', async () => {
+  let hang = false
+  const db = database(rows(80), { serverCap: 37, before(call) {
+    if (hang && call.table === 'meal_logs') return new Promise(() => {})
+  }, response(call, data) {
+    if (call.table === 'meal_logs' && call.range[0] === 37) return { data: null, error: { code: 'synthetic' } }
+    return { data, error: null }
+  } })
+  await withRoot(async ({ host, show, batch }) => {
+    const readContext = context()
+    await show({ client: db.client, readContext })
+    assert.equal(batch().state, 'error')
+    const button = () => host.querySelectorAll('button').find(node => /^(Hent kost igen|Henter)$/.test(node.textContent))
+    hang = true
+    mock.timers.enable({ apis: ['setTimeout'] })
+    try {
+      await act(async () => {
+        host.dispatch('click', { type: 'click', target: button(), button: 0, bubbles: true, stopPropagation() {} })
+        await flush(); await flush()
+      })
+      await act(async () => { mock.timers.tick(COACH_NUTRITION_RELOAD_MS); await flush() })
+      assert.match(host.textContent, /Det tog for lang tid at hente kost/)
+      await show({ enabled: false, client: db.client, readContext })
+      await show({ client: db.client, readContext })
+      assert.doesNotMatch(host.textContent, /Det tog for lang tid/)
+      assert.equal(button().textContent, 'Hent kost igen')
+    } finally { mock.timers.reset() }
+  })
+})
