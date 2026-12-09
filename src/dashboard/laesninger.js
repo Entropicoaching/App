@@ -19,7 +19,7 @@ import { summarizeRefreshResults, filterDraftVideoReviews, filterOpenTrainingSig
 import { supabase, withRetry } from '../supabase.js'
 import { filterOpenAutomationAlerts } from '../automationAlerts.js'
 import { saetSmerteSignaler, medSaetSmerte } from '../saetSmerte.js'
-import { ATHLETE_LOGS_LIMIT } from './coachKonstanter.js'
+import { ATHLETE_LOGS_LIMIT, RECENT_ROWS_LIMIT } from './coachKonstanter.js'
 import { planlagteReps, taellerIKg, logTegn } from './afvigelse.js'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion.js'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords.js'
@@ -755,7 +755,7 @@ export function lavLaesninger({
       .select('*')
       .eq('athlete_id', athleteId)
       .order('logged_at', { ascending: false })
-      .limit(90)
+      .limit(RECENT_ROWS_LIMIT)
     // Ordre 1880: en fejlet læsning viser fejl (navigation tømmer listen ved atletskift), ikke "ingen vægt".
     if (error || !Array.isArray(data)) { setAthleteWeightLogs(prev => Object.assign([...prev], { laesefejl: true })); return }
     setAthleteWeightLogs(data)
@@ -778,7 +778,7 @@ export function lavLaesninger({
         // This is a deliberate recent window, not a claim about the athlete's entire history.
         query: async () => {
           const result = await supabase.from('readiness_logs').select('*').eq('athlete_id', athleteId)
-            .order('logged_date', { ascending: false }).limit(90)
+            .order('logged_date', { ascending: false }).limit(RECENT_ROWS_LIMIT)
           if (!result?.error) await readDayPain()
           return result
         },
@@ -790,7 +790,7 @@ export function lavLaesninger({
       .select('*')
       .eq('athlete_id', athleteId)
       .order('logged_date', { ascending: false })
-      .limit(90)
+      .limit(RECENT_ROWS_LIMIT)
     setAthleteReadiness(data || [])
   }
 

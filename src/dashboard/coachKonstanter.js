@@ -28,5 +28,7 @@ function ferieBadgeLabel(info) {
 // Maks. antal sæt-rækker hentet pr. atlet (Log-fane + AI-rapport). Hævet fra 500 så
 // lange perioder ikke afkortes lydløst i rapporten; bruges også til afkortnings-advarsel.
 const ATHLETE_LOGS_LIMIT = 2000
+// Ordre 3522: vægt og readiness hentes som de nyeste rækker (laesninger.js); AI-rapporten advarer, når grænsen afkorter perioden.
+const RECENT_ROWS_LIMIT = 90
 
-export { WEEKDAYS_SHORT, statusLabels, holidayInfo, ferieBadgeLabel, ATHLETE_LOGS_LIMIT }
+export { WEEKDAYS_SHORT, statusLabels, holidayInfo, ferieBadgeLabel, ATHLETE_LOGS_LIMIT, RECENT_ROWS_LIMIT }

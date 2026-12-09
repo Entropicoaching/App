@@ -5,7 +5,7 @@ import { erTungtSaet, erAntagetSaet } from '../exerciseProgress.js'
 // (instruktion, nøgletal, e1RM/tonnage-digest, træningslog, PR, parathed,
 // kropsvægt, stævner). Handler-fabrik: Dashboard kalder den i hvert render.
 import { parsePlannedRpe } from '../dashboardShared'
-import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
+import { ATHLETE_LOGS_LIMIT, RECENT_ROWS_LIMIT } from './coachKonstanter'
 import { byggKategoriOpslag, kategoriFor } from '../exerciseNames'
 
 export function lavAiRapport({
@@ -107,7 +107,9 @@ export function lavAiRapport({
     const weightStart = weightsAsc.length ? weightsAsc[0].weight : null
     const weightEnd = weightsAsc.length ? weightsAsc[weightsAsc.length - 1].weight : null
     const weightDelta = (weightStart != null && weightEnd != null) ? (weightEnd - weightStart).toFixed(1) : null
-    const avgReadiness = filteredReadiness.length ? Math.round(filteredReadiness.reduce((s, r) => s + (r.readiness_score || 0), 0) / filteredReadiness.length) : null
+    // Ordre 3522: check-ins uden score er ikke 0; gennemsnit og antal bruger kun målte scorer.
+    const scoredReadiness = filteredReadiness.filter(r => r.readiness_score != null && Number.isFinite(Number(r.readiness_score)))
+    const avgReadiness = scoredReadiness.length ? Math.round(scoredReadiness.reduce((s, r) => s + Number(r.readiness_score), 0) / scoredReadiness.length) : null
 
     let lines = []
 
@@ -208,7 +210,7 @@ export function lavAiRapport({
       const tolk = avgRpeDev >= 0.5 ? ' (tungere end planlagt)' : avgRpeDev <= -0.5 ? ' (lettere end planlagt)' : ' (på plan)'
       lines.push(`  RPE vs. plan:    ${sign}${avgRpeDev.toFixed(1)}${tolk} · ${rpeDevCount} sæt m. plan`)
     }
-    if (avgReadiness != null) lines.push(`  Gns. readiness:  ${avgReadiness}/100 (${filteredReadiness.length} check-ins)`)
+    if (avgReadiness != null) lines.push(`  Gns. readiness:  ${avgReadiness}/100 (${scoredReadiness.length} check-ins)`)
     if (weightDelta != null) lines.push(`  Vægtudvikling:   ${weightStart}kg → ${weightEnd}kg (${weightDelta > 0 ? '+' : ''}${weightDelta}kg)`)
     lines.push('')
 
@@ -217,6 +219,19 @@ export function lavAiRapport({
     const oldestLogged = athleteLogs.length ? athleteLogs[athleteLogs.length - 1].logged_at.slice(0, 10) : null
     if (athleteLogs.length >= ATHLETE_LOGS_LIMIT && oldestLogged && oldestLogged > cutoffStr) {
       lines.push(`⚠ BEMÆRK: træningsdata er afkortet ved ${ATHLETE_LOGS_LIMIT} sæt — log før ${fmtDatoShort(oldestLogged)} mangler. Vælg færre uger for fuld dækning.`)
+      lines.push('')
+    }
+    // Ordre 3522: vægt og readiness hentes kun som de nyeste RECENT_ROWS_LIMIT rækker. Dækker de ikke
+    // hele perioden, er gennemsnit og udvikling ovenfor regnet på et kortere vindue.
+    const oldestOf = (rows, key) => rows.reduce((min, r) => (typeof r?.[key] === 'string' && (!min || r[key] < min) ? r[key] : min), null)?.slice(0, 10) ?? null
+    const oldestWeight = oldestOf(athleteWeightLogs, 'logged_at')
+    const oldestReadiness = oldestOf(athleteReadiness, 'logged_date')
+    if (athleteWeightLogs.length >= RECENT_ROWS_LIMIT && oldestWeight && oldestWeight > cutoffStr) {
+      lines.push(`⚠ BEMÆRK: kropsvægt er afkortet ved ${RECENT_ROWS_LIMIT} målinger, vægt før ${fmtDatoShort(oldestWeight)} mangler. Vælg færre uger for fuld dækning.`)
+      lines.push('')
+    }
+    if (athleteReadiness.length >= RECENT_ROWS_LIMIT && oldestReadiness && oldestReadiness > cutoffStr) {
+      lines.push(`⚠ BEMÆRK: readiness er afkortet ved ${RECENT_ROWS_LIMIT} check-ins, check-ins før ${fmtDatoShort(oldestReadiness)} mangler. Vælg færre uger for fuld dækning.`)
       lines.push('')
     }
 
