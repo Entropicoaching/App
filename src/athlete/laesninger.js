@@ -93,6 +93,8 @@ export async function medKostPakke(client, athlete, now) {
 
 // Ordre 3197: parathedsskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
 const parathedSkrivninger = new Set()
+// Ordre 3493: dagen for atletens senest gemte dagsform; Fortryd sletter i den dag, ikke i den nye efter midnat.
+const gemtParathedsDag = new Map()
 
 export function lavLaesninger({
   indbakke2 = false,
@@ -531,8 +533,9 @@ export function lavLaesninger({
     // Vægtet model: hvert element scores 0-100 og vægtes til samlet parathed.
     // Neutrale svar (3/5 + 7-9t søvn) → ~63; kun friske svar nærmer sig 100.
     const sub = [] // [delscore, vægt]
-    const h = parseInputNumber(sleep) || 0
-    if (h > 0) {
+    // Ordre 3493 (3460 F7): søvn 0 timer er et svar og tæller som kort søvn; kun tomt felt er manglende.
+    const h = parseInputNumber(sleep)
+    if (h !== null) {
       let sleepScore
       if (h >= 7 && h <= 9) sleepScore = 100
       else if (h > 9 && h <= 10) sleepScore = 85
@@ -554,8 +557,18 @@ export function lavLaesninger({
     return Math.max(0, Math.min(100, Math.round(score)))
   }
 
-  async function saveReadiness() {
+  // Ordre 3493 (3460 F8): dagen kommer fra visningen (QuickLogs, I dag-kortet). Er dagen skiftet, siden atleten så den,
+  // skrives intet; den nye dag hentes og vises først. En gammel onClick sender en hændelse og får dagen i dag som før.
+  async function saveReadiness(vistDag) {
     if (!athlete) return
+    const dag = today()
+    if (typeof vistDag === 'string' && vistDag !== dag) {
+      setReadinessError('Dagen er skiftet. Den nye dag vises nu; udfyld dagsformen igen.')
+      // null får også QuickLogs' bekræftelse til at svare false (ingen række gemt). Uden port læser bagPort straks (3056).
+      setReadinessLog(null)
+      try { void Promise.resolve(fetchReadiness(athlete.id)).catch(() => {}) } catch { /* visningen henter igen ved næste åbning */ }
+      return
+    }
     // Ordre 2145 (Marc 24. nov.): kort Dagsform for en kostklient uden træning = søvn og energi; Hjem markerer det med kort.
     const kort = readinessInput.kort === true
     const missing = []
@@ -587,7 +600,7 @@ export function lavLaesninger({
       const score = calcReadinessScore(kort ? { sleep: readinessInput.sleep, energy: readinessInput.energy } : readinessInput)
       const payload = {
         athlete_id: athlete.id,
-        logged_date: today(),
+        logged_date: dag,
         sleep_hours: sleep,
         energy: parseInputNumber(readinessInput.energy),
         motivation: kort ? null : parseInputNumber(readinessInput.motivation),
@@ -614,7 +627,8 @@ export function lavLaesninger({
         // Ordre 3380a (F1, readiness_logs_en_pr_dag i prod 8. dec.): en anden telefon gemte dagens række mellem
         // opslaget og insert. Rækken findes, så den læses og vises som gemt; atleten ser ingen fejl.
         setReadinessLog(await dagensParathed(athlete.id, payload.logged_date) || { ...payload })
-        clearReadinessDraft(athlete.id, today())
+        gemtParathedsDag.set(athlete.id, dag)
+        clearReadinessDraft(athlete.id, dag)
       } else if (error) {
         // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
         // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
@@ -622,9 +636,10 @@ export function lavLaesninger({
         setReadinessError('Kunne ikke gemme parathed. Tjek din forbindelse og prøv igen.')
       } else {
         setReadinessLog({ ...payload })
+        gemtParathedsDag.set(athlete.id, dag)
         // G12: en gemt log gør udkastet forældet — ryd det, så en genåbning
         // ikke genindsætter data der allerede er logget.
-        clearReadinessDraft(athlete.id, today())
+        clearReadinessDraft(athlete.id, dag)
       }
     } catch (fejl) {
       logFrontendError('saveReadiness kastede', fejl, athlete.id)
@@ -657,20 +672,23 @@ export function lavLaesninger({
   }
 
   // Ordre 2380: Dagsform gemmes med det samme; Fortryd fjerner dagens række igen. Kun literal true betyder, at rækken er væk.
+  // Ordre 3493 (3460 F8): Fortryd fjerner rækken i den dag, den blev gemt, også når klokken er gået over midnat.
   async function undoReadiness() {
     if (!athlete) return false
+    const dag = gemtParathedsDag.get(athlete.id) ?? today()
     setSavingReadiness(true)
     setReadinessError(null)
     let error, count
     try {
       ({ error, count } = await trainingDatabase.from('readiness_logs').delete({ count: 'exact' })
-        .eq('athlete_id', athlete.id).eq('logged_date', today()))
+        .eq('athlete_id', athlete.id).eq('logged_date', dag))
     } catch (e) { error = e } finally { setSavingReadiness(false) }
     if (error || count === 0) {
       logFrontendError('undoReadiness fejlede', error ?? new Error('ingen række fjernet'), athlete.id)
       setReadinessError('Kunne ikke fortryde dagsformen. Tjek din forbindelse og prøv igen.')
       return false
     }
+    gemtParathedsDag.delete(athlete.id)
     setReadinessLog(null)
     return true
   }

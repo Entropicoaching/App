@@ -108,7 +108,8 @@ export default function TodayCard(props) {
       : p.readinessInput?.energy === pending.input.energy && p.readinessInput?.motivation === pending.input.motivation
     if (!ready) return
     sent.current = pending
-    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
+    // Ordre 3493: dagsformen gemmes i kortets dag; er dagen skiftet, siden kortet blev vist, skriver værten intet.
+    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.(today))
       .finally(() => {
         if (sent.current !== pending) return
         setPending(null)

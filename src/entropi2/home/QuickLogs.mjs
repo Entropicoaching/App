@@ -115,7 +115,8 @@ export default function QuickLogs(props) {
       if (kind === 'weight' ? weightValue(p.weightInput) !== payload.weight
         : !matches(payload, readinessValue(parentReadiness(p), p.kortDagsform === true))) return false
     } catch { return false }
-    await (kind === 'readiness' ? p.saveReadiness() : p.logWeight())
+    // Ordre 3493: værten får dagen, atleten ser; er den skiftet, skriver værten intet.
+    await (kind === 'readiness' ? p.saveReadiness(today) : p.logWeight())
     if (!current() || control.current !== owner) return false
     const result = new Promise(resolve => { confirmation.current = { kind, payload, resolve } })
     setAttempt({ finished: true, weightReturned: kind === 'weight' })
