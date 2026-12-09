@@ -490,7 +490,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
             }
             if (gruppe.ids.length === iGaar.length) groupRef.current = { intent, token: `${intent}:${iGaar.length - 1}`, ids: gruppe.ids }
             return true
-          })
+          }, { get fejl() { return gruppe.gemt.size > 0 ? `${gruppe.gemt.size} af ${iGaar.length} måltider fra i går blev gemt. Tryk Prøv igen for resten.` : undefined } })
         } },
       iGaarAndre ? 'Spis som i går (andre retter end planen)' : `Alt fra i går (${iGaar.length})`),
       ...gentag.map(meal => {
