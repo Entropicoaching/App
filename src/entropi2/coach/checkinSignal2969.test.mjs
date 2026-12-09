@@ -6,7 +6,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup as render } from 'react-dom/server'
 import { productionFixture, day, athleteId } from './coachProductionFixture.mjs'
 import { coachHomeModel } from './coachModel.mjs'
-import { CoachView } from './CoachScreen.mjs'
+import { CoachView, saetCheckinGemt, CheckinFejl } from './CoachScreen.mjs'
 import { ugeNummer, checkinTekst, checkinSignaler, hentCheckinSignaler, gemCheckinSet, CHECKIN_DETECTOR } from './checkinSignal.mjs'
 
 const NOW = new Date('2026-12-06T10:00:00Z')
@@ -115,4 +115,15 @@ test('3004: atlet med besked og check-in har stadig kun én række, med linjen',
   assert.equal((ud.match(/data-coach-checkin-raekke/g) || []).length, 0)
   assert.equal((ud.match(/data-coach-checkin="/g) || []).length, 1)
   assert.match(ud, /1 opgave i alt/)
+})
+
+// Ordre 3430: falsk returværdi fra gemCheckinSet giver samme fejl som en kastet fejl, og coachen ser den.
+test('3430: gemCheckinSet false og kastet fejl giver begge fejl, true giver ingen', async () => {
+  const falsk = klient({ fejl: { upsert: { code: '42501' } } })
+  assert.equal(await saetCheckinGemt(() => gemCheckinSet(falsk, 'c1', 'a', NOW)), false)
+  assert.equal(await saetCheckinGemt(() => { throw new Error('net') }), false)
+  assert.equal(await saetCheckinGemt(() => Promise.reject(new Error('net'))), false)
+  assert.equal(await saetCheckinGemt(() => gemCheckinSet(klient(), 'c1', 'a', NOW)), true)
+  assert.match(render(h(CheckinFejl, { vis: true })), /role="alert"[^>]*>Check-in blev ikke markeret som set/)
+  assert.equal(render(h(CheckinFejl, { vis: false })), '')
 })

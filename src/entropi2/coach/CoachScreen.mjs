@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { s, initials } from '../../dashboardShared.js'
 import WeeklyReport, { weeklyReportLines } from './WeeklyReport.mjs'
 import { weeklyReportModel, hasWeeklyReportData } from './weeklyReportModel.mjs'
@@ -82,9 +82,15 @@ function ClockedCoach(props) {
     return () => { active = false }
   }, [props.tab, coachId, props.notesClient, checkinIds])
   // Åbnes atleten på Oversigt, uanset vej, er check-in'en set. Andre faner og rækketryk til beskeder markerer intet.
+  // Ordre 3430: falsk returværdi og kastet fejl er det samme. Signalet fjernes først, når skrivningen lykkedes, ellers står fejlen.
+  const [checkinFejl, setCheckinFejl] = useState(false)
   const checkinSet = props.onCheckinSet ?? (athleteId => {
-    setCheckins(old => { if (!old[athleteId]) return old; const { [athleteId]: _set, ...rest } = old; return rest })
-    gemCheckinSet(props.notesClient, coachId, athleteId).catch(() => {})
+    if (!checkins[athleteId]) return
+    setCheckinFejl(false)
+    saetCheckinGemt(() => gemCheckinSet(props.notesClient, coachId, athleteId)).then(ok => {
+      if (!ok) { setCheckinFejl(true); return }
+      setCheckins(old => { if (!old[athleteId]) return old; const { [athleteId]: _set, ...rest } = old; return rest })
+    })
   })
   const openProfile = typeof props.openProfile === 'function'
     ? (athlete, tab, ...rest) => { if (tab === 'oversigt' && athlete?.id) checkinSet(athlete.id); return props.openProfile(athlete, tab, ...rest) }
@@ -104,7 +110,7 @@ function ClockedCoach(props) {
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
   useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  return h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
+  return h(Fragment, null, h(CheckinFejl, { vis: checkinFejl }), h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     smerteKvittering: props.smerteKvittering ?? kvitteringer, onKvitterSmerte: props.onKvitterSmerte ?? kvitterSmerte,
@@ -113,7 +119,15 @@ function ClockedCoach(props) {
     athletesOpen: props.athletesOpen ?? athletesOpen,
     onAthletesOpenChange: props.onAthletesOpenChange ?? setAthletesOpen,
     inboxLimit: props.inboxLimit ?? inboxLimit,
-    onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)) })
+    onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)) }))
+}
+
+// Ordre 3430: true kun når skrivningen svarer true; false og kastet fejl giver begge false.
+export async function saetCheckinGemt(gem) {
+  try { return (await gem()) === true } catch { return false }
+}
+export function CheckinFejl({ vis }) {
+  return vis ? h('p', { role: 'alert', 'data-coach-checkin-fejl': true }, 'Check-in blev ikke markeret som set. Prøv igen.') : null
 }
 
 // Ordre 1547 (1544's fund: grunden blev skåret af ved 390 px). Rækken har plads til cirka 60 tegn på
