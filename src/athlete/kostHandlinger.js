@@ -135,10 +135,12 @@ export function lavKostHandlinger({
         .select('meal, kcal, protein, carb, fat')
         .eq('athlete_id', athlete.id)
         .eq('date', yStr)
-      if (!data || data.length === 0) return false
+      // Ordre 3371 (F31): dagskvitteringer er ikke måltider og kopieres ikke.
+      const meals = (data || []).filter(item => !isDayReceipt(item))
+      if (meals.length === 0) return false
       return runGuardedWrite(
         () => supabase.from('meal_logs').insert(
-          data.map(item => ({ ...item, athlete_id: athlete.id, date: kostDate }))
+          meals.map(item => ({ ...item, athlete_id: athlete.id, date: kostDate }))
         ),
         () => showFlash('Måltiderne kunne ikke kopieres. Tjek din forbindelse og prøv igen.', 'error'),
       )
