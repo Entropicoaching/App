@@ -11,12 +11,15 @@ const date = day => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`
 
 // Shared weekly selection: identical formula, eligibility and tie breaking in
 // the overview and the four-week history. Input rows come from the adapter.
+// Ordre 3420: ens e1RM med flydende støj (105.6 mod 105.60000000000001) tæller som lige.
+export const e1rmOrder = (a, b) => Math.round(b * 1e6) - Math.round(a * 1e6)
+
 export function bestWeeklySet(rows, lift, start, end) {
   return rows.filter(r => !r._optimistic && !erAntagetSaet(r) && mainLiftName(r.lift) &&
     r.lift === lift && r.logged_at >= start && r.logged_at <= end)
     .map(r => ({ ...r, value: estimatedOneRepMax(r.weight, r.reps_completed) }))
     .filter(r => r.value > 0)
-    .sort((a, b) => b.value - a.value || b.weight - a.weight || a.repZone.localeCompare(b.repZone))[0] ?? null
+    .sort((a, b) => e1rmOrder(a.value, b.value) || b.weight - a.weight || a.repZone.localeCompare(b.repZone))[0] ?? null
 }
 
 function validDay(value, now) {

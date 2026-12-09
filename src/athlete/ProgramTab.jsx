@@ -423,11 +423,12 @@ function ProgramTabFuld({
           const activeWeekIdx = anchoredIdx >= 0 ? anchoredIdx : computeActiveWeekIdx(allWeeks)
           const block = blockWeeks(allWeeks, activeWeekIdx)
           const [blockStatus, setBlockStatus] = useState(null)
+          // Ordre 3420: blokkens tidligere uger læses med, ellers står en logget uge som ikke logget.
           useEffect(() => {
             if (!blockOverviewOn || !athlete?.id || !block.length) return
             let cancelled = false
             setBlockStatus(null)
-            Promise.resolve().then(() => fetchProgramBlockLogs(athlete.id, entropi2 === true ? allWeeks.slice(activeWeekIdx) : block.map(row => row.week)))
+            Promise.resolve().then(() => fetchProgramBlockLogs(athlete.id, entropi2 === true ? allWeeks.filter((w, i) => i >= activeWeekIdx || block.some(row => row.week === w)) : block.map(row => row.week)))
               .then(logs => { if (!cancelled) setBlockStatus({ weeks: allWeeks, athleteId: athlete.id, activeWeekIdx, logs }) })
               .catch(() => { if (!cancelled) setBlockStatus(null) })
             return () => { cancelled = true }
