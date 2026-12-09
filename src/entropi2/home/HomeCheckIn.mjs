@@ -27,9 +27,11 @@ export default function HomeCheckIn(props = {}) {
 function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, sendEnabled, client, readReadiness }) {
   const [sendStatus, setSendStatus] = useState(() => sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null)
   const send = async (draft, { onlyIfPending = false } = {}) => {
-    const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage, onlyIfPending })
-    setSendStatus(loadSendStatus(athleteId, weekStart, storage))
-    return result
+    try {
+      const result = await sendOgHusk({ client: async () => client ?? appClient(), athleteId, weekStart, draft, storage, onlyIfPending })
+      setSendStatus(loadSendStatus(athleteId, weekStart, storage))
+      return result
+    } finally { egen() }
   }
   // Kun det, der ventede, da Hjem åbnede; en fejl lige nu prøves først igen ved næste åbning.
   const [retryOnOpen] = useState(() => sendStatus?.state === 'pending')
@@ -56,6 +58,15 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   }, [open, dagsform])
   const soevn = dagsform ? checkinForslag({ readiness: dagsform, weekStart }).draft.sleep : undefined
   const [snapshot, setSnapshot] = useState(() => ({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage }))
+  // Ordre 3606: formen er monteret fra Hjems start, også lukket. Har kortet, der åbner selv, gemt eller sendt imens,
+  // læses ugens kladde igen ved åbning; ellers sender et tryk her den gamle, tomme kladde oven på coachens række.
+  // Formens egne Gem, Send og Slet opdaterer det kendte stempel, så kun ændringer andetsteds giver ny montering,
+  // og atletens ugemte rettelser og kvittering står.
+  const stempel = () => JSON.stringify([loadDraft(draftKey(athleteId, weekStart), storage),
+    sendEnabled ? loadSendStatus(athleteId, weekStart, storage) : null])
+  const [kendt] = useState(() => ({ stempel: stempel() }))
+  const [formNoegle, setFormNoegle] = useState(0)
+  const egen = () => { kendt.stempel = stempel() }
   if (snapshot.storage !== storage) {
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
     return null
@@ -69,6 +80,7 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   // Ordre 2911: kun én af check-in og ugens plan er åben ad gangen (samme name), og formen lukker sig efter Gem kladde.
   return h('details', { style: s.card, 'data-home-checkin': '', name: MERE_GRUPPE, open: open ? true : undefined, onToggle: event => {
     setOpen(event.currentTarget.open)
+    if (event.currentTarget.open) { const nu = stempel(); if (nu !== kendt.stempel) { kendt.stempel = nu; setFormNoegle(formNoegle + 1) } }
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
     // Ordre 2974: kortet, der åbner selv, kan have sendt imens; status læses igen fra telefonen.
     if (sendEnabled) setSendStatus(loadSendStatus(athleteId, weekStart, storage))
@@ -76,10 +88,12 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   h('summary', { style: { ...s.text, cursor: 'pointer', minHeight: 48 }, 'data-home-reminder': !open && reminder ? '' : undefined },
     !open && localStatus ? `Ugentligt check-in · ${localStatus}`
       : !open && reminder ? `${reminder.title} Åbn check-in` : 'Ugentligt check-in'),
-  h(WeeklyCheckIn, { enabled: true, athleteId, weekStart, storage, showHeading: false, onSaved: () => {
+  h(WeeklyCheckIn, { key: formNoegle, enabled: true, athleteId, weekStart, storage, showHeading: false, onSaved: () => {
+    egen()
     setOpen(false)
     setSnapshot({ ...loadDraft(draftKey(athleteId, weekStart), storage), storage })
   },
     ...(soevn ? { prefill: { draft: { sleep: soevn } } } : {}),
-    ...(sendEnabled ? { send, sendStatus, onCleared: () => setSendStatus(loadSendStatus(athleteId, weekStart, storage)) } : {}) }))
+    onCleared: () => { if (sendEnabled) setSendStatus(loadSendStatus(athleteId, weekStart, storage)); egen() },
+    ...(sendEnabled ? { send, sendStatus } : {}) }))
 }
