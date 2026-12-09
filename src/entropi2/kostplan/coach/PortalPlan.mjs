@@ -270,7 +270,7 @@ function PlanEditor(props) {
     props.date > props.today && h('p', { 'data-future-plan': true },
       'Fremtidig plandag: grundlaget nedenfor er den aktuelt kendte profil, herunder eventuelt oplyst træningsbelastning. Det bekræfter ikke fremtidens træning, dagsform eller indtag. Fremtidigt indtag er ukendt; dagens kostregistrering er ikke evidens for denne dato. Ingen nye tal anbefales automatisk ved datovalg.'),
     h(PlanActivation, { controller: opened.controller, athleteId: props.athlete.id, date: props.date,
-      client: props.client, loadClient: props.loadClient }),
+      client: props.client, loadClient: props.loadClient, onActivated: props.onActivated }),
     opened.loadError && h('p', { role: 'alert' }, opened.loadError),
     planContextView(h, { athlete: props.athlete, date: props.date, snapshot, notes,
       onNote: (key, value) => setNotes(old => ({ ...old, [key]: value.slice(0, 600) })) }),
