@@ -43,7 +43,7 @@ function ActiveProfilePage(props) {
       // Ordre 2033f (Marc 23. nov.: timeren kan tilvaelges skjult): valget huskes pr. atlet paa telefonen.
       h(PausetimerValg, { athleteId: props.athlete?.id, style: { marginTop: 0, marginBottom: 16 } }),
       // Ordre 3190 (Marc 7. dec.: kun programmet og "Pas lavet"): valget huskes pr. atlet på telefonen.
-      h(EnkelVisningValg, { athleteId: props.athlete?.id, style: { marginTop: 0, marginBottom: 16 } }),
+      h(EnkelVisningValg, { athleteId: props.athlete?.id, athlete: props.athlete, style: { marginTop: 0, marginBottom: 16 } }),
       active && h(ProfileGoals, { enabled: true, athlete: props.athlete, ownerId: props.ownerId, client: props.client,
         getScope }),
       h('p', { style: s.label }, 'Log ud findes i kontomenuen ⋯.'),

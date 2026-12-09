@@ -62,6 +62,7 @@ export function buildSeed({ withLogs = false, withAnalyzedVideo = false, withMea
         snooze_until: null,
         competition_date: null,
         onboarding_completed_at: isoNow(),
+        enkel_visning: null, // ordre 3370b: coachens valg; null = atletens eget valg
       },
     ],
     weeks: [

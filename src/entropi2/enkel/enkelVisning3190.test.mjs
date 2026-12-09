@@ -207,7 +207,7 @@ test('3190: Program viser listen, "Ret" åbner den almindelige visning, og slåe
 
 test('3190: koblet i HomeSession, ProgramTab og Mig; låste AthleteView og Dashboard er urørte', () => {
   const home = readFileSync(new URL('../home/HomeSession.mjs', import.meta.url), 'utf8')
-  assert.match(home, /props\.readOnly !== true && props\.coachOwnTraining !== true &&\s*typeof props\.onLogSet === 'function' && isEnkelVisning\(athleteId, props\.storage\)/)
+  assert.match(home, /props\.readOnly !== true && props\.coachOwnTraining !== true &&\s*typeof props\.onLogSet === 'function' && isEnkelVisning\(props\.athlete, props\.storage\)/) // 3370b: hele rækken, så coachens valg (enkel_visning) tæller
   assert.match(home, /import\('\.\.\/enkel\/EnkelUge\.mjs'\)/, 'listen hentes lazy, så bundlegrænsen holder')
   const program = readFileSync(new URL('../../athlete/ProgramTab.jsx', import.meta.url), 'utf8')
   assert.match(program, /import\('\.\.\/entropi2\/enkel\/ProgramEnkel\.mjs'\)/, 'Program henter listen lazy; ingen ny statisk import i de lukkede lister')
