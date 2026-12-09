@@ -128,7 +128,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const sentText = sentAt ? `Sendt til din coach ${sentDate(sentAt)}`.replace(/([^.])$/, '$1.') : null
   const message = status === 'sending' ? 'Sender til din coach …'
     : status === 'sent' ? `${sentText} Kladden ligger stadig på denne enhed; ret og send igen, hvis noget ændrer sig.`
-    : status === 'send-failed' ? 'Ikke sendt endnu. Dine svar er gemt på denne enhed, og Send prøves igen, næste gang du åbner appen.'
+    : status === 'send-failed' ? `${sentAt ? `Rettelsen er ikke sendt endnu. Din coach har stadig det, du sendte ${sentDate(sentAt)}`.replace(/([^.])$/, '$1.') + ' Dine svar' : 'Ikke sendt endnu. Dine svar'} er gemt på denne enhed, og Send prøves igen, næste gang du åbner appen.`
     : status === 'send-empty' ? 'Udfyld mindst ét felt, før du sender.'
     : send && status === 'saved' ? `Kladde gemt på denne enhed.${sentText ? ` Sidst ${sentText.charAt(0).toLowerCase()}${sentText.slice(1)}` : ' Den er ikke sendt til din coach endnu.'}`
     : status === 'saved' ? 'Kladde gemt på denne enhed. Intet er sendt til din coach.'

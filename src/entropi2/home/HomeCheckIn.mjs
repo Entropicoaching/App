@@ -32,7 +32,7 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     return result
   }
   // Kun det, der ventede, da Hjem åbnede; en fejl lige nu prøves først igen ved næste åbning.
-  const [retryOnOpen] = useState(() => sendStatus?.state === 'pending')
+  const [retryOnOpen] = useState(() => sendStatus?.state === 'pending' || sendStatus?.retry === true)
   const retried = useRef(false)
   useEffect(() => {
     if (!retryOnOpen || retried.current) return
@@ -62,7 +62,8 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
   }
   const reminder = friendlyReminders({ enabled: true, today, minuteOfDay,
     localCheckin: { complete: true, status: snapshot.status, weekStart } })[0]
-  const localStatus = sendStatus?.state === 'sent' ? `Sendt til din coach ${sentDate(sendStatus.at)}`
+  // Ordre 3470: en fejlet rettelse af en sendt uge står som sendt; coachen har ugen, rettelsen prøves igen.
+  const localStatus = sendStatus?.state === 'sent' ? `Sendt til din coach ${sentDate(sendStatus.at)}${sendStatus.retry ? ' · rettelse ikke sendt endnu' : ''}`
     : sendStatus?.state === 'pending' ? 'Ikke sendt endnu'
     : snapshot.status === 'saved' ? 'Lokal kladde gemt'
     : snapshot.status === 'unavailable' ? 'Lokal status ukendt' : null

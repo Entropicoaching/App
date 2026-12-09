@@ -43,8 +43,9 @@ export async function sendWeekly({ client, athleteId, weekStart, draft }) {
   } catch { return { state: 'error' } }
 }
 
-// Telefonens sendestatus pr. atlet og uge: { state: 'sent', at } eller { state: 'pending' }.
+// Telefonens sendestatus pr. atlet og uge: { state: 'sent', at }, { state: 'sent', at, retry: true } eller { state: 'pending' }.
 // "pending" betyder: kladden er gemt, men ikke nået frem; Send prøves igen ved næste åbning.
+// Ordre 3470: retry betyder, at ugen er nået frem, men en senere rettelse ikke er; den prøves også igen ved åbning.
 export function sendKey(athleteId, weekStart) {
   const key = draftKey(athleteId, weekStart)
   return key ? key.replace('entropi2:checkin:v1:', 'entropi2:checkin:send:v1:') : null
@@ -57,7 +58,7 @@ export function loadSendStatus(athleteId, weekStart, supplied) {
   try {
     const value = JSON.parse(storageFor(supplied).getItem(key) ?? 'null')
     if (value?.state === 'pending') return { state: 'pending' }
-    if (value?.state === 'sent' && Number.isFinite(Date.parse(value.at))) return { state: 'sent', at: value.at }
+    if (value?.state === 'sent' && Number.isFinite(Date.parse(value.at))) return value.retry === true ? { state: 'sent', at: value.at, retry: true } : { state: 'sent', at: value.at }
     return null
   } catch { return null }
 }
@@ -87,21 +88,27 @@ export function sendOnce(key, task) {
 // altså den nyeste gemte kladde); onlyIfPending springer over, hvis et andet Send allerede er nået frem.
 export function sendOgHusk({ client, athleteId, weekStart, draft, storage, onlyIfPending = false }) {
   return sendOnce(sendKey(athleteId, weekStart) ?? 'ugyldig', async () => {
-    if (onlyIfPending && loadSendStatus(athleteId, weekStart, storage)?.state !== 'pending') return { state: 'skipped' }
+    const before = loadSendStatus(athleteId, weekStart, storage)
+    if (onlyIfPending && before?.state !== 'pending' && before?.retry !== true) return { state: 'skipped' }
     const current = typeof draft === 'function' ? draft() : draft
     if (!current) return { state: 'skipped' }
-    saveSendStatus(athleteId, weekStart, { state: 'pending' }, storage)
+    // Ordre 3470: er ugen allerede sendt, står den som sendt, mens en rettelse er i luften eller fejler; coachen har den.
+    const sent = before?.state === 'sent' ? { state: 'sent', at: before.at } : null
+    saveSendStatus(athleteId, weekStart, sent ? { ...sent, retry: true } : { state: 'pending' }, storage)
     const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft: current })
     if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
-    else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, null, storage)
+    else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, sent, storage)
     return result
   })
 }
 
 // Ordre 3198 (F32): "Slet kladde" fjerner et ventende Send, så der ikke står "Ikke sendt endnu" for en kladde,
-// der ikke findes. Et Send, der er nået frem, bliver stående; rækken ligger hos coachen.
+// der ikke findes. Et Send, der er nået frem, bliver stående; rækken ligger hos coachen. Ordre 3470: en ventende
+// rettelse af en sendt uge forsvinder også, men ugen står stadig som sendt.
 export function clearPendingSend(athleteId, weekStart, storage) {
-  if (loadSendStatus(athleteId, weekStart, storage)?.state !== 'pending') return false
+  const status = loadSendStatus(athleteId, weekStart, storage)
+  if (status?.retry === true) return saveSendStatus(athleteId, weekStart, { state: 'sent', at: status.at }, storage)
+  if (status?.state !== 'pending') return false
   return saveSendStatus(athleteId, weekStart, null, storage)
 }
 
