@@ -201,3 +201,12 @@ test('ordre 3359: visningen nævner ikke lavet kun når N > 0, ved siden af anta
   const a = antagetFixture(); a.coachActionsStatus.skipped = { state: 'ready', day: today, ids: ['a'], rows: [skip('s9')] }
   assert.ok(htmlTekst(view(a)).includes('(1 markeret lavet uden log) (1 markeret ikke lavet)'))
 })
+test('ordre 3396: én null i protein eller kcal springer kun den række over, ikke hele holdets kost', () => {
+  for (const key of ['protein', 'kcal']) {
+    const p = fixture(); p.coachNutrition.rows[1][key] = null
+    assert.deepEqual(row(p).nutrition, { logged: 2, proteinGoal: 60.6, reached: 0 })
+  }
+  const p = fixture(); p.coachNutrition.rows = p.coachNutrition.rows.filter(r => r.id !== 'm1' && r.id !== 'm3')
+  p.coachNutrition.rows[0].protein = null
+  assert.deepEqual(row(p).nutrition, { logged: 1, proteinGoal: 60.6, reached: 0 })
+})
