@@ -327,3 +327,48 @@ test('U8 2/4: klik fra en notifikation åbner beskeder én gang og rydder adress
   assert.deepEqual([routes, replaced], [['beskeder'], ['/?x=1#a']])
   await view.done()
 })
+
+// ===== 3637: 3443 fund 3 til 5 =====
+test('3637 fund 4: lukket tilladelsesdialog er ikke et nej fra telefonen', async () => {
+  const f = fakeClient(), phone = fakePhone({ answer: 'default' })
+  assert.equal(await enablePush({ client: f.client, ...phone, publicKey: PUBLIC_KEY }), 'dismissed')
+  assert.deepEqual(f.db.push_subscriptions_v1, [])
+  assert.equal(await enablePush({ client: f.client, ...fakePhone({ answer: 'denied' }), publicKey: PUBLIC_KEY }), 'denied')
+})
+
+test('3637 fund 5: fejler afmeldingen efter slettet række, er påmindelser alligevel slået fra', async () => {
+  const f = fakeClient(), phone = fakePhone()
+  assert.equal(await enablePush({ client: f.client, ...phone, publicKey: PUBLIC_KEY }), 'on')
+  const sub = await phone.registration.pushManager.getSubscription()
+  sub.unsubscribe = async () => { throw new Error('syntetisk afmeldingsfejl') }
+  assert.equal(await disablePush({ client: f.client, registration: phone.registration }), 'off')
+  assert.deepEqual(f.db.push_subscriptions_v1, [])
+})
+
+test('3637 fund 3 og 4: kortet viser en fejl i stedet for at stå stille, og lukket dialog er ikke et nej', gate, async () => {
+  const { default: PushCard } = await import('./PushCard.mjs')
+  const f = fakeClient(), phone = fakePhone()
+  const view = await mount(React.createElement(PushCard, { athleteId: 'a1', client: f.client, env: phoneEnv(phone) }))
+  const pm = phone.registration.pushManager, read = pm.getSubscription, subscribe = pm.subscribe
+  let subscribed = false
+  pm.subscribe = async options => { subscribed = true; return subscribe(options) }
+  pm.getSubscription = async () => { if (subscribed) throw new Error('syntetisk fejl'); return read() }
+  const unhandled = []
+  const onUnhandled = reason => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    await view.click(view.button('Slå påmindelser til'))
+    await new Promise(resolve => setImmediate(resolve))
+  } finally { process.off('unhandledRejection', onUnhandled) }
+  assert.deepEqual(unhandled, [])
+  assert.match(view.text(), /Det lykkedes ikke\. Prøv igen\./)
+  assert.ok(view.button('Slå påmindelser til') && !propsOf(view.button('Slå påmindelser til')).disabled)
+  await view.done()
+
+  const closed = fakePhone({ answer: 'default' })
+  const again = await mount(React.createElement(PushCard, { athleteId: 'a2', client: fakeClient().client, env: phoneEnv(closed) }))
+  await again.click(again.button('Slå påmindelser til'))
+  assert.doesNotMatch(again.text(), /sagde nej/)
+  assert.match(again.text(), /Påmindelser blev ikke slået til\. Tryk igen, og vælg Tillad/)
+  await again.done()
+})
