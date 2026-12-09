@@ -358,7 +358,12 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     }
     focusedToggle?.focus?.({ preventScroll: true })
     if (shown.length) Promise.resolve().then(async () => {
-      for (const key of shown) { if (disposed) return; await controller.seen(key) }
+      // Ordre 3402: stop ved første fejl, så næste læsning ikke sletter fejlteksten. Den fejlede venter på tryk
+      // (ordre 1707); de ikke prøvede frigives og skrives, når fejlen er væk.
+      for (const [i, key] of shown.entries()) {
+        if (disposed) return
+        if (await controller.seen(key) === false) { for (const rest of shown.slice(i + 1)) autoSeen.delete(rest); return }
+      }
     })
   })
   return () => { disposed = true; sharing?.dispose(); ownReplies.dispose(); unsubscribe(); controller.dispose(); root.replaceChildren() }
