@@ -57,10 +57,16 @@ export function cleanMeal(row) {
 export const mealKey = row => JSON.stringify([row.meal, row.kcal, row.protein, row.carb, row.fat])
 export const preferenceKey = athleteId => 'entropi2:tracking:hurtig:last-meal:v1:' + encodeURIComponent(requireId(athleteId))
 
-function daily(rows, athleteId, date, dateField) {
+function daily(rows, athleteId, date, dateField, { tolerant = false } = {}) {
   const found = rows.filter(row => row?.athlete_id === athleteId && row[dateField] === date)
-  if (found.length > 1) throw new TypeError('Conflicting daily entries')
+  // Ordre 3410: to rækker for i går er kun et forslag; de giver et tomt udkast frem for fejlskærm. I dag er stadig streng.
+  if (found.length > 1) { if (tolerant) return null; throw new TypeError('Conflicting daily entries') }
   return found[0] ?? null
+}
+// Ordre 3410: en gammel vægt på 0 (eller anden ugyldig) vises som tomt felt; skrivningen tjekkes stadig af weightValueTilSkrivning.
+function weightDraft(row) {
+  if (!row) return ''
+  try { return String(weightValue(row.weight)) } catch { return '' }
 }
 function readinessDraft(row) {
   if (!row) return emptyReadiness()
@@ -81,12 +87,11 @@ export function buildQuickModel({ athleteId, date, readinessRows, weightRows, me
   if (![readinessRows, weightRows, mealRows].every(Array.isArray)) throw new TypeError('Complete arrays required')
   const yesterday = addCalendarDays(date, -1)
   dayNumber(yesterday)
-  const previousReadiness = daily(readinessRows, athleteId, yesterday, 'logged_date')
+  const previousReadiness = daily(readinessRows, athleteId, yesterday, 'logged_date', { tolerant: true })
   const currentReadiness = daily(readinessRows, athleteId, date, 'logged_date')
-  const previousWeight = daily(weightRows, athleteId, yesterday, 'logged_at')
+  const previousWeight = daily(weightRows, athleteId, yesterday, 'logged_at', { tolerant: true })
   const currentWeight = daily(weightRows, athleteId, date, 'logged_at')
-  const yesterdayDraft = { readiness: readinessDraft(previousReadiness),
-    weight: previousWeight ? String(weightValue(previousWeight.weight)) : '' }
+  const yesterdayDraft = { readiness: readinessDraft(previousReadiness), weight: weightDraft(previousWeight) }
   const ranked = new Map(), seenIds = new Map()
   let ignoredMeals = 0
   for (const row of mealRows) {
@@ -112,7 +117,7 @@ export function buildQuickModel({ athleteId, date, readinessRows, weightRows, me
   return { athleteId, date, yesterday, yesterdayDraft, meals, ignoredMeals,
     canRepeat: fields.some(key => yesterdayDraft.readiness[key] !== '') || yesterdayDraft.weight !== '',
     readinessSource: currentReadiness ? 'today' : previousReadiness ? 'yesterday' : 'empty',
-    weightSource: currentWeight ? 'today' : previousWeight ? 'yesterday' : 'empty',
+    weightSource: currentWeight ? 'today' : yesterdayDraft.weight !== '' ? 'yesterday' : 'empty',
     draft: { readiness: readinessDraft(currentReadiness ?? previousReadiness),
-      weight: currentWeight ? String(weightValue(currentWeight.weight)) : yesterdayDraft.weight } }
+      weight: currentWeight ? weightDraft(currentWeight) : yesterdayDraft.weight } }
 }

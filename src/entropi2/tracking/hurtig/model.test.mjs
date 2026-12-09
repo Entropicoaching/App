@@ -77,8 +77,24 @@ test('bad context, incomplete arrays, conflicting or invalid daily data fail clo
   for (const date of ['2026-02-30', 'bad', '0000-01-01']) assert.throws(() => model(data(), { date }))
   assert.throws(() => model(data(), { athleteId: '' }))
   assert.throws(() => model(data(), { mealRows: null }))
-  assert.throws(() => model(data({ readinessRows: [data().readinessRows[0], data().readinessRows[0]] })))
-  assert.throws(() => model(data({ weightRows: [{ athlete_id: athleteId, logged_at: '2026-11-03', weight: 0 }] })))
+  const todayReadiness = { athlete_id: athleteId, logged_date: date, energy: 3 }
+  assert.throws(() => model(data({ readinessRows: [todayReadiness, { ...todayReadiness }] })))
+  assert.throws(() => model(data({ weightRows: [{ athlete_id: athleteId, logged_at: date, weight: 80 }, { athlete_id: athleteId, logged_at: date, weight: 81 }] })))
   assert.throws(() => model(data({ readinessRows: [{ athlete_id: athleteId, logged_date: date, energy: 6 }] })))
   assert.notEqual(preferenceKey('synthetic:a'), preferenceKey('synthetic%3Aa'))
+})
+
+// Ordre 3410: to rækker for i går eller vægt 0 må ikke give fejlskærmen "Dagsformen kunne ikke hentes sikkert".
+test('two rows for yesterday and no row today give an empty draft without error; weight 0 gives an empty weight field', () => {
+  const yesterday = data().readinessRows[0].logged_date
+  const twice = model(data({ readinessRows: [data().readinessRows[0], { ...data().readinessRows[0], energy: 1 }],
+    weightRows: [{ athlete_id: athleteId, logged_at: yesterday, weight: 80 }, { athlete_id: athleteId, logged_at: yesterday, weight: 81 }] }))
+  assert.equal(twice.readinessSource, 'empty'); assert.equal(twice.weightSource, 'empty')
+  assert.ok(Object.values(twice.draft.readiness).every(value => value === ''))
+  assert.equal(twice.draft.weight, ''); assert.equal(twice.canRepeat, false)
+  const zero = model(data({ weightRows: [{ athlete_id: athleteId, logged_at: yesterday, weight: 0 }] }))
+  assert.equal(zero.draft.weight, ''); assert.equal(zero.yesterdayDraft.weight, ''); assert.equal(zero.weightSource, 'empty')
+  assert.equal(zero.readinessSource, 'yesterday')
+  const zeroToday = model(data({ weightRows: [{ athlete_id: athleteId, logged_at: date, weight: 0 }] }))
+  assert.equal(zeroToday.draft.weight, '')
 })
