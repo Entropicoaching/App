@@ -4,6 +4,7 @@ import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { kostMaalModel } from './model.mjs'
 import { ugeDageModPlan } from '../analysis/kostDageModPlan.mjs'
 import { friUge } from '../kostplan/friPulje.mjs'
+import { MIN_AVERAGE_DAYS } from '../nutrition/weekSummary.mjs'
 
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
 const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && activityDay(value) === value
@@ -91,7 +92,7 @@ export function dageLoggetTekst(days) {
 
 export function nutritionWeek(props = {}, basis = nutritionBasis(props)) {
   const days = basis.state === 'ready' ? basis.days : null
-  if (!days || days.size < 3) return null
+  if (!days || days.size < MIN_AVERAGE_DAYS) return null
   const kcal = [...days.values()].reduce((n, d) => n + d.kcal, 0) / days.size
   const protein = [...days.values()].reduce((n, d) => n + d.protein, 0) / days.size
   if (!Number.isFinite(kcal) || !Number.isFinite(protein)) return null

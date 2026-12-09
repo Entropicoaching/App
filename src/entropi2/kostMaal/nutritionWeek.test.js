@@ -32,9 +32,11 @@ const sealed = p => !Array.isArray(p.coachNutrition?.rows) || p.coachNutrition.r
 const coach = p => coachNutritionLines(sealed(p), p.today, [p.athlete], true).get(p.athlete.id)
 const utenIDag = p => ({ ...p, coachNutrition: { ...p.coachNutrition, rows: p.coachNutrition.rows.filter(r => r.date !== p.today) } })
 
-test('missing data and fewer than three distinct logged days stay hidden', () => {
+// 3393: same threshold as weekText (MIN_AVERAGE_DAYS = 2); one logged day is not an average.
+test('missing data and fewer than two distinct logged days stay hidden', () => {
   assert.equal(nutritionWeek(), null)
-  for (const count of [0, 1, 2]) {
+  assert.equal(nutritionWeek(fixture(2)).days, 2)
+  for (const count of [0, 1]) {
     const p = fixture(count)
     if (count) p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'extra' })
     assert.equal(nutritionWeek(p), null)
@@ -70,7 +72,7 @@ test('appData2 metadata contributes neither a day nor nutrients', () => {
   const p = fixture(2)
   p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'metadata', date: '2026-10-27',
     meal: '  [appData2-day-v1][]', kcal: NaN, protein: undefined })
-  assert.equal(nutritionWeek(p), null)
+  assert.equal(nutritionWeek(p).days, 2); assert.equal(nutritionWeek(p).kcal, 2430)
   p.coachNutrition.rows.push({ ...p.coachNutrition.rows[0], id: 'third-day', date: '2026-10-28' })
   assert.equal(nutritionWeek(p).days, 3); assert.equal(nutritionWeek(p).kcal, 2430)
   p.coachNutrition.rows.push({ ...p.coachNutrition.rows[2], id: 'same-day-metadata', date: today })

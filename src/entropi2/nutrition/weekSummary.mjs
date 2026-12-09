@@ -1,6 +1,10 @@
 import { calendarTime, parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { historyDays } from './historyDays.mjs'
 
+// 3393: one shared threshold for every "Seneste 7 dage" average (weekText and
+// kostMaal/nutritionWeek). One logged day is not an average (3170).
+export const MIN_AVERAGE_DAYS = 2
+
 // The screen date and its six preceding calendar days, independent of clock/DST.
 // Duplicate meals remain meals; historyDays counts each calendar date once.
 // Unknown daily nutrients invalidate the average rather than masquerading as zero.
