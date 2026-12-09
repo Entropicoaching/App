@@ -31,7 +31,8 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
     setStatus({ kind: 'sending' })
     try {
       await send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text })
-      setText('')
+      // Ordre 3644: feltet er åbent under sendingen; kun den sendte tekst ryddes, ny tekst står tilbage.
+      setText(current => current === text ? '' : current)
       setStatus({ kind: 'sent' })
       onSent?.()
     } catch { setStatus({ kind: 'error' }) }
