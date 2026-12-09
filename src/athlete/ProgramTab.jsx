@@ -1085,7 +1085,7 @@ function ProgramTabFuld({
                                         {isOpen && (
                                           <div style={{ padding: '0 0.75rem 0.6rem' }}>
                                             {sets.map((ws, i) => {
-                                              const k = `ws_${i}`
+                                              const k = `ws_${ws.warmupOverride?.anbefalet ?? ws.weight}`
                                               const done = exChecked[k]
                                               const editKey = `${exKey}_${i}`
                                               const isEditingSet = warmupSetEditing === editKey
@@ -1367,10 +1367,10 @@ function ProgramTabFuld({
                                 ? <details style={style}><summary style={{ cursor: 'pointer', minHeight: 44 }}>{`Din kommentar: ${comment.slice(0, 60).trim()}…`}</summary>{comment}</details>
                                 : <div style={style}>{`Din kommentar: ${comment}`}</div>
                             })()}
-                            {!readOnly && isDone && isCurrentWeek && !session.athlete_rating && !dismissedFeedback.has(session.id) && (
+                            {!readOnly && isDone && isCurrentWeek && !(session.athlete_rating && typeof session.athlete_comment === 'string' && session.athlete_comment.trim()) && !dismissedFeedback.has(session.id) && (
                               <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(200,146,58,0.05)', border: '1px solid rgba(200,146,58,0.15)' }}>
                                 <div style={{ ...s.cardLabel, marginBottom: '0.75rem' }}>Træningsfeedback</div>
-                                <div style={{ marginBottom: '0.75rem' }}>
+                                {!session.athlete_rating && <div style={{ marginBottom: '0.75rem' }}>
                                   <div style={s.fieldLabel}>Hvordan gik træningen?</div>
                                   <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.35rem' }}>
                                     {[1, 2, 3, 4, 5].map(n => {
@@ -1385,7 +1385,7 @@ function ProgramTabFuld({
                                       )
                                     })}
                                   </div>
-                                </div>
+                                </div>}
                                 <textarea
                                   style={{ ...s.fieldInput, minHeight: '60px', resize: 'vertical', fontSize: '0.82rem', lineHeight: 1.6, boxSizing: 'border-box' }}
                                   {...a11y({ 'aria-label': `Kommentar til træningsfeedback · ${sessionContext}` })}
@@ -1397,10 +1397,10 @@ function ProgramTabFuld({
                                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
                                   <button {...a11y({ type: 'button', 'aria-label': `Spring træningsfeedback over · ${sessionContext}` })} style={{ ...programTapTarget, ...programGhost }} onClick={() => setDismissedFeedback(p => new Set([...p, session.id]))}>Spring over</button>
                                   <button
-                                    style={{ ...programTapTarget, ...s.btnPrimary, opacity: !(feedbackInputs[session.id]?.rating) || pendingSessionAction === `${session.id}:feedback` ? 0.4 : 1 }}
+                                    style={{ ...programTapTarget, ...s.btnPrimary, opacity: !(session.athlete_rating ? (feedbackInputs[session.id]?.comment || '').trim() : feedbackInputs[session.id]?.rating) || pendingSessionAction === `${session.id}:feedback` ? 0.4 : 1 }}
                                     {...a11y({ type: 'button', 'aria-label': `Gem feedback · ${sessionContext}` })}
-                                    onClick={() => saveFeedback(session.id)}
-                                    disabled={!feedbackInputs[session.id]?.rating || pendingSessionAction === `${session.id}:feedback`}
+                                    onClick={() => saveFeedback(session.id, session.athlete_rating ? { rating: session.athlete_rating, comment: (feedbackInputs[session.id]?.comment || '').trim() } : null)}
+                                    disabled={!(session.athlete_rating ? (feedbackInputs[session.id]?.comment || '').trim() : feedbackInputs[session.id]?.rating) || pendingSessionAction === `${session.id}:feedback`}
                                   >{pendingSessionAction === `${session.id}:feedback` ? 'Gemmer...' : 'Gem feedback'}</button>
                                 </div>
                               </div>
