@@ -8,3 +8,7 @@ export async function sendOnce(key, write) {
   active.add(key)
   try { return await write() } finally { active.delete(key) }
 }
+
+// Ordre 3380a (F7): klientens eget id ved genforsøg bor i genforsoegsId.mjs; eksporteres også herfra, fordi
+// beskedernes prøveharnesser kun lader sendOnce.mjs passere.
+export { indsaetMedEgetId } from './genforsoegsId.mjs'

@@ -1,5 +1,6 @@
 import { LIFTS } from '../meetModel.mjs'
 import { summarize, validResults } from './athleteMeetModel.mjs'
+import { erDublet } from '../../../genforsoegsId.mjs'
 
 // Ordre 2958: atletens bekræftede forsøg til public.meet_results med entered_by 'athlete'
 // (RLS fra meet_results_athlete_write_2948). Coachens rækker røres aldrig; uden kolonnen er det ren kladde.
@@ -41,17 +42,23 @@ export async function sendMeetResults({ client, athleteId, meetDate, plans, resu
     return { status: 'error' }
   try {
     const database = client ?? (await import('../../../supabase.js')).supabase
-    const read = await database.from('meet_results').select('id, entered_by').eq('athlete_id', athleteId).eq('meet_date', meetDate)
-    if (read.error) return { status: missingColumn(read.error) ? 'unavailable' : 'error' }
-    const rows = Array.isArray(read.data) ? read.data : []
-    if (rows.some(r => r?.entered_by !== 'athlete')) return { status: 'coach' }
-    const own = rows.find(r => r?.entered_by === 'athlete' && r.id != null)
-    const write = own
-      ? await database.from('meet_results').update(row).eq('id', own.id).eq('athlete_id', athleteId).eq('entered_by', 'athlete').select('id')
-      : await database.from('meet_results').insert({ athlete_id: athleteId, meet_date: meetDate, ...row, entered_by: 'athlete' }).select('id')
-    if (write.error) return { status: missingColumn(write.error) ? 'unavailable' : 'error' }
-    // En update på 0 rækker betyder, at coachen har overtaget rækken imellem.
-    if (!Array.isArray(write.data) || write.data.length === 0) return { status: own ? 'coach' : 'error' }
-    return { status: 'sent' }
+    // Ordre 3483 (meet_results_en_pr_dag, uge 50): når atletens anden telefon indsætter dagens række mellem opslag
+    // og insert, giver insert 23505. Så læses dagen igen, og atletens egen række rettes (højst én gang til).
+    for (let forsoeg = 0; forsoeg < 2; forsoeg++) {
+      const read = await database.from('meet_results').select('id, entered_by').eq('athlete_id', athleteId).eq('meet_date', meetDate)
+      if (read.error) return { status: missingColumn(read.error) ? 'unavailable' : 'error' }
+      const rows = Array.isArray(read.data) ? read.data : []
+      if (rows.some(r => r?.entered_by !== 'athlete')) return { status: 'coach' }
+      const own = rows.find(r => r?.entered_by === 'athlete' && r.id != null)
+      const write = own
+        ? await database.from('meet_results').update(row).eq('id', own.id).eq('athlete_id', athleteId).eq('entered_by', 'athlete').select('id')
+        : await database.from('meet_results').insert({ athlete_id: athleteId, meet_date: meetDate, ...row, entered_by: 'athlete' }).select('id')
+      if (!own && forsoeg === 0 && erDublet(write.error)) continue
+      if (write.error) return { status: missingColumn(write.error) ? 'unavailable' : 'error' }
+      // En update på 0 rækker betyder, at coachen har overtaget rækken imellem.
+      if (!Array.isArray(write.data) || write.data.length === 0) return { status: own ? 'coach' : 'error' }
+      return { status: 'sent' }
+    }
+    return { status: 'error' }
   } catch { return { status: 'error' } }
 }

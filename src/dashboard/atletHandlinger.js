@@ -4,6 +4,7 @@ import { calendarTime } from '../athlete/kostNumbers.mjs'
 import { parseInputNumber, inputInteger, optionalInput } from '../inputValues.js'
 import { calendarDay } from '../calendarDate.js'
 import { danskFejl } from '../danskFejl.js'
+import { erDublet } from '../genforsoegsId.mjs'
 
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Skrivning om en atlet: stævneplan, opvarmning, opret/ret/fjern atlet,
@@ -224,7 +225,7 @@ export function lavAtletHandlinger({
       showFlash('Brug gyldige tal i resultatet.', 'error'); setSaving(false); return
     }
     const meet_type = picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom'
-    const resultRow = {
+    const resultat = {
       athlete_id: selectedAthlete.id,
       meet_date: f.meet_date,
       meet_name: String(f.meet_name || '').trim() || null,
@@ -233,15 +234,25 @@ export function lavAtletHandlinger({
       total: total || null,
       bodyweight: parseInputNumber(f.bodyweight),
       notes: String(f.notes || '').trim() || null,
+      entered_by: 'coach',
     }
     // Ordre 3462: har atleten sendt dagen (entered_by athlete), overtager coachen den række (2948 regel 4)
     // i stedet for at lægge en ekstra række for samme dag ved siden af. Fejler opslaget, indsættes som før.
     const { data: athleteRows, error: readErr } = await supabase.from('meet_results').select('id')
-      .eq('athlete_id', selectedAthlete.id).eq('meet_date', f.meet_date).eq('entered_by', 'athlete')
+      .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'athlete')
     const ownRow = !readErr && Array.isArray(athleteRows) ? athleteRows.find(r => r?.id != null) : null
-    const { error: insErr } = ownRow
-      ? await supabase.from('meet_results').update({ ...resultRow, entered_by: 'coach' }).eq('id', ownRow.id)
-      : await supabase.from('meet_results').insert(resultRow)
+    let { error: insErr } = ownRow
+      ? await supabase.from('meet_results').update(resultat).eq('id', ownRow.id)
+      : await supabase.from('meet_results').insert(resultat)
+    // Ordre 3380a (F8, meet_results_en_pr_dag i prod 8. dec.): coachens resultat for dagen findes allerede
+    // (dobbelttryk, anden fane); rækken slås op og rettes i stedet for en fejl.
+    if (erDublet(insErr)) {
+      const { data: fundet, error: laesFejl } = await supabase.from('meet_results').select('id')
+        .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'coach').limit(1)
+      insErr = laesFejl || (fundet?.[0]?.id
+        ? (await supabase.from('meet_results').update(resultat).eq('id', fundet[0].id)).error
+        : insErr)
+    }
     if (insErr) { showFlash('Kunne ikke gemme resultat', 'error'); setSaving(false); return }
     // Opdater kun de konkurrerede løfts maks (+ status/dato) — og kun hvis det nye
     // resultat faktisk er tungere end atletens nuværende maks. Et lavere stævneløft

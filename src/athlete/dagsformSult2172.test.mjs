@@ -69,8 +69,9 @@ test('fuld Dagsform (atlet med træning) sender aldrig hunger, heller ikke hvis 
   assert.equal('hunger' in r.inserts[0].payload, false)
   assert.equal(r.inserts[0].payload.motivation, 3)
 })
+// Ordre 3380a: 23505 betyder nu, at dagens række findes (migrationspakke uge 50); en anden fejl viser stadig fejlen.
 test('andre gem-fejl prøves ikke igen og vises som før', async () => {
-  const db = { inserts: [], from: () => ({ insert: async p => { db.inserts.push(p); return { error: { code: '23505', message: 'duplicate' } } } }) }
+  const db = { inserts: [], from: () => ({ insert: async p => { db.inserts.push(p); return { error: { code: '23514', message: 'check' } } } }) }
   const fejl = []
   const { saveReadiness } = lavLaesninger({ athlete: ATLET, readinessInput: { kort: true, energy: '3', hunger: '2' }, guardWrite: () => db,
     setSavingReadiness: () => {}, setReadinessError: v => fejl.push(v), setReadinessLog: () => {} })

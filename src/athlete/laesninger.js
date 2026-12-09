@@ -24,6 +24,7 @@ import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnbo
 import { runGuardedRead } from '../athleteReadGuard.js'
 import { bagPort } from './laesPort.mjs'
 import { clearReadinessDraft } from '../readinessDraft.js'
+import { erDublet } from '../genforsoegsId.mjs'
 import { loadRestPause } from '../restPause.js'
 import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erAntagetSaet, HOVEDLOEFT_FAMILIER } from '../exerciseProgress.js'
 import { fremgangLogsQuery, fremgangLogsKronologisk, rekordRaekkerQuery, hentAlleSider } from '../fremgangLogs.js'
@@ -609,7 +610,12 @@ export function lavLaesninger({
         delete udenSult.hunger
         ;({ error } = await skriv(udenSult))
       }
-      if (error) {
+      if (error && erDublet(error)) {
+        // Ordre 3380a (F1, readiness_logs_en_pr_dag i prod 8. dec.): en anden telefon gemte dagens række mellem
+        // opslaget og insert. Rækken findes, så den læses og vises som gemt; atleten ser ingen fejl.
+        setReadinessLog(await dagensParathed(athlete.id, payload.logged_date) || { ...payload })
+        clearReadinessDraft(athlete.id, today())
+      } else if (error) {
         // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
         // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
         logFrontendError('saveReadiness fejlede', error, athlete.id)
@@ -635,6 +641,16 @@ export function lavLaesninger({
       const { data, error } = await trainingDatabase.from('readiness_logs').select('id').eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
       if (error || !Array.isArray(data)) return null
       return data[0]?.id ? data[0] : null
+    } catch {
+      return null
+    }
+  }
+
+  // Ordre 3380a: hele dagens række efter 23505; en fejlet læsning giver null, og så vises atletens egne svar.
+  async function dagensParathed(athleteId, dato) {
+    try {
+      const { data, error } = await trainingDatabase.from('readiness_logs').select('*').eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
+      return !error && Array.isArray(data) && data[0] ? data[0] : null
     } catch {
       return null
     }
