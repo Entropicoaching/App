@@ -64,7 +64,12 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
     result = await withSlowNetCutoff(settled, undefined, { startWhen: write.sent })
     if (result?.error?.code === 'SLOW_NET') {
       // The original insert can still arrive. Both paths retain the same id.
-      void settled.then(late => { accepted(late) })
+      // Ordre 3472: har atleten fortrudt imens, ligger sletningen på nøglen; et sent svar
+      // må ikke vise sættet igen. Køens runde sletter rækken hos serveren.
+      void settled.then(late => {
+        if (loadOfflineSets(athleteId, storage)[key]?.op === 'delete') return
+        accepted(late)
+      })
     }
   } catch (error) { result = { error } }
   if (accepted(result)) return { phase: 'saved' }

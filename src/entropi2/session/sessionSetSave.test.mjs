@@ -140,3 +140,26 @@ test('fortrudt sæt med ventende sletning afvises med forklaring, uden dobbelt s
   assert.deepEqual(f.sent, []); assert.deepEqual(f.confirmed, [])
   assert.equal(loadOfflineSets('synthetic-a', f.storage).lift_1.op, 'delete')
 })
+
+test('ordre 3472: fortryd før et sent SLOW_NET-svar holder sættet væk i visning og kø', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let reply
+  const heard = []
+  const { subscribeSessionSetConfirmed } = await import('./sessionSetSave.mjs')
+  const stop = subscribeSessionSetConfirmed(row => heard.push(row))
+  const f = fixture({ send: () => new Promise(r => { reply = r }) })
+  const pending = saveSessionSet(f.args)
+  t.mock.timers.tick(8001)
+  assert.equal((await pending).phase, 'queued')
+  const entry = loadOfflineSets('synthetic-a', f.storage).lift_1
+  queueUndoTombstone('synthetic-a', 'lift_1', { exerciseId: 'lift', setNumber: 1, rowId: entry.clientId }, f.storage)
+  reply({ data: { id: entry.clientId }, error: null })
+  await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+  stop()
+  assert.deepEqual(f.confirmed, [])
+  assert.deepEqual(heard, [])
+  // Sletningen bliver i køen, så køens runde fjerner rækken hos serveren.
+  const left = loadOfflineSets('synthetic-a', f.storage).lift_1
+  assert.equal(left.op, 'delete'); assert.equal(left.clientId, entry.clientId)
+  markNetworkSuccess()
+})
