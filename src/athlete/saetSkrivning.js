@@ -20,7 +20,7 @@ import { startRestPause, clearRestPause } from '../restPause.js'
 import {
   saveOfflineSet, loadOfflineSets, countOfflineSets, clearOfflineSetIfSame, newSetClientId,
   orderedOfflineSets, parkOfflineSet, queuedPayloadWithTime, noteOfflineSetFailure, queueUndoTombstone,
-  saveQueuedRating, loadQueuedRatings, clearQueuedRatingIfSame,
+  saveQueuedRating, loadQueuedRatings, clearQueuedRatingIfSame, parkQueuedRating,
   saveQueuedRecord, loadQueuedRecords, clearQueuedRecord, recordKey,
 } from '../offlineSetQueue.js'
 import { browserSaysOffline, seemsOffline, withSlowNetCutoff } from '../offlineSession.js'
@@ -107,6 +107,10 @@ const isPermanentSetError = (error) => error?.code === '23503'
 // timeout, 5xx) tæller ikke: dem klarer næste runde.
 const MAX_SET_FAILURES = 5
 const isServerRefusal = (error) => /^(PGRST|22|23|28|42|P0)/.test(String(error?.code || '')) || /jwt/i.test(String(error?.message || ''))
+// Ordre 3613: kun koder, der kommer igen hver gang (ugyldige data 22, brudt regel
+// 23, afvist af en funktion P0001, forkert forespørgsel PGRST1xx). Login (28,
+// 42501, PGRST3xx), database nede (PGRST0xx) og net bliver i køen.
+const isPermanentRatingError = (error) => /^(22\w{3}|23\w{3}|P0001|PGRST1\d\d)$/.test(String(error?.code || ''))
 
 // Ordre 2067: fejlteksten ved LOG nævner kun de felter, der mangler eller er ugyldige.
 export function saetFejlTekst({ vaegt, reps, rpe }) {
@@ -909,6 +913,7 @@ export function lavSaetSkrivning({
     if (browserSaysOffline()) return
     if (!Object.keys(loadQueuedRatings(athlete.id)).length) return
     ratingFlushInFlight = true
+    let lagtTilSide = 0
     try {
       for (let runde = 0; runde < 5; runde++) {
         ratingRerun = false
@@ -920,6 +925,12 @@ export function lavSaetSkrivning({
             athlete_rating: v.rating,
             athlete_comment: v.comment || null,
           }).eq('id', sessionId), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
+          // Ordre 3613: en varig afvisning lægges til side, og de næste sendes.
+          if (error && !seemsOffline() && isPermanentRatingError(error) && parkQueuedRating(athlete.id, sessionId, v, String(error.code))) {
+            logFrontendError(`Vurdering af passet afvist (${error.code}), lagt til side`, error, athlete.id)
+            lagtTilSide++
+            continue
+          }
           if (error) {
             if (!seemsOffline() && error.code !== 'SLOW_NET') logFrontendError('Vurdering af passet: afsendelse fejlede, ligger i køen', error, athlete.id)
             fejl = true
@@ -932,6 +943,7 @@ export function lavSaetSkrivning({
     } finally {
       ratingFlushInFlight = false
     }
+    if (lagtTilSide) showFlash('En vurdering af et pas kunne ikke gemmes og er lagt til side. Fortæl din coach, hvordan passet gik.', 'error')
   }
 
   // Ordre 2823: vægten er den samme anbefalede som i Program og Dagens pas
