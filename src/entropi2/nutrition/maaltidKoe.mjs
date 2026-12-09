@@ -127,18 +127,28 @@ export function isRejection(error) {
 }
 
 // Afviste måltider gemmes (kun navnet), til skærmen har vist beskeden én gang.
+// 3530: som køtallet læses lageret kun første gang pr. atlet; en ny montering af skærmen læser hukommelsen.
+const rejected = new Map()
 export function readRejectedMeals(athleteId) {
   if (!athleteId) return []
-  try {
-    const raw = JSON.parse(store()?.getItem(REJECTED + athleteId) ?? '[]')
-    return Array.isArray(raw) ? raw.filter(name => typeof name === 'string') : []
-  } catch { return [] }
+  if (!rejected.has(athleteId)) {
+    let list = []
+    try {
+      const raw = JSON.parse(store()?.getItem(REJECTED + athleteId) ?? '[]')
+      if (Array.isArray(raw)) list = raw.filter(name => typeof name === 'string')
+    } catch { /* ulæseligt lager tæller som tomt */ }
+    rejected.set(athleteId, list)
+  }
+  return [...rejected.get(athleteId)]
 }
 export function clearRejectedMeals(athleteId) {
+  rejected.set(athleteId, [])
   try { store()?.removeItem?.(REJECTED + athleteId) } catch { /* ingen lager */ }
 }
 function noteRejected(athleteId, meal) {
-  try { store()?.setItem(REJECTED + athleteId, JSON.stringify([...readRejectedMeals(athleteId), String(meal).slice(0, 80)].slice(-20))) } catch { /* ingen lager */ }
+  const list = [...readRejectedMeals(athleteId), String(meal).slice(0, 80)].slice(-20)
+  rejected.set(athleteId, list)
+  try { store()?.setItem(REJECTED + athleteId, JSON.stringify(list)) } catch { /* ingen lager */ }
 }
 
 const duplicate = error => error?.code === '23505' || /duplicate key/i.test(String(error?.message ?? ''))
@@ -191,4 +201,4 @@ function bindOnline() {
 }
 
 // Kun til prøver.
-export function resetMealQueueForTests() { counts.clear(); clients.clear(); flushing.clear(); listeners.clear(); onlineBound = false }
+export function resetMealQueueForTests() { counts.clear(); rejected.clear(); clients.clear(); flushing.clear(); listeners.clear(); onlineBound = false }

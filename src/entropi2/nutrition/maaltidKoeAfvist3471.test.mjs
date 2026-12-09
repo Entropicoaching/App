@@ -63,3 +63,20 @@ test('3471: fuld kø siger nej til det nyeste måltid, og intet kappes lydløst'
   const res = await nutritionContracts({ client: c }).saveWithIdentity({ athlete_id: A, date: day, meal: 'Nyeste', kcal: 1, protein: 1, carb: 1, fat: 1 })
   assert.equal(res.queued, undefined); assert.equal(res.ok, false)
 })
+
+test('3530: afviste navne læses fra lageret én gang; en ny montering læser hukommelsen', async () => {
+  setup()
+  const storage = globalThis.localStorage, get = storage.getItem
+  let reads = 0
+  storage.getItem = k => { if (k.startsWith('entropi_rejected_meals:')) reads++; return get(k) }
+  const net = { mode: 'off' }, c = client(net)
+  queueMeal(c, row(1, 'Banan'))
+  net.mode = 'afvis'
+  await flushMealQueue(A, c)
+  const first = reads
+  assert.deepEqual(readRejectedMeals(A), ['Banan']); assert.deepEqual(readRejectedMeals(A), ['Banan'])
+  assert.equal(reads, first)
+  clearRejectedMeals(A)
+  assert.deepEqual(readRejectedMeals(A), []); assert.equal(reads, first)
+  assert.equal(get('entropi_rejected_meals:' + A), null)
+})
