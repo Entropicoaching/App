@@ -74,7 +74,8 @@ export function adaptCoachState(props = {}, today = new Date()) {
     const scopedRows = usable ? s.rows.filter(r => visible.has(r?.athlete_id)) : []
     const validRows = key !== 'logs' || scopedRows.every(r => r.skipped === true ||
       loggedDay(r.logged_at) && loggedDay(r.logged_at) <= day)
-    return { usable: Boolean(usable), complete: Boolean(usable && validRows && s.state === 'ready' && s.rows.length < cap),
+    // Ordre 3495: en kilde hentet helt side for side (komplet) er komplet trods 1000 rækker eller flere.
+    return { usable: Boolean(usable), complete: Boolean(usable && validRows && s.state === 'ready' && (s.rows.length < cap || s.komplet === true)),
       rows: scopedRows }
   }
   return { day, athletes: scoped, plans, calendarReady,
