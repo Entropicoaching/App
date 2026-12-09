@@ -201,3 +201,16 @@ test('ordre 3359: visningen nævner ikke lavet kun når N > 0, ved siden af anta
   const a = antagetFixture(); a.coachActionsStatus.skipped = { state: 'ready', day: today, ids: ['a'], rows: [skip('s9')] }
   assert.ok(htmlTekst(view(a)).includes('(1 markeret lavet uden log) (1 markeret ikke lavet)'))
 })
+test('ordre 3496: en ugyldig kostraekke goer kun den ene atlets kost ukendt', () => {
+  const p = fixture()
+  p.readContext.athleteIds = ['a', 'b']; p.coachNutrition.athleteIds = ['a', 'b']
+  p.athletes.push({ id: 'b', name: 'Syntetisk atlet to' })
+  p.coachActionsStatus.activity.ids = ['a', 'b']
+  p.calendarWeeks.b = p.calendarWeeks.a
+  p.coachNutrition.targets.push({ athlete_id: 'b', protein_target: 100 })
+  p.coachNutrition.rows.push({ id: 'b1', athlete_id: 'b', date: today, meal: 'Test', kcal: 500, protein: 120 },
+    { id: 'b2', athlete_id: 'b', date: today, meal: 'Test', kcal: null, protein: null })
+  const rows = report(p).rows
+  assert.equal(rows.find(r => r.id === 'b' || r.athlete?.id === 'b').nutrition, null)
+  assert.deepEqual(rows.find(r => r.id === 'a' || r.athlete?.id === 'a').nutrition, { logged: 2, proteinGoal: 60.6, reached: 1 })
+})

@@ -22,17 +22,21 @@ function nutritionDays(props, data) {
     ordinal(source.from) !== ordinal(data.day) - 6 || source.through !== data.day ||
     !Array.isArray(source.rows) || !Array.isArray(source.targets)) return result
   const allowed = new Set(source.athleteIds), totals = new Map(), targets = new Map(), seen = new Set()
+  // Ordre 3496: en ugyldig kostrække gør kun den ene atlets kost ukendt; de andre beholder deres tal.
+  const bad = new Set()
   for (const row of source.rows) {
-    if (!allowed.has(row?.athlete_id) || !id(row.id) || seen.has(row.id) ||
-      !civil(row.date) || row.date < source.from || row.date > data.day) return result
+    if (!allowed.has(row?.athlete_id)) return result
+    const who = row.athlete_id
+    if (bad.has(who)) continue
+    if (!id(row.id) || seen.has(row.id) || !civil(row.date) || row.date < source.from || row.date > data.day) { bad.add(who); continue }
     seen.add(row.id)
     if (typeof row.meal === 'string' && row.meal.trimStart().startsWith('[appData2-day-v1]')) continue
     const protein = parseInputNumber(row.protein), kcal = parseInputNumber(row.kcal)
-    if (typeof row.meal !== 'string' || !row.meal.trim() || protein === null || kcal === null) return result
-    if (!totals.has(row.athlete_id)) totals.set(row.athlete_id, new Map())
-    const days = totals.get(row.athlete_id), sum = days.get(row.date) || { protein: 0, kcal: 0 }
+    if (typeof row.meal !== 'string' || !row.meal.trim() || protein === null || kcal === null) { bad.add(who); continue }
+    if (!totals.has(who)) totals.set(who, new Map())
+    const days = totals.get(who), sum = days.get(row.date) || { protein: 0, kcal: 0 }
     sum.protein += protein; sum.kcal += kcal
-    if (!Number.isFinite(sum.protein) || !Number.isFinite(sum.kcal)) return result
+    if (!Number.isFinite(sum.protein) || !Number.isFinite(sum.kcal)) { bad.add(who); continue }
     days.set(row.date, sum)
   }
   for (const target of source.targets) {
@@ -43,6 +47,7 @@ function nutritionDays(props, data) {
   // kostlinjen, 1588); øvrige dage, også i dag, mod profilens mål. De to tal blandes aldrig.
   const planned = planSource(source, data.day)
   for (const athlete of data.athletes) {
+    if (bad.has(athlete.id)) continue
     const days = totals.get(athlete.id) || new Map()
     const goal = parseInputNumber(targets.get(athlete.id)?.protein_target)
     const entry = planned.get(athlete.id)
