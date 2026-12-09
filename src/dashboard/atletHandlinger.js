@@ -344,14 +344,24 @@ export function lavAtletHandlinger({
           }
         }
       }
-      await fetchMeetResults(selectedAthlete.id)
-      await fetchAthletePRs(selectedAthlete.id)
+      // Ordre 3636 (3534 kontrol): en kastet genhentning efter et gemt resultat er ikke en afbrudt gemning.
+      // Hver liste prøves to gange; lykkes det ikke, siger beskeden, at listen ikke kunne opdateres.
+      const genhent = async fn => {
+        for (let i = 0; i < 2; i++) { try { await fn(selectedAthlete.id); return true } catch { /* nyt forsøg */ } }
+        return false
+      }
+      const resultaterOk = await genhent(fetchMeetResults)
+      const rekorderOk = await genhent(fetchAthletePRs)
+      const listeFejl = !(resultaterOk && rekorderOk)
       setMeetResultForm(null)
       const navne = { squat: 'squat', bench: 'bænkpres', deadlift: 'dødløft' }
       const udenTotal = tomme.length ? `uden total, fordi ${tomme.map(k => navne[k]).join(' og ')} mangler` : ''
+      const gemtTekst = `Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}`
+      const listeTekst = 'Listen kunne ikke opdateres. Åbn stævnefanen igen for at prøve igen.'
       if (mangler.length) {
-        showFlash(`Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}, men ${mangler.join(' og ')} blev ikke opdateret. Ret det på profilen.`, 'error')
-      } else if (udenTotal) showFlash(`Stævneresultat registreret ${udenTotal}.`, 'success')
+        showFlash(`${gemtTekst}, men ${mangler.join(' og ')} blev ikke opdateret. Ret det på profilen.${listeFejl ? ' ' + listeTekst : ''}`, 'error')
+      } else if (listeFejl) showFlash(`${gemtTekst}, men ${listeTekst.charAt(0).toLowerCase() + listeTekst.slice(1)}`, 'error')
+      else if (udenTotal) showFlash(`Stævneresultat registreret ${udenTotal}.`, 'success')
       else showFlash('Stævneresultat registreret', 'success')
     } catch {
       if (gemt) {

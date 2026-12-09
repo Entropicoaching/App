@@ -48,7 +48,7 @@ function fakeClient(svar) {
   return calls
 }
 
-function handlers(form = {}) {
+function handlers(form = {}, extra = {}) {
   const log = { flash: [], saving: [], form: [] }
   const h = lavAtletHandlinger({
     meetResultForm: { meet_date: DAY, contest: { squat: true, bench: true, deadlift: true },
@@ -59,6 +59,7 @@ function handlers(form = {}) {
     setMeetResultForm: v => log.form.push(v),
     fetchMeetResults: async () => {}, fetchAthletePRs: async () => {},
     showFlash: (msg, kind) => log.flash.push([msg, kind]),
+    ...extra,
   })
   return { h, log }
 }
@@ -140,4 +141,37 @@ test('3534: kastet fejl i opslaget af atletens række slipper knappen og gemmer 
   assert.deepEqual(log.flash, [['Kunne ikke gemme resultat', 'error']])
   assert.deepEqual(log.saving, [true, false])
   assert.deepEqual(log.form, [])
+})
+
+// Ordre 3636: en kastet fejl i genhentningen efter et gemt resultat må ikke se ud som en afbrudt gemning.
+test('3636: kastet genhentning af listen efter gem siger gemt, at listen ikke kunne opdateres, og at man kan prøve igen', async () => {
+  const calls = fakeClient({ 'athletes:update': [{ data: { id: ATHLETE }, error: null }] })
+  let forsoeg = 0
+  const { h, log } = handlers({}, { fetchMeetResults: async () => { forsoeg++; throw new Error('synthetic network') } })
+  await h.saveMeetResult()
+  assert.equal(resultatSkriv(calls).length, 1)
+  assert.equal(forsoeg, 2)
+  assert.deepEqual(log.form, [null])
+  assert.deepEqual(log.saving, [true, false])
+  assert.equal(log.flash.length, 1)
+  assert.equal(log.flash[0][1], 'error')
+  assert.match(log.flash[0][0], /^Resultatet er gemt, men listen kunne ikke opdateres\. Åbn stævnefanen igen for at prøve igen\.$/)
+  assert.doesNotMatch(log.flash[0][0], /forbindelsen blev afbrudt/)
+})
+
+test('3636: genhentningen lykkes ved nyt forsøg, så der kommer kun succesbeskeden', async () => {
+  fakeClient({ 'athletes:update': [{ data: { id: ATHLETE }, error: null }] })
+  let forsoeg = 0
+  const { h, log } = handlers({}, { fetchMeetResults: async () => { if (++forsoeg === 1) throw new Error('synthetic network') } })
+  await h.saveMeetResult()
+  assert.equal(forsoeg, 2)
+  assert.deepEqual(log.flash, [['Stævneresultat registreret', 'success']])
+})
+
+test('3636: fejlet genhentning af rekorder samles med mangler i én besked', async () => {
+  fakeClient({ 'athletes:update': [{ data: null, error: FEJL }] })
+  const { h, log } = handlers({}, { fetchAthletePRs: async () => { throw new Error('synthetic network') } })
+  await h.saveMeetResult()
+  assert.equal(log.flash.length, 1)
+  assert.match(log.flash[0][0], /^Resultatet er gemt, men .* blev ikke opdateret.*Listen kunne ikke opdateres/)
 })
