@@ -6,7 +6,7 @@ import { threadFor, timestampContent } from './conversationModel.mjs'
 const LOAD_ERROR = 'Samtalen kunne ikke hentes sikkert. Opdatér og prøv igen.'
 
 export function createConversation({ enabled = false, adapters, storage, uuid = () => globalThis.crypto.randomUUID() }) {
-  let skjulTraening = false, active = true, generation = 0, busy = false, loading = false, error = '', draft = '', operation = null
+  let skjulTraening = false, active = true, generation = 0, busy = false, loading = false, error = '', fromAction = false, draft = '', operation = null
   // writes tæller bekræftede skrivninger (afsendelse, læst), så en ældre baggrundshentning ikke overskriver dem.
   let messages = [], analyses = [], submissions = new Map(), loaded = false, writes = 0
   const usage = createQuickReplyUsage(storage)
@@ -20,6 +20,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       throw Error('Åbn samtalen igen for den valgte atlet.')
     return s
   }
+  const setError = value => { error = value; fromAction = false }
   const delivered = () => !!operation && messages.some(row => row.id === operation.row.id)
   const snapshot = () => {
     let available = false
@@ -39,7 +40,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
     if (operation?.status !== 'error' || !delivered()) return
     operation.status = 'sent'
     if (draft === operation.draft) draft = ''
-    error = ''
+    setError('')
   }
   // quiet: baggrundshentning (fokus, interval). Den viser ikke "Henter…", afbryder
   // aldrig en synlig hentning eller en afsendelse, og en netfejl skjuler ikke tråden.
@@ -49,25 +50,25 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
     const token = ++generation, version = writes
     try {
       guard()
-      if (quiet !== true) { loading = true; error = ''; emit() }
+      if (quiet !== true) { loading = true; setError(''); emit() }
       const data = await adapters.load()
       guard()
       if (token !== generation) return false
       // En læsning eller afsendelse landede imens; det ældre svar må ikke overskrive den.
       if (quiet === true && version !== writes) return false
       messages = data.messages; analyses = data.analyses; loaded = true
-      if (quiet === true && error === LOAD_ERROR) error = ''
+      if (quiet === true && error === LOAD_ERROR) setError('')
       settle()
       return true
     } catch {
-      if (active && token === generation && !(quiet === true && loaded)) error = LOAD_ERROR
+      if (active && token === generation && !(quiet === true && loaded)) setError(LOAD_ERROR)
       return false
     } finally { if (active && token === generation) { if (quiet !== true) loading = false; emit() } }
   }
   async function transmit() {
     if (busy || !operation || operation.status === 'sent') return false
     try {
-      guard(); busy = true; error = ''; operation.status = 'pending'; emit()
+      guard(); busy = true; setError(''); operation.status = 'pending'; emit()
       const saved = await adapters.send(operation.row)
       guard()
       messages = [...messages.filter(row => row.id !== saved.id), saved]
@@ -78,13 +79,14 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       await refresh()
       return true
     } catch (e) {
-      if (active) { operation.status = 'error'; error = e.message }
+      if (active) { operation.status = 'error'; setError(e.message) }
       return false
     } finally { busy = false; emit() }
   }
   async function action(fn, failure) {
-    try { guard(); error = ''; const result = await fn(); guard(); return result }
-    catch (e) { if (active) error = failure || e.message; return false }
+    // Ordre 3539: en handlingsfejl står, til en ny handling lykkes; en sende- eller hentefejl røres ikke.
+    try { guard(); const result = await fn(); guard(); if (fromAction) setError(''); return result }
+    catch (e) { if (active) { setError(failure || e.message); fromAction = true } return false }
     finally { emit() }
   }
   function send({ analysisId, seconds } = {}) {
@@ -101,7 +103,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       operation = { status: 'pending', draft, row: { id: uuid(), athlete_id: s.athleteId,
         sender_role: s.role, content, category } }
       return transmit()
-    } catch (e) { error = e.message; emit(); return Promise.resolve(false) }
+    } catch (e) { setError(e.message); emit(); return Promise.resolve(false) }
   }
   function athleteSend(content) {
     try {
@@ -110,7 +112,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
         || operation?.status === 'error' || draft.trim()) return Promise.resolve(false)
       draft = content()
       return send()
-    } catch (e) { error = e.message; emit(); return Promise.resolve(false) }
+    } catch (e) { setError(e.message); emit(); return Promise.resolve(false) }
   }
   return {
     snapshot, refresh,
