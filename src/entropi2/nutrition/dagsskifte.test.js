@@ -56,5 +56,5 @@ test('R9: koblingen giver kun currentDay, når kostens dato er dags dato; vejnin
   assert.match(kost, /latest\.current = \{ onNavigate, onCoach, currentDay, onDayChanged \}/)
   assert.match(read('./index.mjs'), /createNutritionController\(\{ enabled: true, athlete, date, contracts, storage, foods, currentDay, onDayChanged \}\)/)
   // Den eksisterende logWeight bestemmer dagen ved gemning (today() i selve handleren).
-  assert.match(read('../../athlete/beskederOgVaegt.jsx'), /async function logWeight\(\) \{[\s\S]*?const todayStr = today\(\)/)
+  assert.match(read('../../athlete/beskederOgVaegt.jsx'), /async function logWeight\(valg\) \{[\s\S]*?const todayStr = today\(\)/)
 })

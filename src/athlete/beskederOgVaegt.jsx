@@ -29,6 +29,8 @@ import { parseInputNumber } from './kostNumbers.mjs'
 const kvitteredeBeskeder = new Map()
 // Ordre 3181: vægtskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
 const vaegtSkrivninger = new Set()
+// Ordre 3573: dagensVaegtRaekke skelner mellem "ingen række" (null) og "opslaget fejlede".
+const OPSLAG_FEJLET = Symbol('opslag-fejlet')
 
 export function lavBeskederOgVaegt({
   athlete, messageInput, msgTrack, onReadError, openSharedVideoId, setMessageInput, setMessages, setOpenSharedVideoId,
@@ -77,7 +79,10 @@ export function lavBeskederOgVaegt({
   // Ordre 3181: Enter-tasten og et andet tryk før gen-rendering gik uden om knappens disabled og gav to
   // rækker samme dag. Vagten ligger nu i funktionen (pr. atlet, på tværs af fabrikkens genbygninger), og
   // findes dagens række ikke i den hentede liste (hentning i gang eller fejlet), slås den op før insert.
-  async function logWeight() {
+  // Ordre 3573: genafsendelse (TodayCard sender en lokal vægt igen) må aldrig rette en række, der findes;
+  // ved koldstart er weightLogs ikke hentet endnu, så dagens række slås op her, før noget skrives.
+  async function logWeight(valg) {
+    const genafsendelse = valg?.genafsendelse === true
     if (!weightInput || !athlete) return
     const weight = parseInputNumber(weightInput)
     if (weight === null || weight <= 0) return
@@ -91,6 +96,13 @@ export function lavBeskederOgVaegt({
       const todayStr = today()
       let existing = weightLogs.find(l => l.logged_at === todayStr)
       if (!existing) existing = await dagensVaegtRaekke(athlete.id, todayStr)
+      // Ordre 3573: fejlet opslag gav før null og dermed en insert ved siden af dagens række. Nu venter vejningen.
+      if (existing === OPSLAG_FEJLET) {
+        logFrontendError('logWeight: opslag af dagens række fejlede', null, athlete.id)
+        showFlash('Vægten blev ikke gemt. Tjek din forbindelse og prøv igen.', 'error')
+        return // input bevares; TodayCard gemmer vægten lokalt og sender igen
+      }
+      if (existing && genafsendelse) { setWeightInput(''); fetchWeightLogs(athlete.id); return }
       const ok = await runGuardedWrite(
         () => existing
           ? vaegtRettelse(existing.id, weight)
@@ -121,10 +133,10 @@ export function lavBeskederOgVaegt({
   async function dagensVaegtRaekke(athleteId, todayStr) {
     try {
       const { data, error } = await supabase.from('weight_logs').select('id').eq('athlete_id', athleteId).eq('logged_at', todayStr).limit(1)
-      if (error || !Array.isArray(data)) return null
+      if (error || !Array.isArray(data)) return OPSLAG_FEJLET
       return data[0]?.id ? data[0] : null
     } catch {
-      return null // opslaget er kun en ekstra sikring; skrivningen selv melder fejl
+      return OPSLAG_FEJLET // ordre 3573: uden svar vides det ikke, om dagen har en række, så der skrives ikke
     }
   }
 
