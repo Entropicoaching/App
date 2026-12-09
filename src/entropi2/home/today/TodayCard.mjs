@@ -64,7 +64,7 @@ export default function TodayCard(props) {
     if (!showMeals) return
     let active = true
     Promise.resolve(readMeals({ athleteId, today, client: latest.current.u5Client }))
-      .then(data => { if (active) setMeals({ data, athleteId, day: today }) }, () => { if (active) setMeals({ status: 'error' }) })
+      .then(data => { if (active) setMeals({ data, athleteId, day: today }) }, () => { if (active) setMeals({ status: 'error', athleteId, day: today }) })
     return () => { active = false }
   }, [showMeals, athleteId, today, readMeals, mealsTry])
   // Ordre 1690: Mad-rækken kender dagens godkendte kostplan. Læses én gang pr. atlet og dag som
@@ -173,7 +173,8 @@ export default function TodayCard(props) {
     : mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
   const training = props.u5Training
   // 3590 (3563 fund 6): kunne måltiderne ikke hentes (fejl, afvist læsning eller over loftet), står Mad med "kunne ikke hente" og Prøv igen.
-  const mealsError = meals?.status === 'error' || (meals?.athleteId === athleteId && meals?.day === today && meals.data?.status === 'error')
+  // 3617: fejlen hører til den atlet og dag, den kom fra; ved skift af dag eller atlet står den ikke længere.
+  const mealsError = meals?.athleteId === athleteId && meals?.day === today && (meals.status === 'error' || meals.data?.status === 'error')
   const partialCopy = Boolean(copy && !copy.undoResult && !copy.running && copy.saved < copy.total)
   const mealItem = mealData ? { ...mealData, partial: partialCopy } : mealsError ? { status: 'error' } : null
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
