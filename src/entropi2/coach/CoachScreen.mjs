@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { s, initials } from '../../dashboardShared.js'
 import WeeklyReport, { weeklyReportLines } from './WeeklyReport.mjs'
 import { weeklyReportModel, hasWeeklyReportData } from './weeklyReportModel.mjs'
@@ -30,7 +30,7 @@ import { offerCoachDraft } from '../u6/draftHandoff.mjs'
 import HeavyWeekLine from '../u6/HeavyWeekLine.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
-import { WeekTargetLine, useTargetSync } from '../u7/CoachWeekTarget.mjs'
+import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -102,9 +102,9 @@ function ClockedCoach(props) {
   const attention = useCoachAttention({ enabled: u3 && roster.rosterReady && roster.athletes.length > 0,
     client: props.notesClient, athleteIds: roster ? roster.athletes.map(a => a.id) : [], day: roster?.day })
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
-  useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
+  const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  return h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
+  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     smerteKvittering: props.smerteKvittering ?? kvitteringer, onKvitterSmerte: props.onKvitterSmerte ?? kvitterSmerte,
@@ -114,6 +114,7 @@ function ClockedCoach(props) {
     onAthletesOpenChange: props.onAthletesOpenChange ?? setAthletesOpen,
     inboxLimit: props.inboxLimit ?? inboxLimit,
     onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)) })
+  return targetSync.failed ? h(Fragment, null, h(TargetSyncNotice, { sync: targetSync }), view) : view
 }
 
 // Ordre 1547 (1544's fund: grunden blev skåret af ved 390 px). Rækken har plads til cirka 60 tegn på
