@@ -1,7 +1,7 @@
 // ORDRE 3603: coachen laver kladde med min og max, kontrollerer igen og aktiverer (dobbelttryk giver en aktivering); atleten ser planen i Kost. Bygget paa 2512.
 // ORDRE 2512 (forlaeg): coachen retter en sendt dag ("Ret denne dag", ét måltid byttes, kcal ændres, Aktivér), og atleten ser den rettede dag i Kost i dag.
 // Dagen i dag er den rettede; dagen før er uændret (tjekkes i data). 390 px, lys og mørk. Kun syntetisk "Atlet W".
-// Kør: E2E_VITE_PORT=5603 E2E_MOCK_PORT=8603 VITE_SUPABASE_URL=http://127.0.0.1:8603 node e2e/kost-coach-ret-dag-atlet-3603.spec.mjs
+// Kør: E2E_VITE_PORT=5603 E2E_MOCK_PORT=8603 VITE_SUPABASE_URL=http://127.0.0.1:8603 node e2e/kost-coach-kostplan-3603.spec.mjs
 import { createMockSupabase } from './mock-supabase.mjs'
 import { ATHLETE_USER, COACH_USER } from './fixtures.mjs'
 import { startVite, launchBrowser, MOCK_PORT, APP_URL, OUT_DIR as OUT } from './harness.mjs'
@@ -69,7 +69,10 @@ try {
         await igen.click(); await c.waitForTimeout(3000)
         const efter = (await c.locator('section[aria-label="Coachens kostplan"]').innerText()).replace(/\s+/g, ' ')
         console.log(JSON.stringify({ tema: navn, godkendelserEfterKontrol: mock.table('kostplan_v1_approvals').length - plansFoer, aktiveret: /Planen er aktiveret/.test(efter), afventer: /uafklaret/.test(efter), knapIgenStadig: await igen.count() }))
-        krav(mock.table('kostplan_v1_approvals').length - plansFoer <= 1, 'fejl: højst én godkendelse')
+        // Nuværende adfærd: intet er godkendt, så kontrollen kan ikke bekræfte noget; planen forbliver uafklaret og låst (fund i TJEK.md).
+        krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: kontrollen må ikke skabe en godkendelse')
+        krav(/uafklaret/.test(efter) && !/Planen er aktiveret/.test(efter), `fejl: aktiveringen skal stå uafklaret: ${efter.slice(0, 300)}`)
+        krav(await igen.count() > 0, 'fejl: Kontrollér aktivering igen skal stadig kunne trykkes')
         await cctx.close(); continue
       }
       // Aktivér med dobbelttryk: kun én godkendelse.
