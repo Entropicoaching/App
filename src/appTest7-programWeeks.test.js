@@ -162,3 +162,11 @@ test('APP-TEST7 fremdrift kraever saet i alle pas, og skipped afslutter et saet'
 test('APP-TEST7 FUND F3: genlogning af samme saet maa ikke afslutte ugen', () => {
   assert.equal(weekFullyLogged(week('u1', 1, null, [training]), [log(1), log(1)]), false)
 })
+
+test('3538 et tomt pas blokerer ikke, at ugen regnes som fuldt logget', () => {
+  const tomt = { exercises: [] }
+  const w = week('u1', 1, null, [training])
+  assert.equal(weekFullyLogged({ ...w, sessions: [training, tomt] }, [log(1), log(2)]), true)
+  assert.equal(weekFullyLogged({ ...w, sessions: [tomt, { exercises: [{ id: 'bp', sets: 0 }] }] }, []), false)
+  assert.equal(weekFullyLogged({ ...w, sessions: [training, { title: 'Ny' }] }, [log(1), log(2)]), true)
+})
