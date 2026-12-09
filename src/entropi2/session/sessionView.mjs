@@ -64,13 +64,14 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         if (state.status === 'saving') return false
         const note = state.note
         state.rating = value; state.status = 'saving'; render()
-        Promise.resolve().then(() => p.rateSession(s.session.id, value, note)).then(ok => ok === true, () => false)
-          .then(ok => { state.status = ok ? 'saved' : 'failed'; if (ok) state.savedNote = note; if (!dead) render() })
+        // Ordre 3372: 'koe' (VURDERING_I_KOE) betyder lagt i køen ved netfejl; sendes, når der er net igen.
+        Promise.resolve().then(() => p.rateSession(s.session.id, value, note)).then(ok => ok === true ? 'saved' : ok === 'koe' ? 'queued' : 'failed', () => 'failed')
+          .then(status => { state.status = status; if (status !== 'failed') state.savedNote = note; if (!dead) render() })
         return true
       },
       commitNote() {
         if (state.rating == null || state.status === 'saving' || state.status === 'skipped') return false
-        if (state.status === 'saved' && state.note === state.savedNote) return false
+        if ((state.status === 'saved' || state.status === 'queued') && state.note === state.savedNote) return false
         return api.rate(state.rating)
       } }
     return api

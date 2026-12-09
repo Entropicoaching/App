@@ -3,7 +3,8 @@
 export const RATING_NOTE_LIMIT = 280
 export const RATING_VALUES = Object.freeze([1, 2, 3, 4, 5])
 
-// status: 'idle' | 'saving' | 'saved' | 'failed' | 'skipped'. Sprunget over giver ingen linje.
+// status: 'idle' | 'saving' | 'saved' | 'queued' | 'failed' | 'skipped'. Sprunget over giver ingen linje.
+// Ordre 3372: 'queued' = lagt i køen ved netfejl; vises som valgt med "Gemmes, når du er online".
 export function createSessionRating(doc, { state, onRate, onNote, onNoteCommit, onSkip, action = run => run }) {
   if (state.status === 'skipped') return null
   const el = (tag, text, attrs = {}) => {
@@ -37,8 +38,9 @@ export function createSessionRating(doc, { state, onRate, onNote, onNoteCommit, 
   if (state.status === 'saving') box.append(el('p', 'Gemmer…', { role: 'status', class: 'hint' }))
   else if (state.status === 'saved' && (state.note || '') !== (state.savedNote ?? '')) box.append(el('p', `Gemt: ${state.rating} af 5. Noten gemmes, når du forlader feltet.`, { role: 'status', class: 'hint' }))
   else if (state.status === 'saved') box.append(el('p', `Gemt: ${state.rating} af 5`, { role: 'status', class: 'hint' }))
+  else if (state.status === 'queued') box.append(el('p', `${state.rating} af 5. Gemmes, når du er online`, { role: 'status', class: 'hint', 'data-rating-queued': '' }))
   else if (state.status === 'failed') box.append(el('p', 'Ikke gemt, prøv igen', { role: 'alert' }))
-  if (state.status !== 'saved') {
+  if (state.status !== 'saved' && state.status !== 'queued') {
     const skip = el('button', 'Spring over', { type: 'button', 'data-rating-skip': '' })
     skip.disabled = busy
     skip.addEventListener('click', action(() => onSkip()))
