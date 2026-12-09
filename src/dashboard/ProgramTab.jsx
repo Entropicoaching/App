@@ -440,7 +440,9 @@ export default function ProgramTab({
                                 const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: weekDraft.data.draft } })
                                 if (copyAthleteRef.current !== athleteId) return
                                 if (error || data?.error || !data) throw Error('save failed')
-                                showFlash('Ugen er gemt til atleten', 'success')
+                                const advarsel = typeof data.warning === 'string' ? data.warning.trim() : ''
+                                if (advarsel) showFlash(`Ugen er gemt til atleten, men: ${advarsel}`, 'warning')
+                                else showFlash('Ugen er gemt til atleten', 'success')
                                 setWeekDraft(null)
                                 fetchWeeks(athleteId)
                               } catch {
