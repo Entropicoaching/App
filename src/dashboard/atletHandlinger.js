@@ -305,8 +305,9 @@ export function lavAtletHandlinger({
   }
 
   async function deleteAthlete() {
-    const { error } = await supabase.from('athletes').delete().eq('id', selectedAthlete.id)
+    const { data, error } = await supabase.from('athletes').delete().eq('id', selectedAthlete.id).select('id')
     if (error) { showFlash('Kunne ikke slette atleten: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+    if (!data?.length) { showFlash('Atleten blev ikke slettet. Du har ikke ret til det, eller atleten findes ikke mere.', 'error'); return }
     setAthletes(prev => prev.filter(a => a.id !== selectedAthlete.id))
     setShowDeleteModal(false)
     setView('list')
