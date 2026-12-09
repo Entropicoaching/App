@@ -35,7 +35,9 @@ async function setup(t, { mobile = false, legacy = dual.id, athlete = dual, stri
   for (const [key, value] of Object.entries(replacements)) Object.defineProperty(globalThis, key, { configurable: true, value, writable: true })
   fixture.snapshots = {
     'Dashboard.jsx': { athletes: [dual, foreign], loading: false, isMobile: mobile },
+    // Ordre 3645: ugens sæt-log er hentet (Godkendt venter ellers på læsningen).
     'AthleteView.jsx': { athlete, loading: false, homeProgramLoading: false, onboardingDone: true, currentWeek: week, allWeeks: [week],
+      exerciseLogsStatus: { athleteId: athlete?.id, weekId: week.id, loading: false, error: false },
       readinessInput: { sleep: '8', energy: 4, motivation: 4, stress: 2, soreness: 2, soreZones: [] }, weightInput: '80' },
   }
   fixture.captured = {}; fixture.calls = []; fixture.authSession = session; fixture.role = 'coach'; fixture.pauseRole = null; fixture.queue = null

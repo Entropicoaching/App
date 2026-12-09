@@ -333,6 +333,8 @@ export function createSessionController(latest, changed = () => {}) {
       if (!logsReady(p)) {
         error = logsWait = p.exerciseLogsError ? 'Dine sæt kunne ikke hentes. Hent dem igen, før du godkender.'
           : 'Dine sæt hentes stadig. Prøv igen om et øjeblik.'
+        // En afvist læsning (fx ordre 3106) sætter ingen status; trykket starter en ny, så passet ikke står låst.
+        try { p.onRetryExerciseLogs?.() } catch { /* Beskeden står, og næste tryk prøver igen. */ }
         changed(); return false
       }
       const input = sessionInput(notes.has(`${stamp}:${expected}`) ? withSetNote(values, s.note) : values)

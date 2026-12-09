@@ -48,3 +48,14 @@ test('når loggen er hentet, kan sættet godkendes, og en senere genhentning bre
   assert.equal(await approve(), true)
   assert.deepEqual(f.calls.map(call => call.set_number), [1, 2, 3])
 })
+
+test('et afvist Godkendt starter en ny læsning, så passet ikke står låst, hvis læsningen blev afvist', async () => {
+  let retries = 0
+  const { f, c, approve } = host({ exerciseLogsLoading: true, onRetryExerciseLogs: () => { retries++ } })
+  assert.equal(await approve(), false)
+  assert.equal(retries, 1)
+  f.p.exerciseLogsLoading = false
+  assert.equal(c.state().error, '')
+  assert.equal(await approve(), true)
+  assert.equal(retries, 1)
+})
