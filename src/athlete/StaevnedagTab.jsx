@@ -80,6 +80,8 @@ export default function StaevnedagTab({
                   () => showFlash('Stævnemakset blev ikke gemt. Tjek din forbindelse og prøv igen.', 'error'),
                 )
                 if (ok) setAthlete(prev => ({ ...prev, [col]: best }))
+                // Ved serverfejl rulles markeringen tilbage, så næste tryk gentager i stedet for at fjerne den.
+                else setAttempt(key, i, 'r', current[i].r ?? null)
               }
             }
           }
