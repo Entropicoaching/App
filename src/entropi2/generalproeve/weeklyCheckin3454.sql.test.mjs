@@ -16,15 +16,8 @@ const WEEK = '2026-12-07'
 const NEXT = '2026-12-14'
 const draft = (extra = {}) => ({ sleep: '7.5', energy: '4', stress: '2', pain: '6', comment: 'Syntetisk kommentar', ...extra })
 
-// coach_signal_actions findes ikke i generalproevens kopi; minimal syntetisk form med coachens egen markoer.
-const SIGNAL_SQL = `create table public.coach_signal_actions (
-  coach_id uuid not null, athlete_id uuid not null, detector text not null, signal_fingerprint text,
-  acknowledged_at timestamptz, snoozed_until timestamptz, updated_at timestamptz,
-  primary key (coach_id, athlete_id, detector));
-  alter table public.coach_signal_actions enable row level security;
-  grant select, insert, update on public.coach_signal_actions to authenticated;
-  create policy egen on public.coach_signal_actions for all to authenticated
-    using (coach_id = (select auth.uid())) with check (coach_id = (select auth.uid()));`
+// coach_signal_actions: repoets egen tabel og politik (supabase/sql/coach-signal-actions-v1.sql), kopieret til generalproeven (ordre 3502).
+const SIGNAL_SQL = read('scripts/generalproeve/live/20260101000000_coach_signal_actions_v1_3502.sql')
 
 async function withApp(run) {
   const { db, rest } = await createRehearsalDb({ withExtra: false })
