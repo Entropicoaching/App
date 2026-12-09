@@ -94,6 +94,8 @@ export async function medKostPakke(client, athlete, now) {
 // Ordre 3197: parathedsskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
 const parathedSkrivninger = new Set()
 
+const pastLogsVisning = new WeakMap()
+
 export function lavLaesninger({
   indbakke2 = false,
   athlete, coachAthleteId, currentWeek, exerciseHistory, fetchAthleteMessages, fetchCustomFoods, fetchFrequentFoods, fetchHistoricalMealLogs,
@@ -863,6 +865,10 @@ export function lavLaesninger({
 
   async function fetchPastLogs(week, athleteId) {
     const exerciseIds = (week?.sessions || []).flatMap(s => (s.exercises || []).map(e => e.id))
+    // Ordre 3507: kun den sidst valgte uge må skrive pastLogs. Tælleren hænger på React-setteren, fordi
+    // fabrikken laves på ny ved hver gengivelse, mens setteren er den samme.
+    const visning = typeof setPastLogs === 'function' ? (pastLogsVisning.get(setPastLogs) || 0) + 1 : null
+    if (visning !== null) pastLogsVisning.set(setPastLogs, visning)
     if (exerciseIds.length === 0) { setPastLogs([]); return }
     const { data, ok } = await runGuardedRead(
       () => supabase
@@ -872,7 +878,8 @@ export function lavLaesninger({
         .in('exercise_id', exerciseIds),
       onReadError('Tidligere logs', athleteId),
     )
-    if (!ok) return
+    // Ordre 3507: et sent svar for en uge, atleten allerede har forladt, må ikke vises i den nye uge.
+    if (!ok || (visning !== null && pastLogsVisning.get(setPastLogs) !== visning)) return
     setPastLogs(data || [])
   }
 
