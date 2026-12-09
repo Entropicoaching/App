@@ -1,10 +1,10 @@
 // Real React/ReactDOM, real mounted coach consumer and Kost & mål leaf.
 // The existing in-memory DOM and database boundary alone are synthetic.
-import test from 'node:test'
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement as h, act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useEntropi2CoachNutrition } from './coachNutritionRead.mjs'
+import { useEntropi2CoachNutrition, COACH_NUTRITION_RELOAD_MS } from './coachNutritionRead.mjs'
 import { CoachView } from './coach/CoachScreen.mjs'
 import KostMaal from './kostMaal/KostMaal.mjs'
 import { sessionReactDocument } from './session/sessionQuickSetReactDom.mjs'
@@ -180,5 +180,43 @@ test('real OFF hook makes no database calls and mounts no consumer data', async 
   await withRoot(async ({ host, show }) => {
     await show({ enabled: false, client: db.client, readContext: context() })
     assert.equal(db.calls.length, 0); assert.equal(host.textContent, '')
+  })
+})
+
+// Ordre 3494: Hent kost igen viser Henter, er slået fra under hentning og giver op efter tidsgrænsen.
+test('Hent kost igen viser Henter, giver op efter tidsgrænsen og tilbyder knappen igen', async () => {
+  let broken = true, hang = false, hangs = 0
+  const db = database(rows(80), { serverCap: 37, before(call) {
+    if (hang && call.table === 'meal_logs') { hangs++; return new Promise(() => {}) }
+  }, response(call, data) {
+    if (broken && call.table === 'meal_logs' && call.range[0] === 37) return { data: null, error: { code: 'synthetic' } }
+    return { data, error: null }
+  } })
+  await withRoot(async ({ host, show, batch }) => {
+    await show({ client: db.client, readContext: context() })
+    assert.equal(batch().state, 'error')
+    const button = () => host.querySelectorAll('button').find(node => /^(Hent kost igen|Henter)$/.test(node.textContent))
+    assert.equal(button().textContent, 'Hent kost igen')
+    hang = true
+    mock.timers.enable({ apis: ['setTimeout'] })
+    try {
+      const click = () => act(async () => {
+        host.dispatch('click', { type: 'click', target: button(), button: 0, bubbles: true, stopPropagation() {} })
+        await flush(); await flush()
+      })
+      await click()
+      assert.equal(button().textContent, 'Henter')
+      assert.ok(button().disabled || button().getAttribute('disabled') !== null, 'knappen er slået fra under hentning')
+      const before = hangs
+      await click()
+      assert.equal(hangs, before, 'et tryk under hentning starter ingen ny læsning')
+      assert.doesNotMatch(host.textContent, /Det tog for lang tid/)
+      await act(async () => { mock.timers.tick(COACH_NUTRITION_RELOAD_MS - 1); await flush() })
+      assert.equal(button().textContent, 'Henter')
+      await act(async () => { mock.timers.tick(1); await flush() })
+      assert.match(host.textContent, /Det tog for lang tid at hente kost/)
+      assert.equal(button().textContent, 'Hent kost igen')
+      assert.ok(!button().disabled && button().getAttribute('disabled') === null)
+    } finally { mock.timers.reset() }
   })
 })

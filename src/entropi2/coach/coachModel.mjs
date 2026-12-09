@@ -181,6 +181,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
   const traenede = data.rosterReady && logs.usable ? traenedeIGaar({ athletes, rows: logs.rows, day, complete: logs.complete }) : null
   return { ...data, traenede, actions, inbox, waiting, signals, idag: idagSynlig, uge, complete, nutrition, nutritionState, summaries, kostvane, ...(u3 ? { u3: { attentionState } } : {}),
     nutritionReload: typeof nutritionSource?.reload === 'function' ? nutritionSource.reload : null,
+    nutritionReloading: nutritionSource?.reloading === true, nutritionTimedOut: nutritionSource?.timedOut === true,
     state: !data.rosterReady ? data.hasError ? 'error' : 'unknown' : athletes.length === 0 ? 'empty' : complete ? 'ready' : 'unknown' }
 }
 
