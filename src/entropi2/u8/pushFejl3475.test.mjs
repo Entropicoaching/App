@@ -105,6 +105,7 @@ test('3475 fund 4: lukket dialog giver kortets egen besked, ikke afslag eller fe
   await act(async () => { propsOf(button).onClick({ preventDefault() {} }); for (let i = 0; i < 12; i++) await tick() })
   assert.match(dom.host.textContent, /Du lukkede spørgsmålet/)
   assert.doesNotMatch(dom.host.textContent, /sagde nej|Det lykkedes ikke/)
-  assert.ok(dom.host.querySelector('p[role="status"]'))
+  const besked = [...dom.host.querySelectorAll('p')].find(el => /Du lukkede spørgsmålet/.test(el.textContent))
+  assert.equal(propsOf(besked).role, 'status')
   await act(async () => { root.unmount(); await tick() }); dom.restore()
 })
