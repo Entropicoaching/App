@@ -271,6 +271,8 @@ export function lavProgramHandlinger({
   // Genererer tomme uger ud fra blockPlan for en atlet. Default = den valgte atlet
   // (Program-fanen), men kan kaldes med en athleteId fra kalenderen.
   async function generateWeeksFromPlan(athleteId = selectedAthlete?.id) {
+    // Ordre 3444: et klik-event er ikke et atlet-id (gav athlete_id = event og uge 1).
+    if (athleteId && typeof athleteId === 'object') athleteId = selectedAthlete?.id
     if (!athleteId || !planStartDate || !blockPlan.length) return
     // Find atletens eksisterende uger fra den rigtige kilde (Program-fane vs kalender).
     const existing = athleteId === selectedAthlete?.id ? weeks : (calendarWeeks[athleteId] || [])
@@ -769,9 +771,17 @@ export function lavProgramHandlinger({
   async function applyWeekDateFill() {
     if (!weekDateFill?.rows?.length) { setWeekDateFill(null); return }
     setWeekDateFill(current => ({ ...current, saving: true }))
-    await Promise.all(weekDateFill.rows.map(row =>
+    const results = await Promise.all(weekDateFill.rows.map(row =>
       supabase.from('weeks').update({ start_date: row.start_date }).eq('id', row.id)
     ))
+    // Ordre 3444: en afvist dato må ikke meldes som gemt; panelet bliver stående.
+    const fejl = results.find(r => r?.error)?.error
+    if (fejl) {
+      setWeekDateFill(current => current && ({ ...current, saving: false }))
+      fetchWeeks(selectedAthlete.id)
+      visSkrivefejl('Datoerne', fejl)
+      return
+    }
     setWeekDateFill(null)
     fetchWeeks(selectedAthlete.id)
     showFlash(`${weekDateFill.rows.length} uge${weekDateFill.rows.length !== 1 ? 'r' : ''} fik en dato`, 'success')
