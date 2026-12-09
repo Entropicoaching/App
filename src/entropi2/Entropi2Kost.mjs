@@ -6,7 +6,7 @@ import { mountExistingTracker } from './kostplan/atlet/trackerAdapter.mjs'
 import { createKostDaySession } from './kostplan/atlet/daySession.mjs'
 import KostDayFrame from './kostplan/atlet/KostDayFrame.mjs'
 import ApprovedPlanShopping from './kostplan/atlet/ApprovedPlanShopping.mjs'
-import { markSentWeekSeen } from './kostplan/atlet/markSeen.mjs'
+import { markSentWeekSeen, markOncePerVersion } from './kostplan/atlet/markSeen.mjs'
 import { laesKostHul } from './kostplan/atlet/nyKostuge.mjs'
 import { calendarDay } from '../calendarDate.js'
 
@@ -88,20 +88,17 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     const day = createKostDaySession({ enabled: true, athleteId: athlete.id, date, client: planClient, storage,
       onDiaryChanged: () => screen.current?.refresh?.(),
       currentDay: () => (typeof latest.current.currentDay === 'function' ? latest.current.currentDay() : date) })
-    let trackerHost, cleanup, active = true, seen = false
+    let trackerHost, cleanup, active = true
     // Capture this exact session and cleanup, never a later screen owner.
     const foodEntry = { openFoodLog(outer) {
       if (!active || !cleanup || screen.current !== cleanup || !trackerHost?.isConnected) return false
       return cleanup.openFoodLog?.(outer) === true
     } }
     // Set-mærket til coachen (1914): skrives først, når atleten ser planen (KostDayFrame
-    // kalder markSeen), højst én gang pr. åbning og aldrig med en fejl på skærmen.
+    // kalder markSeen), højst én gang pr. åbning og planversion (3597: en gensendt dag er en ny version) og aldrig med en fejl på skærmen.
     // Den rå klient bruges, ikke kapacitetsproberne.
-    const markSeen = () => {
-      if (!active || seen) return
-      seen = true
-      void markSentWeekSeen({ client, athleteId: athlete.id, date })
-    }
+    const markVersion = markOncePerVersion(() => markSentWeekSeen({ client, athleteId: athlete.id, date }))
+    const markSeen = revision => { if (active) markVersion(revision) }
     setSession({ ...day, foodEntry, markSeen, attachTracker(container, currentWeight) {
       if (!trackerHost) {
         const target = container.ownerDocument.createElement('div')
