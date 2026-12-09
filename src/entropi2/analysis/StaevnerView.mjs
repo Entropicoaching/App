@@ -22,10 +22,22 @@ export async function readMeetResults({ client, athleteId }) {
   return result.data
 }
 
+// Ordre 3585: ét stævne pr. dag (meet_results_en_pr_dag). Har dagen både atletens og coachens række,
+// vises coachens; ellers den første. Ellers stod dagen to gange og blev sit eget "forrige stævne".
+const onePerDay = rows => {
+  const byDay = new Map()
+  for (const row of rows) {
+    const day = row.meet_date.slice(0, 10)
+    const seen = byDay.get(day)
+    if (!seen || (seen.entered_by !== 'coach' && row.entered_by === 'coach')) byDay.set(day, row)
+  }
+  return [...byDay.values()]
+}
+
 // Nyeste først, højst 5; rækker uden gyldig dato springes over. Ingen nye beregninger.
 export function meetRows(rows) {
-  return (Array.isArray(rows) ? rows : [])
-    .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(String(row?.meet_date ?? '').slice(0, 10)))
+  return onePerDay((Array.isArray(rows) ? rows : [])
+    .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(String(row?.meet_date ?? '').slice(0, 10))))
     .map(row => ({ day: row.meet_date.slice(0, 10), name: String(row.meet_name ?? '').trim() || 'Stævne',
       total: kg(row.total), lifts: LIFTS.filter(([key]) => kg(row[key]) !== null).map(([key, label]) => [label, kg(row[key])]) }))
     .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
