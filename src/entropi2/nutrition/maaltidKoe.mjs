@@ -12,6 +12,7 @@ import { saveDaily } from '../u7/dayData.mjs'
 
 const PREFIX = 'entropi_offline_meals:'
 const FIELDS = ['meal', 'kcal', 'protein', 'carb', 'fat']
+const REJECTED = 'entropi_rejected_meals:'
 const MAX = 100
 const listeners = new Set()
 const clients = new Map()
@@ -88,6 +89,8 @@ export function queueMeal(client, row) {
   if (client) clients.set(row.athlete_id, client)
   bindOnline()
   const list = readAll(row.athlete_id).filter(item => item.id !== row.id)
+  // 3471: er køen fuld, siger vi nej, så skærmen viser "blev ikke gemt" i stedet for at kappe lydløst.
+  if (list.length >= MAX) return false
   const clean = { id: row.id, athlete_id: row.athlete_id, date: row.date }
   for (const f of FIELDS) clean[f] = row[f]
   return writeQueue(row.athlete_id, [...list, clean]) && readMealQueue(row.athlete_id).some(item => item.id === row.id)
@@ -104,11 +107,38 @@ export function queueDayDone(client, athleteId, date, at) {
   if (!validDone(row, athleteId)) return false
   if (client) clients.set(athleteId, client)
   bindOnline()
-  return writeQueue(athleteId, [...readAll(athleteId).filter(item => item.id !== row.id), row]) && isDayDoneQueued(athleteId, date)
+  const rest = readAll(athleteId).filter(item => item.id !== row.id)
+  if (rest.length >= MAX) return false
+  return writeQueue(athleteId, [...rest, row]) && isDayDoneQueued(athleteId, date)
 }
 export const isDayDoneQueued = (athleteId, date) => readAll(athleteId).some(item => item.id === doneId(date))
 export function dropDayDone(athleteId, date) {
   if (isDayDoneQueued(athleteId, date)) writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== doneId(date)))
+}
+
+// 3471: serveren har svaret med en afvisning (4xx eller en fejlkode), som et nyt forsøg ikke ændrer.
+// 5xx, 408 og 429 er midlertidige og bliver i køen.
+export function isRejection(error) {
+  if (!error || isNetworkError(error)) return false
+  const status = Number(error.status)
+  if (status === 408 || status === 429 || status >= 500) return false
+  if (status >= 400) return true
+  return typeof error.code === 'string' && error.code.trim() !== ''
+}
+
+// Afviste måltider gemmes (kun navnet), til skærmen har vist beskeden én gang.
+export function readRejectedMeals(athleteId) {
+  if (!athleteId) return []
+  try {
+    const raw = JSON.parse(store()?.getItem(REJECTED + athleteId) ?? '[]')
+    return Array.isArray(raw) ? raw.filter(name => typeof name === 'string') : []
+  } catch { return [] }
+}
+export function clearRejectedMeals(athleteId) {
+  try { store()?.removeItem?.(REJECTED + athleteId) } catch { /* ingen lager */ }
+}
+function noteRejected(athleteId, meal) {
+  try { store()?.setItem(REJECTED + athleteId, JSON.stringify([...readRejectedMeals(athleteId), String(meal).slice(0, 80)].slice(-20))) } catch { /* ingen lager */ }
 }
 
 const duplicate = error => error?.code === '23505' || /duplicate key/i.test(String(error?.message ?? ''))
@@ -116,10 +146,11 @@ const duplicate = error => error?.code === '23505' || /duplicate key/i.test(Stri
 // Sender køen én gang, række for række, med samme id som første forsøg. Kører
 // allerede en sending for atleten i denne fane, gives den samme tilbage.
 export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
-  if (!athleteId || !client) return Promise.resolve({ sent: 0, left: readMealQueue(athleteId).length })
+  if (!athleteId || !client) return Promise.resolve({ sent: 0, left: readMealQueue(athleteId).length, rejected: [] })
   if (flushing.has(athleteId)) return flushing.get(athleteId)
   const run = (async () => {
     let sent = 0
+    const rejected = []
     for (const row of readAll(athleteId)) {
       if (row.kind === DONE) {
         // Uden tabellen er telefonens mærke det hele (som i U6); en fejl venter til næste hændelse.
@@ -135,11 +166,16 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
         sent++
         continue
       }
-      // Stadig intet net: resten venter til næste hændelse. Serveren afviste: rækken
-      // bliver stående med beskeden og prøves først igen ved næste hændelse.
+      // Stadig intet net: resten venter til næste hændelse. Serveren afviste (3471): rækken
+      // tages ud af køen og atleten får én besked. Andre fejl prøves igen ved næste hændelse.
       if (isNetworkError(lastError)) break
+      if (isRejection(lastError)) {
+        writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== row.id))
+        noteRejected(athleteId, row.meal)
+        rejected.push(row.meal)
+      }
     }
-    return { sent, left: readMealQueue(athleteId).length }
+    return { sent, left: readMealQueue(athleteId).length, rejected }
   })()
   flushing.set(athleteId, run)
   run.finally(() => flushing.delete(athleteId)).catch(() => {})
