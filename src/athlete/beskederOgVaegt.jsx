@@ -93,9 +93,13 @@ export function lavBeskederOgVaegt({
     vaegtSkrivninger.add(athlete.id)
     setSavingWeight(true)
     try {
+      // Ordre 3591: en genafsendelse kan bære sin egen dag (vejning fra i går i TodayCards kø). Kun ved
+      // genafsendelse, aldrig en fremtidig eller ugyldig dag; så skrives intet, og kortet beholder vægten.
       const todayStr = today()
-      let existing = weightLogs.find(l => l.logged_at === todayStr)
-      if (!existing) existing = await dagensVaegtRaekke(athlete.id, todayStr)
+      const dagStr = genafsendelse && valg?.dag != null ? valg.dag : todayStr
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dagStr)) || dagStr > todayStr) return
+      let existing = weightLogs.find(l => l.logged_at === dagStr)
+      if (!existing) existing = await dagensVaegtRaekke(athlete.id, dagStr)
       // Ordre 3573: fejlet opslag gav før null og dermed en insert ved siden af dagens række. Nu venter vejningen.
       if (existing === OPSLAG_FEJLET) {
         logFrontendError('logWeight: opslag af dagens række fejlede', null, athlete.id)
@@ -106,7 +110,7 @@ export function lavBeskederOgVaegt({
       const ok = await runGuardedWrite(
         () => existing
           ? vaegtRettelse(existing.id, weight)
-          : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: todayStr }),
+          : supabase.from('weight_logs').insert({ athlete_id: athlete.id, weight, logged_at: dagStr }),
         error => {
           logFrontendError('logWeight fejlede', error, athlete.id)
           recordSilentFail(athlete.id, 'silent:weight-log-failed')
