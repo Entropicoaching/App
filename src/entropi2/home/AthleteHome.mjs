@@ -296,7 +296,7 @@ export default function AthleteHome(props) {
         kommende ? h('p', { style: s.text, 'data-kommende-dato': '' }, kommende.dag)
           : model.date && model.date !== model.today && h('p', { style: s.text }, danishDate(model.date)),
         kommende?.foersteUge && h('p', { style: s.text, 'data-foerste-uge': '' }, kommende.foersteUge),
-        !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true, onClick: start },
+        !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true || model.logs === 'loading' || model.logs === 'error', onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text, ...(futureWeek ? { 'data-uge-ikke-begyndt': '' } : {}) }, futureWeek
           ? `Passet hører til næste uge. Du kan registrere det fra ${danishDate(target.week.start_date.slice(0, 10))}.`
@@ -304,6 +304,10 @@ export default function AthleteHome(props) {
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
           : 'En ny uge er startet. Genindlæs siden for at registrere passet.')
           : !canStart && h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')),
+        // Ordre 3596: sætloggen hentes eller kunne ikke hentes; så står der hverken "0 af N" eller en aktiv start.
+        model.logs === 'loading' && h('p', { role: 'status', style: s.text, 'data-saetlog': 'henter' }, 'Henter dine sæt…'),
+        model.logs === 'error' && h('p', { role: 'alert', style: s.text, 'data-saetlog': 'fejl' }, 'Dine sæt kunne ikke hentes. Prøv igen.'),
+        model.logs === 'error' && typeof props.onRetryExerciseLogs === 'function' && h('button', { type: 'button', style: s.secondary, 'data-saetlog-igen': '', onClick: () => props.onRetryExerciseLogs() }, 'Hent igen'),
         // Ordre 2848: antal sæt og ugetal står i én linje under Start.
         (model.logged != null || week?.line) && h('p', { style: { ...s.text, margin: '8px 0 0' }, ...(week?.line ? { 'data-week-sessions': '' } : {}) },
           [model.logged != null ? `${model.logged} af ${model.total} sæt klaret` : null, week?.line].filter(Boolean).join(' · ')),
