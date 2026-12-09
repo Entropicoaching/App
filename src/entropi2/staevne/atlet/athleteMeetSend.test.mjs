@@ -89,7 +89,8 @@ test('2958: mangler kolonnen, er det ren kladde; andre fejl er rolige fejl uden 
   assert.equal((await sendMeetResults({ client: fakeClient({ select: () => { throw new Error('net') } }), athleteId: ATHLETE, meetDate: DAY, plans, results })).status, 'error')
   const none = fakeClient()
   assert.equal((await sendMeetResults({ client: none, athleteId: ATHLETE, meetDate: DAY, plans, results: { squat: ['miss', 'miss', 'miss'], bench: ['pending', 'pending', 'pending'], deadlift: ['pending', 'pending', 'pending'] } })).status, 'empty')
-  assert.equal(none.calls.length, 0)
+  // Ordre 3566: alle markerede forsøg ugyldige slår dagen op for at rette en sendt række; uden række skrives intet.
+  assert.deepEqual(none.calls.map(c => c.op), ['select'])
 })
 
 const component = new URL('./AthleteMeetDay.mjs', import.meta.url).href
