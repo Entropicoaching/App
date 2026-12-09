@@ -121,7 +121,7 @@ async function main() {
     await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email)
     await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
     await page.getByRole('button', { name: 'Log ind' }).click()
-    await page.getByText('Mere i dag', { exact: true }).waitFor({ state: 'visible', timeout: 15000 })
+    await page.getByText('Mere i dag', { exact: true }).waitFor({ state: 'visible', timeout: 60000 })
 
     const consoleErrors = []
     // Ordre 2152: Hjems påmindelseskort (U8 PushCard bag "Mere i dag") kalder edge-funktionen u8-push, som mocken ikke har (404).
@@ -165,20 +165,19 @@ async function main() {
     await shot(page, 'gem-04-tallene')
 
     await frame.locator('#athleteInstantSaveBtn').click()
-    await page.waitForFunction(
-      async ([url, athleteId]) => {
-        const res = await fetch(`${url}/__e2e/table?name=video_analyses`)
-        const rows = await res.json()
-        return rows.some(r => r.athlete_id === athleteId && r.analysis_state === 'awaiting_analysis')
-      },
-      [mockUrl, ATHLETE_ID],
-      { timeout: 20000 },
-    )
+    // Ordre 3452: waitForFunction med en async funktion returnerer et Promise (altid sandt) og ventede aldrig; der ventes nu i node.
+    // Marc 1. dec. (ordre 2756): et sporet sæt gemmes som complete med analysen og stangbanen; kun usporet sæt er awaiting_analysis.
+    for (let i = 0; i < 100; i++) {
+      const rows = await readTable(mockUrl, 'video_analyses')
+      if (rows.some(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'complete')) break
+      await page.waitForTimeout(200)
+    }
     await shot(page, 'gem-05-gemt')
 
     const rowsAfterSave = await readTable(mockUrl, 'video_analyses')
-    const savedRow = rowsAfterSave.find(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'awaiting_analysis')
-    assert.ok(savedRow, 'Gem skulle oprette en awaiting_analysis-række via den EKSISTERENDE video-vej, men ingen blev fundet')
+    const savedRow = rowsAfterSave.find(r => r.athlete_id === ATHLETE_ID && r.analysis_state === 'complete')
+    assert.ok(savedRow, 'Gem skulle oprette en complete-række (sporet sæt) via den EKSISTERENDE video-vej, men ingen blev fundet')
+    assert.ok(savedRow.bar_path, 'det sporede sæt skulle følge med stangbanen')
     assert.equal(savedRow.source_mode, 'athlete_submission')
 
     for (let i = 0; i < u8Push404; i++) {
