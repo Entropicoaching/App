@@ -38,6 +38,7 @@ const statusFor = props => {
 export default function QuickLogs(props) {
   const [open, setOpen] = useState(null)
   const [quick, setQuick] = useState(false)
+  const [dagsskift, setDagsskift] = useState(false)
   const [attempt, setAttempt] = useState(null)
   const [savedWeightDay, setSavedWeightDay] = useState(null)
   const [, setVersion] = useState(0)
@@ -64,6 +65,16 @@ export default function QuickLogs(props) {
     active.current = true
     return () => { active.current = false; reset() }
   }, [enabled, athlete?.id, today, readOnly])
+  // Ordre 3612: skifter dagen, mens en formular er åben, nedlægges kontrolleren ovenfor. Luk formularen og sig det,
+  // i stedet for at lade den stå på "Henter dine registreringer…".
+  const prevToday = useRef(today)
+  useEffect(() => {
+    const before = prevToday.current
+    prevToday.current = today
+    if (before && today && before !== today && open) {
+      setOpen(null); setAttempt(null); setDagsskift(true)
+    }
+  }, [today])
   // The full heading mounts when the fast form expands, even if open is unchanged.
   // Score edits leave both dependencies unchanged and keep focus on the button.
   useEffect(() => { if (open && !quick) heading.current?.focus() }, [open, quick])
@@ -131,7 +142,7 @@ export default function QuickLogs(props) {
     if (!current() || control.current?.snapshot().busy || props.savingReadiness || props.savingWeight || !available(kind)) return
     const suggestion = energy === undefined ? null : homeReadinessSuggestion(latest.current)
     if (energy !== undefined && (!suggestion || statusFor(latest.current)?.readiness)) return
-    reset(); setAttempt(null)
+    reset(); setAttempt(null); setDagsskift(false)
     // Fast-form buttons disappear on expansion; return to the stable row button.
     // Med "I dag"-kortet er dagsformknappen skjult; fokus vender tilbage til kortets knap.
     const shown = latest.current.todayCard === true && typeof document !== 'undefined' ? document.activeElement : null
@@ -212,6 +223,7 @@ export default function QuickLogs(props) {
     else launch('readiness', String(value))(event)
   }
   return h('div', { 'data-home-quick-logs': '', style: { marginBottom: covered && !open ? 0 : 20 } },
+    dagsskift && !open && h('p', { role: 'alert', style: s.text }, 'Dagen er skiftet. Åbn dagens log igen. Intet blev sendt.'),
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }, 'aria-label': 'Log i dag' },
       rowButton('readiness', 'Dagsform', status.readiness), rowButton('weight', 'Vægt i dag', weightDone)),
     fast && h('section', { id: `${id}-panel`, 'data-home-readiness-fast': '', 'aria-label': 'Dagsform',
