@@ -6,6 +6,14 @@ export function calendarToday(now = new Date()) {
   return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day))
 }
 
+// Ordre 3403: "Udsæt 3d/7d" tæller danske kalenderdage, ikke UTC-dage.
+export function snoozeUntilDay(days, now = new Date()) {
+  const day = calendarToday(now)
+  day.setDate(day.getDate() + days)
+  const pad = n => String(n).padStart(2, '0')
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}
+
 function validDay(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T12:00:00')
