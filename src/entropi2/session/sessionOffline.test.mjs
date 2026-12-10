@@ -10,7 +10,8 @@ const { lavSaetSkrivning } = await import('../../athlete/saetSkrivning.js')
 
 function setup(t, online = true) {
   reset(); markNetworkSuccess()
-  const values = new Map(), storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) }
+  // 3695: removeItem som i localStorage; passets kladde ryddes med den, når sættet er gemt.
+  const values = new Map(), storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) }
   for (const [key, value] of [['localStorage', storage], ['navigator', { onLine: online }]]) {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { configurable: true, value, writable: true })

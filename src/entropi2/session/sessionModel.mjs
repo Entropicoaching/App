@@ -2,8 +2,9 @@ import { findDagensPas, nextSetInSession, sessionSetTotal, sessionLoggedCount } 
 import { inputInteger, parseInputNumber, optionalInput } from '../../inputValues.js'
 import { fixedRepsEntry } from '../../fixedRepsEntry.js'
 import { parseRepsPrescription } from '../../repsPrescription.js'
-import { noteValue, withSetNote } from './noter/noteModel.mjs'
+import { noteValue, noteText, withSetNote } from './noter/noteModel.mjs'
 import { calcWarmupSets } from '../../warmup.js'
+import { draftStorage, readDrafts, saveDraft, clearDrafts, draftFields } from './pasKladde.mjs'
 
 // Existing weeks are the program: fetchProgram reads weeks/sessions/exercises.
 // Include prescriptions, order and comments so a retained click cannot write an old plan.
@@ -79,6 +80,32 @@ export function createSessionController(latest, changed = () => {}) {
   // Godkendt ville ellers sende sæt 1 igen, og skriveren overskriver serverens sæt 1 (lookupFirst).
   // Senere genhentninger beholder den kendte liste, så de bremser ikke næste sæt.
   let logsKnown = null, logsWait = ''
+  // Ordre 3695: kladden pr. pas og sæt på telefonen, så et halvt udfyldt pas overlever, at appen lukkes.
+  // Læses én gang pr. atlet og lager; ryddes, når sættet er gemt, ligger i køen eller er parkeret.
+  let drafts = null
+  const draftKey = (session, key) => session && key ? `${session.id}:${key}` : null
+  function draftsFor(p) {
+    const storage = draftStorage(p)
+    if (!storage) return { storage: null, all: {} }
+    if (drafts?.storage !== storage || drafts.athleteId !== p.athleteId)
+      drafts = { storage, athleteId: p.athleteId, all: readDrafts(storage, p.athleteId) }
+    return drafts
+  }
+  function remember(p, session, key, fields) {
+    const d = draftsFor(p), id = draftKey(session, key)
+    if (!d.storage || !id) return
+    saveDraft(d.storage, p.athleteId, id, fields)
+    d.all = readDrafts(d.storage, p.athleteId)
+  }
+  function forget(p, session) {
+    const d = draftsFor(p)
+    if (!d.storage || !session) return
+    const done = Object.keys(d.all).filter(id => id.startsWith(`${session.id}:`) &&
+      ['saved', 'queued', 'parked'].includes(status(p, id.slice(session.id.length + 1))))
+    if (!done.length) return
+    clearDrafts(d.storage, p.athleteId, done)
+    d.all = readDrafts(d.storage, p.athleteId)
+  }
   function logsReady(p) {
     const stamp = programStamp(p)
     if (stamp && !p.exerciseLogsLoading && !p.exerciseLogsError) {
@@ -237,7 +264,11 @@ export function createSessionController(latest, changed = () => {}) {
     const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, logs) : null
     const key = setKey(next), phase = key ? status(p, key) : 'idle'
     const suggestion = setSuggestion(p, next, withAhead)
-    const input = defaults(p, next, suggestion, edits.get(`${selection?.stamp}:${key}`))
+    if (session) forget(p, session)
+    const draft = draftFields(draftsFor(p).all[draftKey(session, key)])
+    // Felterne i værten er friskest; kladden fylder kun det, værten har glemt ved genmontering.
+    const host = draft ? { ...p, logInputs: { ...(p.logInputs || {}), [key]: { ...draft, ...(p.logInputs?.[key] || {}) } } } : p
+    const input = defaults(host, next, suggestion, edits.get(`${selection?.stamp}:${key}`))
     // Completion is optional and local. Queued/parked/optimistic rows cannot unlock it.
     const canFeel = !!session && !next && sessionSetTotal(session) > 0 &&
       session.exercises.every(ex => Array.from({ length: ex.sets || 0 }, (_, i) =>
@@ -312,6 +343,7 @@ export function createSessionController(latest, changed = () => {}) {
       if (!edits.has(id)) edits.set(id, new Set())
       edits.get(id).add(name)
       p.setLogInputs(prev => ({ ...prev, [expected]: { ...(prev[expected] || {}), [name]: value } }))
+      remember(p, s.session, expected, { [name]: value })
     },
     editFeeling(scope, draft) {
       const s = state()
@@ -325,6 +357,7 @@ export function createSessionController(latest, changed = () => {}) {
       const s = state()
       if (latest().readOnly === true || skipBusy(latest()) || !s.open || s.summary || stamp !== selection.stamp || s.key !== expected || !['idle', 'error'].includes(s.phase)) return false
       notes.set(`${stamp}:${expected}`, noteValue(value))
+      remember(latest(), s.session, expected, { note: noteText(value) })
       return true
     },
     async approve(expected, values, stamp) {
@@ -343,6 +376,8 @@ export function createSessionController(latest, changed = () => {}) {
         error = 'Registrering er ikke tilgængelig.'; changed(); return false
       }
       const id = `${selection.stamp}:${s.key}`, startedIn = lifetime, n = s.next
+      // Et sæt, der venter bag et sæt under gemning (3086), findes kun her, til det sendes.
+      remember(p, s.session, s.key, { weight: input.weight, reps: input.reps, rpe: input.rpe, note: input.note })
       const write = { key: s.key, stamp, seq: ++order, phase: 'saving', input,
         row: { exercise_id: n.exercise.id, set_number: n.setNumber, athlete_id: p.athleteId,
           weight: input.weight, reps_completed: input.reps, skipped: false } }
@@ -378,6 +413,9 @@ export function createSessionController(latest, changed = () => {}) {
           write.phase = ['saved', 'queued', 'parked', 'error'].includes(result?.phase) ? result.phase : result === false ? 'error' : 'settled'
           storageFailed = result?.storageFailed
           deletePending = result?.deletePending === true
+          if (['saved', 'queued', 'parked'].includes(write.phase)) {
+            clearDrafts(draftStorage(latest()), latest().athleteId, [draftKey(s.session, expected)]); drafts = null
+          }
         } catch {
           write.phase = 'error'
         }
@@ -390,6 +428,10 @@ export function createSessionController(latest, changed = () => {}) {
       if (deletePending) error = 'Vent et øjeblik, sættet slettes stadig.'
       else if (storageFailed) error = 'Sættet kunne ikke gemmes lokalt. Behold passet åbent og prøv igen, når der er net.'
       changed()
+      // Svaret kan være tomt (settled); værtens række eller kø afgør, om kladden er brugt.
+      if (['saved', 'queued', 'parked'].includes(status(latest(), expected))) {
+        clearDrafts(draftStorage(latest()), latest().athleteId, [draftKey(s.session, expected)]); drafts = null
+      }
       return programStamp(latest()) === stamp && status(latest(), expected) === 'saved'
     },
   }
