@@ -77,6 +77,16 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     setIdag(calendarDay(new Date()))
     return startDayClock({ today: () => calendarDay(new Date()), onDay: setIdag })
   }, [enabled])
+  // 3819: skærmen står åben, mens coachen aktiverer en plan; ved fokus eller når appen bliver synlig igen læses hul og plan
+  // forfra (ingen kald i tomgang).
+  const [fokus, setFokus] = useState(0)
+  useEffect(() => {
+    if (enabled !== true || typeof document === 'undefined') return undefined
+    const igen = () => { if (document.visibilityState !== 'hidden') setFokus(n => n + 1) }
+    document.addEventListener('visibilitychange', igen)
+    window.addEventListener('focus', igen)
+    return () => { document.removeEventListener('visibilitychange', igen); window.removeEventListener('focus', igen) }
+  }, [enabled])
   const weight = { weightLogs, weightInput, onWeightInput, logWeight, savingWeight, weightStatus, retryWeight }
   useEffect(() => { latest.current = { onNavigate, onCoach, currentDay, onDayChanged }; nyesteAtlet.current = athlete })
   useEffect(() => { if (enabled === true) loadEntropi2Styles() }, [enabled])
@@ -87,7 +97,7 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     Promise.resolve(laesKostHul({ athlete, today, client })).then(
       value => { if (active) setHul({ athleteId: athlete.id, ...value }) }, () => { if (active) setHul(null) })
     return () => { active = false }
-  }, [enabled, athlete?.id, athlete?.kostPakke, client, idag])
+  }, [enabled, athlete?.id, athlete?.kostPakke, client, idag, fokus])
   useEffect(() => {
     if (enabled !== true || !athlete?.id) return undefined
     // Resolve from this effect's client owner. The memoized boundary is also
@@ -125,7 +135,9 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
       return () => { if (trackerHost.parentElement === container) trackerHost.remove() }
     } })
     void day.controller.load()
-    return () => { active = false; setCheckin(null); day.dispose(); if (screen.current === cleanup) screen.current = null; cleanup?.() }
+    const genlaes = () => { if (active && document.visibilityState !== 'hidden') void day.controller.load() }
+    if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', genlaes); window.addEventListener('focus', genlaes) }
+    return () => { active = false; if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', genlaes); window.removeEventListener('focus', genlaes) } setCheckin(null); day.dispose(); if (screen.current === cleanup) screen.current = null; cleanup?.() }
   }, [enabled, athlete?.id, date, client, foods])
   // 3412: ændrede mål går ind i den åbne tracker uden genmontering, så en ugemt indtastning bliver.
   const kcalTarget = athlete?.kcal_target, proteinTarget = athlete?.protein_target

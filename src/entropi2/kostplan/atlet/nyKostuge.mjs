@@ -1,5 +1,6 @@
 import { calendarDay } from '../../../calendarDate.js'
 import { laesSkjulTraening } from '../../conversation/kostKlientLaesning.mjs'
+import { weekEnd } from './approvedShoppingModel.mjs'
 
 // Ordre 2145 (Marc 24. nov.: "1 ja til alle tre"): dagen efter den sendte kostuges sidste dag, og indtil en ny uge er sendt,
 // ser kostklienten "Ny kostuge er på vej fra Marc" i stedet for en tom Kost. Kost forsvinder ikke i hullet: kostPakke gælder
@@ -7,14 +8,21 @@ import { laesSkjulTraening } from '../../conversation/kostKlientLaesning.mjs'
 export const NY_KOSTUGE_TEKST = 'Ny kostuge er på vej fra Marc'
 
 // Kun ren læsning med de eksisterende former (kostplan_v1_plans som i laesKostPakke). Hullet er der, når ingen godkendt plan
-// starter i dag eller senere. Læsefejl, ukendt klient eller manglende tabel giver aldrig teksten (false).
+// starter i dag eller senere, og den sidst sendte plan er en hel uge (7 dagsplaner i træk) der er slut. 3819: en enkelt plan
+// (fx manuel aktivering fra i går) er ingen uge og gælder videre (approvedShoppingModel weekEnd), så den giver ikke banneret.
+// Læsefejl, ukendt klient eller manglende tabel giver aldrig teksten (false).
 export async function laesNyKostuge(client, athleteId, today) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return false
   if (!client || typeof client.from !== 'function') return false
   try {
-    const { data, error } = await client.from('kostplan_v1_plans').select('id')
+    const kommende = await client.from('kostplan_v1_plans').select('id')
       .eq('athlete_id', athleteId).eq('status', 'godkendt').gte('valid_from', today).limit(1)
-    return !error && Array.isArray(data) && data.length === 0
+    if (kommende.error || !Array.isArray(kommende.data)) return false
+    if (kommende.data.length > 0) return false
+    const sendt = await client.from('kostplan_v1_plans').select('valid_from')
+      .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(7)
+    if (sendt.error || !Array.isArray(sendt.data)) return false
+    return sendt.data.length === 0 || weekEnd(sendt.data.map(p => p.valid_from)) !== null
   } catch {
     return false
   }
