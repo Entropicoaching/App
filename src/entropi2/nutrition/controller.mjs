@@ -60,7 +60,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   }
   const storageKey = 'entropi2:nutrition:favorites:v1:' + encodeURIComponent(id)
   let rows = [], favorites = [], phase = 'idle', message = '', disposed = false, loadToken = 0
-  let pending = null, history = false, favoriteError = '', committed = new Set()
+  let pending = null, history = false, favoriteError = '', committed = new Set(), clientIds = new Map()
   let portions = foods.length ? createPortionMemory(storage, id) : null
   let fridaStatus = 'off', fridaMessage = '', fridaGate = null, fridaToken = 0
   let extendedStatus = 'off', extendedMessage = '', extendedGate = null, extendedToken = 0
@@ -430,7 +430,9 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         // The production adapter returns the identity from this exact insert.
         // Legacy boolean fixtures retain their existing unambiguous read-back path.
         const identified = typeof contracts.saveWithIdentity === 'function'
-        const result = identified ? await contracts.saveWithIdentity(payload) : await contracts.save(payload)
+        // 3409: samme intent (Prøv igen på samme tryk) sender samme id i meal_logs som første forsøg.
+        const result = identified ? await contracts.saveWithIdentity(payload, clientIds.has(intent) ? { clientId: clientIds.get(intent) } : undefined) : await contracts.save(payload)
+        if (identified && typeof result?.clientId === 'string') clientIds.set(intent, result.clientId)
         // 3202: intet net; rækken ligger på telefonen og sendes én gang senere.
         // Samme tryk må ikke lægge den i kø igen, og dagbogen viser den først, når den er sendt.
         if (identified && result?.queued === true) {
@@ -481,7 +483,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     },
     update(rowId, meal, intent) { return mutate('update', rowId, meal, intent) },
     remove(rowId, intent, confirmed = false) { return mutate('remove', rowId, null, intent, confirmed) },
-    dispose() { clearUndo(); disposed = true; extendedToken++; extendedGate = null; extendedIds.clear(); fridaToken++; fridaGate = null; references.clear(); unsubscribeTargets?.(); loadToken++; listeners.clear(); rows = []; favorites = []; committed.clear(); selectedParts.clear() },
+    dispose() { clearUndo(); disposed = true; extendedToken++; extendedGate = null; extendedIds.clear(); fridaToken++; fridaGate = null; references.clear(); unsubscribeTargets?.(); loadToken++; listeners.clear(); rows = []; favorites = []; committed.clear(); clientIds.clear(); selectedParts.clear() },
   }
   const unsubscribeTargets = dayTargets?.subscribe?.(emit)
   return api
