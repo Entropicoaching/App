@@ -18,7 +18,8 @@ export function athleteAnswers(question) {
 export function athleteAnswerContent(question, answer) {
   if (!athleteAnswers(question).includes(answer)) throw Error('Vælg et af de viste svar.')
   const text = messageText(question.value).trim()
-  return `Svar på: ${text.slice(0, 240)}${text.length > 240 ? '…' : ''}\n${answer}`
+  const chars = Array.from(text)
+  return `Svar på: ${chars.slice(0, 240).join('')}${chars.length > 240 ? '…' : ''}\n${answer}`
 }
 
 export function athleteSetContent(set, note) {
