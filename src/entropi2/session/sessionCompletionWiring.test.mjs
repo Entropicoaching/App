@@ -30,7 +30,7 @@ test('confirmed completion keeps summary and hides rating without a persistence 
     await t.approve(); await t.approve()
     assert.ok(t.root.querySelector('[data-session-summary]'))
     assert.equal(feeling(t.root), null)
-    assert.doesNotMatch(t.root.textContent, /Hvordan var passet|Lokal kladde|Kladde udfyldt/)
+    assert.doesNotMatch(t.root.textContent, /Hvordan var passet|Lokal kladde|Kun til dig selv|Kladde udfyldt/)
     assert.equal(t.calls, 2)
     button(t.root, 'Luk pas').click(); button(t.root, 'Åbn dagens pas').click()
     assert.equal(feeling(t.root), null)
