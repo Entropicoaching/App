@@ -79,6 +79,10 @@ function ScopedKostJustering({ options, proposal }) {
     !error && h('p', null, 'Valget gælder kun denne åbne visning. Der gemmes eller aktiveres ingen plan.'))
 }
 
+// 3630: editoren melder op, om en gem eller aktivering er i gang; "Ret denne dag" skifter ikke dato da.
+export const editorLaast = snapshot => Boolean(snapshot?.busy || snapshot?.activationPending)
+export const retDagTilladt = ({ current, laast }) => Boolean(current) && !laast
+
 function ScopedPortalPlan(props) {
   const [opened, setOpened] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
@@ -87,6 +91,7 @@ function ScopedPortalPlan(props) {
   const [extendedRequested, setExtendedRequested] = React.useState(false)
   const [prefill, setPrefill] = React.useState(null)
   const retRef = React.useRef(null)
+  const editorLocked = React.useRef(false)
   // The catalogue choice is made before any editor/controller is constructed.
   // A retained launch callback cannot replace an already opened session.
   const chosen = React.useRef(false)
@@ -100,7 +105,7 @@ function ScopedPortalPlan(props) {
   // builder (and its local four-day overview) moves behind "Ret".
   const week = props.weekClient && h(ClaudeWeek, { client: props.weekClient, athlete: props.athlete, today: props.date,
     onRetDag: dag => {
-      if (!current.current) return
+      if (!retDagTilladt({ current: current.current, laast: editorLocked.current })) return
       setPrefill({ date: dag.date, rows: dagTilRaekker(dag) })
       setDate(dag.date); setRetOpen(true); retRef.current?.setAttribute('open', '')
       if (!chosen.current) { chosen.current = true; setReferenceRequested(true) }
@@ -137,7 +142,7 @@ function ScopedPortalPlan(props) {
     } },
     h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Kostplan'),
     h('style', { dangerouslySetInnerHTML: { __html: formCss } }),
-    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
+    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onLock: locked => { editorLocked.current = locked }, onActivated: () => setRefresh(value => value + 1),
       key: JSON.stringify([date, prefill?.date === date ? prefill.rows : null, props.athlete.age, props.athlete.bodyweight, props.athlete.goal,
         profileCalculation(props.athlete, date)]) }))]
   const status = [
@@ -259,6 +264,12 @@ function PlanEditor(props) {
   React.useLayoutEffect(() => {
     current.current = true; liveController.current = opened.controller
     return () => { current.current = false }
+  }, [opened.controller])
+  React.useLayoutEffect(() => {
+    const report = () => props.onLock?.(editorLaast(opened.controller.snapshot()))
+    report()
+    const stop = opened.controller.subscribe(report)
+    return () => { stop?.(); props.onLock?.(false) }
   }, [opened.controller])
   return h('div', null,
     h('label', { style: { display: 'grid', gap: '0.25rem' } }, 'Plandato',
