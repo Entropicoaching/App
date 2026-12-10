@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import WeeklyCheckIn from '../checkin/WeeklyCheckIn.mjs'
 import { loadSendStatus, sendOgHusk } from '../checkin/weeklySend.mjs'
+import { draftKey, loadDraft } from '../checkin/weeklyDraft.mjs'
 import { homeCheckInScope } from './homeCheckInModel.mjs'
 import { checkinForslag, checkinVisning, erLukket, laesUgeSendt, programUge, saetLukket } from './checkinAabnerSelv.mjs'
 import { readHomeReadiness } from './homeTrackingRead.mjs'
@@ -32,6 +33,18 @@ function UgensCheckin(props) {
   const [kvittering, setKvittering] = useState(false)
   const [server, setServer] = useState(null)
   const [dagsform, setDagsform] = useState(null)
+  // Ordre 3632: formen monteres én gang. Gemmer eller sender atleten under Mere imens, læses ugens kladde igen, når
+  // atleten rører kortet. Formens egne Gem, Send og Slet opdaterer det kendte stempel, så kun ændringer andetsteds
+  // giver ny montering, og atletens ugemte rettelser og kvittering står.
+  const stempel = () => JSON.stringify([loadDraft(draftKey(athleteId, weekStart), storage), loadSendStatus(athleteId, weekStart, storage)])
+  const [kendt] = useState(() => ({ stempel: stempel(), sender: false }))
+  const [formNoegle, setFormNoegle] = useState(0)
+  const egen = () => { kendt.stempel = stempel() }
+  const tjek = () => {
+    if (kendt.sender) return
+    const nu = stempel()
+    if (nu !== kendt.stempel) { kendt.stempel = nu; setFormNoegle(formNoegle + 1) }
+  }
   const client = async () => props.checkinClient ?? props.u5Client ?? appClient()
   const lokaltSendt = loadSendStatus(athleteId, weekStart, storage)?.state === 'sent'
   const kandidat = !lokaltSendt && checkinVisning({ uge, sendt: false, lukket }) !== null
@@ -73,14 +86,18 @@ function UgensCheckin(props) {
   const kost = nutritionTodayModel(props.nutritionToday, props.today)?.text
   const prefill = checkinForslag({ uge, readiness: dagsform, weekStart, kost, daily: dagsform.dailyRows })
   const send = async draft => {
-    const result = await sendOgHusk({ client, athleteId, weekStart, draft, storage })
-    if (result.state === 'sent') setKvittering(true)
-    return result
+    kendt.sender = true
+    try {
+      const result = await sendOgHusk({ client, athleteId, weekStart, draft, storage })
+      if (result.state === 'sent') setKvittering(true)
+      return result
+    } finally { kendt.sender = false; egen() }
   }
-  return h('section', { style: s.card, 'aria-label': 'Ugens check-in', 'data-checkin-aabner-selv': '' },
+  return h('section', { style: s.card, 'aria-label': 'Ugens check-in', 'data-checkin-aabner-selv': '', onPointerDownCapture: tjek, onFocusCapture: tjek },
     h('p', { style: s.eyebrow }, 'Ugens check-in'),
     h('h2', { style: s.heading }, uge?.allDone ? 'Ugens træning er klaret' : 'Ugen er ved at slutte'),
     h('p', { style: s.text }, 'Hvordan gik ugen? Din coach bruger svarene til at give dig feedback.'),
-    h(WeeklyCheckIn, { enabled: true, athleteId, weekStart, storage, showHeading: false, send, sendStatus: null, prefill }),
+    h(WeeklyCheckIn, { key: formNoegle, enabled: true, athleteId, weekStart, storage, showHeading: false, send, sendStatus: null, prefill,
+      onSaved: egen, onCleared: egen }),
     h('button', { type: 'button', style: s.secondary, 'data-checkin-luk': '', onClick: luk }, 'Luk'))
 }
