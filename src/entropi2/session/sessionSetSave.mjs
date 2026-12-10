@@ -68,6 +68,14 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
     }
   } catch (error) { result = { error } }
   if (accepted(result)) return { phase: 'saved' }
+  // Ordre 3807: 23503 = coachen har slettet øvelsen. Det går aldrig igennem, så sættet parkeres
+  // straks som i den ældre kø (saetSkrivning.js isPermanentSetError) og holder ikke passets
+  // senere sæt tilbage i fem runder.
+  if (queued && result?.error?.code === '23503') {
+    const parked = parkOfflineSet(athleteId, key, entry, '23503', storage)
+    notify()
+    return { phase: parked ? 'parked' : 'queued' }
+  }
   if (queued && refused(result?.error)) {
     const code = String(result.error.code || 'SERVER')
     const { failures } = noteOfflineSetFailure(athleteId, key, entry, code, { count: true }, storage)

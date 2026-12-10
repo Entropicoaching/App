@@ -362,8 +362,13 @@ export function lavProgramHandlinger({
 
   function deleteWeekLegacy(weekId) {
     askConfirm('Slet denne uge og alle dens træninger?', async () => {
-      await supabase.from('weeks').delete().eq('id', weekId)
-      if (openWeekId === weekId) setOpenWeekId(null)
+      // Ordre 3807: dette er den levende sletning (DEFAULT_PROGRAM_COPY=false); før blev en afvist
+      // sletning ikke læst, og ugen dukkede bare op igen uden besked.
+      const { error } = await supabase.from('weeks').delete().eq('id', weekId)
+      if (error) {
+        const week = weeks.find(w => w.id === weekId)
+        showFlash(`Uge ${week?.week_number ?? ''} blev ikke slettet: ${error.message || 'ukendt fejl'}. Prøv igen.`, 'error')
+      } else if (openWeekId === weekId) setOpenWeekId(null)
       fetchWeeks(selectedAthlete.id)
     })
   }
