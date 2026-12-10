@@ -458,7 +458,7 @@ export function lavProgramHandlinger({
         exercise_order: ex.exercise_order,
       })
       if (error) {
-        showFlash(`Passet er oprettet, men øvelserne mangler: ${error.message}. Tjek ugen og tilføj dem igen.`, 'error')
+        showFlash(`Passet er oprettet, men øvelserne mangler. Tjek ugen og tilføj dem igen.`, 'error')
         fetchWeeks(selectedAthlete.id)
         return
       }
