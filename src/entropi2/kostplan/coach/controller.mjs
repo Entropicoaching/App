@@ -7,6 +7,9 @@ import { activationSnapshot } from '../planAdapter.mjs'
 
 // All side effects are explicit coach actions through the two supplied functions.
 // The adapter owns authorization, atomic activation and optimistic concurrency.
+// A restored manual draft carries grams only; its bounds start at the portion, in the generator's 5 g steps.
+const boundFromGrams = grams => Math.min(1000, Math.max(5, Math.round(Number(grams) / 5) * 5))
+
 export function createCoachPlan(options = {}) {
   if (options.enabled !== true) return Object.freeze({ snapshot: () => null, subscribe: () => () => {},
     setAdvice: () => false, importMealDraft: () => false, set: () => false, generate: () => false, editGrams: () => false, editFood: () => false, editBounds: () => false, chooseRecipe: () => false,
@@ -152,7 +155,7 @@ export function createCoachPlan(options = {}) {
       if (gramGenerator) {
         try {
           const chosen = selection ?? (state.meals.length ? state.meals.map(meal => ({ id: meal.id, name: meal.name,
-            items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams, maxGrams: item.maxGrams })) })) : template)
+            items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams ?? boundFromGrams(item.grams), maxGrams: item.maxGrams ?? boundFromGrams(item.grams) })) })) : template)
           const generated = generateCoachGrams(chosen, suggestion, foods)
           return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false })
         } catch {
