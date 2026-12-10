@@ -44,6 +44,12 @@ export function scaledMeal(foods, grams) {
   const before = foods.reduce((sum, food) => sum + (parseInputNumber(food.grams) ?? NaN), 0)
   if (!(total > 0) || !(before > 0) || !Number.isFinite(total)) return null
   const scaled = foods.map(food => ({ ...food, grams: Math.round(parseInputNumber(food.grams) * total / before * 10) / 10 }))
+  // 3818 (F5 i 3705): afrundingsresten lægges på den største vare, så varerne giver præcis den valgte mængde (3 x 33,3 g blev 99,9 g).
+  const rest = Math.round((total - scaled.reduce((sum, food) => sum + food.grams, 0)) * 10) / 10
+  if (rest !== 0 && Math.abs(rest) <= 0.1 * scaled.length) {
+    const stoerst = scaled.reduce((best, food, i) => food.grams > scaled[best].grams ? i : best, 0)
+    scaled[stoerst] = { ...scaled[stoerst], grams: Math.round((scaled[stoerst].grams + rest) * 10) / 10 }
+  }
   const values = mealValues(scaled)
   return values && { grams: total, foods: scaled, values }
 }

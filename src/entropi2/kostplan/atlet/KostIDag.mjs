@@ -4,7 +4,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -18,7 +18,7 @@ import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 // detaljerne er et lag, man åbner. Kortet bruger kostloggens egen log og
 // dagsplanens egen "Spist som planlagt", så alt gemmes præcis som før.
 const h = React.createElement
-const { useEffect, useRef, useState, useSyncExternalStore } = React
+const { useEffect, useMemo, useRef, useState, useSyncExternalStore } = React
 const card = { margin: '16px 0', padding: 16, borderRadius: 12, background: '#24241f', border: '1px solid #414139', color: '#edeae2' }
 const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit', whiteSpace: 'normal', boxSizing: 'border-box',
   background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
@@ -63,7 +63,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const sidsteLog = useRef(none)
   const nu = t?.athleteId === athleteId && t?.date === date ? t : none
   if (nu.loaded) sidsteLog.current = nu
-  const log = nu.loaded ? nu : sidsteLog.current.athleteId === athleteId && sidsteLog.current.date === date ? sidsteLog.current : none
+  const sidste = sidsteLog.current.athleteId === athleteId && sidsteLog.current.date === date ? sidsteLog.current : none
+  // 3818: fejlede genhentningen, vises de sidste gode tal med "kan være forældet"; under en almindelig genhentning (loading) er de friske nok.
+  const log = nu.loaded ? nu : sidste.loaded && t?.phase === 'load-error' ? { ...sidste, foraeldet: true } : sidste
   const [pending, setPending] = useState([])
   const [note, setNote] = useState(null)
   const [query, setQuery] = useState('')
@@ -117,6 +119,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const busy = navn => pending.some(item => item.navn === navn)
   // 3202: den lokale kø for måltider. Sendes ved åbning, online og Prøv igen; aldrig i ring.
   const koeAntal = useSyncExternalStore(subscribeMealQueue, () => mealQueueCount(athleteId), () => 0)
+  // 3818: køede måltider tæller i dagens sum, også efter genåbning, hvor køen ligger i lageret.
+  const koe = useMemo(() => koeAntal ? koeTael(log, readMealQueue(athleteId), date) : [], [koeAntal, log, athleteId, date])
   const [sender, setSender] = useState(false)
   const senderRef = useRef(false)
   const sendKoe = async () => {
@@ -371,10 +375,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
-    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } }, statusLinje(log, pending)),
+    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } }, statusLinje(log, pending, koe)),
     // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
     ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
-    manglerLinje(log, pending) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending)),
+    manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
     maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
     vaegtBlok,
     // 1916: en sendt uge, der starter senere, står som én linje; "Se planen" åbner den i laget.
