@@ -7,6 +7,7 @@ import { erTungtSaet, erAntagetSaet } from '../exerciseProgress.js'
 import { parsePlannedRpe } from '../dashboardShared'
 import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
 import { byggKategoriOpslag, kategoriFor } from '../exerciseNames'
+import { vaegtDelta, vaegtDeltaTekst } from './vaegtDelta.mjs'
 
 export function lavAiRapport({
   athleteLogs, athletePRs, athleteReadiness, athleteWeightLogs, exerciseLibrary, meetResults,
@@ -106,7 +107,7 @@ export function lavAiRapport({
     const weightsAsc = filteredWeight
     const weightStart = weightsAsc.length ? weightsAsc[0].weight : null
     const weightEnd = weightsAsc.length ? weightsAsc[weightsAsc.length - 1].weight : null
-    const weightDelta = (weightStart != null && weightEnd != null) ? (weightEnd - weightStart).toFixed(1) : null
+    const weightDelta = vaegtDelta(weightStart, weightEnd)
     const avgReadiness = filteredReadiness.length ? Math.round(filteredReadiness.reduce((s, r) => s + (r.readiness_score || 0), 0) / filteredReadiness.length) : null
 
     let lines = []
@@ -209,7 +210,7 @@ export function lavAiRapport({
       lines.push(`  RPE vs. plan:    ${sign}${avgRpeDev.toFixed(1)}${tolk} · ${rpeDevCount} sæt m. plan`)
     }
     if (avgReadiness != null) lines.push(`  Gns. readiness:  ${avgReadiness}/100 (${filteredReadiness.length} check-ins)`)
-    if (weightDelta != null) lines.push(`  Vægtudvikling:   ${weightStart}kg → ${weightEnd}kg (${weightDelta > 0 ? '+' : ''}${weightDelta}kg)`)
+    if (weightDelta != null) lines.push(`  Vægtudvikling:   ${weightStart}kg → ${weightEnd}kg (${vaegtDeltaTekst(weightDelta)})`)
     lines.push('')
 
     // Afkortnings-advarsel: ramte vi fetch-grænsen, og er ældste hentede sæt nyere end
