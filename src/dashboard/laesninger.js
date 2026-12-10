@@ -82,6 +82,8 @@ function e2Generation(owner, on) {
 // afskåret; så hentes resten side for side med samme forespørgsel. Fejler en side, er svaret en fejl
 // (data null), så et halvt billede aldrig vises som helt. Samme regel som src/supabaseSider.mjs; her
 // lokalt, fordi prøveharnesserne låser denne fils importer.
+// Ordre 3495: et svar hentet helt til sidste side får komplet: true, så coachens kilder ikke
+// mærker det 'partial' alene fordi det har 1000 rækker eller flere. Over loftet mangler mærket.
 async function medResten(build, first, side = 1000, loft = 20000) {
   if (first?.error || !Array.isArray(first?.data) || first.data.length !== side) return first
   const rows = first.data.slice()
@@ -90,7 +92,7 @@ async function medResten(build, first, side = 1000, loft = 20000) {
     try { page = await build().range(rows.length, rows.length + side - 1) } catch (error) { page = { data: null, error } }
     if (page?.error || !Array.isArray(page?.data)) return { data: null, error: page?.error || new Error('Side mangler') }
     rows.push(...page.data)
-    if (page.data.length < side) break
+    if (page.data.length < side) return { ...first, data: rows, komplet: true }
   }
   return { ...first, data: rows }
 }
