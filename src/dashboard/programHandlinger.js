@@ -438,7 +438,8 @@ export function lavProgramHandlinger({
 
   async function copySessionToWeek(session, targetWeekId) {
     const targetWeek = weeks.find(w => w.id === targetWeekId)
-    const nextOrder = targetWeek?.sessions?.length || 0
+    // Ordre 3725: max+1 som addExercise; antal gav dublet efter et slettet pas.
+    const nextOrder = (targetWeek?.sessions || []).reduce((max, x) => Math.max(max, x.session_order ?? -1), -1) + 1
     const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
       week_id: targetWeekId,
       title: session.title,
@@ -469,7 +470,8 @@ export function lavProgramHandlinger({
 
   async function copyExerciseToSession(ex, targetSessionId) {
     const targetSession = weeks.flatMap(w => w.sessions || []).find(s => s.id === targetSessionId)
-    const nextOrder = targetSession?.exercises?.length || 0
+    // Ordre 3725: max+1 som addExercise; antal gav dublet efter en slettet øvelse.
+    const nextOrder = (targetSession?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
     const { error } = await supabase.from('exercises').insert({
       session_id: targetSessionId,
       name: ex.name,
@@ -663,7 +665,7 @@ export function lavProgramHandlinger({
 
   async function kopierUge(week) {
     const nextNum = Math.max(...weeks.map(w => w.week_number)) + 1
-    const { data: newWeek } = await supabase.from('weeks').insert({
+    const { data: newWeek, error: weekError } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
       week_number: nextNum,
       block_name: week.block_name,
@@ -671,10 +673,12 @@ export function lavProgramHandlinger({
       block_description: week.block_description,
       start_date: nextWeekStartDate(weeks),
     }).select().single()
-    if (!newWeek) return false
+    // Ordre 3725: afvist uge sagde intet; false nulstiller knappens kopifokus.
+    if (weekError || !newWeek) { visSkrivefejl('Ugen', weekError || { message: 'ingen svar' }); return false }
+    let mangler = null
     let foersteNyePas = null // ordre 2500: første pas i den nye uge står åbent, så første ret er ét tryk kortere
     for (const session of (week.sessions || [])) {
-      const { data: newSession } = await supabase.from('sessions').insert({
+      const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
         week_id: newWeek.id,
         title: session.title,
         session_order: session.session_order,
@@ -682,10 +686,11 @@ export function lavProgramHandlinger({
         // ugestrimmel ikke, hvornår passene ligger.
         weekday: session.weekday ?? null,
       }).select().single()
+      if (sessionError || !newSession) mangler ??= sessionError || { message: 'ingen svar' }
       if (newSession) {
         if (!foersteNyePas || (session.session_order ?? 0) < foersteNyePas.order) foersteNyePas = { id: newSession.id, order: session.session_order ?? 0 }
         for (const ex of (session.exercises || [])) {
-          await supabase.from('exercises').insert({
+          const { error } = await supabase.from('exercises').insert({
             session_id: newSession.id,
             name: ex.name,
             sets: ex.sets,
@@ -697,13 +702,16 @@ export function lavProgramHandlinger({
             // retter det, der ændres (før: alle vægte skulle skrives igen).
             recommended_weight: ex.recommended_weight ?? null,
           })
+          if (error) mangler ??= error
         }
       }
     }
     fetchWeeks(selectedAthlete.id)
     setOpenWeekId(newWeek.id)
     if (foersteNyePas) setOpenSessionId?.(foersteNyePas.id)
-    if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
+    // Ordre 3725: et afvist pas eller en afvist øvelse gav før "Uge kopieret" over en halv uge.
+    if (mangler) showFlash(coachTabCleanup ? 'Ugen er oprettet, men pas eller øvelser mangler. Tjek ugen og tilføj dem igen.' : `Ugen er oprettet, men pas eller øvelser mangler: ${mangler.message}. Tjek ugen og tilføj dem igen.`, 'error')
+    else if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
     return true
   }
 
