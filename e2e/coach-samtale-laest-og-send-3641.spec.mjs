@@ -63,7 +63,8 @@ async function ventUlaest(page, tema, hvornaar, ventMs = 10000) {
 
 const coachRaekker = mock => mock.table('messages').filter(m => m.sender_role === 'coach' && m.content === SVAR)
 
-async function koerTema(browser, mock, tema, fejl, skaermbillede) {
+// tilstand 'gemt': serveren gemmer, klienten får netfejl. 'tabt': forbindelsen dør, før serveren gemmer.
+async function koerTema(browser, mock, tema, fejl, skaermbillede, tilstand) {
   const viewport = { width: 390, height: 844 }
   const ctx = await browser.newContext({ viewport, colorScheme: tema === 'lys' ? 'light' : 'dark' })
   await ctx.addInitScript(valgt => {
@@ -76,7 +77,7 @@ async function koerTema(browser, mock, tema, fejl, skaermbillede) {
     const req = route.request()
     if (req.method() === 'POST' && tabt === 0) {
       tabt++
-      await route.fetch().catch(() => {})
+      if (tilstand === 'gemt') await route.fetch().catch(() => {})
       return route.abort('failed')
     }
     return route.continue()
@@ -104,22 +105,23 @@ async function koerTema(browser, mock, tema, fejl, skaermbillede) {
   const felt = page.locator('textarea[aria-label="Din besked"]')
   await felt.fill(SVAR)
   await page.getByRole('button', { name: 'Send', exact: true }).click()
-  for (let i = 0; i < 40 && !(tabt === 1 && coachRaekker(mock).length > 0); i++) await page.waitForTimeout(250)
+  for (let i = 0; i < 40 && !(tabt === 1 && (tilstand === 'tabt' || coachRaekker(mock).length > 0)); i++) await page.waitForTimeout(250)
   assert.equal(tabt, 1, `${tema}: første afsendelse ramte netfejlen`)
-  assert.equal(coachRaekker(mock).length, 1, `${tema}: serveren har gemt svaret én gang`)
+  assert.equal(coachRaekker(mock).length, tilstand === 'gemt' ? 1 : 0, `${tema} ${tilstand}: serverens rækker efter netfejlen`)
   await page.reload()
   await aabnSamtale(page)
   await page.waitForTimeout(1500)
 
-  // 4. Send igen: ingen dublet. Kladden står enten igen i feltet, eller svaret står allerede i tråden.
+  // 4. Send igen. 'gemt': svaret står allerede i tråden, og kladden er væk. 'tabt': kladden står igen i feltet og sendes nu.
   const feltVaerdi = await page.locator('textarea[aria-label="Din besked"]').inputValue()
-  if (feltVaerdi === SVAR) {
+  if (tilstand === 'tabt') {
+    assert.equal(feltVaerdi, SVAR, `${tema}: kladden står igen i feltet efter genindlæsning`)
     await page.getByRole('button', { name: 'Send', exact: true }).click()
-    await page.waitForTimeout(2000)
+    for (let i = 0; i < 40 && coachRaekker(mock).length === 0; i++) await page.waitForTimeout(250)
   } else {
-    assert.equal(feltVaerdi, '', `${tema}: feltet er tomt eller har kladden`)
+    assert.equal(feltVaerdi, '', `${tema}: svaret er allerede gemt, så feltet er tomt`)
   }
-  assert.equal(coachRaekker(mock).length, 1, `${tema}: præcis ét svar i messages efter ny afsendelse, ikke to`)
+  assert.equal(coachRaekker(mock).length, 1, `${tema} ${tilstand}: præcis ét svar i messages ${tilstand}, ikke to`)
   await page.getByText(SVAR, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 15000 })
   assert.equal(await page.getByText(SVAR, { exact: true }).filter({ visible: true }).count(), 1, `${tema}: coachen ser én besked`)
   if (skaermbillede) await page.screenshot({ path: join(UD, `coach-samtale-3641-sendt-${tema}.png`), fullPage: false })
@@ -150,12 +152,12 @@ async function main() {
   const fejl = []
   try {
     let foerste = true
-    for (const tema of TEMAER) {
-      // Frisk mock pr. tema, så rækkerne ikke bæres over.
+    for (const tema of TEMAER) for (const tilstand of ['gemt', 'tabt']) {
+      // Frisk mock pr. kørsel, så rækkerne ikke bæres over.
       const mock = createMockSupabase(seed())
       await mock.listen(MOCK_PORT)
-      try { await koerTema(browser, mock, tema, fejl, foerste); foerste = false } finally { await mock.close().catch(() => {}) }
-      console.log(`GRØN: ${tema} · læst efter hentning, ét svar efter netfejl og genindlæsning, atleten ser én besked`)
+      try { await koerTema(browser, mock, tema, fejl, foerste && tilstand === 'gemt', tilstand); foerste = false } finally { await mock.close().catch(() => {}) }
+      console.log(`GRØN: ${tema} ${tilstand} · læst efter hentning, ét svar efter netfejl og genindlæsning, atleten ser én besked`)
     }
     assert.deepEqual(fejl, [], `Ingen fejl forventet: ${JSON.stringify(fejl)}`)
   } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1 }
