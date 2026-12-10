@@ -213,10 +213,9 @@ test('source5 original SQL: lost plan-create reply retains reservation and typed
       assert.equal(field(ui, 'portionGuidance').value, 'R4 gemt råd med uændret operation')
       assert.equal(storage.data.get(key), bytes)
       assert.equal(writes(storage), writeCount)
-      // 3718: one retry button at a time; Aktivér igen rechecks the server and resends the same operation.
-      assert.equal(ui.find('button', 'Kontrollér aktivering igen'), undefined)
-      await ui.click('Aktivér igen')
-      await ui.wait(() => ui.host.textContent.includes('bekræftede aktive plan'))
+      await ui.click('Kontrollér aktivering igen')
+      await ui.wait(() => ui.find('button', 'Aktivér for atleten')?.getAttribute('disabled') === null)
+      await ui.click('Aktivér for atleten')
       assert.deepEqual(await counts(), [1, 1, 1, 0])
       for (const old of original) assert.ok(f.calls.filter(call => call.table === old.table && call.payload).every(call => JSON.stringify(call.payload) === JSON.stringify(old.payload)))
       const version = (await f.db.query('select meals from public.kostplan_v1_versions')).rows[0]

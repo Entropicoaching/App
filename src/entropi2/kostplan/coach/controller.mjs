@@ -294,27 +294,21 @@ export function createCoachPlan(options = {}) {
     },
     // 3657: after a failed approval this session resends the same reserved draft,
     // so the adapter reuses its operation IDs (one version, one approval).
-    // 3718: the same guards as activate(), except canPublish: the reserved
-    // operation itself is the permission, and runActivation rechecks the server first.
     async retryActivation() {
-      if (state.busy || !retryable() || !state.saved || state.saved.clientVersion !== state.version
-        || state.publishedVersion === state.version || !validCurrent()
-        || JSON.stringify(activationSnapshot(pendingPlan)) !== JSON.stringify(activationSnapshot(activationPlan()))) return false
+      if (state.busy || !retryable()) return false
       return runActivation(state.version, pendingPlan, activationAdapter)
     },
   })
   async function runActivation(version, plan, adapter) {
     ++checkSequence
     publish({ busy: 'activate', error: null, message: null })
-    // 3718: set only after this attempt's server read succeeded.
-    let checked = false
     try {
       if (typeof adapter.check === 'function') {
         const result = await adapter.check()
         if (adapter !== activationAdapter) throw Error('Activation scope changed')
         if (matchesActive(result)) {
           await clearPending()
-          publish({ busy: null, activationPending: false, activePlan: result.active, activationState: 'ready', activationError: null,
+          publish({ busy: null, activationPending: false, activePlan: result.active, activationState: 'ready',
             publishedVersion: version, message: 'Den gemte kladde svarer allerede til atletens aktive plan.' })
           return false
         }
@@ -323,7 +317,6 @@ export function createCoachPlan(options = {}) {
             activationError: 'Aktivering er ikke tilgængelig: kostplanens tabeller mangler. Den lokale kladde er bevaret.' })
           return false
         }
-        checked = true
       }
       if (state.activationPending && pendingAdapter !== adapter) throw Error('Unresolved activation from another session')
       // Reserve the saved local draft before any remote write. On reopen,
@@ -337,26 +330,12 @@ export function createCoachPlan(options = {}) {
         || !identifier(receipt.planId) || !identifier(receipt.versionId)) throw Error('Invalid activation')
       if (adapter !== activationAdapter) throw Error('Activation scope changed')
       await clearPending()
-      // 3718: a confirmed receipt also ends an earlier failed or unconfirmed state.
-      publish({ busy: null, activationPending: false, publishedVersion: version, activationState: 'ready', activationError: null,
+      publish({ busy: null, activationPending: false, publishedVersion: version,
         activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true,
           portionGuidance: portionGuidance(plan.portionGuidance) ?? null },
         message: 'Planen er aktiveret for atleten.' })
       return true
     } catch {
-      // 3718: the read succeeded and only the write of this reserved operation was
-      // not confirmed. That is not a failed check; Aktivér igen rechecks before resending.
-      if (checked && retryable()) {
-        publish({ busy: null, canPublish: false, activationState: 'unconfirmed', error: null,
-          activationError: 'Godkendelsen blev ikke bekræftet. Aktivér igen kontrollerer først atletens plan og sender derefter den samme kladde.' })
-        return false
-      }
-      // A failed read during a retry keeps the one Aktivér igen button, which reads again first.
-      if (retryable()) {
-        publish({ busy: null, canPublish: false, activationState: 'error', error: null,
-          activationError: 'Aktivering kunne ikke kontrolleres. Aktivér igen kontrollerer atletens plan igen, før den samme kladde sendes.' })
-        return false
-      }
       publish({ busy: null, canPublish: false, activationState: 'error',
         activationError: 'Aktivering kunne ikke kontrolleres. Kontrollér aktivering igen før en eventuel genprøvning.', error: state.activationPending
         ? 'Aktivering blev ikke bekræftet. Kontrollér status igen. Kun samme uafklarede handling kan genprøves; genåbning giver ikke tilladelse til en ny aktivering.'
