@@ -1050,7 +1050,7 @@ export default function ProgramTab({
                                       <select
                                         aria-label={`Kopiér ${session.title} til uge`}
                                         style={{ ...s.fieldInput, fontSize: '0.7rem', padding: '0.2rem 0.4rem', width: 'auto', cursor: 'pointer' }}
-                                        defaultValue=""
+                                        value=""
                                         onChange={e => { if (e.target.value) copySessionToWeek(session, e.target.value) }}
                                         onClick={e => e.stopPropagation()}
                                       >
