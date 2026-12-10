@@ -31,6 +31,8 @@ registerHooks({ resolve(specifier, context, next) {
 const { default: KostMaal } = await import('./KostMaal.mjs')
 const { lavAtletHandlinger } = await import(new URL('dashboard/atletHandlinger.js', publicRoot))
 const { lavNavigation } = await import(new URL('dashboard/navigation.js', publicRoot))
+// Ordre 3842 (3450): saveEdit læser rækken tilbage med kolonnelisten uden notes.
+const { ATHLETE_COLUMNS } = await import(new URL('atletKolonner.mjs', publicRoot))
 delete globalThis.__kostMaalSyntheticClient
 const athlete = { id: 'synthetic-1', kcal_target: 2400, protein_target: 160, bodyweight: 80 }
 const today = '2026-11-02'
@@ -165,7 +167,7 @@ test('actual copied saveEdit persists only target fields via synthetic existing 
     showFlash: () => { throw Error('unexpected validation failure') } }).saveEdit
   await one(e.render(), 'form').props.onSubmit(event)
   assert.deepEqual(syntheticCalls, [{ table: 'athletes', operations: [
-    ['update', { kcal_target: 2500, protein_target: null }], ['eq', 'id', athlete.id], ['select'],
+    ['update', { kcal_target: 2500, protein_target: null }], ['eq', 'id', athlete.id], ['select', ATHLETE_COLUMNS],
   ] }])
   assert.deepEqual(selected, saved); assert.deepEqual(roster, [saved]); assert.equal(e.props.editing, null)
 })
@@ -236,7 +238,7 @@ test('use suggestion changes only protein draft and requires explicit save throu
     setEditing: e.props.setEditing, showFlash: () => { throw Error('unexpected') } }).saveEdit
   await one(e.render(), 'form').props.onSubmit(event)
   assert.deepEqual(syntheticCalls, [{ table: 'athletes', operations: [
-    ['update', { kcal_target: 2500, protein_target: 155 }], ['eq', 'id', athlete.id], ['select'],
+    ['update', { kcal_target: 2500, protein_target: 155 }], ['eq', 'id', athlete.id], ['select', ATHLETE_COLUMNS],
   ] }])
 })
 

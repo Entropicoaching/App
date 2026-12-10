@@ -44,6 +44,8 @@ const { default: CoachKostMaal, kostMaalVaegt, startKostVaegt } = await import('
 const { startPlanActivation } = await import('./kostplan/coach/activation.mjs')
 const { lavNavigation } = await import('../dashboard/navigation.js')
 const { lavAtletHandlinger } = await import('../dashboard/atletHandlinger.js')
+// Ordre 3842 (3450): saveEdit læser rækken tilbage med kolonnelisten uden notes.
+const { ATHLETE_COLUMNS } = await import('../atletKolonner.mjs')
 hooks.deregister()
 delete globalThis.__kostMaalKoblingClient
 
@@ -169,7 +171,7 @@ test('KOSTMÅL: Rediger og Gem bruger den eksisterende startEdit og saveEdit; ku
   responses.push({ data: saved, error: null })
   await one(render(), 'form').props.onSubmit({ preventDefault() {} })
   assert.equal(saveCalls, 1)
-  assert.deepEqual(calls, [{ table: 'athletes', operations: [['update', { kcal_target: 2500, protein_target: null }], ['eq', 'id', 'syn-a'], ['select']] }])
+  assert.deepEqual(calls, [{ table: 'athletes', operations: [['update', { kcal_target: 2500, protein_target: null }], ['eq', 'id', 'syn-a'], ['select', ATHLETE_COLUMNS]] }])
   assert.deepEqual(selected, saved); assert.deepEqual(roster, [saved]); assert.equal(props.editing, null)
   assert.equal(nodes(render(), n => n.type === 'form').length, 0)
 })

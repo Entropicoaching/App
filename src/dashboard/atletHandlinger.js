@@ -414,8 +414,8 @@ export function lavAtletHandlinger({
     setExportingTraening(true)
     const dateStr = calendarDay()
     // Ordre 3842: kolonnelisten uden notes (3450); eksporten bruger ikke noterne.
-    const { laesAtleter } = await import('../atletKolonner.mjs')
-    const { data: allAthletes } = await laesAtleter(supabase, query => query.order('name'))
+    const { ATHLETE_COLUMNS } = await import('../atletKolonner.mjs')
+    const { data: allAthletes } = await supabase.from('athletes').select(ATHLETE_COLUMNS).order('name')
     const result = { exported_at: new Date().toISOString(), athletes: [] }
 
     for (const ath of (allAthletes || [])) {
@@ -502,10 +502,13 @@ export function lavAtletHandlinger({
       const backup = { exported_at: new Date().toISOString(), tables: {} }
       const mangler = []
       // Ordre 3842: athletes læses med kolonnelisten uden notes (3450), og coachens noter lægges på via coach_athlete_notes_v1.
-      const { laesAtleter, medCoachNoter } = await import('../atletKolonner.mjs')
+      const { ATHLETE_COLUMNS } = await import('../atletKolonner.mjs')
       for (const table of tables) {
-        let { data, error } = table === 'athletes' ? await laesAtleter(supabase, query => query) : await supabase.from(table).select('*')
-        if (table === 'athletes' && !error && Array.isArray(data)) data = await medCoachNoter(supabase, data)
+        let { data, error } = await supabase.from(table).select(table === 'athletes' ? ATHLETE_COLUMNS : '*')
+        if (table === 'athletes' && !error && Array.isArray(data)) {
+          const raekker = data
+          data = await import('../athlete/coachMobility.mjs').then(module => module.withCoachNotes(supabase, raekker)).catch(() => raekker)
+        }
         if (error || !Array.isArray(data)) { mangler.push(table); continue }
         backup.tables[table] = data
       }

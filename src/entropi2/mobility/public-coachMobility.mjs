@@ -113,6 +113,30 @@ export async function withMobilityTable(client, athletes) {
   } catch { return athletes }
 }
 
+// Ordre 3842 (3450): athletes læses uden notes; coachens noter lægges på rækkerne fra coach_athlete_notes_v1().
+// Findes funktionen ikke endnu (før migrationen), læses id og notes direkte som før. Fejl giver rækkerne uændret.
+// Kun coachens læsninger kalder den; atletens egen læsning henter aldrig noter.
+export async function withCoachNotes(client, athletes) {
+  const list = Array.isArray(athletes) ? athletes : athletes ? [athletes] : []
+  const ids = list.map(athlete => athlete?.id).filter(validId)
+  if (!ids.length || typeof client?.from !== 'function') return athletes
+  let notes = null
+  try {
+    if (typeof client.rpc === 'function') {
+      const { data, error } = await client.rpc('coach_athlete_notes_v1')
+      if (!error && Array.isArray(data)) notes = new Map(data.map(row => [row?.athlete_id, row?.notes ?? null]))
+      else if (!(error?.code === 'PGRST202' || error?.code === '42883' || /could not find the function/i.test(String(error?.message || '')))) return athletes
+    }
+    if (!notes) {
+      const { data, error } = await client.from('athletes').select('id, notes').in('id', ids)
+      if (error || !Array.isArray(data)) return athletes
+      notes = new Map(data.map(row => [row?.id, row?.notes ?? null]))
+    }
+  } catch { return athletes }
+  const merged = list.map(athlete => athlete && notes.has(athlete.id) ? { ...athlete, notes: notes.get(athlete.id) } : athlete)
+  return Array.isArray(athletes) ? merged : merged[0]
+}
+
 export async function saveCoachChoicesTable({ enabled, client, coachId, athlete, choices, library }) {
   if (enabled !== true) return { error: 'Mobilitetsvalg er slået fra.' }
   try {

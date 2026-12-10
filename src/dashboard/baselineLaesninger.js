@@ -16,6 +16,10 @@ import { calendarDay } from '../calendarDate.js'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords'
 import { danskDag } from '../danskDato'
 
+// Ordre 3842 (3450): athletes læses med kolonnelisten uden notes. Samme liste som ATHLETE_COLUMNS i
+// src/atletKolonner.mjs (atletKolonner3842.test.mjs holder dem ens); ordret her, så importgrafen er uændret.
+const ATLET_KOLONNER = 'id, coach_id, name, email, age, sex, weight_class, bodyweight, height, activity, goal, status, squat, bench, deadlift, kcal_target, protein_target, created_at, training_squat, training_bench, training_deadlift, user_id, competition_date, hidden, vacation_until, snooze_until, onboarding_completed_at, enkel_visning'
+
 export function lavLaesninger({
   inboxRefreshRunnerRef, messageThreadAthleteRef, session, setAthleteCurrentWeek, setAthleteLastLogs, setAthleteLogs,
   setAthletePRHistory, setAthletePRs, setAthleteReadiness, setAthletes, setAthleteWeekCompletion, setAthleteWeekSummary,
@@ -49,13 +53,10 @@ export function lavLaesninger({
 
   async function fetchAthletes() {
     setLoadError(false)
-    // Ordre 3842: kolonnelisten uden notes (3450); coachens noter hentes via coach_athlete_notes_v1 (gammel vej før migrationen).
-    // Dynamisk import: importgrafen er uændret.
-    const { laesAtleter, medCoachNoter } = await import('../atletKolonner.mjs')
-    const { data: laest, error } = await withRetry(() => laesAtleter(supabase, query => query.order('name')))
-    const loaded = error || !Array.isArray(laest) ? laest : await medCoachNoter(supabase, laest)
+    const { data: loaded, error } = await withRetry(() => supabase.from('athletes').select(ATLET_KOLONNER).order('name'))
     // Ordre 2993: coachens mobilitetsvalg fra tabellen lægges ind i noten i hukommelsen (markøren er reserve). Dynamisk import: importgrafen er uændret, og en fejl giver rækkerne uændret.
-    const data = await import('../athlete/coachMobility.mjs').then(module => module.withMobilityTable(supabase, loaded)).catch(() => loaded)
+    // Ordre 3842: først lægges coachens noter på fra coach_athlete_notes_v1 (gammel vej før migrationen).
+    const data = await import('../athlete/coachMobility.mjs').then(async module => module.withMobilityTable(supabase, await module.withCoachNotes(supabase, loaded))).catch(() => loaded)
     // Reel fejl efter retries: vis fejl/retry i stedet for misvisende "ingen atleter".
     if (error) { setLoadError(true); setLoading(false); return }
     setAthletes(data || [])

@@ -96,6 +96,10 @@ const parathedSkrivninger = new Set()
 
 const pastLogsVisning = new WeakMap()
 
+// Ordre 3842 (3450): athletes læses med kolonnelisten uden notes. Samme liste som ATHLETE_COLUMNS i
+// src/atletKolonner.mjs (atletKolonner3842.test.mjs holder dem ens); ordret her, så importgrafen er uændret.
+const ATLET_KOLONNER = 'id, coach_id, name, email, age, sex, weight_class, bodyweight, height, activity, goal, status, squat, bench, deadlift, kcal_target, protein_target, created_at, training_squat, training_bench, training_deadlift, user_id, competition_date, hidden, vacation_until, snooze_until, onboarding_completed_at, enkel_visning'
+
 export function lavLaesninger({
   indbakke2 = false,
   athlete, coachAthleteId, currentWeek, exerciseHistory, fetchAthleteMessages, fetchCustomFoods, fetchFrequentFoods, fetchHistoricalMealLogs,
@@ -171,18 +175,13 @@ export function lavLaesninger({
   async function fetchAthleteFromServer(snapshotShown, fallBackToSnapshot) {
     let data
     let error
-    // Ordre 3842: athletes læses med kolonnelisten uden notes (3450); atleten får aldrig coachens noter.
-    // Dynamisk import: importgrafen er uændret.
-    const { laesAtleter, medCoachNoter } = await import('../atletKolonner.mjs')
     if (coachAthleteId) {
       ({ data, error } = await withRetry(() =>
-        laesAtleter(supabase, query => query.eq('id', coachAthleteId).maybeSingle())
+        supabase.from('athletes').select(ATLET_KOLONNER).eq('id', coachAthleteId).maybeSingle()
       ))
-      // Ordre 3842: coachen ser atletvisningen med sine noter fra coach_athlete_notes_v1 (gammel vej før migrationen).
-      if (!error && data) data = await medCoachNoter(supabase, data)
     } else {
       ({ data, error } = await withRetry(() =>
-        laesAtleter(supabase, query => query.eq('user_id', session.user.id).maybeSingle())
+        supabase.from('athletes').select(ATLET_KOLONNER).eq('user_id', session.user.id).maybeSingle()
       ))
       if (isSessionCurrent() === false) return
       if (!error && !data) {
@@ -195,10 +194,10 @@ export function lavLaesninger({
           return
         }
         ({ data, error } = await withRetry(() =>
-          laesAtleter(supabase, query => query
+          supabase.from('athletes').select(ATLET_KOLONNER)
             .eq('user_id', session.user.id)
             .eq('id', claim.data)
-            .maybeSingle())
+            .maybeSingle()
         ))
         if (!error && !data) {
           setLoadError(true)
@@ -227,7 +226,9 @@ export function lavLaesninger({
         // Ordre 3094: coachens mobilitetsvalg (ordre 2993) læses samtidig med kostpakken og programmet, ikke før dem.
         // Dynamisk import: importgrafen er uændret, og en fejl giver rækken uændret. Atleten sættes først med begge svar, så mobilitetskortet ikke blinker.
         const raekke = data
-        const mobilitet = import('./coachMobility.mjs').then(module => module.withMobilityTable(supabase, raekke)).catch(() => raekke)
+        // Ordre 3842: coachens forhåndsvisning får coachens noter fra coach_athlete_notes_v1; atleten får aldrig noter.
+        const mobilitet = import('./coachMobility.mjs').then(async module => module.withMobilityTable(supabase,
+          coachAthleteId ? await module.withCoachNotes(supabase, raekke) : raekke)).catch(() => raekke)
         // Ordre 2034f: kostpakken læses før første visning, så Kost-fanen ikke blinker.
         const kostPakke = coachAthleteId ? undefined : laesKostPakke(supabase, raekke.id)
         data = await mobilitet

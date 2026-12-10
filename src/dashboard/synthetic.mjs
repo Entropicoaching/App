@@ -5,6 +5,8 @@ export function createElement(type, props, ...children) {
 export const state = { responses: [], calls: [] }
 export const withRetry = fn => fn()
 export const supabase = {
+  // Ordre 3842: coachens noter (coach_athlete_notes_v1) læses uden for de planlagte svar og tælles ikke med.
+  rpc(name) { return Promise.resolve(name === 'coach_athlete_notes_v1' ? { data: [], error: null } : { data: null, error: { code: 'PGRST202', message: 'syntetisk' } }) },
   from(table) {
     // Ordre 2993: coachens mobilitetsvalg læses uden for de planlagte svar og tælles ikke med.
     if (table === 'coach_mobility_choices_v1') {
