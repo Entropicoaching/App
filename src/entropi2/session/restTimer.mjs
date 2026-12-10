@@ -1,4 +1,4 @@
-import { mainLiftName } from '../../exerciseSetView.js'
+import { standardPauseSeconds } from './standardPause.mjs'
 import { sessionPrescription } from './sessionPrescription.mjs'
 import { parsePlannedRest } from './tempo/tempoParser.mjs'
 import { loadOfflineSets } from '../../offlineSetQueue.js'
@@ -91,7 +91,7 @@ export function createRestTimer(doc, clock = globalThis) {
   function begin(row, at, exercises) {
     const exercise = exercises.find(ex => ex.id === row.exercise_id)
     const rest = parsePlannedRest(sessionPrescription(exercise).restSeconds)
-    duration = rest.status === 'valid' ? rest.seconds : mainLiftName(exercise.name) ? 120 : 90
+    duration = rest.status === 'valid' ? rest.seconds : standardPauseSeconds(exercise)
     source.textContent = `Efter ${exercise.name || 'sættet'}. ` + (rest.status === 'valid' ? 'Programmets pause.'
       : rest.status === 'invalid' ? 'Programmets pause kan ikke læses. Bruger standardpause.' : 'Standardpause.')
     startedAt = at; deadline = at + duration * 1000; paused = null; signalled = false

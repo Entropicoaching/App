@@ -1,4 +1,5 @@
 import { planKg } from '../../planKg.mjs'
+import { standardPauseSeconds } from './standardPause.mjs'
 import { sessionPrescription } from './sessionPrescription.mjs'
 import { parsePlannedRest, parseTempo } from './tempo/tempoParser.mjs'
 import { sessionGroupsForDisplay } from './supersaet/supersetModel.mjs'
@@ -57,6 +58,9 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
     const prescription = sessionPrescription(ex), rest = parsePlannedRest(prescription.restSeconds), tempo = parseTempo(prescription.tempo)
     if (rest.status === 'valid') fold.append(el('p', `Pause: ${rest.label}`))
     else if (rest.status === 'invalid') fold.append(el('p', 'Planlagt pause kan ikke læses'))
+    else if (p.restTimerHidden !== true) {
+      fold.append(el('p', `Pause: ${parsePlannedRest(`${standardPauseSeconds(ex)} sek`).label} (standard)`))
+    }
     if (tempo.status === 'valid') fold.append(el('p', `Tempo: ${tempo.notation}`))
     if (ex.note) fold.append(el('p', `Fra din coach: ${ex.note}`))
     const slots = el('ol', null, { class: 'overview-sets', 'aria-label': `Sæt i ${ex.name || 'øvelsen'}` })
