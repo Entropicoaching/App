@@ -59,7 +59,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     } catch { return fallback('unavailable') }
   }
   const storageKey = 'entropi2:nutrition:favorites:v1:' + encodeURIComponent(id)
-  let rows = [], favorites = [], phase = 'idle', message = '', disposed = false, loadToken = 0
+  let rows = [], favorites = [], phase = 'idle', message = '', disposed = false, loadToken = 0, loadAfterSave = false
   let pending = null, history = false, favoriteError = '', committed = new Set(), clientIds = new Map()
   let portions = foods.length ? createPortionMemory(storage, id) : null
   let fridaStatus = 'off', fridaMessage = '', fridaGate = null, fridaToken = 0
@@ -147,7 +147,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       }
       if (!disposed) { phase = 'save-error'; message = undoing ? 'Måltidet blev ikke fortrudt. Det er stadig gemt.' : kind === 'remove' ? 'Måltidet blev ikke fjernet. Prøv igen.' : 'Ændringen blev ikke gemt. Prøv igen.' }
       return false
-    } finally { pending = null; emit() }
+    } finally { pending = null; emit(); if (loadAfterSave && !disposed) { loadAfterSave = false; void api.load() } }
   }
   const known = () => rows.filter(r => !receipt(r) && cleanMeal(r))
   const recent = () => {
@@ -330,7 +330,9 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       return removed
     },
     async load() {
-      if (disposed || pending) return false
+      if (disposed) return false
+      // 3551: en load under et gem afvises ikke for evigt; den køres én gang, når gemmet er slut.
+      if (pending) { loadAfterSave = true; return false }
       const token = ++loadToken
       phase = 'loading'; message = ''; templateSave = null; emit()
       // 3361: egne fødevarer og databaseskabeloner hentes ved siden af og lægges på,
@@ -492,7 +494,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       } catch {
         if (!disposed) { phase = 'save-error'; message = 'Måltidet blev ikke gemt. Prøv igen.' }
         return false
-      } finally { pending = null; emit() }
+      } finally { pending = null; emit(); if (loadAfterSave && !disposed) { loadAfterSave = false; void api.load() } }
     },
     // 3412: coachens mål kan skifte, mens skærmen står åben (fx frisk hentning efter offline). Målene skiftes
     // i samme controller, så ugemte felter og ventende gemninger bliver.
