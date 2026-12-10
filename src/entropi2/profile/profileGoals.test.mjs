@@ -77,7 +77,8 @@ test('all four fields save in one owner namespace, without inspecting any databa
   const expected = { goal: 'cut', weight_class: 82.5, competition_date: '2027-04-18', target_weight: 81.2 }
   assert.equal(f.writes.length, 1)
   assert.equal(f.writes[0][0], goalStorageKey(own()))
-  assert.deepEqual(JSON.parse(f.writes[0][1]), { schema: 'entropi2-profile-goals/v1', fields: expected })
+  // Ordre 3781: posten husker coachens værdier ved gem, så en senere coachændring vinder.
+  assert.deepEqual(JSON.parse(f.writes[0][1]), { schema: 'entropi2-profile-goals/v1', fields: expected, base: athleteGoals(athlete) })
   assert.deepEqual(f.controller.snapshot().values, expected)
   assert.deepEqual(f.controller.snapshot().localFields.sort(), Object.keys(expected).sort())
   assert.equal(f.controller.snapshot().message, 'Gemt på denne enhed; din coach ser det ikke endnu')

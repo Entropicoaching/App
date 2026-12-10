@@ -44,6 +44,12 @@ export function readProfileGoals(options = {}) {
     const record = JSON.parse(raw)
     if (record?.schema !== schema) throw Error('local schema')
     local = checkedFields(record.fields)
+    // Ordre 3781: har coachen flyttet eller slettet fx stævnedatoen siden atleten gemte, vinder coachens værdi.
+    // Ældre poster uden base beholder den lokale værdi.
+    if (record.base != null) {
+      const base = checkedFields(record.base)
+      local = Object.fromEntries(Object.entries(local).filter(([key]) => !Object.hasOwn(base, key) || base[key] === values[key]))
+    }
   }
   return { values: { ...values, ...local }, local, raw }
 }
@@ -57,7 +63,8 @@ export function writeProfileGoals(scope, fields, storage, options = {}) {
   if (!store || typeof store.setItem !== 'function' || typeof store.getItem !== 'function') throw Error('local unavailable')
   if (Object.hasOwn(options, 'expectedRaw') && (store.getItem(key) ?? null) !== options.expectedRaw) throw Error('local changed')
   if (!isCurrent()) throw Error('scope changed')
-  const raw = JSON.stringify({ schema, fields: checked })
+  const base = options.base == null ? undefined : checkedFields(options.base)
+  const raw = JSON.stringify(base ? { schema, fields: checked, base } : { schema, fields: checked })
   store.setItem(key, raw)
   return raw
 }

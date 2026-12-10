@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef, useState } from 'react'
+import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Profile from './Profile.mjs'
 import { profileStyles as s } from './profileStyles.mjs'
 import { ExportPanel } from '../eksport/ExportPanel.mjs'
@@ -27,7 +27,8 @@ function ActiveProfilePage(props) {
   const root = useRef(null)
   useEffect(() => { root.current?.focus() }, [])
   const [active, setActive] = useState(true)
-  useEffect(() => { live.current = props; return () => { live.current = { enabled: false } } }, [props])
+  // Ordre 3816: layout-effekten kører før barnets effekter, så ProfileGoals aldrig ser den nulstillede reference.
+  useLayoutEffect(() => { live.current = props; return () => { live.current = { enabled: false } } }, [props])
   if (props.enabled !== true || !props.ownerId || props.athlete?.user_id !== props.ownerId) return null
   const close = () => { live.current = { enabled: false }; setActive(false); props.onClose() }
   const getScope = () => {

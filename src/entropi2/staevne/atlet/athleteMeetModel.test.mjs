@@ -79,7 +79,8 @@ test('a missing or entirely missed lift never yields an official total; corrupt 
   assert.equal(summarize(plans(), results).status, 'no-total')
   assert.equal(summarize(plans(), results).sum, 180)
   results.bench[0] = 'good'; results.deadlift[0] = 'good'
+  // Ordre 3781: et løft uden plan er ikke konkurreret; total gælder de konkurrerede løft (som meetResultRow sender).
   const missing = readPlans({ squat: source().squat })
-  assert.deepEqual(summarize(missing, results), { status: 'partial', best: { squat: 180, bench: null, deadlift: null }, sum: 180 })
+  assert.deepEqual(summarize(missing, results), { status: 'total', best: { squat: 180, bench: null, deadlift: null }, sum: 180 })
   assert.deepEqual(summarize(plans(), {}), { status: 'error', best: {}, sum: null })
 })
