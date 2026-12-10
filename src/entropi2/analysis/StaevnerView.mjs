@@ -81,6 +81,15 @@ export function meetChange(row, older) {
 
 const card = { border: '1px solid #414139', borderRadius: 16, padding: 16, marginBottom: 16, minWidth: 0 }
 
+// Ordre 3616: total null med løft viser summen, når alle tre løft findes, ellers "total ikke registreret".
+const totalText = row => {
+  if (row.total !== null) return `Total ${formatHistoryKg(row.total)} kg`
+  if (row.lifts.length === LIFTS.length) {
+    return `Total ${formatHistoryKg(Math.round(row.lifts.reduce((sum, [, value]) => sum + value, 0) * 100) / 100)} kg`
+  }
+  return row.lifts.length > 0 ? 'Total ikke registreret' : null
+}
+
 export function MeetList({ rows }) {
   if (!rows.length) return null
   const h = React.createElement
@@ -90,9 +99,8 @@ export function MeetList({ rows }) {
       ...rows.map((row, i) => h('li', { key: `${row.day}-${row.name}`, style: { padding: '8px 0', borderTop: '1px solid #2c2c26' } },
         h('p', { style: { margin: 0, lineHeight: 1.5 } },
           h('strong', null, developmentDate(row.day)), ` · ${row.name}`),
-        (row.total !== null || row.lifts.length > 0) && h('p', { style: { margin: '4px 0 0', lineHeight: 1.5 } },
-          [row.total !== null ? `Total ${formatHistoryKg(row.total)} kg` : null,
-            ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · ')),
+        row.lifts.length > 0 || row.total !== null ? h('p', { style: { margin: '4px 0 0', lineHeight: 1.5 } },
+          [totalText(row), ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · ')) : null,
         meetChange(row, rows[i + 1]) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, rows[i + 1]))))))
 }
 
