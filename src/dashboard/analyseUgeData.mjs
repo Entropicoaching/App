@@ -56,8 +56,12 @@ function weightDays(rows) {
 
 export function analyseWeekSnapshot(batch) {
   if (!batch) return { state: 'loading' }
-  if (Object.values(batch.sources).some(source => source.state !== 'ready' || source.complete !== true)) return { state: 'error' }
-  return { state: 'ready', complete: true, athleteId: batch.athleteId, asOf: batch.asOf,
+  const usable = source => source?.state === 'ready' && source.complete === true
+  // Ordre 3738: only weight and readiness feed the evaluator, so a failed training or
+  // nutrition read is reported beside the week instead of hiding what read fine.
+  if (!usable(batch.sources.readiness) || !usable(batch.sources.weight)) return { state: 'error' }
+  const failedDomains = ['training', 'nutrition'].filter(domain => !usable(batch.sources[domain]))
+  return { state: 'ready', complete: true, failedDomains, athleteId: batch.athleteId, asOf: batch.asOf,
     daily: batch.sources.readiness.rows.map(row => ({ day: row.logged_date, source: 'athlete_manual',
       sleepHours: row.sleep_hours, energy: row.energy, stress: row.stress })),
     weightDays: weightDays(batch.sources.weight.rows),

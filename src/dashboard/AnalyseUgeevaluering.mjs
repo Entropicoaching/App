@@ -17,6 +17,8 @@ export function AnalyseWeekContent({ enabled = false, athleteId, asOf, batch, re
   const explanation = weight ? getSignalExplanation('hurtig vægtændring') : null
   return h('div', { style: { minWidth: 0, marginBottom: '1rem', color: '#f0f4f1' } },
     h(CoachWeek, { enabled: true, data }),
+    data.failedDomains?.includes('nutrition') && h('p', { role: 'alert', style: { color: '#ff8a8a' } }, 'Kost kunne ikke læses denne uge.'),
+    data.failedDomains?.includes('training') && h('p', { role: 'alert', style: { color: '#ff8a8a' } }, 'Træning kunne ikke læses denne uge.'),
     model.state === 'error' && retry && h('button', { type: 'button', onClick: retry,
       style: { minHeight: 44, padding: 12 } }, 'Prøv ugeevalueringen igen'),
     batch && h('details', null,
