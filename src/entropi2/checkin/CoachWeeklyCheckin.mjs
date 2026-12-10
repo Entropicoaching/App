@@ -25,9 +25,12 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
   const [text, setText] = React.useState('')
   const [status, setStatus] = React.useState({ kind: 'idle' })
   const sending = status.kind === 'sending'
+  // Ordre 3678: to submit i samme tick ser begge sending=false; refen låser straks.
+  const inFlight = React.useRef(false)
   const submit = async event => {
     event?.preventDefault?.()
-    if (sending || !text.trim()) return
+    if (inFlight.current || sending || !text.trim()) return
+    inFlight.current = true
     setStatus({ kind: 'sending' })
     try {
       await send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text })
@@ -35,7 +38,7 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
       setText(current => current === text ? '' : current)
       setStatus({ kind: 'sent' })
       onSent?.()
-    } catch { setStatus({ kind: 'error' }) }
+    } catch { setStatus({ kind: 'error' }) } finally { inFlight.current = false }
   }
   return h('form', { onSubmit: submit, 'data-checkin-svar': '' },
     h('textarea', { value: text, onChange: e => { setText(e.target.value); if (status.kind !== 'sending') setStatus({ kind: 'idle' }) },
