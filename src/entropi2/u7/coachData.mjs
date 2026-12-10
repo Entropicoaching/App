@@ -126,7 +126,7 @@ export async function syncCoachTargets({ client, targets, day }) {
   if (await tableState(client, TARGETS) !== 'ready') return 'missing'
   const dated = await readTargets({ client, athleteIds: current.map(t => t.athlete_id) })
   if (dated.state !== 'ready') return dated.state
-  let wrote = 0
+  let wrote = 0, failed = false
   for (const t of current) {
     const fields = {}
     for (const [field, column] of [['kcal', 'kcal_target'], ['protein_g', 'protein_target']]) {
@@ -134,7 +134,10 @@ export async function syncCoachTargets({ client, targets, day }) {
       if (value === null || value <= 0 || Math.round(value) > (field === 'kcal' ? 20000 : 1000)) continue
       if (targetOn(dated.rows, t.athlete_id, day, field)?.value !== Math.round(value)) fields[field] = Math.round(value)
     }
-    if (Object.keys(fields).length && await appendTarget({ client, athleteId: t.athlete_id, day, fields }) === 'saved') wrote++
+    if (!Object.keys(fields).length) continue
+    const saved = await appendTarget({ client, athleteId: t.athlete_id, day, fields })
+    if (saved === 'saved') wrote++
+    else if (saved === 'error') failed = true
   }
-  return wrote ? 'saved' : 'none'
+  return failed ? 'error' : wrote ? 'saved' : 'none'
 }
