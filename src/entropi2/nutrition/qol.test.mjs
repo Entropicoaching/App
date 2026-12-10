@@ -23,7 +23,7 @@ function fixture(t, options = {}) {
     setItem(key, value) { if (options.writeError) throw Error('synthetic'); writes.push([key, value]); data.set(key, value) },
   }
   const contracts = {
-    load: async () => options.rows || [],
+    load: options.load || (async () => options.rows || []),
     saveWithIdentity: async row => { saves.push(row); return options.save ? options.save(row) : { ok: true, id: 'insert-' + ++serial } },
     remove: async row => { removals.push(row); return options.remove ? options.remove(row) : true },
     update: async () => true,
@@ -172,7 +172,10 @@ test('QOL: new saves replace the undo target; stale button cannot remove either 
 
 test('QOL: failed undo retains diary and can retry only within the original window', async t => {
   let ok = false
-  const f = fixture(t, { remove: async () => ok }); await flush()
+  // 3549: en fejlet sletning genlæser dagen; den falske database har stadig rækken.
+  const db = []
+  const f = fixture(t, { remove: async () => ok, load: async () => db.map(r => ({ ...r })),
+    save: row => { db.push({ ...row, id: 'insert-1' }); return { ok: true, id: 'insert-1' } } }); await flush()
   await f.controller.log(meal, 'one'); await find(f.host, 'button', 'Fortryd').fire('click')
   assert.equal(f.controller.snapshot().logs.length, 1)
   assert.equal(f.controller.snapshot().totals.kcal, meal.kcal)
