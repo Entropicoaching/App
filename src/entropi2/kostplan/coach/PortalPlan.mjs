@@ -94,10 +94,6 @@ function ScopedKostJustering({ options, proposal }) {
     !error && h('p', null, 'Valget gælder kun denne åbne visning. Der gemmes eller aktiveres ingen plan.'))
 }
 
-// 3630: editoren melder op, om en gem eller aktivering er i gang; "Ret denne dag" skifter ikke dato da.
-export const editorLaast = snapshot => Boolean(snapshot?.busy || snapshot?.activationPending)
-export const retDagTilladt = ({ current, laast }) => Boolean(current) && !laast
-
 function ScopedPortalPlan(props) {
   const [opened, setOpened] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
@@ -106,7 +102,6 @@ function ScopedPortalPlan(props) {
   const [extendedRequested, setExtendedRequested] = React.useState(false)
   const [prefill, setPrefill] = React.useState(null)
   const retRef = React.useRef(null)
-  const editorLocked = React.useRef(false)
   // The catalogue choice is made before any editor/controller is constructed.
   // A retained launch callback cannot replace an already opened session.
   const chosen = React.useRef(false)
@@ -283,12 +278,6 @@ function PlanEditor(props) {
   React.useLayoutEffect(() => {
     current.current = true; liveController.current = opened.controller
     return () => { current.current = false }
-  }, [opened.controller])
-  React.useLayoutEffect(() => {
-    const report = () => props.onLock?.(editorLaast(opened.controller.snapshot()))
-    report()
-    const stop = opened.controller.subscribe(report)
-    return () => { stop?.(); props.onLock?.(false) }
   }, [opened.controller])
   return h('div', null,
     h('label', { style: { display: 'grid', gap: '0.25rem' } }, 'Plandato',
