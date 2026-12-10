@@ -200,6 +200,11 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
 }
 
 export const isMealQueued = (athleteId, id) => readMealQueue(athleteId).some(item => item.id === id)
+// 3705: en række, der landede, men også ligger i køen, og som atleten nu har slettet,
+// må ikke sendes igen og genopstå. Kaldes kun efter en bekræftet sletning.
+export function dropQueuedMeal(athleteId, id) {
+  if (isMealQueued(athleteId, id)) writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== id))
+}
 
 function bindOnline() {
   if (onlineBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return

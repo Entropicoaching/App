@@ -2,7 +2,7 @@ import { createNutritionController } from '../../nutrition/controller.mjs'
 import { mountNutrition } from '../../nutrition/view.mjs'
 import { createAthleteDay, mealKey } from './dayModel.mjs'
 import { trackerReceipts, sameLoggedMeal } from './trackerReceipts.mjs'
-import { isMealQueued } from '../../nutrition/maaltidKoe.mjs'
+import { isMealQueued, readMealQueue } from '../../nutrition/maaltidKoe.mjs'
 
 // 3223: fast uuid-formet id for ét planmåltid på én dag (nøglen rummer atlet, dato, plan,
 // revision og måltid). Samme tal på alle enheder; to indsættelser giver 23505, aldrig to rækker.
@@ -109,6 +109,12 @@ export function createTrackedAthleteDay(options = {}) {
       const entry = entries.find(item => item.key === mealKey(athleteId, date, plan, meal.id))
       if (!entry) continue
       if (entry.state === 'pending' && entry.client_id && isMealQueued(athleteId, entry.client_id)) {
+        // 3705: dagens sum skal have køens række med, og readDay kræver en logrække bag
+        // hvert spist måltid. Id'et er kvitteringens nøgle, så den hverken rettes eller slettes.
+        const queued = readMealQueue(athleteId).find(item => item.id === entry.client_id)
+        if (queued?.date !== date || !sameLoggedMeal(queued, entry)) { blockedMeals.push(meal.id); continue }
+        logs.push({ id: entry.key, athlete_id: athleteId, date, meal: queued.meal,
+          kcal: queued.kcal, protein: queued.protein, carb: queued.carb, fat: queued.fat })
         eaten.push({ key: entry.key, meal_id: meal.id, log_id: entry.key, foods: entry.foods })
         continue
       }
