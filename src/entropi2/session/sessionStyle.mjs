@@ -33,6 +33,7 @@ export const sessionStyle = `
 .e2-session textarea {resize:vertical}
 .e2-session [data-e2-tempo] h3 {font-size:16px;margin-bottom:4px}
 .e2-session .hint {font-size:13px;opacity:.75;margin:6px 0}
+.e2-session .as-last {font-size:14px;font-weight:600;margin:6px 0;padding:6px 10px;border-left:4px solid #c8923a;background:rgba(200,146,58,.18);color:inherit;border-radius:4px}
 .e2-session label {display:block;min-width:0}
 .e2-session input,.e2-session textarea,.e2-session select {display:block;width:100%;min-width:0;margin-top:8px;padding:12px;background:#141410;color:#edeae2;border:1px solid #77776b;border-radius:8px}
 .e2-session .steppers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}

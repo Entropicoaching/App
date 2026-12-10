@@ -353,6 +353,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
             line.append(tap(down[0], down[1], () => set(name, down[2](now(name))), 'step', down[3]), lab,
               tap(up[0], up[1], () => set(name, up[2](now(name))), 'step', up[3]))
             fields.append(line)
+            if (name === 'weight' && s.asLast) fields.append(el('p', 'Som sidst: vægten fra sidste gang. Tjek den, før du trykker.', { class: 'as-last', 'data-as-last': 'true' }))
             if (name === 'weight') {
               const plates = el('details', null, { 'data-detail': 'plates', class: 'plate-tool' })
               plates.append(el('summary', 'Skiver'))
