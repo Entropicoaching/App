@@ -269,7 +269,7 @@ export function createSessionController(latest, changed = () => {}) {
       summary: !!session && (finished || (!next && sessionSetTotal(session) > 0)),
       canStart: !!session || !!day?.next, day, input, approveLabel: quickSetLabel(input, suggestion),
       note: noteValue(notes.get(`${selection?.stamp}:${key}`) ?? { text: input.note }),
-      done: sessionLoggedCount(session, logs), total: sessionSetTotal(session), logs }
+      done: sessionLoggedCount(session, (logs || []).filter(row => !row.skipped)), total: sessionSetTotal(session), logs }
   }
   return {
     state,

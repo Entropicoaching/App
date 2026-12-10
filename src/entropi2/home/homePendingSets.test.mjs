@@ -149,7 +149,7 @@ test('pending Home: optimistic rejection and valid confirmed/skipped completion 
     assert.deepEqual([item.status, item.done, item.confirmed, item.skipped],
       ['klaret', 2, skipped ? 1 : 2, skipped ? 1 : 0])
     assert.equal(overview.line, 'Ugen: 1 af 1 pas')
-    assert.equal(state.done, 2)
+    assert.equal(state.done, skipped ? 1 : 2)
     assert.equal(state.summary, true)
   }
 })
