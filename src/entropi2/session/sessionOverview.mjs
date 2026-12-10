@@ -57,7 +57,8 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
     const prescription = sessionPrescription(ex), rest = parsePlannedRest(prescription.restSeconds), tempo = parseTempo(prescription.tempo)
     if (rest.status === 'valid') fold.append(el('p', `Pause: ${rest.label}`))
     else if (rest.status === 'invalid') fold.append(el('p', 'Planlagt pause kan ikke læses'))
-    if (tempo.status === 'valid') fold.append(el('p', `Tempo: ${tempo.notation}`))
+    if (tempo.status === 'valid') fold.append(el('p', `Tempo ${tempo.notation}: ${tempo.phases.map((phase, i) =>
+      `${['sænk', 'pause', 'løft', 'pause'][i]} ${phase.explosive ? 'eksplosivt' : `${phase.seconds} sek.`}`).join(', ')}`))
     if (ex.note) fold.append(el('p', `Fra din coach: ${ex.note}`))
     const slots = el('ol', null, { class: 'overview-sets', 'aria-label': `Sæt i ${ex.name || 'øvelsen'}` })
     const exerciseCounts = { completed: 0, skipped: 0, remaining: 0, unconfirmed: 0 }
