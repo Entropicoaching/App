@@ -341,10 +341,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const vaegtOpsummering = kanVeje ? weightSummary(weight.weightStatus?.state === 'ready' ? weight.weightLogs : [], athleteId, date) : null
   // 3726: en fejlet eller igangværende læsning er ikke "ingen vægt"; uden status (ældre kaldere) er det som før.
   const vaegtLaesning = weight.weightStatus?.state
-  // 3751: en gammel vægt må ikke ligne dagens; "i dag" eller dato som "3. dec.".
+  // 3751: en gammel vægt må ikke ligne dagens; "i dag" eller dato som "3. dec." (3770: fra et andet år med årstal).
   const vaegtLinje = !kanVeje ? '' : vaegtLaesning === 'error' ? 'Vægten kunne ikke hentes.'
     : vaegtLaesning === 'loading' ? 'Henter vægt…'
-      : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg (${vaegtOpsummering.latest.date === date ? 'i dag' : new Date(vaegtOpsummering.latest.date).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', timeZone: 'UTC' })})` : 'Skriv dagens vægt'
+      : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg (${vaegtOpsummering.latest.date === date ? 'i dag' : new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: vaegtOpsummering.latest.date < date.slice(0, 4) ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(vaegtOpsummering.latest.date))})` : 'Skriv dagens vægt'
   const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2 ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg` : ''
   const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
     h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
