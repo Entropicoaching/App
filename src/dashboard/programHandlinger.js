@@ -18,6 +18,8 @@ import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressi
 // langsom telefon; et dobbelttryk gav to uger. Spærren står på modul-niveau
 // (fabrikken kaldes i hvert render), og knappen viser "Kopierer ..." imens.
 let kopiererUge = false
+// 3592: pas fra en fejlet "Kopiér pas", som ikke kunne slettes igen; nøgle kildepas>måluge.
+const halvtKopieretPas = new Map()
 
 export function lavProgramHandlinger({
   coachTabCleanup = false, askConfirm, athleteLogs, athletes, blockPlan, calendarWeeks, exerciseForm,
@@ -458,32 +460,46 @@ export function lavProgramHandlinger({
   }
 
   async function copySessionToWeek(session, targetWeekId) {
+    // 3592: øvelserne skrives i én indsættelse (alt eller intet). Fejler den, slettes det nye pas igen.
+    // Kan det ikke slettes, huskes det, og næste forsøg genbruger det i stedet for at lave et pas mere.
     const targetWeek = weeks.find(w => w.id === targetWeekId)
-    // 3477: største eksisterende plus én, så en kopi efter en sletning ikke deler nummer.
-    const nextOrder = (targetWeek?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
-    const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
-      week_id: targetWeekId,
-      title: session.title,
-      session_order: nextOrder,
-      weekday: session.weekday ?? null,
-    }).select().single()
-    if (sessionError || !newSession) { visSkrivefejl('Passet', sessionError || { message: 'ingen svar' }); return }
-    for (const ex of (session.exercises || [])) {
-      const { error } = await supabase.from('exercises').insert({
-        session_id: newSession.id,
-        name: ex.name,
-        sets: ex.sets,
-        reps: ex.reps,
-        intensity: ex.intensity,
-        note: ex.note,
-        recommended_weight: ex.recommended_weight ?? null,
-        exercise_order: ex.exercise_order,
-      })
-      if (error) {
-        showFlash(`Passet er oprettet, men øvelserne mangler. Tjek ugen og tilføj dem igen.`, 'error')
-        fetchWeeks(selectedAthlete.id)
-        return
-      }
+    const halvKey = `${session.id ?? session.title}>${targetWeekId}`
+    const halvId = halvtKopieretPas.get(halvKey)
+    const fyldt = (targetWeek?.sessions || []).some(s => s.id === halvId && (s.exercises || []).length)
+    const genbrug = halvId && !fyldt ? { id: halvId } : null
+    halvtKopieretPas.delete(halvKey)
+    let newSession = genbrug
+    if (!newSession) {
+      // 3477: største eksisterende plus én, så en kopi efter en sletning ikke deler nummer.
+      const nextOrder = (targetWeek?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
+      const { data, error: sessionError } = await supabase.from('sessions').insert({
+        week_id: targetWeekId,
+        title: session.title,
+        session_order: nextOrder,
+        weekday: session.weekday ?? null,
+      }).select().single()
+      if (sessionError || !data) { visSkrivefejl('Passet', sessionError || { message: 'ingen svar' }); return }
+      newSession = data
+    }
+    const rows = (session.exercises || []).map(ex => ({
+      session_id: newSession.id,
+      name: ex.name,
+      sets: ex.sets,
+      reps: ex.reps,
+      intensity: ex.intensity,
+      note: ex.note,
+      recommended_weight: ex.recommended_weight ?? null,
+      exercise_order: ex.exercise_order,
+    }))
+    const { error } = rows.length ? await supabase.from('exercises').insert(rows) : { error: null }
+    if (error) {
+      const { error: sletFejl } = await supabase.from('sessions').delete().eq('id', newSession.id)
+      if (sletFejl) halvtKopieretPas.set(halvKey, newSession.id)
+      showFlash(sletFejl
+        ? 'Passet blev kun oprettet uden øvelser. Prøv igen, så fyldes samme pas.'
+        : 'Passet blev ikke kopieret. Prøv igen.', 'error')
+      fetchWeeks(selectedAthlete.id)
+      return
     }
     setCopyingSession(null)
     fetchWeeks(selectedAthlete.id)
