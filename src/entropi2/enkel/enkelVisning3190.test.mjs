@@ -87,7 +87,8 @@ test('3190: listen viser ugens pas med planens tal og én "Pas lavet" pr. pas, u
   assert.match(html, /Mandag · Pas 1/); assert.match(html, /Torsdag · Pas 2/)
   assert.match(html, /2 × 5 @ 80 kg · RPE 8/)
   assert.equal(html.match(/data-enkel-pas-lavet/g).length, 2)
-  assert.doesNotMatch(html, /<input|Pause|Godkendt|RPE-vælger/)
+  // Ordre 3843: pausens tekst vises nu; der er stadig intet ur eller nogen knap til pause.
+  assert.doesNotMatch(html, /<input|Start pause|Stop pause|Godkendt|RPE-vælger/)
   const lavet = renderToStaticMarkup(h(EnkelUge, { week: uge, parsePlannedRpe, gem: () => {},
     exerciseLogs: [{ exercise_id: 'e1', set_number: 1 }, { exercise_id: 'e1', set_number: 2 }] }))
   assert.equal(lavet.match(/data-enkel-pas-lavet/g).length, 1)

@@ -5,7 +5,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { senesteBeskedLinjer } from './senesteBesked.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
-import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
+import { lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planLinje, planlagteSaet } from './enkelPas.mjs'
 import { ikkeLavetSaet, gemEllerSpring } from './ikkeLavet.mjs'
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 
@@ -61,6 +61,7 @@ export default function EnkelUge(props) {
         h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
           h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
           h('br'), planLinje(ex, parsePlannedRpe, props.exerciseHistory),
+          h('div', { 'data-enkel-pause': '' }, pauseLinje(ex)),
           ex.note && h('div', { 'data-enkel-note': '', style: { fontStyle: 'italic', marginTop: 2 } }, ex.note)))),
       status === 'venter' ? h('div', { 'data-enkel-venter': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),

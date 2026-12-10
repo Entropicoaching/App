@@ -6,6 +6,9 @@ import { parseInputNumber } from '../../inputValues.js'
 import { PAS_LAVET_NOTE } from '../../exerciseProgress.js'
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
 import { startOfWeek } from '../home/homeModel.mjs'
+import { sessionPrescription } from '../session/sessionPrescription.mjs'
+import { parsePlannedRest } from '../session/tempo/tempoParser.mjs'
+import { standardPauseSeconds } from '../session/standardPause.mjs'
 
 const UGEDAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const antal = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0 }
@@ -45,6 +48,14 @@ export function planLinje(ex, parsePlannedRpe, historik) {
   // Ordre 3353: uden anbefalet vægt vises seneste loggede kg; intet forslag, og intet gemmes.
   const sidst = kg == null ? senesteKg(historik, ex?.name) : null
   return sidst == null ? linje : [linje, `Sidst: ${tal(sidst)} kg`].filter(Boolean).join(' · ')
+}
+
+// Ordre 3843: samme pausetekst som passets oversigt (3837): programmets pause, ellers standardpausen. Enkel har intet ur, så den står altid.
+export function pauseLinje(ex) {
+  const rest = parsePlannedRest(sessionPrescription(ex).restSeconds)
+  if (rest.status === 'valid') return `Pause: ${rest.label}`
+  if (rest.status === 'invalid') return 'Planlagt pause kan ikke læses'
+  return `Pause: ${parsePlannedRest(`${standardPauseSeconds(ex)} sek`).label} (standard)`
 }
 
 // Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
