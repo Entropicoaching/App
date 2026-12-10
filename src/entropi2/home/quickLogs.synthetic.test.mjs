@@ -206,7 +206,7 @@ test('read loading/error never looks like an empty log, and weight reuses parent
 
 
 test('weight panel read error names weight, readiness panel names Dagsform (3492)', t => {
-  const twice = { athlete_id: athlete.id, logged_at: '2026-11-03', weight: 80 }
+  const twice = { athlete_id: athlete.id, logged_at: today, weight: 80 } // 3828: to rækker for i går er tilladt siden 3410, så fejlen kræver to rækker for i dag
   const e = fixture(t, { weightLogs: [twice, { ...twice, weight: 81 }] })
   e.click('Vægt i dag')
   assert.match(e.view.text(), /Vægten kunne ikke hentes sikkert/)
