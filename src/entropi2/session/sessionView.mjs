@@ -7,7 +7,9 @@ import { mobilityPlan } from '../mobility/plan/mobility-plan.mjs'
 import { createSessionController, programStamp } from './sessionModel.mjs'
 import { bindDialog, watchRest } from './sessionDom.mjs'
 import { sessionStyle } from './sessionStyle.mjs'
-import { lastSetLine } from './sessionHistory.mjs'
+import { lastSetLine, lastWeightByName } from './sessionHistory.mjs'
+import { intensityLine, NO_WEIGHT_LINE } from './planIntensity.mjs'
+import { plannedWeight } from '../u6/planWeight.mjs'
 import { sessionForslag } from './sessionForslag.mjs'
 import { sessionSummary } from './sessionSummary.mjs'
 import { sessionComparisons } from './sessionComparison.mjs'
@@ -309,7 +311,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       if (!given(ex.reps)) plan.append(el('p', 'Gentagelser mangler i planen. Bed din coach rette øvelsen.', { role: 'alert' }))
       const prescription = [given(ex.reps) ? `${ex.reps} ${antalOrd(ex.reps, 'gentagelse', 'gentagelser')}` : null,
         given(ex.recommended_weight) ? `${planKg(ex.recommended_weight)} kg` : null,
-        given(ex.intensity) ? `Intensitet: ${ex.intensity}` : null].filter(Boolean)
+        given(ex.intensity) ? intensityLine(ex.intensity) : null].filter(Boolean)
       if (prescription.length) plan.append(el('p', prescription.join(' · '), { class: 'plan' }))
       body.append(plan)
       const tempo = mountTempoView(plan, { enabled: true, ...sessionPrescription(ex), compact: true })
@@ -353,6 +355,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
             line.append(tap(down[0], down[1], () => set(name, down[2](now(name))), 'step', down[3]), lab,
               tap(up[0], up[1], () => set(name, up[2](now(name))), 'step', up[3]))
             fields.append(line)
+            if (name === 'weight' && !s.asLast && plannedWeight(ex) == null && lastWeightByName(p, ex.name) == null) fields.append(el('p', NO_WEIGHT_LINE, { class: 'hint', 'data-no-plan-weight': 'true' }))
             if (name === 'weight') {
               const plates = el('details', null, { 'data-detail': 'plates', class: 'plate-tool' })
               plates.append(el('summary', 'Skiver'))

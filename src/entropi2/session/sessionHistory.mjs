@@ -46,3 +46,16 @@ function latestLine(p, exerciseId, now, rows, ownRow, own = true) {
   const { at, weight, reps, rpe } = latest
   return `Sidst: ${decimal.format(weight)} kg × ${reps} · RPE ${rpe == null ? 'ikke angivet' : decimal.format(rpe)} (${date.format(at)})`
 }
+
+// Ordre 3839: sidste gangs vægt for øvelsens navn (seneste gyldige sæt i p.lastSetsByName), kun til forudfyldning af første sæt.
+export function lastWeightByName(p, name) {
+  if (!p?.athleteId || typeof name !== 'string' || !name.trim() || !p.lastSetsByName) return null
+  let latest = null
+  for (const row of p.lastSetsByName[foldNavn(name.trim())] || []) {
+    if (!row || row.skipped || row._optimistic || (row.athlete_id != null && row.athlete_id !== p.athleteId)) continue
+    const at = Date.parse(row.logged_at), weight = number(row.weight), reps = number(row.reps_completed)
+    if (!Number.isFinite(at) || weight == null || !Number.isSafeInteger(reps) || reps < 1) continue
+    if (!latest || at > latest.at || (at === latest.at && Number(row.set_number) > Number(latest.set))) latest = { at, weight, set: row.set_number }
+  }
+  return latest ? String(latest.weight) : null
+}
