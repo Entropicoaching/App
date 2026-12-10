@@ -11,6 +11,9 @@ export const MIN_ASSESSED_DAYS = 4
 // 3740: fælles regel for "energi nået": inden for 10 % over og under målet. Fast 1e-9 fjerner kun decimalstøj.
 export const kcalIndenForMaal = (kcal, target) => Math.abs(kcal - target) <= target * KCAL_TOLERANCE + 1e-9
 export const WINDOW_DAYS = 14
+// 3758: fælles regel for dagen i dag: den kan tælle som nået, men aldrig som ikke nået, før den er slut.
+// Kostlinjen og "Kostdage mod mål" vurderer kun afsluttede dage (planWindow); ugetællingen med i dag bruger denne.
+export const iDagIkkeVurderet = (date, today, ramt) => date === today && !ramt
 
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0
 const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)

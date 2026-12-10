@@ -2,7 +2,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { kostMaalModel } from './model.mjs'
-import { ugeDageModPlan, kcalIndenForMaal } from '../analysis/kostDageModPlan.mjs'
+import { ugeDageModPlan, kcalIndenForMaal, iDagIkkeVurderet } from '../analysis/kostDageModPlan.mjs'
 import { friUge } from '../kostplan/friPulje.mjs'
 
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
@@ -127,24 +127,27 @@ export function nutritionGoalWeek(props = {}, basis = nutritionBasis(props)) {
   const rest = new Map([...days].filter(([date]) => !planDates.has(date)))
   // Fixed absolute tolerance repairs binary decimal summation noise only.
   // It never scales with the goal or rounds a 0.01 shortfall up to attainment.
-  const count = (key, target) => target === null ? null :
-    [...rest.values()].filter(day => target - day[key] <= 1e-9).length
+  const ramt = { kcal: day => kcalIndenForMaal(day.kcal, model.kcal), protein: day => model.protein - day.protein <= 1e-9 }
   // 3740: energi nået er inden for 10 % over og under målet, som kostplanen og coachens kostlinje (ikke kun på eller over).
-  const kcal = model.kcal === null ? null : [...rest.values()].filter(day => kcalIndenForMaal(day.kcal, model.kcal)).length
-  const protein = count('protein', model.protein)
-  const part = (kcalCount, proteinCount, of) => [['energi', kcalCount], ['protein', proteinCount]]
-    .filter(([, n]) => n !== null).map(([label, n]) => `${label} ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}`).join(' · ')
+  const count = key => model[key] === null ? null : [...rest.values()].filter(ramt[key]).length
+  const kcal = count('kcal'), protein = count('protein')
+  // 3758: i dag uden nået mål (halvt eller ikke logget) står uden for nævneren, så ugen ikke ser dårligere ud om formiddagen.
+  const today = props.today, iPlan = planDates.has(today)
+  const af = (key, of, mod) => of - (iDagIkkeVurderet(today, today, mod ? !iPlan || plan[key].get(today)
+    : iPlan || rest.has(today) && ramt[key](rest.get(today))) ? 1 : 0)
+  const part = (kcalCount, proteinCount, days, mod) => [['energi', kcalCount, af('kcal', days, mod)], ['protein', proteinCount, af('protein', days, mod)]]
+    .filter(([, n, of]) => n !== null && of > 0).map(([label, n, of]) => `${label} ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}`).join(' · ')
   const logged = `${days.size} ${antalOrd(days.size, 'logget dag', 'loggede dage')}`
   if (!planDates.size) {
     if (kcal === null && protein === null) return null
     return { days: days.size, kcal, protein, text: `Seneste 7 dage mod profilens mål: ${part(kcal, protein, 7)} (${logged}).` }
   }
   const hits = map => [...map.values()].filter(Boolean).length
-  const planPart = part(hits(plan.kcal), hits(plan.protein), planDates.size)
+  const planPart = part(hits(plan.kcal), hits(plan.protein), planDates.size, 1) || 'i dag ikke nået endnu'
   const restDays = 7 - planDates.size
   const restPart = restDays > 0 ? part(kcal, protein, restDays) : ''
   // 3171: uden profilmål forsvandt loggede dage uden plan stille; coachen får at vide, at de ikke vurderes.
-  const uvurderet = restDays > 0 && !restPart && rest.size > 0
+  const uvurderet = restDays > 0 && model.kcal === null && model.protein === null && rest.size > 0
     ? `; ${rest.size} ${antalOrd(rest.size, 'logget dag', 'loggede dage')} uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat` : ''
   // 2137: med en fri pulje i ugen kommer basemåltider fulgt og dage med puljen holdt (kun plandage med niveau over 0 %).
   const fri = friUge({ dage: props.planDays, raekker: props.coachNutrition.rows.filter(row => row?.athlete_id === props.athlete.id) })
