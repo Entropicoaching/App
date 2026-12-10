@@ -54,7 +54,7 @@ export function recurringMeals(rows, { athleteId, date } = {}) {
 
 // 3361: meal_templates fra databasen (kun læsning). En skabelon med flere
 // måltider bliver ét måltid med skabelonens navn og summen af makroerne, som
-// Eget måltid. Samme navn og samme måltid som en anden skabelon er én.
+// Eget måltid. Samme måltid (keyOf) er én skabelon, uanset navn (3675).
 export function databaseTemplates(rows, athleteId) {
   if (!Array.isArray(rows) || !validId(athleteId)) return []
   const result = [], seen = new Set()
@@ -66,7 +66,7 @@ export function databaseTemplates(rows, athleteId) {
     const meal = cleanMeal(items.length === 1 ? items[0]
       : { meal: name, ...Object.fromEntries(metrics.map(key => [key, items.reduce((sum, item) => sum + item[key], 0)])) })
     if (!meal) continue
-    const same = name + '\u0000' + keyOf(meal)
+    const same = keyOf(meal)
     if (seen.has(same)) continue
     seen.add(same)
     result.push({ id: 'db:' + row.id, name, meal, source: 'database' })
@@ -75,8 +75,9 @@ export function databaseTemplates(rows, athleteId) {
 }
 
 export function mergeTemplates(local, remote) {
-  const same = new Set(local.map(item => item.name + '\u0000' + keyOf(item.meal)))
-  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + keyOf(item.meal)))]
+  // 3675: samme nøgle som snapshot bruger til forslag; lokale vinder over database.
+  const same = new Set(local.map(item => keyOf(item.meal)))
+  return [...local, ...remote.filter(item => !same.has(keyOf(item.meal)))]
 }
 
 // No browser globals, backend or UI wiring. The assembly supplies storage and

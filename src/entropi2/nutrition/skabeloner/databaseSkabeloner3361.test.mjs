@@ -26,7 +26,7 @@ test('tom tabel og fejl giver kun de lokale skabeloner', () => {
   assert.deepEqual(model.snapshot().templates.map(t => t.name), ['Morgen'])
 })
 
-test('databaseskabeloner flettes uden dubletter: samme navn og samme måltid er én', () => {
+test('databaseskabeloner flettes uden dubletter: samme måltid er én, uanset navn (3675)', () => {
   const local = [{ id: keyOf(oats), name: 'Morgen', meal: oats }]
   const remote = [
     dbRow('t1', 'Morgen', [oats]),
@@ -38,8 +38,8 @@ test('databaseskabeloner flettes uden dubletter: samme navn og samme måltid er 
   ]
   const model = createMealTemplates({ enabled: true, athleteId, date, storage: storage(local), remote })
   const names = model.snapshot().templates.map(t => [t.name, t.source ?? 'lokal'])
-  assert.deepEqual(names, [['Morgen', 'lokal'], ['Grød igen', 'database'], ['Efter træning', 'database']])
-  const combined = model.snapshot().templates[2]
+  assert.deepEqual(names, [['Morgen', 'lokal'], ['Efter træning', 'database']])
+  const combined = model.snapshot().templates[1]
   assert.deepEqual(combined.meal, { meal: 'Efter træning', kcal: 600, protein: 50, carb: 70, fat: 12 })
   assert.deepEqual(model.useTemplate('db:t4'), combined.meal)
 })
