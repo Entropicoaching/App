@@ -17,6 +17,31 @@ const MAANEDER = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.',
 const dato = iso => `${Number(iso.slice(8, 10))}. ${MAANEDER[Number(iso.slice(5, 7)) - 1]}`
 const planlagt = w => /^\d{4}-\d{2}-\d{2}/.test(w?.start_date ?? '') && (w.sessions ?? []).some(s => (s.exercises ?? []).length > 0)
 
+// 3780 (3750 ikke rettet): efter genindlæsning lever kopifejlen ikke længere, og der findes ingen kolonne for en halv uge.
+// copyProgramWeeks lægger pas og øvelser i kildens rækkefølge og stopper ved første fejl. En halv kopi er derfor ugen
+// lige efter kilden (uge nr. +1, start +7 dage, samme blok og noter) med pas og øvelser som et strengt forstykke af kildens.
+const sammeFelter = (a, b, felter) => felter.every(f => (a?.[f] ?? null) === (b?.[f] ?? null))
+export function halvKopi(week, weeks) {
+  const kilde = weeks.find(w => Number(w.week_number) === Number(week.week_number) - 1)
+  if (!kilde || !/^\d{4}-\d{2}-\d{2}/.test(kilde.start_date ?? '')) return false
+  if (addCalendarDays(kilde.start_date.slice(0, 10), 7) !== week.start_date.slice(0, 10)) return false
+  if (!sammeFelter(week, kilde, ['block_name', 'coach_note', 'block_description'])) return false
+  const pas = week.sessions ?? [], kildePas = kilde.sessions ?? []
+  if (pas.length > kildePas.length) return false
+  let mangler = pas.length < kildePas.length
+  for (const [i, s] of pas.entries()) {
+    const k = kildePas[i], ovs = s.exercises ?? [], kildeOvs = k.exercises ?? []
+    if (!sammeFelter(s, k, ['title', 'session_order', 'weekday']) || ovs.length > kildeOvs.length) return false
+    if (!ovs.every((e, j) => sammeFelter(e, kildeOvs[j], ['name', 'sets', 'intensity', 'note', 'exercise_order']))) return false
+    // Kun det sidste kopierede pas kan mangle øvelser; et tidligere kort pas er coachens egen rettelse.
+    if (ovs.length < kildeOvs.length) {
+      if (i !== pas.length - 1) return false
+      mangler = true
+    }
+  }
+  return mangler
+}
+
 // Samme regel som Programs statuslinje (ugeStatusLinje): mandagen efter i dag, og om en planlagt uge dækker den.
 // Knappen tilbydes kun, når kopien lander præcis på den manglende mandag (ellers ville ugen få en forkert dato).
 export function naesteUgeStatus(weeks, today) {
@@ -26,7 +51,8 @@ export function naesteUgeStatus(weeks, today) {
   const uger = weeks.filter(planlagt).map(w => w.start_date.slice(0, 10))
   if (uger.some(start => start <= mandag && mandag <= addCalendarDays(start, 6))) {
     const slut = addCalendarDays(uger.sort().at(-1), 6)
-    return { kind: 'sendt', mandag, text: `Næste uge er sendt, til og med ${dato(slut)}` }
+    const daekker = weeks.filter(w => planlagt(w) && w.start_date.slice(0, 10) <= mandag && mandag <= addCalendarDays(w.start_date.slice(0, 10), 6))
+    return { kind: 'sendt', mandag, delvis: daekker.some(w => halvKopi(w, weeks)), text: `Næste uge er sendt, til og med ${dato(slut)}` }
   }
   const kilde = [...weeks].sort((a, b) => Number(a.week_number) - Number(b.week_number)).at(-1)
   const kanKopiere = planlagt(kilde) && nextWeekStartDate(weeks) === mandag
@@ -59,7 +85,7 @@ function readState(weeks, athleteId) {
 export function NaesteUgeVisning({ status, state, onSend, onRetryRead, onOpenProgram }) {
   if (state.kind === 'readError') return h('div', { role: 'alert', 'data-naeste-uge': 'fejl', style: { ...line, color: '#e0a555' } },
     'Næste uge kunne ikke læses.', h('button', { type: 'button', style: button, onClick: onRetryRead }, 'Prøv igen'))
-  if (state.kind === 'copyError' && state.delvis) return h('div', { role: 'alert', 'data-naeste-uge': 'delvis', style: { ...line, color: '#e0a555' } },
+  if ((state.kind === 'copyError' && state.delvis) || (state.kind !== 'sent' && status?.kind === 'sendt' && status.delvis)) return h('div', { role: 'alert', 'data-naeste-uge': 'delvis', style: { ...line, color: '#e0a555' } },
     'Ugen blev kun delvist sendt. Kontrollér ugen i Program, før du prøver igen.', h('button', { type: 'button', style: link, onClick: onOpenProgram }, 'Ret i Program'))
   if (state.kind === 'sent') return h('div', { role: 'status', 'data-naeste-uge': 'sendt-nu', style: { ...line, color: '#6cba6c' } },
     sendtTekst(state.week), h('button', { type: 'button', style: link, onClick: onOpenProgram }, 'Ret i Program'))
