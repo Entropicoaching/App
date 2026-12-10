@@ -46,8 +46,9 @@ try {
       await besked.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
       const tekst = await besked.count() ? await besked.innerText() : ''
       const hjem = await page.locator('main').first().innerText()
-      if (torsdag) kraev(/Dagen er skiftet, og Hjem er opdateret. Tryk på Start igen./.test(tekst), `${tema} ${vf}: første tryk efter midnat giver dansk linje "${tekst}"`)
-      else kraev(/Intet kommende pas planlagt/.test(hjem) && tekst === '', `${tema} ${vf}: Hjem skifter til "Intet kommende pas planlagt" uden Dagen er skiftet-linjen (fund, se TJEK.md)`)
+      // Ordre 3791: linjen står også, når dagens eneste pas lå i går (intet næste pas); Hjem siger stadig, at intet er planlagt.
+      kraev(/Dagen er skiftet, og Hjem er opdateret. Tryk på Start igen./.test(tekst), `${tema} ${vf}: første tryk efter midnat giver dansk linje "${tekst}"`)
+      if (!torsdag) kraev(/Intet kommende pas planlagt/.test(hjem), `${tema} ${vf}: Hjem siger stadig, at intet pas er planlagt`)
       if (torsdag || tema === 'light') await page.screenshot({ path: join(OUT_DIR, `3759-efter-midnat-${torsdag ? 'to' : 'on'}-${tema}.png`) })
       const nyStart = page.locator('[data-pas-start]')
       if (await nyStart.count()) {

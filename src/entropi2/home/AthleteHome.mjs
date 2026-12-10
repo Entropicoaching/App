@@ -302,6 +302,8 @@ export default function AthleteHome(props) {
       h('h2', { style: s.heading }, programLoading || programError ? 'Dit program'
         : kostKlient ? 'Din kost i dag'
         : target?.session.title || (target ? 'Træning' : holiday ? `Du er på ferie til ${holiday.until}` : labels[model.kind] || labels.missing)),
+      // Ordre 3791: linjen står uden for target-grenen; ligger dagens eneste pas i går, er der intet næste pas efter skiftet.
+      dagSkiftet && canStart && !staleWeek && h('p', { role: 'status', style: s.text, 'data-dag-skiftet': '' }, 'Dagen er skiftet, og Hjem er opdateret. Tryk på Start igen.'),
       target ? h('div', null,
         // Ordre 3050: pas i en uge, der ikke er begyndt, får dag og dato; første uge også én linje om ugens start.
         kommende ? h('p', { style: s.text, 'data-kommende-dato': '' }, kommende.dag)
@@ -315,7 +317,7 @@ export default function AthleteHome(props) {
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
           : 'En ny uge er startet. Genindlæs siden for at registrere passet.')
           : !canStart ? h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')
-          : dagSkiftet && h('p', { role: 'status', style: s.text, 'data-dag-skiftet': '' }, 'Dagen er skiftet, og Hjem er opdateret. Tryk på Start igen.')),
+          : null),
         // Ordre 2848: antal sæt og ugetal står i én linje under Start.
         (model.logged != null || week?.line) && h('p', { style: { ...s.text, margin: '8px 0 0' }, ...(week?.line ? { 'data-week-sessions': '' } : {}) },
           [model.logged != null ? `${model.logged} af ${model.total} sæt klaret` : null, week?.line].filter(Boolean).join(' · ')),
