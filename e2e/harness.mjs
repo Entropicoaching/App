@@ -42,6 +42,10 @@ function waitForHttp(url, timeoutMs = 30000) {
 
 // Starter `vite` i e2e-mode (læser .env.e2e, se vite's egen env-mode-regel)
 // på en fast port, så .env.e2e kan pege på en kendt VITE_SUPABASE_URL.
+// Opstartsgraensen kan saettes med E2E_VITE_START_MS (standard 120 s), fordi en
+// presset maskine med mange baner kan bruge laengere end 30 s paa vite.
+const VITE_START_MS = Number(process.env.E2E_VITE_START_MS) > 0 ? Number(process.env.E2E_VITE_START_MS) : 120000
+
 export async function startVite() {
   // Kør vites egen JS-indgang direkte med node (i stedet for .bin/vite.cmd) —
   // undgår både "spawn EINVAL" for .cmd-shims på Windows og den uescaperede
@@ -51,14 +55,15 @@ export async function startVite() {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  const startedAt = Date.now()
   let out = ''
   child.stdout.on('data', d => { out += d })
   child.stderr.on('data', d => { out += d })
   try {
-    await waitForHttp(APP_URL, 30000)
+    await waitForHttp(APP_URL, VITE_START_MS)
   } catch (err) {
     child.kill()
-    throw new Error(`vite dev-server startede ikke: ${err.message}\n${out}`)
+    throw new Error(`vite dev-server startede ikke efter ${Date.now() - startedAt} ms (graense ${VITE_START_MS} ms, saet E2E_VITE_START_MS): ${err.message}\n${out}`)
   }
   return {
     child,
