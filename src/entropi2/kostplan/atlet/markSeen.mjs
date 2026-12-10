@@ -37,3 +37,16 @@ export async function markSentWeekSeen({ client, athleteId, date }) {
     return { written: 0 }
   }
 }
+
+// 3597: set-mærket pr. viste planversion. En gensendt dag giver en ny version, mens Kost er åben;
+// den markeres, når den står synligt. Samme version skriver højst én gang pr. åbning.
+export function markOncePerVersion(write) {
+  const done = new Set()
+  return revision => {
+    const key = typeof revision === 'string' && revision ? revision : ''
+    if (done.has(key)) return false
+    done.add(key)
+    void write()
+    return true
+  }
+}

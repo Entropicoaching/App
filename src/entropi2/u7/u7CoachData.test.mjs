@@ -229,3 +229,43 @@ test('Ordre 1679: dagslinjen gentager ikke en smerte, som rækkens grund allered
   const udenSted = [{ athlete_id: A, logged_date: day, pain: 6 }]
   assert.equal(dayNumbersLine(udenSted, day, [painFromDaily(udenSted, day).reason]), null)
 })
+
+test('3571: fejlende synkronisering af coachens mål vises og prøves igen ved tryk, uden løkke', async () => {
+  const { createElement: h, act } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const { useTargetSync, TargetSyncNotice } = await import('./CoachWeekTarget.mjs')
+  const { sessionReactDocument } = await import('../session/sessionQuickSetReactDom.mjs')
+  const flush = () => new Promise(resolve => setImmediate(resolve))
+  const f = fakeBackend({ tables: { nutrition_targets_v1: [] } })
+  let fail = true, inserts = 0
+  const client = { from(table) {
+    const b = f.client.from(table)
+    return table === 'nutrition_targets_v1' ? { ...b, insert: row => { inserts++; return fail ? Promise.resolve({ data: null, error: { code: '500', message: 'synthetic' } }) : b.insert(row) } } : b
+  } }
+  assert.equal(await syncCoachTargets({ client, targets: [{ athlete_id: A, kcal_target: 2800, protein_target: 180 }], day }), 'error')
+  inserts = 0
+  const targets = [{ athlete_id: A, kcal_target: 2800, protein_target: 180 }]
+  let sync
+  function Probe() { sync = useTargetSync({ enabled: true, client, targets, day }); return h(TargetSyncNotice, { sync }) }
+  const doc = sessionReactDocument(), host = doc.createElement('div'); doc.body.append(host)
+  const prior = ['window', 'IS_REACT_ACT_ENVIRONMENT'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)])
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: doc.defaultView })
+  Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { configurable: true, value: true })
+  const root = createRoot(host)
+  try {
+  await act(async () => { root.render(h(Probe)); await flush() })
+  assert.match(host.textContent, /Prøv igen/)
+  assert.match(host.textContent, /Atletens kostmål kunne ikke gemmes/)
+  assert.equal(inserts, 1, 'ét forsøg, ingen løkke')
+  await act(async () => { root.render(h(Probe)); await flush() })
+  assert.equal(inserts, 1, 'ny visning uden ændring prøver ikke af sig selv i løkke')
+  fail = false
+  await act(async () => { sync.retry(); await flush() })
+  assert.equal(inserts, 2)
+  assert.doesNotMatch(host.textContent, /kunne ikke gemmes/)
+  assert.deepEqual(f.db.nutrition_targets_v1.map(r => [r.athlete_id, r.kcal, r.protein_g]), [[A, 2800, 180]])
+  } finally {
+    await act(async () => { root.unmount() })
+    for (const [k, d] of prior) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]
+  }
+})
