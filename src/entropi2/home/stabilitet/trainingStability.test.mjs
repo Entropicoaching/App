@@ -48,9 +48,11 @@ test('partial, skipped, pending and conflicting records have distinct outcomes',
   assert.equal(conflict.line, null)
 })
 
-test('only confirmed in-week, non-future, matching-athlete logs count', () => {
+// Ordre 3710: ugens exercise_id afgør ugen, så et sæt logget før start_date (flyttet uge) tæller.
+test('only confirmed, non-future, matching-athlete logs on the week exercises count', () => {
+  assert.equal(project({ exerciseLogs: [log(), log(0, 2, { logged_at: '2026-11-01T10:00:00Z' })] }).weeks[3].completed, 1)
   for (const extra of [{ athlete_id: 'synthetic-other' }, { _optimistic: true },
-    { logged_at: '2026-11-01T10:00:00Z' }, { logged_at: '2026-11-03T13:00:00Z' },
+    { logged_at: '2026-11-03T13:00:00Z' },
     { logged_at: '2026-11-09T10:00:00Z' }, { logged_at: 'bad' },
     { logged_at: '2026-11-02' }, { set_number: 3 }, { set_number: '2' }]) {
     assert.equal(project({ exerciseLogs: [log(), log(0, 2, extra)] }).weeks[3].completed, 0)
