@@ -49,13 +49,16 @@ export function planLinje(ex, parsePlannedRpe, historik) {
 
 // Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
 // Ugens start er den samme som Hjems (startOfWeek i homeModel).
+// Ordre 3785: en uge, der starter efter i dag (næste uge låst op tidligt), har kun kommende pas, også pas uden ugedag.
 export function pasDag(session, week, allWeeks, now) {
   try {
     const dag = session?.weekday
     const today = calendarDay(now)
-    if (!Number.isInteger(dag) || dag < 0 || dag > 6 || !today || !week) return null
+    if (!session || !today || !week) return null
     const start = startOfWeek(Array.isArray(allWeeks) ? allWeeks : [week], week, week, today)
-    if (!start || start > today || addCalendarDays(start, 6) < today) return null
+    if (start && start > today) return 'kommer'
+    if (!Number.isInteger(dag) || dag < 0 || dag > 6) return null
+    if (!start || addCalendarDays(start, 6) < today) return null
     const dato = addCalendarDays(start, dag)
     return dato === today ? 'idag' : dato > today ? 'kommer' : null
   } catch { return null }
