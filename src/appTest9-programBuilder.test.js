@@ -170,6 +170,15 @@ test('APP-TEST9 ukendt ugekopi skriver intet', async () => {
   assert.deepEqual(f.calls, [])
 })
 
+test('APP-TEST9 3749 tidlig retur fra gammel ugekopi giver false så kopifokus nulstilles', async () => {
+  const ukendt = setup({ programCopyEnabled: false })
+  assert.equal(await ukendt.h.copyWeek('ukendt'), false)
+  const f = setup({ programCopyEnabled: false, weeks: [wk('u1', 1, [], { start_date: '2026-12-28' })] })
+  const [foerste, anden] = await Promise.all([f.h.copyWeek('u1'), f.h.copyWeek('u1')])
+  assert.equal(foerste, true)
+  assert.equal(anden, false)
+})
+
 test('APP-TEST9 dobbelt ugekopi under samme ventende kald opretter kun én uge', async () => {
   const f = setup({ weeks: [wk('u1', 1, [], { start_date: '2026-12-28' })] })
   await Promise.all([f.h.copyWeek('u1'), f.h.copyWeek('u1')])
