@@ -26,14 +26,34 @@ const step = { ...s.secondary, marginTop: 0, minWidth: 0, padding: 0 }
 // Ordre 2035f: kun "Start dagens pas" er amber på Hjem; kortets egne handlinger er sekundære knapper.
 const primary = { ...s.secondary, marginTop: 0, minHeight: 48 }
 
-// 3172: en vægt, der ikke nåede frem, ligger lokalt pr. atlet til den er sendt (kun dagens; ældre droppes).
+// 3172: en vægt, der ikke nåede frem, ligger lokalt pr. atlet til den er sendt (med sin dag; se 3591 nedenfor).
 const offlineKey = athleteId => `entropi_offline_weight:${athleteId}`
 const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
-export function readOfflineWeight(athleteId) {
-  try { const v = JSON.parse(store()?.getItem(offlineKey(athleteId)) ?? 'null'); return v && typeof v.value === 'string' && typeof v.day === 'string' ? v : null } catch { return null }
+// 3619: køen har én plads pr. atlet og dato (en liste); det gamle format med ét objekt læses stadig.
+const validWeight = v => v && typeof v.value === 'string' && typeof v.day === 'string'
+export function readOfflineWeights(athleteId) {
+  try {
+    const v = JSON.parse(store()?.getItem(offlineKey(athleteId)) ?? 'null')
+    const byDay = new Map((Array.isArray(v) ? v : [v]).filter(validWeight).map(w => [w.day, { day: w.day, value: w.value }]))
+    return [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
+  } catch { return [] }
 }
-function keepOfflineWeight(athleteId, day, value) { try { store()?.setItem(offlineKey(athleteId), JSON.stringify({ day, value })) } catch { /* intet lager: beskeden står stadig */ } }
-function forgetOfflineWeight(athleteId) { try { store()?.removeItem(offlineKey(athleteId)) } catch { /* intet lager */ } }
+export function readOfflineWeight(athleteId) { return readOfflineWeights(athleteId)[0] ?? null }
+function writeOfflineWeights(athleteId, list) {
+  try { if (list.length) store()?.setItem(offlineKey(athleteId), JSON.stringify(list)); else store()?.removeItem(offlineKey(athleteId)) } catch { /* intet lager: beskeden står stadig */ }
+}
+function keepOfflineWeight(athleteId, day, value) { writeOfflineWeights(athleteId, [...readOfflineWeights(athleteId).filter(w => w.day !== day), { day, value }].sort((a, b) => (a.day < b.day ? -1 : 1))) }
+function forgetOfflineWeight(athleteId, day) { writeOfflineWeights(athleteId, readOfflineWeights(athleteId).filter(w => w.day !== day)) }
+// 3591: en vægt fra i går (op til en uge tilbage) sendes med sin egen dato i stedet for at blive slettet stille.
+const SEND_DAGE = 7
+const dayMs = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN }
+const sendableDay = (day, today) => day === today || (day < today && dayMs(today) - dayMs(day) <= SEND_DAGE * 86400000)
+// 3619: ældre end en uge droppes; den ældste ventende dag står i beskeden og sendes først.
+function nextOfflineWeight(athleteId, today) {
+  const list = readOfflineWeights(athleteId), keep = list.filter(w => sendableDay(w.day, today))
+  if (keep.length !== list.length) writeOfflineWeights(athleteId, keep)
+  return keep[0] ? { ...keep[0], athleteId, retry: true } : null
+}
 
 export default function TodayCard(props) {
   const { athlete, today } = props
@@ -109,15 +129,18 @@ export default function TodayCard(props) {
       : p.readinessInput?.energy === pending.input.energy && p.readinessInput?.motivation === pending.input.motivation
     if (!ready) return
     sent.current = pending
+    // 3573: en genafsendelse må ikke rette dagens række; værten slår den op, også før weightLogs er hentet.
+    // 3591: en vægt fra en tidligere dag sendes med sin dato (dag); dagens genafsendelse er uændret.
+    const resend = pending.day && pending.day !== p.today ? { genafsendelse: true, dag: pending.day } : { genafsendelse: true }
     // 3572: afvist af værtens vagt (en vejning er allerede på vej) er ikke en netfejl og lægges ikke i offlinekøen.
     let afvist = false
-    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
+    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.(pending.resend ? resend : undefined) : p.saveReadiness?.())
       .then(result => { afvist = pending.kind === 'weight' && result === 'afvist' }, () => {})
       .finally(() => {
         if (sent.current !== pending) return
         setPending(null)
         if (afvist) { setWeightRejected(true); return }
-        if (pending.kind === 'weight') { setWeightRejected(false); setWeightCheck({ value: pending.value }) }
+        if (pending.kind === 'weight') { setWeightRejected(false); setWeightCheck({ value: pending.value, day: pending.day }) }
       })
   }, [pending, props.weightInput, props.readinessInput])
   // 3172: værtens logWeight rydder feltet ved succes og viser ellers kun en flash, som Hjem ikke viser.
@@ -126,31 +149,35 @@ export default function TodayCard(props) {
     if (!weightCheck || !athleteId) return
     setWeightCheck(null)
     const ok = latest.current.weightInput === ''
-    if (ok) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
-    keepOfflineWeight(athleteId, today, weightCheck.value)
-    setWeightOffline({ value: weightCheck.value, athleteId, day: today })
+    const day = weightCheck.day ?? today
+    // 3619: kun den sendte dag glemmes; en anden dag i køen venter stadig og sendes som den næste.
+    if (ok) { forgetOfflineWeight(athleteId, day); setWeightOffline(current => !current || current.day === day ? nextOfflineWeight(athleteId, today) : current); return }
+    keepOfflineWeight(athleteId, day, weightCheck.value)
+    setWeightOffline({ value: weightCheck.value, athleteId, day })
+    // 3591: gårsdagens tal må ikke blive stående i dagens felt, hvor et tryk på Gem ville gemme det på i dag.
+    if (day !== today) latest.current.setWeightInput?.('')
   }, [weightCheck, props.weightInput, athleteId, today])
   React.useEffect(() => {
     if (!athleteId || !today) return
-    const saved = readOfflineWeight(athleteId)
-    if (saved?.day === today) setWeightOffline({ value: saved.value, athleteId, day: today, retry: true })
-    else if (saved) forgetOfflineWeight(athleteId)
+    const next = nextOfflineWeight(athleteId, today)
+    if (next) setWeightOffline(next)
   }, [athleteId, today])
-  const offlineValue = weightOffline?.athleteId === athleteId && weightOffline?.day === today ? weightOffline.value : null
+  const offlineDay = weightOffline?.athleteId === athleteId && sendableDay(weightOffline?.day, today) ? weightOffline.day : null
+  const offlineValue = offlineDay ? weightOffline.value : null
   const resendWeight = React.useCallback(() => {
     const p = latest.current
     if (!offlineValue || p.sessionReadOnly || typeof p.setWeightInput !== 'function' || typeof p.logWeight !== 'function') return
     // 3546: har dagen fået en vægt siden (fx via Kost), ville genafsendelsen rette den nyere række til den gamle værdi.
-    if (weightDone(p.weightLogs, athleteId, today)) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
+    if (weightDone(p.weightLogs, athleteId, offlineDay)) { forgetOfflineWeight(athleteId, offlineDay); setWeightOffline(nextOfflineWeight(athleteId, p.today)); return }
     p.setWeightInput(offlineValue)
-    setPending(current => current ?? { kind: 'weight', value: offlineValue })
-  }, [offlineValue, athleteId, today])
+    setPending(current => current ?? { kind: 'weight', value: offlineValue, resend: true, day: offlineDay })
+  }, [offlineValue, offlineDay, athleteId])
   // 3546: kommer dagens vægt ind ad en anden vej, er den lokale kopi forældet; den glemmes, og beskeden forsvinder.
-  const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, today)
+  const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, offlineDay)
   React.useEffect(() => {
     if (!doneElsewhere) return
-    forgetOfflineWeight(athleteId); setWeightOffline(null)
-  }, [doneElsewhere, athleteId])
+    forgetOfflineWeight(athleteId, offlineDay); setWeightOffline(nextOfflineWeight(athleteId, today))
+  }, [doneElsewhere, athleteId, offlineDay, today])
   // Sendes igen én gang, når kortet åbner med en gemt vægt, og hver gang nettet kommer tilbage; ikke i ring ved serverfejl.
   React.useEffect(() => {
     if (!offlineValue || !weightOffline?.retry) return
@@ -231,7 +258,7 @@ export default function TodayCard(props) {
       pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt'),
     weightRejected && pending?.kind !== 'weight' ? h('p', { role: 'alert', style: hint, 'data-u5-weight-afvist': '' }, 'Din vægt er allerede på vej. Vent et øjeblik, og se så, om den står gemt.') : null,
     offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
-      h('p', { role: 'alert', style: hint }, `${offlineValue} kg er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
+      h('p', { role: 'alert', style: hint }, `${offlineValue} kg${offlineDay !== today ? ` fra ${shortDate(offlineDay)}` : ''} er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
       h('button', { type: 'button', style: { ...s.secondary, marginTop: 8 }, disabled: busy, onClick: resendWeight }, 'Prøv igen')) : null,
     badWeight
       ? h('p', { role: 'alert', style: hint }, `${VAEGT_TJEK_TEKST}. Skriv din vægt i kg mellem ${KG_MIN} og ${KG_MAX}, fx 82,5.`)
