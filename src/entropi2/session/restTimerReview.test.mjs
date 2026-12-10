@@ -45,7 +45,7 @@ test('independent accumulated-active-time oracle: 12,000 deterministic timer act
         } else if (operation === 2) {
           button(f.view.node, '+30 s').click(); allowance += 30000
         } else if (operation === 3) {
-          button(f.view.node, 'Nulstil').click(); allowance = seconds * 1000; consumed = 0; suspended = false
+          button(f.view.node, 'Start pausen forfra').click(); allowance = seconds * 1000; consumed = 0; suspended = false
         } else f.update()
         const expected = Math.ceil((allowance - consumed) / 1000)
         assert.equal(f.text(), `${Math.floor(expected / 60)}:${String(expected % 60).padStart(2, '0')}`, `run ${run}, step ${step}`)
@@ -74,7 +74,7 @@ test('latest confirmed timestamp wins independently of input ordering; edits can
 test('hidden timer cannot vibrate or respond to retained controls; dispose is terminal', () => {
   const f = fixture(1)
   f.state.logs = [f.confirm()]; f.update()
-  const reset = button(f.view.node, 'Nulstil')
+  const reset = button(f.view.node, 'Start pausen forfra')
   f.state.open = false; f.update(); f.advance(5000)
   reset.click(); assert.equal(f.signals.length, 0); assert.equal(f.callbacks.size, 0)
   f.state.open = true; f.update()

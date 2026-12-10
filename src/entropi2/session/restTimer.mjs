@@ -53,7 +53,7 @@ export function createRestTimer(doc, clock = globalThis) {
     if (paused == null) paused = left()
     else { deadline = now() + paused; paused = null }
   })
-  const reset = action('Nulstil', () => {
+  const reset = action('Start pausen forfra', () => {
     deadline = now() + duration * 1000; paused = null; signalled = false
   })
   const extend = action('+30 s', () => {

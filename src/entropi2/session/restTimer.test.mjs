@@ -64,7 +64,7 @@ for (const [prescription, expected] of [
       assert.equal(f.rest().querySelector('[role="status"]').getAttribute('aria-live'), 'polite')
       if (prescription.restSeconds === 'bad' || prescription.restSeconds === -1)
         assert.match(f.rest().textContent, /kan ikke læses.*standardpause/)
-      for (const label of ['Pause', 'Nulstil', '+30 s']) {
+      for (const label of ['Pause', 'Start pausen forfra', '+30 s']) {
         const control = button(f.rest(), label)
         assert.equal(control.tagName, 'button'); assert.equal(control.getAttribute('type'), 'button')
       }
@@ -89,7 +89,7 @@ test('pause/resume, repeated extension, reset and next confirmation preserve fra
     assert.match(f.rest().textContent, /0:01/)
     f.advance(1); assert.match(f.rest().textContent, /0:00/); assert.equal(f.timers.size, 0)
     button(f.rest(), '+30 s').click(); assert.match(f.rest().textContent, /0:30/)
-    f.advance(5000); button(f.rest(), 'Nulstil').click()
+    f.advance(5000); button(f.rest(), 'Start pausen forfra').click()
     assert.match(f.rest().textContent, /1:00/)
     button(f.rest(), 'Pause').click(); await f.save()
     assert.match(f.rest().textContent, /1:00/); assert.ok(button(f.rest(), 'Pause'))
@@ -110,7 +110,7 @@ test('zero gives one quiet signal per run; absent, denied and throwing vibration
       f.advance(100000); f.view.update(); f.view.update()
       assert.equal(f.rest().querySelector('[role="status"]'), status)
       assert.equal(calls, vibrate ? 1 : 0); assert.equal(f.timers.size, 0)
-      button(f.rest(), 'Nulstil').click(); f.advance(1000)
+      button(f.rest(), 'Start pausen forfra').click(); f.advance(1000)
       assert.equal(calls, vibrate ? 2 : 0)
     } finally { f.view.dispose() }
   }
