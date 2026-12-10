@@ -18,9 +18,10 @@ function between(text, start, end) {
 }
 function pure(args, body) {
   assert.doesNotMatch(body, /\b(?:supabase|await|fetch|setTimeout|process)\b/)
-  const names = ['parseInputNumber', 'nutritionValues', 'finiteTotal', 'calendarTime']
+  // Ordre 3390: afvisning viser nu en besked; kopierne får en tavs showFlash.
+  const names = ['parseInputNumber', 'nutritionValues', 'finiteTotal', 'calendarTime', 'showFlash']
   const fn = new Function(...names, ...args, body)
-  return (...values) => fn(parseInputNumber, nutritionValues, finiteTotal, calendarTime, ...values)
+  return (...values) => fn(parseInputNumber, nutritionValues, finiteTotal, calendarTime, () => {}, ...values)
 }
 function copies(k = kost, s = shared, w = weight) {
   k = k.replace(/\r\n/g, '\n'); s = s.replace(/\r\n/g, '\n'); w = w.replace(/\r\n/g, '\n')

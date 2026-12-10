@@ -78,9 +78,9 @@ export function lavBeskederOgVaegt({
   // rækker samme dag. Vagten ligger nu i funktionen (pr. atlet, på tværs af fabrikkens genbygninger), og
   // findes dagens række ikke i den hentede liste (hentning i gang eller fejlet), slås den op før insert.
   async function logWeight() {
-    if (!weightInput || !athlete) return
+    if (!athlete) return
     const weight = parseInputNumber(weightInput)
-    if (weight === null || weight <= 0) return
+    if (weight === null || weight <= 0) { showFlash('Skriv et gyldigt tal', 'error'); return }
     // Ordre 3234 (F27): en tastefejl som 850 kg gemmes aldrig; værdien bliver i feltet, så atleten kan rette den.
     // Grænserne står her og ikke som import: lukkede prøve-loadere tillader ingen ny import (samme tal som src/vaegtGraense.mjs).
     if (weight < 30 || weight > 250) { showFlash('Tjek tallet. Vægten skal være mellem 30 og 250 kg.', 'error'); return }
