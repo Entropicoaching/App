@@ -73,16 +73,17 @@ test('Kropsvægt: feltet er forudfyldt med seneste vægt, kan skrives i, og ±0,
 })
 
 test('U5 2/4: dagsform gemmes på ét energitryk efter 5 sekunders fortryd, resten fra seneste række', gate, async () => {
-  const writes = [], m = await mount(h(hostFor(writes)))
+  const writes = [], m = await mount(h(hostFor(writes, { u5GraceMs: 400 })))
   try {
     await tap(m.host, '4')
     assert.match(m.text(), /Energi 4 gemmes om 5 sek\./)
     await tap(m.host, 'Fortryd')
-    await act(async () => new Promise(r => setTimeout(r, 40)))
+    // Fortryd standser fristen: vent længere end den og se, at intet skrives.
+    await act(async () => new Promise(r => setTimeout(r, 600)))
     assert.deepEqual(writes, [])
     await tap(m.host, '3')
-    await act(async () => new Promise(r => setTimeout(r, 40)))
-    await act(async () => new Promise(r => setTimeout(r, 0)))
+    // Vent på selve skrivningen (ikke på et ur), så last ikke gør prøven rød.
+    for (let i = 0; i < 100 && !writes.length; i++) await act(async () => new Promise(r => setTimeout(r, 50)))
     assert.deepEqual(writes, [['readiness_logs', { sleep: '', energy: '3', motivation: '4', stress: '2', soreness: '3', soreZones: [] }]])
     assert.match(m.text(), /Klaret: dagsform ✓/)
   } finally { await m.done() }
