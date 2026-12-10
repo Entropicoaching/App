@@ -23,12 +23,9 @@ const kbh = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', ye
 const sendtDag = value => { const ms = Date.parse(value); return Number.isFinite(ms) ? kbh.format(new Date(ms)) : null }
 const positiv = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
-// Ren model: rækkerne fra de tre tabeller bliver til 7 dage, status og en låsegrund.
-export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart, from = null }) {
-  if (!identifier(athlete?.id) || !day(today)) fail()
-  const targets = { kcal: positiv(Number(athlete.kcal_target)), protein: positiv(Number(athlete.protein_target)) }
-  // Arkiverede planer kan ikke godkendes og indgår ikke.
-  const perPlan = plans.filter(p => p.athlete_id === athlete.id && uuid(p.id) && day(p.valid_from) && p.status !== 'arkiveret').map(p => {
+// Arkiverede planer kan ikke godkendes og indgår ikke.
+const planer = (plans, versions, approvals, athlete) =>
+  plans.filter(p => p.athlete_id === athlete.id && uuid(p.id) && day(p.valid_from) && p.status !== 'arkiveret').map(p => {
     const own = versions.filter(v => v.plan_id === p.id).sort((a, b) => b.version_no - a.version_no)
     const latest = own[0]
     if (!latest) return null
@@ -41,24 +38,57 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null,
       sentAt: latestApproval ? Date.parse(latestApproval.approved_at) : NaN, createdAt: Date.parse(latest.created_at) }
   }).filter(Boolean)
-  // Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
-  // 3434: starter et løb ved læsevinduets første dag (from), kan forslagets første dage være skåret
-  // væk. Så regnes ugerne bagfra fra løbets sidste dag, så et forslag på flere uger beholder sine uger.
+
+// Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
+// 3434: starter et løb ved læsevinduets første dag (from), kan forslagets første dage være skåret
+// væk. Så regnes ugerne bagfra fra løbets sidste dag, så et forslag på flere uger beholder sine uger.
+// 3834: to forslag med samme startdag (fx en kopi, hvor det gamle udkast ikke blev arkiveret) viser det nyeste.
+const weekDates = w => Array.from({ length: 7 }, (_, i) => plusDage(w.start, i))
+function ugerAf(perPlan, from) {
   const weeks = []
   for (const batch of new Set(perPlan.map(x => x.batch))) {
-    const dates = [...new Set(perPlan.filter(x => x.batch === batch).map(x => x.plan.valid_from))].sort()
+    const own = perPlan.filter(x => x.batch === batch)
+    const dates = [...new Set(own.map(x => x.plan.valid_from))].sort()
+    const nyest = Math.max(...own.map(x => x.createdAt).filter(Number.isFinite), -Infinity)
     for (let i = 0; i < dates.length; i++) {
       if (i && dates[i - 1] === plusDage(dates[i], -1)) continue
       let n = 1
       while (dates.includes(plusDage(dates[i], n))) n++
       const skaaret = day(from) && dates[i] <= from ? n % 7 : 0
-      for (let k = skaaret; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k) })
+      for (let k = skaaret; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k), nyest })
     }
   }
+  return weeks.sort((a, b) => a.start.localeCompare(b.start) || b.nyest - a.nyest)
+}
+
+// 3834: "Start fra sidste uge". Kilden er den seneste uge, hvor alle 7 dage er hos atleten; pr. dag den seneste
+// godkendelse (den atleten ser). Målet er ugen efter, så længe den ikke er forbi. Er alle målets dage allerede
+// sendt, er der intet at starte. drafts tæller målets usendte planer, som kun erstattes efter coachens ja.
+export function copyModel({ plans = [], versions = [], approvals = [], athlete, today, from = null }) {
+  if (!identifier(athlete?.id) || !day(today)) fail()
+  const perPlan = planer(plans, versions, approvals, athlete)
+  const hosAtlet = date => perPlan.filter(x => x.sent && x.plan.valid_from === date)
+    .sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null
+  const kilde = ugerAf(perPlan, from).filter(w => weekDates(w).every(hosAtlet)).at(-1)
+  if (!kilde) return null
+  const start = plusDage(kilde.start, 7)
+  const dates = weekDates({ start })
+  if (dates[6] < today || dates.every(hosAtlet)) return null
+  // Kun planer, der aldrig har været hos atleten, kan arkiveres; en arkiveret godkendt plan forsvinder hos atleten.
+  const drafts = perPlan.filter(x => !x.everSent && x.plan.status === 'forslag' && dates.includes(x.plan.valid_from))
+  return { source: { start: kilde.start, end: plusDage(kilde.start, 6) }, start, end: dates[6],
+    days: dates.map(date => ({ date, from: hosAtlet(plusDage(date, -7)).latest.id })),
+    drafts: new Set(drafts.map(x => x.plan.valid_from)).size, draftPlanIds: drafts.map(x => x.plan.id) }
+}
+
+// Ren model: rækkerne fra de tre tabeller bliver til 7 dage, status og en låsegrund.
+export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart, from = null }) {
+  if (!identifier(athlete?.id) || !day(today)) fail()
+  const targets = { kcal: positiv(Number(athlete.kcal_target)), protein: positiv(Number(athlete.protein_target)) }
+  const perPlan = planer(plans, versions, approvals, athlete)
+  const weeks = ugerAf(perPlan, from)
   const inWeek = (w, date) => perPlan.filter(x => x.batch === w.batch && x.plan.valid_from === date)
-  const weekDates = w => Array.from({ length: 7 }, (_, i) => plusDage(w.start, i))
   const unsentWeek = w => weekDates(w).some(d => inWeek(w, d).some(x => !x.sent))
-  weeks.sort((a, b) => a.start.localeCompare(b.start))
   // Den tidligste uge med noget at sende, som ikke er helt forbi; ellers den nyeste sendte uge.
   const current = w => plusDage(w.start, 6) >= today
   const chosenWeek = day(fixedStart) ? weeks.find(w => w.start === fixedStart)
@@ -157,7 +187,41 @@ export async function readClaudeWeek({ client, athlete, today, start }) {
   if (typeof client?.from !== 'function' || !identifier(athlete?.id) || !day(today)) fail()
   const rows = await readRows(client, athlete.id, today)
   // U10d: mikronæring fra de samme versioner, som ugen viser.
-  return medMikronaering(weekModel({ ...rows, athlete, today, start }), rows.versions, athlete)
+  return { ...medMikronaering(weekModel({ ...rows, athlete, today, start }), rows.versions, athlete), copy: copyModel({ ...rows, athlete, today }) }
+}
+
+// 3834: "Start fra sidste uge" skriver samme rækker som Claudes uge: én plan pr. dag (forslag) med version 1,
+// datoerne én uge frem. Der godkendes intet, så atleten ser intet, før coachen trykker "Send uge".
+// Usendte udkast i målugen erstattes kun med overwrite: true; de arkiveres først, når kopien står.
+export const kopiBegrundelse = copy => `Kopi af ugen ${dagNavn(copy.source.start)} til ${dagNavn(copy.source.end)} Ret dagene og send ugen.`
+export async function copyLastWeek({ client, athlete, today, shown, overwrite = false }) {
+  if (typeof client?.from !== 'function' || !identifier(athlete?.id) || !day(today)) fail()
+  const data = await readRows(client, athlete.id, today)
+  const copy = copyModel({ ...data, athlete, today })
+  if (!copy || copy.start !== shown?.start || copy.source.start !== shown.source?.start) throw Error('Ugerne er ændret. Se dem igen, før du kopierer.')
+  if (copy.drafts && overwrite !== true) throw Error('Ugen har allerede et udkast. Bekræft, før det erstattes.')
+  const id = () => { const value = globalThis.crypto.randomUUID(); if (!uuid(value)) fail(); return value }
+  const rationale = kopiBegrundelse(copy), nye = []
+  for (const d of copy.days) {
+    const src = data.versions.find(v => v.id === d.from)
+    const planId = id()
+    const plan = await client.from(PLANS).insert({ id: planId, athlete_id: athlete.id, valid_from: d.date }).select('id')
+    if (plan?.error) throw Error('Ugen blev ikke kopieret helt. Prøv igen.')
+    const versionId = id()
+    nye.push(versionId)
+    const version = await client.from(VERSIONS).insert({ id: versionId, plan_id: planId, version_no: 1, effective_from: d.date,
+      basis_as_of: copy.start, calculation_basis: src.calculation_basis, rationale, goal: src.goal, intensity: src.intensity,
+      meals: src.meals, portion_guidance: src.portion_guidance ?? null }).select('id')
+    if (version?.error) throw Error('Ugen blev ikke kopieret helt. Prøv igen.')
+  }
+  for (const planId of copy.draftPlanIds) {
+    const result = await client.from(PLANS).update({ status: 'arkiveret' }).eq('id', planId).select('id')
+    if (result?.error) throw Error('Det gamle udkast blev ikke erstattet. Hent ugen igen.')
+  }
+  const week = await readClaudeWeek({ client, athlete, today, start: copy.start })
+  if (week.state !== 'ready' || week.status !== 'udkast' || week.days.some((d, i) => d.versionId !== nye[i]))
+    throw Error('Kopien blev ikke bekræftet. Hent ugen igen.')
+  return { week }
 }
 
 // "Send uge": én godkendelse pr. dag med seneste version. Ugen læses igen først, så
