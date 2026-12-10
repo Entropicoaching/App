@@ -61,7 +61,7 @@ function fixture(role = 'coach', storage = store()) {
       { name: 'C', text: 'Tredje tekst' }],
     async seen(item) {
       calls.push(['seen', item.key])
-      if (seenFailure) throw Error('synthetic seen failure')
+      if (typeof seenFailure === 'function' ? seenFailure(item) : seenFailure) throw Error('synthetic seen failure')
       const row = [...rows, ...videos].find(row => row.id === item.value.id)
       Object.assign(row, item.kind === 'video' ? role === 'coach'
         ? { conversationCoachSeenAt: '2026-11-03T12:00:00Z' } : { athlete_seen_at: '2026-11-03T12:00:00Z' }
@@ -263,6 +263,22 @@ test('failed read acknowledgement retains unread count and can be retried on exp
   f.failSeen(false); await list.children[0].children[0].event('click')
   assert.equal(button(f.el, '0 ulæste · Spring til første ulæste').hidden, true)
   assert.equal(f.controller.snapshot().thread[0].unreadCoach, false)
+  f.cleanup()
+})
+
+// Ordre 3402: første auto-læsning fejler. Fejlteksten må ikke slettes af næste læsning, og de ikke prøvede
+// beskeder skrives efter en ny hentning; den fejlede venter på tryk som i ordre 1707.
+test('coach: failed auto-read stops, keeps its error, and untried messages are written after refresh', async () => {
+  const f = fixture()
+  f.rows.push(...['one', 'two', 'three'].map((id, i) => ({ id, athlete_id: 'athlete', sender_role: 'athlete',
+    content: `Syntetisk ${id}`, created_at: `2026-11-0${i + 1}T12:00:00Z` })))
+  f.failSeen(item => item.key === 'message:one')
+  await f.controller.refresh(); await settle()
+  assert.deepEqual(f.calls, [['seen', 'message:one']])
+  assert.notEqual(f.controller.snapshot().error, '', 'fejlen står synligt')
+  await f.controller.refresh(); await settle()
+  assert.deepEqual(f.calls, [['seen', 'message:one'], ['seen', 'message:two'], ['seen', 'message:three']])
+  assert.deepEqual(f.controller.snapshot().thread.map(item => item.unreadCoach), [true, false, false])
   f.cleanup()
 })
 
