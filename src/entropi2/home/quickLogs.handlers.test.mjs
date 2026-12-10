@@ -66,9 +66,13 @@ test('actual existing handlers: readiness and weight success/failure feed the co
     await time.advance(0); view.render()
     const table = kind === 'weight' ? 'weight_logs' : 'readiness_logs'
     const saved = writes.find(w => w.table === table)
-    assert.ok(saved, table)
-    assert.equal(saved.payload.athlete_id, p.athlete.id)
-    assert.equal(saved.payload[kind === 'weight' ? 'logged_at' : 'logged_date'], p.today)
+    // Ordre 3573: fejler opslaget af dagens vægtrække (her svarer alt med fejl), skrives intet; samme ene besked.
+    if (kind === 'weight' && fail) assert.equal(saved, undefined, 'no insert beside an unknown row')
+    else {
+      assert.ok(saved, table)
+      assert.equal(saved.payload.athlete_id, p.athlete.id)
+      assert.equal(saved.payload[kind === 'weight' ? 'logged_at' : 'logged_date'], p.today)
+    }
     if (fail) {
       assert.doesNotMatch(view.text(), /[Ll]ogget i dag|Energi [1-5]\/5/)
       const alerts = view.nodes(n => n.props.role === 'alert')

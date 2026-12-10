@@ -40,7 +40,8 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
     if (sending || !text.trim()) return
     setStatus({ kind: 'sending' })
     const kind = await sendSvar({ send: async () => send({ client: await Promise.resolve(client ?? appClient()), athleteId, row, text }), onSent })
-    if (kind === 'sent') setText('')
+    // Ordre 3644: feltet er åbent under sendingen; kun den sendte tekst ryddes, ny tekst står tilbage.
+    if (kind === 'sent') setText(current => current === text ? '' : current)
     setStatus({ kind })
   }
   return h('form', { onSubmit: submit, 'data-checkin-svar': '' },

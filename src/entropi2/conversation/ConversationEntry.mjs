@@ -30,7 +30,8 @@ export function createEntryFactory({ enabled = false, role, getEntry, openFeedba
         getEntry().setOpenSharedVideoId(row.id)
         openFeedback(row)
       } })
-    const controller = createConversation({ enabled, adapters, storage: () => getEntry().storage() })
+    const controller = createConversation({ enabled, adapters, storage: () => getEntry().storage(),
+      pendingStorage: () => getEntry().storage() })
     controller.setSkjulTraening(role === 'athlete' && getSkjulTraening() === true)
     // U6: et udkast fra "Skriv" på forsiden lægges i feltet, når tråden er hentet. Intet sendes.
     if (enabled === true && role === 'coach' && u6Enabled('drafts')) applyCoachDraft(controller, entry.selectedAthlete?.id)

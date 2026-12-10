@@ -268,6 +268,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
   // brugeroplevede udfald (fetch afvises), uden at gøre e2e-suiten langsom.
   // Se docs/E2E.md.
   const faultQueue = []
+  const deleteNul = { value: false } // ORDRE 3643: POST /__e2e/delete-nul { on } faar DELETE til at slette nul raekker uden fejl
   function takeFault(method, pathname) {
     const idx = faultQueue.findIndex(f => f.method === method && pathname.startsWith(f.pathPrefix))
     if (idx === -1) return null
@@ -528,7 +529,9 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
     }
 
     if (req.method === 'DELETE') {
-      const matched = applyFilters(rows, url.searchParams)
+      // ORDRE 3643: RLS-afvisning slettes ingenting og giver ingen fejl (POST /__e2e/delete-nul).
+      const nulRaekker = deleteNul.value
+      const matched = nulRaekker ? [] : applyFilters(rows, url.searchParams)
       const matchedIds = new Set(matched.map(r => r.id))
       db[table] = rows.filter(r => !matchedIds.has(r.id))
       // Content-Range altid sat (ordre 209 · commit 3): postgrest-js læser
@@ -717,6 +720,11 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
           pathPrefix: body.pathPrefix, method: body.method || 'POST',
           mode: body.mode || '500', remaining: Number(body.times ?? 1),
         })
+        return sendJson(res, 200, { ok: true })
+      }
+      if (url.pathname === '/__e2e/delete-nul' && req.method === 'POST') {
+        const body = await readJson(req) || {}
+        deleteNul.value = body.on !== false
         return sendJson(res, 200, { ok: true })
       }
       if (url.pathname === '/__e2e/fault' && req.method === 'DELETE') {

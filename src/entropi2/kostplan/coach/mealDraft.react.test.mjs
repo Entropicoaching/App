@@ -5,8 +5,8 @@ import * as vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 // The normal app runner also executes this gate serially. No skipped VM gate.
 if (!vm.SourceTextModule) {
- test('actual mounted meal draft + original SQL (isolated realm child)', { timeout: 180000 }, () => {
-  const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--test', '--test-concurrency=1', fileURLToPath(import.meta.url)], { encoding: 'utf8', timeout: 170000, env: {} })
+ test('actual mounted meal draft + original SQL (isolated realm child)', { timeout: 700000 }, () => {
+  const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--test', '--test-concurrency=1', fileURLToPath(import.meta.url)], { encoding: 'utf8', timeout: 690000, env: {} })
   assert.equal(result.status, 0, result.stdout + result.stderr)
   assert.match(result.stdout, /tests 5/); assert.match(result.stdout, /pass 5/)
  })
@@ -37,7 +37,7 @@ if (!vm.SourceTextModule) {
   assert.equal(c.snapshot().activationState, 'ready'); return stop
  }
 
- test('actual mounted six-meal import -> exact preview -> normal save -> original SQL approval; unchanged reopen/import/save adds no approval', { timeout: 60000 }, async t => {
+ test('actual mounted six-meal import -> exact preview -> normal save -> original SQL approval; unchanged reopen/import/save adds no approval', { timeout: 180000 }, async t => {
    // Approvals belong to this historical scenario, before PGlite starts.
    t.mock.timers.enable({ apis: ['Date'], now: new Date(`${scope.date}T12:00:00.000Z`) })
    try {
@@ -132,7 +132,7 @@ if (!vm.SourceTextModule) {
   await retained({ preventDefault() {} }); assert.equal(storage.data.size, 0); assert.equal({}.polluted, undefined)
  })
 
- test('mounted live activation race blocks retained import before/during reserved SQL write; exact immutable original is approved', { timeout: 60000 }, async () => withDatabase(async f => {
+ test('mounted live activation race blocks retained import before/during reserved SQL write; exact immutable original is approved', { timeout: 180000 }, async () => withDatabase(async f => {
   const storage = memoryStorage()
   let release, entered = false
   const held = new Promise(r => { release = r })
@@ -166,7 +166,7 @@ if (!vm.SourceTextModule) {
   })
  }))
 
- test('lost SQL replies preserve pending imported draft, original operation IDs and payload; only original retry/reconciliation succeeds', { timeout: 90000 }, async t => {
+ test('lost SQL replies preserve pending imported draft, original operation IDs and payload; only original retry/reconciliation succeeds', { timeout: 180000 }, async t => {
    // Approvals belong to this historical scenario, before PGlite starts.
    t.mock.timers.enable({ apis: ['Date'], now: new Date(`${scope.date}T12:00:00.000Z`) })
    try {

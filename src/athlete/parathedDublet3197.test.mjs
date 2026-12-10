@@ -35,7 +35,11 @@ function tabel({ rows = [], kast = false, forsinkelse = 5 } = {}) {
         return q
       },
       insert: async p => { db.inserts.push(p); await svar(); db.rows.push({ ...p, id: `ny-${db.rows.length}` }); return { error: null } },
-      update: p => ({ eq: async (k, v) => { db.updates.push({ p, [k]: v }); await svar(); Object.assign(db.rows.find(r => r.id === v), p); return { error: null } } }),
+      // Ordre 3611: update(...).eq(...).select('id') giver de rammede rækker.
+      update: p => ({ eq: (k, v) => {
+        const skrevet = (async () => { db.updates.push({ p, [k]: v }); await svar(); Object.assign(db.rows.find(r => r.id === v), p); return { error: null } })()
+        return Object.assign(skrevet, { select: () => skrevet.then(r => ({ ...r, data: [{ id: v }] })) })
+      } }),
     }
   }
   return db

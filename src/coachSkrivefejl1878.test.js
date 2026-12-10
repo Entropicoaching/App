@@ -26,8 +26,9 @@ function database(failing, calls) {
       const query = {}
       for (const op of ['insert', 'update', 'upsert', 'delete']) query[op] = value => { calls.push({ table, op, value }); return query }
       query.eq = () => query
+      query.select = () => query
       query.then = (resolve, reject) =>
-        Promise.resolve({ data: null, error: failing ? { message: 'skrivning afvist' } : null }).then(resolve, reject)
+        Promise.resolve({ data: failing ? null : [{ id: 'a' }], error: failing ? { message: 'skrivning afvist' } : null }).then(resolve, reject)
       return query
     },
   }
