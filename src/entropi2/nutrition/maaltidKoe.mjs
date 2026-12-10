@@ -96,6 +96,12 @@ export function queueMeal(client, row) {
   return writeQueue(row.athlete_id, [...list, clean]) && readMealQueue(row.athlete_id).some(item => item.id === row.id)
 }
 
+// 3817: et måltid, atleten fjerner, er hentet fra serveren; en kopi i køen er altså et tabt svar,
+// der landede. Den tages ud, så næste sending ikke lægger det fjernede måltid tilbage.
+export function dropQueuedMeal(athleteId, id) {
+  if (readAll(athleteId).some(item => item.id === id)) writeQueue(athleteId, readAll(athleteId).filter(item => item.id !== id))
+}
+
 export function rememberMealClient(athleteId, client) {
   if (athleteId && client) clients.set(athleteId, client)
   bindOnline()
@@ -172,6 +178,8 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
         if (state === 'saved' || state === 'missing') dropDayDone(athleteId, row.date)
         continue
       }
+      // 3817: fjernet, mens sendingen kørte; må ikke indsættes igen.
+      if (!readAll(athleteId).some(item => item.id === row.id)) continue
       let lastError = null, status = 0
       const ok = await runGuardedWrite(async () => {
         const res = await client.from('meal_logs').insert(row)

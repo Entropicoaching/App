@@ -46,7 +46,8 @@ export function ugeLinje(dage, date) {
 }
 
 export function kostvane(snapshot, done = false, { udenEnergi = false } = {}) {
-  if (!snapshot?.loaded) return { phase: 'loading' }
+  // 3817: uden net ved kold start fejler læsningen; kortet må ikke stå på "Henter" for evigt.
+  if (!snapshot?.loaded) return { phase: snapshot?.phase === 'load-error' ? 'load-error' : 'loading' }
   const date = snapshot.date
   const today = snapshot.logs?.length ?? 0
   const rows = [...(snapshot.historyRows ?? []), ...(snapshot.logs ?? []).map(row => ({ date: row.date ?? date }))]
