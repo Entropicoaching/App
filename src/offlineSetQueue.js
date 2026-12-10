@@ -289,6 +289,35 @@ export function clearQueuedRatingIfSame(athleteId, sessionId, sent, storage = gl
   } catch { /* som clearOfflineSet */ }
 }
 
+// Ordre 3613: en vurdering, serveren altid afviser, flyttes hertil fra køen
+// (samme regel som parkOfflineSet), så de senere i køen kan sendes.
+const PARKED_RATING_PREFIX = 'entropi_offline_vurderinger_parkeret'
+
+export function parkQueuedRating(athleteId, sessionId, sent, reason, storage = globalThis.localStorage) {
+  try {
+    if (!storage || !athleteId || !sessionId || !sent) return false
+    const cur = readRatingQueue(athleteId, storage)[sessionId]
+    if (!cur || cur.rating !== sent.rating || (cur.comment || null) !== (sent.comment || null)) return false
+    const parked = loadParkedRatings(athleteId, storage)
+    parked[sessionId] = { ...cur, reason, parkedAt: Date.now() }
+    storage.setItem(`${PARKED_RATING_PREFIX}:${athleteId}`, JSON.stringify(parked))
+    clearQueuedRatingIfSame(athleteId, sessionId, sent, storage)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function loadParkedRatings(athleteId, storage = globalThis.localStorage) {
+  try {
+    if (!storage || !athleteId) return {}
+    const raw = storage.getItem(`${PARKED_RATING_PREFIX}:${athleteId}`)
+    return queueObject(raw ? JSON.parse(raw) : {})
+  } catch {
+    return {}
+  }
+}
+
 // Ventende vurderinger lagt oven på ugerne (programmet eller øjebliksbilledet),
 // så "din uge" og coachens-linjen viser dem, før de er sendt. Ren funktion.
 export function overlayQueuedRatings(weeks, queue) {
