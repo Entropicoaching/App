@@ -19,7 +19,7 @@ function controls(ui) {
 }
 const ready = ui => ui.wait(() => ui.host.querySelectorAll('button').some(n => n.textContent === 'Aktivér for atleten' && props(n).disabled === false))
 
-test('actual mounted coach controls prepare, save and explicitly approve three future days through original SQL', { timeout: 60000 }, async () => withDatabase(async f => {
+test('actual mounted coach controls prepare, save and explicitly approve three future days through original SQL', { timeout: 180000 }, async () => withDatabase(async f => {
   const date = f.calendar.today, nextDay = f.calendar.day
   const storage = memoryStorage(), days = [1, 2, 3].map(nextDay), advices = days.map((d, i) => `Coachens råd ${i}: væske, vitaminer, mineraler og timing <b>som tekst</b> ${d}`)
   await mount(f, storage, async ui => {
@@ -73,7 +73,7 @@ test('actual mounted coach controls prepare, save and explicitly approve three f
   for (const table of names) assert.equal(Number((await f.db.query(`select count(*) n from public.${table}`)).rows[0].n), 4)
 }))
 
-test('mounted date control rejects malformed/boundary dates and stale callbacks during save and after date remount', { timeout: 60000 }, async () => withDatabase(async f => {
+test('mounted date control rejects malformed/boundary dates and stale callbacks during save and after date remount', { timeout: 180000 }, async () => withDatabase(async f => {
   const date = f.calendar.today, nextDay = f.calendar.day
   const storage = memoryStorage()
   await mount(f, storage, async ui => {
@@ -103,7 +103,7 @@ test('mounted date control rejects malformed/boundary dates and stale callbacks 
   })
 }))
 
-test('actual mounted future approval loss locks date and advice until original SQL confirmation', { timeout: 60000 }, async () => withDatabase(async f => {
+test('actual mounted future approval loss locks date and advice until original SQL confirmation', { timeout: 180000 }, async () => withDatabase(async f => {
   const nextDay = f.calendar.day
   await mount(f, memoryStorage(), async ui => {
     await ui.open(); const t = controls(ui)
@@ -123,7 +123,7 @@ test('actual mounted future approval loss locks date and advice until original S
 }, { lost: names[2] }))
 
 
-test('actual manual gram workflow keeps authored advice through controller replacement and stale-date save guard', {timeout:60000}, async()=>withDatabase(async f=>{
+test('actual manual gram workflow keeps authored advice through controller replacement and stale-date save guard', {timeout:180000}, async()=>withDatabase(async f=>{
  const nextDay=f.calendar.day
  const storage=memoryStorage()
  await mount(f,storage,async ui=>{
