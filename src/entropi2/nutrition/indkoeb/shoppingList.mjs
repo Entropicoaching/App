@@ -1,5 +1,7 @@
 import { readIngredients, massIngredient, ingredientKey, quantityNumber, ingredientText as text } from './ingredients.mjs'
 
+export const roundQuantity = value => Math.round(value * 1e6) / 1e6
+
 // ownMeals must be supplied from the current user's own local collection.
 // No ingredients are inferred from meal names or macro totals.
 export function buildShoppingList(ownMeals, selectedIds) {
@@ -25,7 +27,8 @@ export function buildShoppingList(ownMeals, selectedIds) {
     for (const ingredient of readIngredients(meal.ingredients)) {
       const normalized = massIngredient(ingredient), identity = ingredientKey(normalized)
       const previous = items.get(identity)
-      const total = (previous?.quantity || 0) + normalized.quantity * portions
+      // 3686: kommaportioner (1,1 x 100 g) må ikke vise kommarester som 330,00000000000006.
+      const total = roundQuantity((previous?.quantity || 0) + normalized.quantity * portions)
       if (!Number.isFinite(total)) throw new TypeError('Den samlede mængde er for stor')
       items.set(identity, { ...normalized, name: previous?.name || normalized.name, quantity: total })
     }
