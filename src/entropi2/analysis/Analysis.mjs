@@ -30,6 +30,8 @@ import StaevnerView from './StaevnerView.mjs'
 import StartmaksView from './StartmaksView.mjs'
 import { developmentModel } from './developmentModel.mjs'
 import { kostKlient as erKostKlient } from '../../athlete/kostValg.mjs'
+import LaesefejlStatus from './LaesefejlStatus.mjs'
+import { laesefejl } from './laesefejl.mjs'
 
 const explanationSummaryStyle = { minHeight: 44, paddingTop: 12, paddingBottom: 12,
   boxSizing: 'border-box', cursor: 'pointer', opacity: 0.8 }
@@ -39,6 +41,8 @@ const explanationSummaryStyle = { minHeight: 44, paddingTop: 12, paddingBottom: 
 export default function Analysis(props = {}) {
   if (props.entropi2 !== true) return null
   props = analysisWeightProps(props)
+  // Ordre 3627: læsefejl fra laesninger.js; værten giver ikke fremgangError videre. Under nyt forsøg gælder loading.
+  if (!props.fremgangError && !props.fremgangLoading && laesefejl('fremgang', props.athlete?.id)) props = { ...props, fremgangError: true }
   const now = props.now ?? new Date()
   // Ordre 2118 (Marc 24. nov.: "kost kan købes alene"): kostpakke, ingen uge i appen og ingen løftehistorik. Så vises ingen
   // løfte- eller programtekst, og vejen videre er Kost, ikke et tomt Program. Også mens historikken hentes, så teksten ikke blinker frem.
@@ -91,9 +95,13 @@ export default function Analysis(props = {}) {
   // Ordre 2867: stævneresultater staar oeverst, saa atleten ser dem uden at rulle forbi diagrammerne.
   // Ordre 1705: stævneresultater, coachen har registreret; kun læsning med atletens id, intet uden rækker.
   // Under U3-flaget som ugekortet og blokkene, så slukket flag giver uændret Analysis og ingen læsning.
-  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id, rows: props.meetResults })] : []),
+  ...(u3 && !kostklient ? [h(StaevnerView, { client: props.u3Client, athleteId: props.athlete.id, rows: props.meetResults }),
+    ...(laesefejl('staevner', props.athlete.id) ? [h(LaesefejlStatus, { art: 'staevner', athleteId: props.athlete.id, label: 'Stævner',
+      tekst: 'Dine stævneresultater kunne ikke hentes.' })] : [])] : []),
   // U3b: retningen pr. hovedløft står i "Din udvikling", så e1RM kun vises ét sted.
   !kostklient && h(DevelopmentView, { ...props, now, ...(trends ? { u3Trends: trends } : {}) }),
+  // Ordre 3627: Din udvikling viser selv fejlteksten; her kun nyt forsøg.
+  !kostklient && laesefejl('fremgang', props.athlete?.id) && h(LaesefejlStatus, { art: 'fremgang', athleteId: props.athlete?.id, label: 'Din udvikling' }),
   // Ordre 1713: coachens startmaks fra atletens egen række; foldet som udgangspunkt, når egne e1RM findes.
   !kostklient && h(StartmaksView, { athlete: props.athlete, ownNumbers: !!strengthUnavailable ||
     developmentModel(props, now).lifts.some(lift => lift.observed > 0) }),
