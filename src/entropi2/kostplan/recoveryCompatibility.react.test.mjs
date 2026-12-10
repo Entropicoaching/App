@@ -42,7 +42,7 @@ if (!vm.SourceTextModule) {
   async function productModule(relative, storage, dom) {
     const sourceRoot = new URL('../../', import.meta.url).href
     const context = vm.createContext({ crypto: webcrypto, localStorage: storage, structuredClone, console,
-      setTimeout, clearTimeout, queueMicrotask, URL, TextEncoder, TextDecoder })
+      setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, URL, TextEncoder, TextDecoder })
     const modules = new Map()
     const namespace = (name, exports) => {
       const module = new vm.SyntheticModule(Object.keys(exports), function () {

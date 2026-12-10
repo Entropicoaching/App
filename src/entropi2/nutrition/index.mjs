@@ -10,6 +10,9 @@ export function mountNutritionScreen(host, { entropi2 = false, athlete, date, cl
   if (entropi2 !== true) return () => {}
   const contracts = nutritionContracts({ client, onReadError, onWriteError })
   const controller = createNutritionController({ enabled: true, athlete, date, contracts, storage, foods, currentDay, onDayChanged })
-  return mountNutrition(host, controller, { onCoach, onNavigate, clock,
+  const cleanup = mountNutrition(host, controller, { onCoach, onNavigate, clock,
     weightLogs, weightStatus, weightInput, onWeightInput, logWeight, savingWeight, retryWeight })
+  // 3412: nye mål uden genmontering.
+  cleanup.updateTargets = athlete => controller.setProfileTargets(athlete)
+  return cleanup
 }

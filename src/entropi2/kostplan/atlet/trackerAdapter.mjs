@@ -63,6 +63,7 @@ export function mountExistingTracker(host, options = {}) {
       reload: () => { if (alive) cleanup.refresh() },
     })
     cleanup.updateWeight = unmount.updateWeight
+    cleanup.updateTargets = athlete => { if (alive) controller.setProfileTargets(athlete) }
     cleanup.openFoodLog = outer => alive && unmount.openFoodLog(outer)
     // A plan insert (including a lost response) must be visible when the athlete
     // opens the existing log. Wait for an in-flight tracker mutation to finish.
