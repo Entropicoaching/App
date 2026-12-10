@@ -66,10 +66,16 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         state.rating = value; state.status = 'saving'; render()
         // Ordre 3372: 'koe' (VURDERING_I_KOE) betyder lagt i køen ved netfejl; sendes, når der er net igen.
         Promise.resolve().then(() => p.rateSession(s.session.id, value, note)).then(ok => ok === true ? 'saved' : ok === 'koe' ? 'queued' : 'failed', () => 'failed')
-          .then(status => { state.status = status; if (status !== 'failed') state.savedNote = note; if (!dead) render() })
+          .then(status => {
+            const left = state.left; state.left = false; state.status = status
+            // Ordre 3671: blev feltet forladt under gem, sendes en ændret note nu, én gang.
+            if (status !== 'failed') { state.savedNote = note; if (left && api.commitNote()) return }
+            if (!dead) render()
+          })
         return true
       },
       commitNote() {
+        state.left = state.status === 'saving'
         if (state.rating == null || state.status === 'saving' || state.status === 'skipped') return false
         if ((state.status === 'saved' || state.status === 'queued') && state.note === state.savedNote) return false
         return api.rate(state.rating)
