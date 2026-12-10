@@ -14,6 +14,11 @@ import { nextWeekStartDate, fillMissingWeekDates } from '../weekDates.js'
 import { exerciseDeletion } from './exerciseDeletion.js'
 import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressions } from './programCopy.js'
 
+// 3732: næste frie rækkefølge er højeste værdi + 1 (ikke antal rækker), så kopi og Tilføj ikke giver to ens værdier efter en sletning.
+function naesteOrden(rows, field) {
+  return (rows || []).reduce((max, r) => Math.max(max, r[field] ?? -1), -1) + 1
+}
+
 // ORDRE 456 (A6 i docs/kritik-446): "Kopiér seneste uge" kører ~8 s på en
 // langsom telefon; et dobbelttryk gav to uger. Spærren står på modul-niveau
 // (fabrikken kaldes i hvert render), og knappen viser "Kopierer ..." imens.
@@ -375,7 +380,7 @@ export function lavProgramHandlinger({
 
   async function addSession(weekId) {
     const week = weeks.find(w => w.id === weekId)
-    const nextOrder = (week?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
+    const nextOrder = naesteOrden(week?.sessions, 'session_order')
     const { data: ny, error } = await supabase.from('sessions').insert({
       week_id: weekId,
       title: sessionForm.title || 'Træning',
@@ -440,7 +445,7 @@ export function lavProgramHandlinger({
 
   async function copySessionToWeek(session, targetWeekId) {
     const targetWeek = weeks.find(w => w.id === targetWeekId)
-    const nextOrder = targetWeek?.sessions?.length || 0
+    const nextOrder = naesteOrden(targetWeek?.sessions, 'session_order')
     const { data: newSession, error: sessionError } = await supabase.from('sessions').insert({
       week_id: targetWeekId,
       title: session.title,
@@ -471,7 +476,7 @@ export function lavProgramHandlinger({
 
   async function copyExerciseToSession(ex, targetSessionId) {
     const targetSession = weeks.flatMap(w => w.sessions || []).find(s => s.id === targetSessionId)
-    const nextOrder = targetSession?.exercises?.length || 0
+    const nextOrder = naesteOrden(targetSession?.exercises, 'exercise_order')
     const { error } = await supabase.from('exercises').insert({
       session_id: targetSessionId,
       name: ex.name,
@@ -568,7 +573,7 @@ export function lavProgramHandlinger({
   async function addExercise(sessionId, { next = false } = {}) {
     const week = weeks.find(w => w.sessions?.some(s => s.id === sessionId))
     const session = week?.sessions?.find(s => s.id === sessionId)
-    const nextOrder = (session?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
+    const nextOrder = naesteOrden(session?.exercises, 'exercise_order')
     if (tilfoejerOevelse.has(sessionId)) return false
     tilfoejerOevelse.add(sessionId)
     let error
