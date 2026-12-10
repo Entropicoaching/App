@@ -1,5 +1,6 @@
 import { calendarDay } from '../../calendarDate.js'
 import { calendarTime } from '../../athlete/kostNumbers.mjs'
+import { ugenErHel } from '../ugenErHel.mjs'
 
 // Ordre 2902: Hjem siger med én linje, at næste uges program er lagt. Samme programuger som Program (allWeeks), ingen ny læsning.
 // En uge tæller, når den starter efter i dag (dato), eller uden dato har højere ugenummer end den aktive, og har mindst ét pas med øvelser.
@@ -15,5 +16,7 @@ export function naesteUgeKlar({ allWeeks, currentWeek, now = new Date() } = {}) 
   }
   const naeste = allWeeks.filter(w => fremtidig(w) && harPas(w))
     .sort((a, b) => (a.week_number ?? 0) - (b.week_number ?? 0) || String(a.start_date).localeCompare(String(b.start_date)))[0]
+  // 3790 (3775 fund 2): Hjem lover ikke en uge, der kun er delvist sendt (samme regel som coachens Oversigt og Program).
+  if (naeste && !ugenErHel(naeste, allWeeks)) return null
   return naeste ?? null
 }

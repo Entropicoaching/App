@@ -3,6 +3,7 @@ import { ugeStatusLinje } from '../coach/CoachAtletUgeStatus2626.mjs'
 import { copyProgramWeeks } from '../../dashboard/programCopy.js'
 import { nextWeekStartDate } from '../../weekDates.js'
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
+import { halvKopi, ugenErHel } from '../ugenErHel.mjs'
 
 // Ordre 3054 (Marc 20. nov.: optimér coachens workflow; 3041 fund 1): om søndagen står næste uge lige under
 // check-in'et på Oversigt. Mangler den, sender ét tryk den seneste uge igen som næste uge ad Programs egen
@@ -18,29 +19,8 @@ const dato = iso => `${Number(iso.slice(8, 10))}. ${MAANEDER[Number(iso.slice(5,
 const planlagt = w => /^\d{4}-\d{2}-\d{2}/.test(w?.start_date ?? '') && (w.sessions ?? []).some(s => (s.exercises ?? []).length > 0)
 
 // 3780 (3750 ikke rettet): efter genindlæsning lever kopifejlen ikke længere, og der findes ingen kolonne for en halv uge.
-// copyProgramWeeks lægger pas og øvelser i kildens rækkefølge og stopper ved første fejl. En halv kopi er derfor ugen
-// lige efter kilden (uge nr. +1, start +7 dage, samme blok og noter) med pas og øvelser som et strengt forstykke af kildens.
-const sammeFelter = (a, b, felter) => felter.every(f => (a?.[f] ?? null) === (b?.[f] ?? null))
-export function halvKopi(week, weeks) {
-  const kilde = weeks.find(w => Number(w.week_number) === Number(week.week_number) - 1)
-  if (!kilde || !/^\d{4}-\d{2}-\d{2}/.test(kilde.start_date ?? '')) return false
-  if (addCalendarDays(kilde.start_date.slice(0, 10), 7) !== week.start_date.slice(0, 10)) return false
-  if (!sammeFelter(week, kilde, ['block_name', 'coach_note', 'block_description'])) return false
-  const pas = week.sessions ?? [], kildePas = kilde.sessions ?? []
-  if (pas.length > kildePas.length) return false
-  let mangler = pas.length < kildePas.length
-  for (const [i, s] of pas.entries()) {
-    const k = kildePas[i], ovs = s.exercises ?? [], kildeOvs = k.exercises ?? []
-    if (!sammeFelter(s, k, ['title', 'session_order', 'weekday']) || ovs.length > kildeOvs.length) return false
-    if (!ovs.every((e, j) => sammeFelter(e, kildeOvs[j], ['name', 'sets', 'intensity', 'note', 'exercise_order']))) return false
-    // Kun det sidste kopierede pas kan mangle øvelser; et tidligere kort pas er coachens egen rettelse.
-    if (ovs.length < kildeOvs.length) {
-      if (i !== pas.length - 1) return false
-      mangler = true
-    }
-  }
-  return mangler
-}
+// 3790: reglen (halvKopi) bor nu i ugenErHel.mjs, så Program og atletens Hjem følger samme svar.
+export { halvKopi }
 
 // Samme regel som Programs statuslinje (ugeStatusLinje): mandagen efter i dag, og om en planlagt uge dækker den.
 // Knappen tilbydes kun, når kopien lander præcis på den manglende mandag (ellers ville ugen få en forkert dato).
@@ -52,7 +32,7 @@ export function naesteUgeStatus(weeks, today) {
   if (uger.some(start => start <= mandag && mandag <= addCalendarDays(start, 6))) {
     const slut = addCalendarDays(uger.sort().at(-1), 6)
     const daekker = weeks.filter(w => planlagt(w) && w.start_date.slice(0, 10) <= mandag && mandag <= addCalendarDays(w.start_date.slice(0, 10), 6))
-    return { kind: 'sendt', mandag, delvis: daekker.some(w => halvKopi(w, weeks)), text: `Næste uge er sendt, til og med ${dato(slut)}` }
+    return { kind: 'sendt', mandag, delvis: daekker.some(w => !ugenErHel(w, weeks)), text: `Næste uge er sendt, til og med ${dato(slut)}` }
   }
   const kilde = [...weeks].sort((a, b) => Number(a.week_number) - Number(b.week_number)).at(-1)
   const kanKopiere = planlagt(kilde) && nextWeekStartDate(weeks) === mandag
