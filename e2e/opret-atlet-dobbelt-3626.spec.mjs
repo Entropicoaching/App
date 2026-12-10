@@ -31,7 +31,8 @@ async function main() {
 
     // 1. Dobbeltklik: én atlet.
     await aabn('Atlet Dobbelt')
-    await coach.getByRole('button', { name: 'Opret nu', exact: true }).dblclick()
+    // 3664: tre klik i samme opgave (som to render-udgaver af handlerne); et enkelt dblclick fanges af disabled-knappen og var groen uden 3595.
+    await coach.getByRole('button', { name: 'Opret nu', exact: true }).evaluate(b => { b.click(); b.click(); b.click() })
     await coach.getByText(/Atlet Dobbelt er oprettet/).first().waitFor()
     await coach.waitForTimeout(800)
     krav(antal('Atlet Dobbelt') === 1, `dobbeltklik gav ${antal('Atlet Dobbelt')} atleter`)
