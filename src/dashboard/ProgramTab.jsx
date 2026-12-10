@@ -203,7 +203,7 @@ export default function ProgramTab({
                       Periodiseringsplan
                     </button>}
                     {(programCopyEnabled === true || coachPlanCopyEnabled !== true) && weeks.length > 0 && (
-                      <button style={{ ...s.btnGhost, opacity: copyDisabled ? 0.5 : 1 }} disabled={!!copyDisabled} aria-busy={!!copyingWeek} onClick={async () => { kopiFokus.current = { foerIds: new Set(allWeeks.map(w => w.id)), athleteId: selectedAthlete?.id }; if ((await copyWeek(weeks[weeks.length - 1].id)) === false) kopiFokus.current = null }}>
+                      <button style={{ ...s.btnGhost, opacity: copyDisabled ? 0.5 : 1 }} disabled={!!copyDisabled} aria-busy={!!copyingWeek} onClick={async () => { kopiFokus.current = { foerIds: new Set(allWeeks.map(w => w.id)), athleteId: selectedAthlete?.id }; if ((await copyWeek(weeks[weeks.length - 1].id)) !== true) kopiFokus.current = null }}>
                         {programCopyEnabled === true ? (copyingWeek ? 'Kopierer...' : 'Kopiér seneste uge') : (copyingWeek ? 'Kopierer ugen …' : 'Kopiér seneste uge →')}
                       </button>
                     )}
