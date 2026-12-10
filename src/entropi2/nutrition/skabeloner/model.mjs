@@ -63,20 +63,22 @@ export function databaseTemplates(rows, athleteId) {
     if (row?.athlete_id !== athleteId || !validId(row.id) || !name) continue
     const items = mealTemplateItems(row.items)
     if (!items) continue
-    const meal = cleanMeal(items.length === 1 ? items[0]
+    // 3674: skabelonens navn bruges også ved ét måltid; dubletter vurderes på det oprindelige måltid.
+    const original = cleanMeal(items.length === 1 ? items[0]
       : { meal: name, ...Object.fromEntries(metrics.map(key => [key, items.reduce((sum, item) => sum + item[key], 0)])) })
+    const meal = original && cleanMeal({ ...original, meal: name })
     if (!meal) continue
-    const same = name + '\u0000' + keyOf(meal)
+    const same = name + '\u0000' + keyOf(original)
     if (seen.has(same)) continue
     seen.add(same)
-    result.push({ id: 'db:' + row.id, name, meal, source: 'database' })
+    result.push({ id: 'db:' + row.id, name, meal, source: 'database', dedupKey: keyOf(original) })
   }
   return result
 }
 
 export function mergeTemplates(local, remote) {
   const same = new Set(local.map(item => item.name + '\u0000' + keyOf(item.meal)))
-  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + keyOf(item.meal)))]
+  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + (item.dedupKey ?? keyOf(item.meal))))]
 }
 
 // No browser globals, backend or UI wiring. The assembly supplies storage and
