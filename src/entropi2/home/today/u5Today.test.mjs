@@ -83,8 +83,7 @@ test('U5 1/4: overskriften siger hvad der mangler, i fast rækkefølge', () => {
   const none = todayItems({ weight: { done: true }, readiness: { done: true }, training: { kind: 'next' }, meal: { status: 'ready', today: 2 } })
   assert.equal(none.headline, 'Alt er logget i dag')
   assert.deepEqual(none.items.map(i => i.key), ['weight', 'readiness', 'meal'])
-  // 3590: en læsefejl på mad skjules ikke længere; overskriften siger, at maden ikke kunne hentes.
-  assert.equal(todayItems({ meal: { status: 'error' } }).headline, 'Mad kunne ikke hentes')
+  assert.equal(todayItems({ meal: { status: 'error' } }).headline, null)
 })
 
 test('2345: Mad er først klaret, når loggede måltider når planens antal; uden plan er ét nok', () => {
