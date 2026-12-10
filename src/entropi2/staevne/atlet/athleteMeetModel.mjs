@@ -49,7 +49,10 @@ export function summarize(plans, results) {
     return [lift, approved.length ? Math.max(...approved) : null]
   }))
   const values = Object.values(best).filter(kg => kg !== null)
-  const complete = Object.keys(LIFTS).every(lift => plans[lift].status === 'ready' && results[lift].every(value => value !== 'pending'))
+  // Ordre 3781: et løft uden plan er ikke konkurreret (Kun bænkpres, 3462); total gælder de konkurrerede løft,
+  // ligesom meetResultRow sender den. Et ødelagt plan-løft er stadig konkurreret og giver aldrig total.
+  const competed = Object.keys(LIFTS).filter(lift => plans[lift].status !== 'empty')
+  const complete = competed.length > 0 && competed.every(lift => plans[lift].status === 'ready' && results[lift].every(value => value !== 'pending'))
   return { best, sum: values.length ? values.reduce((sum, kg) => sum + kg, 0) : null,
-    status: values.length === 3 ? complete ? 'total' : 'provisional-total' : complete ? 'no-total' : values.length ? 'partial' : 'empty' }
+    status: competed.length > 0 && values.length === competed.length ? complete ? 'total' : 'provisional-total' : complete ? 'no-total' : values.length ? 'partial' : 'empty' }
 }

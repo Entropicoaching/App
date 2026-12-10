@@ -81,7 +81,7 @@ function ScopedDay({ draftStorageKey, fingerprint, plans, storage, onSend, legac
   const total = summarize(plans, results)
   const totalText = total.status === 'total' ? `Total: ${kgText(total.sum)} kg`
     : total.status === 'provisional-total' ? `Foreløbig total: ${kgText(total.sum)} kg`
-      : total.status === 'partial' ? `Foreløbig sum: ${kgText(total.sum)} kg. Total kræver et godkendt forsøg i alle tre løft.`
+      : total.status === 'partial' ? `Foreløbig sum: ${kgText(total.sum)} kg. Total kræver et godkendt forsøg i hvert løft.`
         : total.status === 'no-total' ? 'Ingen total: mindst ét løft er uden godkendte forsøg.' : 'Ingen godkendte forsøg endnu.'
   const message = {
     saved: 'Kladde gemt på denne enhed.',

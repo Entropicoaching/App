@@ -57,7 +57,7 @@ export function createProfileGoals(options = {}) {
       try {
         // One local record contains all four fields, including explicit clears.
         // Neither the host athlete nor any coach-owned database field is written.
-        const nextRaw = writeProfileGoals(scope, checked.values, storage, { isCurrent: current, expectedRaw: raw })
+        const nextRaw = writeProfileGoals(scope, checked.values, storage, { isCurrent: current, expectedRaw: raw, base: athleteGoals(athlete) })
         if (!current()) return false
         raw = nextRaw; local = { ...checked.values }; saved = { ...checked.values }; draft = goalDraft(saved)
         phase = 'saved'; message = savedMessage; return true
