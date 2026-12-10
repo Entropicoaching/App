@@ -109,9 +109,10 @@ export default function TodayCard(props) {
       : p.readinessInput?.energy === pending.input.energy && p.readinessInput?.motivation === pending.input.motivation
     if (!ready) return
     sent.current = pending
+    // 3573: en genafsendelse må ikke rette dagens række; værten slår den op, også før weightLogs er hentet.
     // 3572: afvist af værtens vagt (en vejning er allerede på vej) er ikke en netfejl og lægges ikke i offlinekøen.
     let afvist = false
-    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
+    Promise.resolve(pending.kind === 'weight' ? p.logWeight?.(pending.resend ? { genafsendelse: true } : undefined) : p.saveReadiness?.())
       .then(result => { afvist = pending.kind === 'weight' && result === 'afvist' }, () => {})
       .finally(() => {
         if (sent.current !== pending) return
@@ -143,7 +144,7 @@ export default function TodayCard(props) {
     // 3546: har dagen fået en vægt siden (fx via Kost), ville genafsendelsen rette den nyere række til den gamle værdi.
     if (weightDone(p.weightLogs, athleteId, today)) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
     p.setWeightInput(offlineValue)
-    setPending(current => current ?? { kind: 'weight', value: offlineValue })
+    setPending(current => current ?? { kind: 'weight', value: offlineValue, resend: true })
   }, [offlineValue, athleteId, today])
   // 3546: kommer dagens vægt ind ad en anden vej, er den lokale kopi forældet; den glemmes, og beskeden forsvinder.
   const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, today)
