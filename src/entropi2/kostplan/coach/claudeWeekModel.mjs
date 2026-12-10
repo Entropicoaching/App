@@ -38,7 +38,8 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     const first = own.at(-1)
     return { plan: p, latest, batch: JSON.stringify([first.rationale ?? null, first.basis_as_of ?? null]),
       sent: Boolean(latestApproval), everSent: ownApprovals.length > 0,
-      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null }
+      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null,
+      approvedAt: latestApproval ? Date.parse(latestApproval.approved_at) || 0 : 0 }
   }).filter(Boolean)
   // Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
   const weeks = []
@@ -65,7 +66,12 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     // Én plan pr. dato i ugen. Står der flere, vinder et usendt forslag, ellers den nyest sendte.
     const candidates = inWeek(chosenWeek, date)
       .sort((a, b) => Number(a.sent) - Number(b.sent) || String(b.sentOn).localeCompare(String(a.sentOn)))
-    const chosen = candidates[0]
+    let chosen = candidates[0]
+    // 3719: "Ret denne dag" aktiverer en ny plan med egen begrundelse, så den hører til et andet forslag end ugen.
+    // Er den godkendt efter ugens egen plan for dagen, ser atleten den, og så skal coachen også se den.
+    const rettelse = perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent)
+      .sort((a, b) => b.approvedAt - a.approvedAt)[0]
+    if (rettelse && (!chosen || !chosen.sent || rettelse.approvedAt > chosen.approvedAt)) chosen = rettelse
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
     let meals = [], summary = null, unreadable = false
     try {
