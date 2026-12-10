@@ -4,9 +4,11 @@ import { erTungtSaet, erAntagetSaet } from '../exerciseProgress.js'
 // "AI-rapport" på Analyse-fanen: bygger teksten coachen kopierer til en AI
 // (instruktion, nøgletal, e1RM/tonnage-digest, træningslog, PR, parathed,
 // kropsvægt, stævner). Handler-fabrik: Dashboard kalder den i hvert render.
+import { copenhagenDay } from '../programOverblik.mjs'
 import { parsePlannedRpe } from '../dashboardShared'
 import { ATHLETE_LOGS_LIMIT } from './coachKonstanter'
 import { byggKategoriOpslag, kategoriFor } from '../exerciseNames'
+import { vaegtDelta, vaegtDeltaTekst } from './vaegtDelta.mjs'
 
 export function lavAiRapport({
   athleteLogs, athletePRs, athleteReadiness, athleteWeightLogs, exerciseLibrary, meetResults,
@@ -16,8 +18,9 @@ export function lavAiRapport({
     const ath = selectedAthlete
     if (!ath) return
 
-    const cutoff = new Date()
-    cutoff.setDate(cutoff.getDate() - weeksBack * 7)
+    // Dansk dag (ordre 3553): cutoff og sætdato følger København, ikke UTC.
+    const cutoff = new Date(copenhagenDay(new Date()) + 'T12:00:00Z')
+    cutoff.setUTCDate(cutoff.getUTCDate() - weeksBack * 7)
     const cutoffStr = cutoff.toISOString().slice(0, 10)
 
     const fmtDato = str => new Date(str + 'T12:00:00').toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -30,7 +33,7 @@ export function lavAiRapport({
       const ex = log.exercises
       const sess = ex?.sessions
       const week = sess?.weeks
-      const date = log.logged_at.slice(0, 10)
+      const date = copenhagenDay(log.logged_at) ?? log.logged_at.slice(0, 10)
       if (date < cutoffStr) continue
       const key = `${ex?.session_id}_${date}`
       if (!sessionMap[key]) {
@@ -106,7 +109,7 @@ export function lavAiRapport({
     const weightsAsc = filteredWeight
     const weightStart = weightsAsc.length ? weightsAsc[0].weight : null
     const weightEnd = weightsAsc.length ? weightsAsc[weightsAsc.length - 1].weight : null
-    const weightDelta = (weightStart != null && weightEnd != null) ? (weightEnd - weightStart).toFixed(1) : null
+    const weightDelta = vaegtDelta(weightStart, weightEnd)
     const avgReadiness = filteredReadiness.length ? Math.round(filteredReadiness.reduce((s, r) => s + (r.readiness_score || 0), 0) / filteredReadiness.length) : null
 
     let lines = []
@@ -209,7 +212,7 @@ export function lavAiRapport({
       lines.push(`  RPE vs. plan:    ${sign}${avgRpeDev.toFixed(1)}${tolk} · ${rpeDevCount} sæt m. plan`)
     }
     if (avgReadiness != null) lines.push(`  Gns. readiness:  ${avgReadiness}/100 (${filteredReadiness.length} check-ins)`)
-    if (weightDelta != null) lines.push(`  Vægtudvikling:   ${weightStart}kg → ${weightEnd}kg (${weightDelta > 0 ? '+' : ''}${weightDelta}kg)`)
+    if (weightDelta != null) lines.push(`  Vægtudvikling:   ${weightStart}kg → ${weightEnd}kg (${vaegtDeltaTekst(weightDelta)})`)
     lines.push('')
 
     // Afkortnings-advarsel: ramte vi fetch-grænsen, og er ældste hentede sæt nyere end

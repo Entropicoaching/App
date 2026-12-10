@@ -67,7 +67,8 @@ test('pakkens nøgler findes i PGlite som i prod', async () => {
   } finally { await s.close() }
 })
 
-test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 læser rækken og viser den som gemt, ingen fejl', async () => {
+// Ordre 3578: efter 23505 retter denne telefons nye svar dagens række (før blev den anden telefons tal vist og de nye smidt væk).
+test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 retter dagens række med de nye svar, ingen fejl', async () => {
   const s = await scene()
   try {
     const atlet = s.klient(PEOPLE.athlete)
@@ -92,8 +93,8 @@ test('F1: anden telefon gemmer dagens Dagsform lige før; 23505 læser rækken o
     assert.deepEqual(set.saving, [true, false])
     const dag = await s.rows('select * from public.readiness_logs where athlete_id = $1 and logged_date = $2', [ATHLETES.mine, today()])
     assert.equal(dag.length, 1, 'én række på dagen')
-    assert.equal(set.log.at(-1).id, dag[0].id, 'den viste række er den, der står i databasen')
-    assert.equal(set.log.at(-1).energy, 2)
+    assert.equal(dag[0].energy, 5, 'databasen har denne telefons nye energi')
+    assert.equal(set.log.at(-1).energy, 5, 'Hjem viser det, der står i databasen')
     // Næste tryk retter dagens række (opslaget før gem), stadig én række.
     await lavLaesninger({ athlete: { id: ATHLETES.mine }, guardWrite: () => atlet, readinessInput: { sleep: '8', energy: '5', motivation: '4', stress: '2', soreness: '1' },
       setSavingReadiness: () => {}, setReadinessError: v => set.fejl.push(v), setReadinessLog: v => set.log.push(v) }).saveReadiness()
@@ -109,7 +110,7 @@ function coachHandlinger(form, flash) {
     setMeetResultForm: () => {}, setSelectedAthlete: () => {}, setAthletes: () => {} })
 }
 
-test('F8: coachens andet resultat samme stævnedag giver 23505, rækken rettes; atletens egen række står urørt', async () => {
+test('F8: coachens første resultat overtager atletens række (3462), det andet giver 23505 og rækken rettes', async () => {
   const s = await scene()
   try {
     globalThis.uge50Klient3380a = s.klient(PEOPLE.coach)
@@ -123,7 +124,9 @@ test('F8: coachens andet resultat samme stævnedag giver 23505, rækken rettes; 
     await coachHandlinger(form('152,5'), flash).saveMeetResult()
     assert.deepEqual(flash.map(([art]) => art), ['success', 'success'], 'ingen fejl til coachen')
     const raekker = await s.rows('select entered_by, squat::float as squat from public.meet_results where athlete_id = $1 and meet_date = $2 order by entered_by', [ATHLETES.mine, dag])
-    assert.deepEqual(raekker, [{ entered_by: 'athlete', squat: 140 }, { entered_by: 'coach', squat: 152.5 }])
+    // Ordre 3534: efter 3462 overtager coachen atletens række (2948 regel 4); andet tryk finder ingen
+    // atletrække, insert giver 23505 på meet_results_en_pr_dag, og coachens række rettes. Én række for dagen.
+    assert.deepEqual(raekker, [{ entered_by: 'coach', squat: 152.5 }])
   } finally { delete globalThis.uge50Klient3380a; await s.close() }
 })
 

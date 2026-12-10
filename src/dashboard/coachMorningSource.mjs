@@ -34,8 +34,10 @@ export function readMorningSource(enabled, key, ids, setData, run, { startDay = 
     try { result = await run() } catch (error) { result = { data: null, error } }
     const rows = Array.isArray(result?.data) ? result.data : []
     const cap = key === 'videos' ? 50 : 1000
-    const source = { token, ids: ids?.slice() ?? null, rows, day: startDay === true ? started : morningDay(),
-      state: result?.error || !Array.isArray(result?.data) ? 'error' : rows.length >= cap ? 'partial' : 'ready' }
+    // Ordre 3495: et svar hentet side for side til ende (komplet) er ikke afskåret.
+    const komplet = result?.komplet === true
+    const source = { token, ids: ids?.slice() ?? null, rows, day: startDay === true ? started : morningDay(), ...(komplet && { komplet }),
+      state: result?.error || !Array.isArray(result?.data) ? 'error' : rows.length >= cap && !komplet ? 'partial' : 'ready' }
     setData(previous => previous[key]?.token === token ? { ...previous, [key]: source } : previous)
     return result || { data: null, error: new Error('Missing result') }
   })()

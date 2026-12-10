@@ -24,7 +24,18 @@ const noWrites = f => {
   assert.equal(f.calls.filter(c => c.action !== 'select').length, 0)
   assert.equal(f.rows.length, 0); assert.equal(f.writes.length, 0)
 }
-async function mounted(storage, body) {
+// 3412: falsk ur og egne intervaller i VM'en; Date følger nu.value, intervallerne kaldes kun af prøven.
+function clock(iso) {
+  const now = { value: Date.parse(iso) }, intervals = []
+  class FakeDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [now.value])) }
+    static now() { return now.value }
+  }
+  return { now, intervals, globals: { Date: FakeDate,
+    setInterval: (fn, ms) => { intervals.push({ fn, ms, cleared: false }); return intervals.length - 1 },
+    clearInterval: id => { if (intervals[id]) intervals[id].cleared = true } } }
+}
+async function mounted(storage, body, { globals = { setInterval, clearInterval }, replace = {} } = {}) {
   const document = sessionReactDocument(), container = document.createElement('div')
   document.body.append(container)
   const file = require.resolve('react-dom/client').replace(/client\.js$/, 'cjs/react-dom-client.development.js')
@@ -33,7 +44,7 @@ async function mounted(storage, body) {
     { filename: file })(cjs, cjs.exports, createRequire(file), document.defaultView, document, true)
   const sourceRoot = new URL('../', import.meta.url)
   const context = createContext({ crypto: webcrypto, localStorage: storage, structuredClone, console,
-    setTimeout, clearTimeout, queueMicrotask, URL, TextEncoder, TextDecoder })
+    setTimeout, clearTimeout, queueMicrotask, URL, TextEncoder, TextDecoder, ...globals })
   const react = new SyntheticModule(Object.keys(React), function () {
     for (const [key, value] of Object.entries(React)) this.setExport(key, value)
   }, { context })
@@ -41,6 +52,10 @@ async function mounted(storage, body) {
   const get = url => {
     if (url === 'react') return react
     assert.ok(url.startsWith(sourceRoot.href) && !url.endsWith('/supabase.js'))
+    const swap = Object.entries(replace).find(([name]) => url.endsWith(name))
+    if (swap && !modules.has(url)) modules.set(url, new SyntheticModule(Object.keys(swap[1]), function () {
+      for (const [key, value] of Object.entries(swap[1])) this.setExport(key, value)
+    }, { context }))
     if (!modules.has(url)) modules.set(url, new SourceTextModule(readFileSync(new URL(url), 'utf8'),
       { context, identifier: url, initializeImportMeta: meta => { meta.url = url } }))
     return modules.get(url)
@@ -71,7 +86,8 @@ async function mounted(storage, body) {
     assert.equal(consumer('KostDayFrame').controller, owner().controller)
     return owner()
   }
-  const ui = { container, act, owner, tracker, consistent,
+  const checkin = () => consumer('KostDayFrame')?.checkin
+  const ui = { container, act, owner, tracker, consistent, checkin,
     show: p => act(() => root.render(React.createElement(React.StrictMode, null, React.createElement(entry.namespace.default, p)))) }
   try { await body(ui) }
   finally { await act(() => root.unmount()) }
@@ -82,8 +98,8 @@ if (!vm.SourceTextModule) {
     const child = spawnSync(process.execPath, ['--max-old-space-size=256', '--experimental-vm-modules',
       '--test', '--test-concurrency=1', '--test-reporter=tap', fileURLToPath(import.meta.url)], { encoding: 'utf8', env: {} })
     assert.equal(child.status, 0, child.stdout + child.stderr)
-    assert.match(child.stdout, /# tests 3\b/)
-    assert.match(child.stdout, /# pass 3\b/)
+    assert.match(child.stdout, /# tests 5\b/)
+    assert.match(child.stdout, /# pass 5\b/)
   })
 } else {
 
@@ -126,9 +142,8 @@ test('cost lifecycle: every original owner dependency replaces and disposes the 
     let p = props(first.client); await ui.show(p)
     let owner = ui.consistent(p.client)
     await ui.show({ ...p, athlete: { ...p.athlete } }); assert.equal(ui.owner(), owner)
+    // 3412: kcal_target og protein_target skifter målene i den åbne session (se målskift-prøven nedenfor).
     for (const update of [
-      v => ({ ...v, athlete: { ...v.athlete, kcal_target: 2345 } }),
-      v => ({ ...v, athlete: { ...v.athlete, protein_target: 165 } }),
       v => ({ ...v, foods: [{ id: 'new-food', name: 'Lifecycle æble', kcal100: 50, protein100: 1, carb100: 10, fat100: 0 }] }),
       v => ({ ...v, date: '2026-11-06' }),
       v => ({ ...v, client: second.client }),
@@ -175,6 +190,41 @@ test('cost lifecycle: late old client cannot resurrect its owner; OFF and absent
     })
   } finally { gate.release() }
   noWrites(old); noWrites(fresh)
+})
+
+// 3412 (3375 mistanke 2): en frisk hentning af atleten (fx efter offline-øjebliksbilledet) kan give nye mål, mens Kost står åben.
+test('cost lifecycle 3412: changed kcal and protein targets keep the open owner and the unsaved draft', async () => {
+  const f = fixture(); f.approve()
+  await mounted(f.storage, async ui => {
+    const p = props(f.client); await ui.show(p)
+    const owner = ui.consistent(f.client), content = ui.tracker().firstChild
+    const input = ui.tracker().querySelector('[data-focus="field-Måltid"]')
+    input.value = 'Ugemt kladde 3412'; input.dispatch('input', { target: input })
+    await ui.show({ ...p, athlete: { ...p.athlete, kcal_target: 2345, protein_target: 165 } })
+    assert.equal(ui.consistent(f.client), owner); assert.equal(ui.tracker().firstChild, content)
+    assert.notEqual(owner.contracts.dayTargets.snapshot().state, 'disposed')
+    assert.equal(ui.tracker().querySelector('[data-focus="field-Måltid"]').value, 'Ugemt kladde 3412')
+    const targets = ui.checkin().snapshot().profileTargets
+    assert.deepEqual([targets.kcal, targets.protein], [2345, 165])
+  })
+  noWrites(f)
+})
+
+// 3412 (3375 mistanke 3): hul og ny-uge-banner læses med dagen efter dansk midnat, mens skærmen står åben.
+test('cost lifecycle 3412: open screen over Danish midnight reads the cost gap with the new day', async () => {
+  const f = fixture(), c = clock('2026-11-05T22:58:00Z'), days = []
+  const real = await import('./kostplan/atlet/nyKostuge.mjs')
+  const laesKostHul = async ({ today }) => { days.push(today); return { kostKlient: true, nyUge: false } }
+  await mounted(f.storage, async ui => {
+    await ui.show(props(f.client))
+    assert.deepEqual([...new Set(days)], ['2026-11-05'])
+    const tick = () => ui.act(() => { for (const t of c.intervals) if (!t.cleared) t.fn() })
+    await tick(); assert.deepEqual([...new Set(days)], ['2026-11-05'])
+    c.now.value = Date.parse('2026-11-05T23:00:30Z')
+    await tick()
+    assert.deepEqual([...new Set(days)], ['2026-11-05', '2026-11-06'])
+  }, { globals: c.globals, replace: { '/kostplan/atlet/nyKostuge.mjs': { ...real, laesKostHul } } })
+  assert.ok(c.intervals.every(t => t.cleared))
 })
 
 }

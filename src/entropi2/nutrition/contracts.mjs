@@ -57,11 +57,14 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
     // controller uses this insert-returning path for safe five-second undo.
     // 3202: rækken får sit id fra telefonen. Svarer serveren ikke, ligger den i
     // maaltidKoe og sendes igen med samme id; svaret er da { queued: true }.
-    async saveWithIdentity(row, { queue = true } = {}) {
+    // 3409: et genforsøg af samme tryk sender clientId fra første forsøg. Landede det
+    // sent, afviser databasen nummer to (23505); det er samme række og tæller som gemt.
+    async saveWithIdentity(row, { queue = true, clientId: retryId = null } = {}) {
       const items = mealTemplateItems([row])
       if (!row?.athlete_id || calendarTime(row.date) === null || !items || isDayReceipt({ meal: items[0].meal.trimStart() })) return { ok: false, id: null }
       let id = null, writeError = null
-      const clientId = typeof row.client_id === 'string' && row.client_id.length >= 8 ? row.client_id : clientMealId()
+      const retry = typeof retryId === 'string' && retryId.length >= 8 ? retryId : null
+      const clientId = typeof row.client_id === 'string' && row.client_id.length >= 8 ? row.client_id : retry ?? clientMealId()
       const insert = { id: clientId, athlete_id: row.athlete_id, date: row.date, ...items[0] }
       rememberMealClient(row.athlete_id, client)
       const ok = await runGuardedWrite(async () => {
@@ -72,7 +75,9 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
         return result
       }, error => { writeError = error; onWriteError(error) })
       if (ok !== true && queue && isNetworkError(writeError) && queueMeal(client, insert)) return { ok: false, id: null, queued: true, clientId }
-      return { ok: ok === true, id: ok === true ? id : null }
+      if (ok !== true && retry && clientId === retry && (writeError?.code === '23505' || /duplicate key/i.test(String(writeError?.message ?? ''))))
+        return { ok: true, id: clientId, clientId }
+      return { ok: ok === true, id: ok === true ? id : null, clientId }
     },
     async save(row) {
       const items = mealTemplateItems([row])

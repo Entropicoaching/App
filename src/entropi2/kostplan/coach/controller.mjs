@@ -7,6 +7,9 @@ import { activationSnapshot } from '../planAdapter.mjs'
 
 // All side effects are explicit coach actions through the two supplied functions.
 // The adapter owns authorization, atomic activation and optimistic concurrency.
+// A restored manual draft carries grams only; its bounds start at the portion, in the generator's 5 g steps.
+const boundFromGrams = grams => Math.min(1000, Math.max(5, Math.round(Number(grams) / 5) * 5))
+
 export function createCoachPlan(options = {}) {
   if (options.enabled !== true) return Object.freeze({ snapshot: () => null, subscribe: () => () => {},
     setAdvice: () => false, importMealDraft: () => false, set: () => false, generate: () => false, editGrams: () => false, editFood: () => false, editBounds: () => false, chooseRecipe: () => false,
@@ -70,8 +73,15 @@ export function createCoachPlan(options = {}) {
     for (const listener of listeners) listener()
   }
   publish({})
+  // A reopened reservation blocks edits; say so instead of refusing silently.
+  const blockedByPending = () => {
+    if (state.busy) return true
+    if (!state.activationPending) return false
+    publish({ error: 'Aktiveringen afventer bekræftelse. Kontrollér aktivering igen, før planen kan ændres.' })
+    return true
+  }
   const edit = patch => {
-    if (state.busy || state.activationPending) return false
+    if (blockedByPending()) return false
     // Editing an activated plan starts a new draft; it never updates that plan.
     if (state.saved?.status === 'active') draftBase = null
     publish({ generation: null, ...patch, version: state.version + 1, error: null, message: null })
@@ -108,14 +118,14 @@ export function createCoachPlan(options = {}) {
     snapshot: () => snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     setAdvice(value) {
-      if (typeof value !== 'string' || value.length > 4000 || state.busy || state.activationPending) return false
+      if (typeof value !== 'string' || value.length > 4000 || blockedByPending()) return false
       const advice = portionGuidance(value) ?? ''
       if (advice === state.portionGuidance) return false
       return edit({ portionGuidance: advice })
     },
     importMealDraft(source, expectedVersion) {
       // Live guards are checked before parsing, including retained UI callbacks.
-      if (!localDraftOnly || state.busy || state.activationPending || expectedVersion !== state.version) return false
+      if (!localDraftOnly || expectedVersion !== state.version || blockedByPending()) return false
       let meals
       try { meals = parseMealDraft(source, { coachId, athleteId, date }, foods) }
       catch (error) { publish({ error: error.message }); return false }
@@ -145,7 +155,7 @@ export function createCoachPlan(options = {}) {
       if (gramGenerator) {
         try {
           const chosen = selection ?? (state.meals.length ? state.meals.map(meal => ({ id: meal.id, name: meal.name,
-            items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams, maxGrams: item.maxGrams })) })) : template)
+            items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams ?? boundFromGrams(item.grams), maxGrams: item.maxGrams ?? boundFromGrams(item.grams) })) })) : template)
           const generated = generateCoachGrams(chosen, suggestion, foods)
           return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false })
         } catch {
@@ -191,7 +201,7 @@ export function createCoachPlan(options = {}) {
       return edit({ meals })
     },
     async save() {
-      if (state.busy || state.activationPending) return false
+      if (blockedByPending()) return false
       if (!validCurrent()) { publish({ error: 'Generér en dagsplan med de aktuelle mål, og ret ugyldige gram før gemning.' }); return false }
       if (typeof saveDraft !== 'function') { publish({ error: 'Gemning er ikke tilgængelig. Kladden er kun på skærmen.' }); return false }
       if (state.saved?.status === 'active' && state.saved.clientVersion === state.version) return false
@@ -233,7 +243,19 @@ export function createCoachPlan(options = {}) {
     },
     async checkActivation() {
       const adapter = activationAdapter, sequence = ++checkSequence
-      if (!localDraftOnly || typeof adapter?.check !== 'function' || state.busy) return false
+      if (!localDraftOnly || typeof adapter?.check !== 'function') return false
+      if (state.busy) {
+        // Run the check when busy releases; activate() bumps checkSequence and cancels this.
+        const later = () => {
+          if (state.busy) return
+          listeners.delete(later)
+          Promise.resolve().then(() => {
+            if (sequence === checkSequence && adapter === activationAdapter) controller.checkActivation()
+          })
+        }
+        listeners.add(later)
+        return false
+      }
       publish({ activationState: 'checking', activationError: null, canPublish: false, publishedVersion: null, activePlan: null })
       try {
         const result = await adapter.check()

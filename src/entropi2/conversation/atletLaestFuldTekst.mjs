@@ -18,7 +18,14 @@ export function laesFuldTekst(controller, schedule = fn => { Promise.resolve().t
       .map(item => item.key)
     if (!keys.length) return
     for (const key of keys) skrevet.add(key)
-    schedule(async () => { for (const key of keys) if (await controller.seen(key) === false) return })
+    // Ordre 3402: fejler en skrivning, venter den fejlede på tryk (som ordre 1707), men de ikke prøvede
+    // frigives og skrives, når fejlen er væk (state.error vogter mod løkke), i stedet for at stå ulæste.
+    schedule(async () => {
+      for (const [i, key] of keys.entries()) if (await controller.seen(key) === false) {
+        for (const rest of keys.slice(i + 1)) skrevet.delete(rest)
+        return
+      }
+    })
   })
 }
 

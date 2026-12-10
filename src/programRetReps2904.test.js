@@ -60,13 +60,13 @@ test('2904 ret reps: samme raekke og samme fem kolonner som formularen, kun reps
   assert.equal(f.flashes.length, 0)
 })
 
-test('2904 ret saet: kun sets aendret, tomt bliver null som i formularen', async () => {
+test('2904 ret saet: kun sets aendret; tomt gemmes ikke (3477)', async () => {
   const f = setup(false)
   await f.h.updateExercise('e1', { sets: '5' })
   assert.deepEqual(f.calls[0].value, { name: 'Squat', sets: 5, reps: '4-6', intensity: 'RPE 8', note: 'dyb' })
   const g = setup(false)
-  await g.h.updateExercise('e1', { sets: '' })
-  assert.equal(g.calls[0].value.sets, null)
+  assert.equal(await g.h.updateExercise('e1', { sets: '' }), true)
+  assert.equal(g.calls.length, 0)
 })
 
 test('2904 ret reps: fejl vises som i formularen, intet opdateres, svaret er false', async () => {

@@ -1,7 +1,7 @@
 import { dataEnoughEnabled } from './dataEnough.mjs'
 import { exerciseSetView, mainLiftName } from './exerciseSetView.js'
 import { erTungtSaet, erDeloadLog, bestHeavySetPerDay } from './exerciseProgress.js'
-import { calendarDay, addCalendarDays } from './calendarDate.js'
+import { calendarDay, addCalendarDays, calendarDaysBetween } from './calendarDate.js'
 // Delt mellem Dashboard.jsx og dens lazy-loadede underfaner (src/dashboard/*).
 // Udskilt i ordre 130 · commit 2, så underfanerne kan importere disse rene
 // stilarter/hjælpefunktioner UDEN at trække resten af Dashboard.jsx (og dermed
@@ -162,9 +162,12 @@ export function readinessSignal(score) {
   return { color: '#e05555', text: 'Overvej en let session i dag', bg: 'rgba(224,85,85,0.07)' }
 }
 
-export function formatLastSeen(ts) {
+// Ordre 3622: dage tælles som danske kalenderdage, så "i går kl. 23" ikke vises som "Aktiv i dag".
+export function formatLastSeen(ts, now = new Date(Date.now())) {
   if (!ts) return null
-  const diffDays = Math.floor((Date.now() - new Date(ts)) / 86400000)
+  const dag = calendarDay(ts)
+  if (!dag) return null
+  const diffDays = Math.max(0, calendarDaysBetween(dag, calendarDay(now)))
   const dotColor = diffDays <= 2 ? '#6cba6c' : diffDays <= 7 ? '#c8923a' : '#4a4844'
   const text = diffDays === 0 ? 'Aktiv i dag' : diffDays <= 7 ? 'Aktiv denne uge' : `Sidst aktiv: ${diffDays} dage siden`
   return { text, dotColor }

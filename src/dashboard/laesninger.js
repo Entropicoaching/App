@@ -24,6 +24,7 @@ import { planlagteReps, taellerIKg, logTegn } from './afvigelse.js'
 import { VIDEOCOACH_BASELINE_VERSION } from '../videoCoachVersion.js'
 import { normaliserRekorder, bedsteRekorder, tungeRekorder } from '../personalRecords.js'
 import { danskDag } from '../danskDato.js'
+import { calendarDay } from '../calendarDate.js'
 import { activityDay } from './coachInactive.mjs'
 import { COACH_ACTIONS_ENABLED, coachActionsEnabled, actionSessions } from './coachActions.mjs'
 
@@ -75,6 +76,25 @@ function e2Generation(owner, on) {
   if (!generation) { generation = { on, n: 0 }; e2Generations.set(owner, generation) }
   else if (generation.on !== on) { generation.on = on; generation.n++ }
   return generation
+}
+
+// Ordre 3419: PostgREST giver højst 1000 rækker pr. svar. Et svar med præcis 1000 rækker kan være
+// afskåret; så hentes resten side for side med samme forespørgsel. Fejler en side, er svaret en fejl
+// (data null), så et halvt billede aldrig vises som helt. Samme regel som src/supabaseSider.mjs; her
+// lokalt, fordi prøveharnesserne låser denne fils importer.
+// Ordre 3495: et svar hentet helt til sidste side får komplet: true, så coachens kilder ikke
+// mærker det 'partial' alene fordi det har 1000 rækker eller flere. Over loftet mangler mærket.
+async function medResten(build, first, side = 1000, loft = 20000) {
+  if (first?.error || !Array.isArray(first?.data) || first.data.length !== side) return first
+  const rows = first.data.slice()
+  while (rows.length < loft) {
+    let page
+    try { page = await build().range(rows.length, rows.length + side - 1) } catch (error) { page = { data: null, error } }
+    if (page?.error || !Array.isArray(page?.data)) return { data: null, error: page?.error || new Error('Side mangler') }
+    rows.push(...page.data)
+    if (page.data.length < side) return { ...first, data: rows, komplet: true }
+  }
+  return { ...first, data: rows }
 }
 
 export function lavLaesninger({
@@ -222,12 +242,16 @@ export function lavLaesninger({
   // fra forsidens kritiske kæde uden at ændre hvad der vises.
   async function fetchAthleteActivityLogs(athleteIds) {
     if (!athleteIds.length) return
-    const { data } = await readCoachActivity(coachActions, athleteIds, setCoachActionsStatus, () => readMorningSource(coachMorning, 'logs', athleteIds, setCoachMorningData, () => supabase
+    // Ordre 3419: over 1000 sæt hentes resten side for side; før mistede atleter uden for de
+    // første 1000 rækker "sidst logget" og ugens pas. id gør siderne stabile ved ens logged_at.
+    const build = () => supabase
       .from('exercise_logs')
       .select('athlete_id, logged_at, rpe_actual, note, exercises(sessions(id))')
       .in('athlete_id', athleteIds)
       .eq('skipped', false)
-      .order('logged_at', { ascending: false }), morningStartDay))
+      .order('logged_at', { ascending: false })
+      .order('id')
+    const { data } = await readCoachActivity(coachActions, athleteIds, setCoachActionsStatus, () => readMorningSource(coachMorning, 'logs', athleteIds, setCoachMorningData, async () => medResten(build, await build()), morningStartDay))
     if (!data) return
     const lastLogMap = {}
     for (const log of data) {
@@ -271,10 +295,13 @@ export function lavLaesninger({
 
   async function fetchAthleteWeekSummaries(athleteIds) {
     if (!athleteIds.length) return
-    const { data } = await supabase
+    // Ordre 3419: over 1000 uger hentes resten side for side (se medResten).
+    const build = () => supabase
       .from('weeks')
       .select('athlete_id, week_number, block_name, start_date, sessions(id)')
       .in('athlete_id', athleteIds)
+      .order('id')
+    const { data } = await medResten(build, await build())
     if (!data) return
     const summary = {}
     for (const w of data) {
@@ -475,7 +502,7 @@ export function lavLaesninger({
   // Kun dagens træningslogs. Beskedindbakken drives af fetchLatestMessages,
   // så vi ikke henter de samme beskeder gennem to parallelle dataveje.
   async function fetchTodayActivity() {
-    const todayStr = new Date().toISOString().slice(0, 10)
+    const todayStr = calendarDay()
     const { data, error } = await supabase.from('exercise_logs')
       .select('athlete_id, logged_at')
       .gte('logged_at', todayStr)
@@ -630,7 +657,10 @@ export function lavLaesninger({
 
   async function fetchLatestMessages(athleteIds) {
     try {
-      const { data, error } = await readMorningSource(coachMorning, 'messages', athleteIds, setCoachMorningData, () => supabase.from('messages').select('*').in('athlete_id', athleteIds).order('created_at', { ascending: false }), morningStartDay)
+      // Ordre 3431: over 1000 beskeder hentes resten side for side (se medResten), så en atlet,
+      // hvis nyeste besked ligger efter de første 1000, ikke mangler. id gør siderne stabile.
+      const build = () => supabase.from('messages').select('*').in('athlete_id', athleteIds).order('created_at', { ascending: false }).order('id')
+      const { data, error } = await readMorningSource(coachMorning, 'messages', athleteIds, setCoachMorningData, async () => medResten(build, await build()), morningStartDay)
       if (error) throw error
 
       const summary = summarizeCoachMessages(data, { noteSignalEnabled: COACH_NOTE_SIGNAL_ENABLED })

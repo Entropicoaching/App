@@ -78,12 +78,22 @@ test('invalid nutrition receipts disappear while independent training facts surv
     p => { p.coachNutrition.from = '2026-10-27' }, p => { p.coachNutrition.through = '2026-11-04' },
     p => { p.coachNutrition.athleteIds = ['foreign'] }, p => { p.coachNutrition.rows[0].athlete_id = 'foreign' },
     p => { p.coachNutrition.rows[0].date = '2026-11-04' },
-    p => { p.coachNutrition.rows[0].protein = null },
+    p => { p.coachNutrition.rows[0].protein = 'ikke et tal' },
     p => { p.coachNutrition.rows.push(p.coachNutrition.rows[0]) },
   ]) {
     const p = productionFixture(); change(p)
     const a = model(p).athletes[0]
     assert.equal(a.trainingDays, 1); assert.equal(a.nutritionDays, null); assert.equal(a.signalCount, 0)
+  }
+})
+
+// 3530: siden 3396 springes en række med null i protein eller kcal over (meal_logs tillader null);
+// resten af ugen tæller stadig, og træningen står uændret.
+test('a null protein or kcal row skips only that row', () => {
+  for (const field of ['protein', 'kcal']) {
+    const p = productionFixture(); p.coachNutrition.rows[0][field] = null
+    const a = model(p).athletes[0]
+    assert.equal(a.trainingDays, 1); assert.equal(a.nutritionDays, 6)
   }
 })
 

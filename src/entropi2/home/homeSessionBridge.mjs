@@ -60,10 +60,10 @@ export function mountHomeSession(root, latest, {
     const film = valid && typeof p.onFilmSet === 'function' ? () => {
       const again = { sessionId: selection.sessionId, weekId: selection.weekId }
       stopWatch?.()
-      stopWatch = watchVideoCoach(root.ownerDocument, () => {
-        stopWatch = null
-        if (!dead && root.isConnected !== false) bridge.start(again.sessionId, again.weekId)
-      })
+      const reopen = () => { if (!dead && root.isConnected !== false) bridge.start(again.sessionId, again.weekId) }
+      stopWatch = watchVideoCoach(root.ownerDocument, () => { stopWatch = null; reopen() },
+        // Ordre 3449: kommer videocoachens chunk langsomt, ventes der videre, og atleten kan åbne passet selv.
+        () => { if (!dead && !pending && !view?.controller.state().open) showNotice('Videoen er ved at åbne.', 'Åbn passet igen', () => { stopWatch?.(); stopWatch = null; reopen() }) })
       p.onFilmSet()
     } : p.onFilmSet
     return { ...p, enabled: !!valid, onFilmSet: film, athleteId: p.athlete?.id,
@@ -117,15 +117,17 @@ export function mountHomeSession(root, latest, {
   return bridge
 }
 
-// Ordre 3079: kalder done, når videocoachens dialog har været åben og er lukket igen. Giver op efter 15 s uden dialog.
-function watchVideoCoachClosed(doc, done) {
+// Ordre 3079: kalder done, når videocoachens dialog har været åben og er lukket igen.
+// Ordre 3449: uden dialog efter 15 s kaldes slow (knap "Åbn passet igen"), og vagten bliver ved til dialogen har været åben og lukket, eller i 10 min.
+function watchVideoCoachClosed(doc, done, slow = () => {}) {
   const Observer = globalThis.MutationObserver
   if (!doc?.body || typeof Observer !== 'function') return () => {}
   const open = () => !!doc.querySelector('[role="dialog"][aria-label="VideoCoach"]')
   let seen = false, ended = false
-  const finish = run => { if (ended) return; ended = true; observer.disconnect(); clearTimeout(timer); if (run) done() }
+  const finish = run => { if (ended) return; ended = true; observer.disconnect(); clearTimeout(slowTimer); clearTimeout(timer); if (run) done() }
   const observer = new Observer(() => { if (open()) seen = true; else if (seen) finish(true) })
-  const timer = setTimeout(() => { if (!seen) finish(false) }, 15000)
+  const slowTimer = setTimeout(() => { if (!seen && !ended) slow() }, 15000)
+  const timer = setTimeout(() => finish(false), 600000)
   observer.observe(doc.body, { childList: true, subtree: true })
   return () => finish(false)
 }

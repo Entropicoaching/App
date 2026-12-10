@@ -3,6 +3,7 @@ import { productionClient, readActivationState } from './activation.mjs'
 import { identifier, day } from './model.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
 import { buildDailyPlanNutritionReport } from '../rapport/nutritionReport.mjs'
+import { heleKcal } from '../kcalVisning.mjs'
 import { nutritionReportView } from '../rapport/reportView.mjs'
 
 // Reuse the host's completed seven-day meal read. Profile goals, device drafts
@@ -80,7 +81,7 @@ export function activeReportView(create, result, onRetry, draftVisible = false, 
   // 2876: ved siden af ugens forslag er rapporten sammenfoldet til én linje med tal.
   if (fold !== true || !view || !result.report?.week?.metrics) return view
   const { loggedDays, elapsedDays, metrics } = result.report.week
-  const tal = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 }).format(value)
+  const tal = heleKcal
   const kcal = metrics.kcal
   const linje = `Plan og registreret kost · ${loggedDays} af ${elapsedDays} dage med log`
     + (kcal.actual === null ? '' : ` · ${tal(kcal.actual)} kcal registreret`) + (kcal.target === null ? '' : ` af ${tal(kcal.target)} plan`)

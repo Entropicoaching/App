@@ -5,6 +5,8 @@ import { isDayReceipt } from '../../mealEvidence.mjs'
 const DAY = 86400000
 const KEYS = ['kcal', 'protein']
 const PLACES = 324
+// 3393: only logged dates within the last 14 calendar days (date included) feed the signal.
+const RECENT_DAYS = 14
 
 // Same exact decimal representation as nutrition/weeklyTrend.mjs. Never round
 // individual meals or use a tolerance to decide whether a target was reached.
@@ -33,9 +35,10 @@ function value(sum, count = 1) {
  * Daily entries contain logged dates only. Unknown meals invalidate that day;
  * receipts, invalid dates and future rows are excluded. Identical meals count.
  * Weekly targets cover logged days, not unlogged days; means use logged days.
- * The signal uses the last seven logged dates across ALL supplied history,
- * even before the four-week window. Seven known dates and a protein goal are
- * required. Strictly below 80% on at least four dates yields 'lavt protein'.
+ * The signal uses the last seven logged dates within the RECENT_DAYS calendar
+ * days ending on date (3393: older logs are stale and give no signal). Seven
+ * known dates and a protein goal are required. Strictly below 80% on at least
+ * four dates yields 'lavt protein'.
  * Missing goals, insufficient history or unknown recent meals give null signal.
  * Targets are a current-goal comparison, not reconstructed historical goals.
  * Numbers are converted only for output; overflow is null, never Infinity.
@@ -105,7 +108,8 @@ export function nutritionTrend(historyRows, targets, date, { projection = 'full'
       proteinReachedShare: reached === null || !entries.length ? null : reached / entries.length,
     }
   })
-  const last = ordered.slice(-7)
+  const recentFrom = iso(end - (RECENT_DAYS - 1) * DAY)
+  const last = ordered.filter(day => day.date >= recentFrom).slice(-7)
   const known = goals.protein !== null && last.every(day => day.protein !== null)
   const belowDays = known ? last.filter(day => day.protein * 5n < goals.protein * 4n).length : null
   const sufficient = last.length === 7 && known

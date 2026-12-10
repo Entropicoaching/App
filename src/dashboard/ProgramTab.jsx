@@ -83,7 +83,8 @@ function TalFelt({ ex, felt, onGem, mobil }) {
     if (ref.current.faerdig) return
     ref.current.faerdig = true
     const ny = vaerdi.trim()
-    if (!gem || ny === String(erSaet ? ex.sets : ex.reps)) { setAaben(false); return }
+    // 3476: tomt felt (og sæt der ikke er et helt tal over 0) gemmes ikke som null; forrige værdi står.
+    if (!gem || ny === String(erSaet ? ex.sets : ex.reps) || !ny || (erSaet && !(/^\d+$/.test(ny) && Number(ny) > 0))) { setAaben(false); return }
     ref.current.gemmer = true
     const ok = await onGem(erSaet ? { sets: ny } : { reps: ny })
     ref.current.gemmer = false
@@ -121,6 +122,14 @@ export default function ProgramTab({
   coachProgramToolsEnabled = Entropi2.DEFAULT_ENTROPI2,
 }) {
   const recommendedReturn = useRef(null)
+  // 3476: uge-, trænings- og øvelsesformularen deler state fra Dashboard. Kun én af hver slags er åben ad gangen,
+  // og et gem kører én gang, også ved to hurtige tryk; næste tryk virker, når det første er færdigt.
+  const iGang = useRef(new Set())
+  const enGang = async (noegle, gem) => {
+    if (iGang.current.has(noegle)) return false
+    iGang.current.add(noegle)
+    try { return await gem() } finally { iGang.current.delete(noegle) }
+  }
   const copyAthleteRef = useRef(null)
   copyAthleteRef.current = selectedAthlete?.id
   const [copyRequest, setCopyRequest] = useState(null)
@@ -245,6 +254,7 @@ export default function ProgramTab({
                     )}
                     {!(addingWeek && !weeks.length) && <button style={s.btnPrimary} onClick={() => {
                       setAddingWeek(true)
+                      setEditingWeek(null)
                       setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '', start_date: nextWeekStartDate(weeks) })
                     }}>
                       + Ny uge
@@ -430,7 +440,9 @@ export default function ProgramTab({
                                 const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: weekDraft.data.draft } })
                                 if (copyAthleteRef.current !== athleteId) return
                                 if (error || data?.error || !data) throw Error('save failed')
-                                showFlash('Ugen er gemt til atleten', 'success')
+                                const advarsel = typeof data.warning === 'string' ? data.warning.trim() : ''
+                                if (advarsel) showFlash(`Ugen er gemt til atleten, men: ${advarsel}`, 'warning')
+                                else showFlash('Ugen er gemt til atleten', 'success')
                                 setWeekDraft(null)
                                 fetchWeeks(athleteId)
                               } catch {
@@ -631,7 +643,7 @@ export default function ProgramTab({
 
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <button style={s.btnGhost} onClick={() => setShowBlockPlanner(false)}>Luk</button>
-                        <button style={s.btnPrimary} onClick={generateWeeksFromPlan} disabled={!planStartDate || totalWeeks === 0}>
+                        <button style={s.btnPrimary} onClick={() => generateWeeksFromPlan()} disabled={!planStartDate || totalWeeks === 0}>
                           Opret {totalWeeks} uger
                         </button>
                       </div>
@@ -882,7 +894,7 @@ export default function ProgramTab({
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button style={s.btnGhost} onClick={() => setAddingWeek(false)}>Annuller</button>
-                      <button style={s.btnPrimary} onClick={addWeek}>Tilføj uge</button>
+                      <button style={s.btnPrimary} onClick={() => enGang('uge', addWeek)}>Tilføj uge</button>
                     </div>
                   </div>
                 )}
@@ -956,7 +968,7 @@ export default function ProgramTab({
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
                           <button style={s.btnGhost} onClick={() => setEditingWeek(null)}>Annuller</button>
-                          <button style={s.btnPrimary} onClick={() => updateWeek(week.id)}>Gem</button>
+                          <button style={s.btnPrimary} onClick={() => enGang('uge', () => updateWeek(week.id))}>Gem</button>
                         </div>
                       </div>
                     ) : (
@@ -977,7 +989,7 @@ export default function ProgramTab({
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexShrink: programCopyEnabled === true ? 1 : 0, ...(programCopyEnabled === true ? { maxWidth: '100%' } : {}), flexWrap: 'wrap', justifyContent: programCopyEnabled === true && isMobile ? 'flex-start' : 'flex-end' }}>
                           <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', textTransform: 'uppercase' }}>{week.sessions?.length || 0} træninger</span>
-                          <button style={s.btnEdit} onClick={e => { e.stopPropagation(); setEditingWeek(week.id); setWeekForm({ week_number: week.week_number, block_name: week.block_name || '', coach_note: week.coach_note || '', block_description: week.block_description || '', start_date: week.start_date || '' }) }}>Rediger</button>
+                          <button style={s.btnEdit} onClick={e => { e.stopPropagation(); setAddingWeek(false); setEditingWeek(week.id); setWeekForm({ week_number: week.week_number, block_name: week.block_name || '', coach_note: week.coach_note || '', block_description: week.block_description || '', start_date: week.start_date || '' }) }}>Rediger</button>
                           {programCopyEnabled === true && <button style={s.btnEdit} disabled={!!copyDisabled} onClick={e => { e.stopPropagation(); copyWeek(week.id) }}>Kopiér uge</button>}
                           {programCopyEnabled === true && <button style={s.btnEdit} disabled={!!copyDisabled} onClick={e => { e.stopPropagation(); requestCopy('week', [week]) }}>Kopiér med progression</button>}
                           <button aria-label={programCopyEnabled === true ? `Slet uge ${week.week_number}` : undefined} style={s.btnDanger} onClick={e => { e.stopPropagation(); deleteWeek(week.id) }}>Slet</button>
@@ -1004,7 +1016,7 @@ export default function ProgramTab({
                                 {weekdayPicker}
                                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                                   <button style={s.btnGhost} onClick={() => setEditingSession(null)}>Annuller</button>
-                                  <button style={s.btnPrimary} onClick={() => updateSession(session.id)}>Gem</button>
+                                  <button style={s.btnPrimary} onClick={() => enGang('traening', () => updateSession(session.id))}>Gem</button>
                                 </div>
                               </div>
                             ) : (
@@ -1052,7 +1064,7 @@ export default function ProgramTab({
                                   ) : (
                                     <button style={s.btnEdit} onClick={e => { e.stopPropagation(); setCopyingSession(session.id) }}>Kopiér</button>
                                   )}
-                                  <button style={s.btnEdit} onClick={e => { e.stopPropagation(); setEditingSession(session.id); setSessionForm({ title: session.title, weekday: session.weekday ?? null }) }}>Rediger</button>
+                                  <button style={s.btnEdit} onClick={e => { e.stopPropagation(); setAddingSession(null); setEditingSession(session.id); setSessionForm({ title: session.title, weekday: session.weekday ?? null }) }}>Rediger</button>
                                   <button style={s.btnDanger} onClick={e => { e.stopPropagation(); deleteSession(session.id) }}>Slet</button>
                                   <span style={{ color: '#4a4844', fontSize: '0.7rem', marginLeft: '0.2rem' }}>{openSessionId === session.id ? '▲' : '▼'}</span>
                                 </div>
@@ -1070,7 +1082,7 @@ export default function ProgramTab({
                                         {exFormRow}
                                         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
                                           <button style={s.btnGhost} onClick={() => setEditingExercise(null)}>Annuller</button>
-                                          <button style={s.btnPrimary} onClick={() => updateExercise(ex.id)}>Gem</button>
+                                          <button style={s.btnPrimary} onClick={() => enGang('oevelse', () => updateExercise(ex.id))}>Gem</button>
                                         </div>
                                       </div>
                                     ) : (
@@ -1156,7 +1168,7 @@ export default function ProgramTab({
                                           )}
                                           <button aria-label={`Flyt ${ex.name} op`} style={{ ...s.btnEdit, ...(isMobile ? { minWidth: 44 } : {}), opacity: exIdx === 0 ? 0.25 : 1 }} disabled={exIdx === 0} onClick={() => reorderExercise(session.id, ex.id, 'up')}>↑</button>
                                           <button aria-label={`Flyt ${ex.name} ned`} style={{ ...s.btnEdit, ...(isMobile ? { minWidth: 44 } : {}), opacity: exIdx === exArr.length - 1 ? 0.25 : 1 }} disabled={exIdx === exArr.length - 1} onClick={() => reorderExercise(session.id, ex.id, 'down')}>↓</button>
-                                          <button aria-label={`Rediger ${ex.name}`} style={{ ...s.btnEdit, ...(isMobile ? { minWidth: 44 } : {}) }} onClick={() => { setEditingExercise(ex.id); const { intensityPrefix, intensity } = parseIntensity(ex.intensity); setExerciseForm({ name: ex.name, sets: ex.sets || '', reps: ex.reps || '', intensity, intensityPrefix, note: ex.note || '' }) }}>✎</button>
+                                          <button aria-label={`Rediger ${ex.name}`} style={{ ...s.btnEdit, ...(isMobile ? { minWidth: 44 } : {}) }} onClick={() => { setAddingExercise(null); setEditingExercise(ex.id); const { intensityPrefix, intensity } = parseIntensity(ex.intensity); setExerciseForm({ name: ex.name, sets: ex.sets || '', reps: ex.reps || '', intensity, intensityPrefix, note: ex.note || '' }) }}>✎</button>
                                           <button aria-label={`Slet ${ex.name}`} style={{ ...s.btnDanger, ...(isMobile ? { minWidth: 44 } : {}) }} onClick={() => deleteExercise(ex.id)}>✕</button>
                                         </div>
                                       </div>
@@ -1170,15 +1182,15 @@ export default function ProgramTab({
                                     {exFormRow}
                                     <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                                       <button style={s.btnGhost} onClick={() => setAddingExercise(null)}>Annuller</button>
-                                      <button style={s.btnPrimary} onClick={() => addExercise(session.id)}>Tilføj</button>
+                                      <button style={s.btnPrimary} onClick={() => enGang('oevelse', () => addExercise(session.id))}>Tilføj</button>
                                       <button style={s.btnPrimary} onClick={async () => {
-                                        if (!(await addExercise(session.id, { next: true }))) return
+                                        if (!(await enGang('oevelse', () => addExercise(session.id, { next: true })))) return
                                         setTimeout(() => globalThis.document?.querySelector?.(`[data-add-exercise="${session.id}"] input[aria-label="Navn"]`)?.focus?.(), 0)
                                       }}>Tilføj og næste</button>
                                     </div>
                                   </div>
                                 ) : (
-                                  <button style={{ ...s.btnSm, marginTop: '0.5rem' }} onClick={() => { setAddingExercise(session.id); setExerciseForm({ name: '', sets: '', reps: '', intensity: '', intensityPrefix: 'RPE', note: '' }) }}>
+                                  <button style={{ ...s.btnSm, marginTop: '0.5rem' }} onClick={() => { setEditingExercise(null); setAddingExercise(session.id); setExerciseForm({ name: '', sets: '', reps: '', intensity: '', intensityPrefix: 'RPE', note: '' }) }}>
                                     + Tilføj øvelse
                                   </button>
                                 )}
@@ -1197,11 +1209,11 @@ export default function ProgramTab({
                             {weekdayPicker}
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
                               <button style={s.btnGhost} onClick={() => setAddingSession(null)}>Annuller</button>
-                              <button style={s.btnPrimary} onClick={() => addSession(week.id)}>Tilføj</button>
+                              <button style={s.btnPrimary} onClick={() => enGang('traening', () => addSession(week.id))}>Tilføj</button>
                             </div>
                           </div>
                         ) : (
-                          <button style={{ ...s.btnGhost, marginTop: '0.5rem', fontSize: '0.7rem' }} onClick={() => { setAddingSession(week.id); setSessionForm({ title: '', weekday: null }) }}>
+                          <button style={{ ...s.btnGhost, marginTop: '0.5rem', fontSize: '0.7rem' }} onClick={() => { setEditingSession(null); setAddingSession(week.id); setSessionForm({ title: '', weekday: null }) }}>
                             + Tilføj træning
                           </button>
                         )}

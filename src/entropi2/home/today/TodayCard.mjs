@@ -44,6 +44,7 @@ export default function TodayCard(props) {
   const [grace, setGrace] = React.useState(null)
   const [weightCheck, setWeightCheck] = React.useState(null)
   const [weightOffline, setWeightOffline] = React.useState(null)
+  const [weightRejected, setWeightRejected] = React.useState(false)
   const timer = React.useRef(null)
   const sent = React.useRef(null)
   const latest = React.useRef(props)
@@ -108,11 +109,15 @@ export default function TodayCard(props) {
       : p.readinessInput?.energy === pending.input.energy && p.readinessInput?.motivation === pending.input.motivation
     if (!ready) return
     sent.current = pending
+    // 3572: afvist af værtens vagt (en vejning er allerede på vej) er ikke en netfejl og lægges ikke i offlinekøen.
+    let afvist = false
     Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
+      .then(result => { afvist = pending.kind === 'weight' && result === 'afvist' }, () => {})
       .finally(() => {
         if (sent.current !== pending) return
         setPending(null)
-        if (pending.kind === 'weight') setWeightCheck({ value: pending.value })
+        if (afvist) { setWeightRejected(true); return }
+        if (pending.kind === 'weight') { setWeightRejected(false); setWeightCheck({ value: pending.value }) }
       })
   }, [pending, props.weightInput, props.readinessInput])
   // 3172: værtens logWeight rydder feltet ved succes og viser ellers kun en flash, som Hjem ikke viser.
@@ -135,9 +140,17 @@ export default function TodayCard(props) {
   const resendWeight = React.useCallback(() => {
     const p = latest.current
     if (!offlineValue || p.sessionReadOnly || typeof p.setWeightInput !== 'function' || typeof p.logWeight !== 'function') return
+    // 3546: har dagen fået en vægt siden (fx via Kost), ville genafsendelsen rette den nyere række til den gamle værdi.
+    if (weightDone(p.weightLogs, athleteId, today)) { forgetOfflineWeight(athleteId); setWeightOffline(null); return }
     p.setWeightInput(offlineValue)
     setPending(current => current ?? { kind: 'weight', value: offlineValue })
-  }, [offlineValue])
+  }, [offlineValue, athleteId, today])
+  // 3546: kommer dagens vægt ind ad en anden vej, er den lokale kopi forældet; den glemmes, og beskeden forsvinder.
+  const doneElsewhere = !!offlineValue && pending?.kind !== 'weight' && weightDone(props.weightLogs, athleteId, today)
+  React.useEffect(() => {
+    if (!doneElsewhere) return
+    forgetOfflineWeight(athleteId); setWeightOffline(null)
+  }, [doneElsewhere, athleteId])
   // Sendes igen én gang, når kortet åbner med en gemt vægt, og hver gang nettet kommer tilbage; ikke i ring ved serverfejl.
   React.useEffect(() => {
     if (!offlineValue || !weightOffline?.retry) return
@@ -159,14 +172,16 @@ export default function TodayCard(props) {
   const baseMeals = meals?.athleteId === athleteId && meals?.day === today && meals.data?.status === 'ready' ? meals.data : null
   // 2359: for en kostklient tæller Hjem kun rækker med et plannavn; kopierede rækker har plannavne (withIds),
   // og Fortryd fjerner dem igen. Fri mad vises som "+ N fri" (uden fri pulje "+ N uden for planen") og lukker aldrig Mad. Uden plan: alle rækker som før.
-  const copiedNames = baseMeals && planNames && !copy?.undoResult ? yesterdayToCopy(baseMeals.yesterday, planNames, baseMeals.todayNames).slice(0, copy?.saved ?? 0).map(row => row.meal) : []
+  const copiedNames = baseMeals && planNames && !copy?.undoResult ? (copy?.list ?? yesterdayToCopy(baseMeals.yesterday, planNames, baseMeals.todayNames)).slice(0, copy?.saved ?? 0).map(row => row.meal) : []
   const tally = baseMeals && planNames ? planTally(planNames, [...(baseMeals.todayNames ?? []), ...copiedNames]) : null
   const mealData = baseMeals
     ? { ...baseMeals, today: baseMeals.today + (copy?.saved ?? 0) - (copy?.undone ?? 0),
       planned: plan?.athleteId === athleteId && plan?.day === today ? plan.planned : null,
       ...(tally ? { planLogged: tally.logged, free: tally.free } : {}) } : null
   // 2353: for en kostklient får kopien plannavne som i Kost i dag; uden plan er listen gårsdagens som før.
-  const copyList = mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
+  // 3520: efter en delvis kopi er resten kun det, der ikke blev gemt; et nyt tryk må ikke gemme hele gårsdagen igen.
+  const copyList = copy?.list && !copy.undoResult ? copy.list.slice(copy.saved ?? 0)
+    : mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
   const training = props.u5Training
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
     training: training ? { ...training, today: true } : null, meal: showMeals ? mealData : null }, { passKort: true })
@@ -214,6 +229,7 @@ export default function TodayCard(props) {
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null),
     h('button', { type: 'button', style: { ...primary, marginTop: 8 }, disabled: busy || !parsed.kg, onClick: saveWeight },
       pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt'),
+    weightRejected && pending?.kind !== 'weight' ? h('p', { role: 'alert', style: hint, 'data-u5-weight-afvist': '' }, 'Din vægt er allerede på vej. Vent et øjeblik, og se så, om den står gemt.') : null,
     offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
       h('p', { role: 'alert', style: hint }, `${offlineValue} kg er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
       h('button', { type: 'button', style: { ...s.secondary, marginTop: 8 }, disabled: busy, onClick: resendWeight }, 'Prøv igen')) : null,
@@ -263,13 +279,17 @@ export default function TodayCard(props) {
 
   const repeatYesterday = async () => {
     if (copy?.running || copy?.undoing || !copyList.length) return
-    const list = copyList, withIds = !!planNames
+    // 3520: et nyt tryk efter en delvis kopi fortsætter samme gruppe, så tælling og Fortryd gælder hele gårsdagen.
+    const prior = copy?.list && !copy.undoResult ? copy : null
+    const full = prior ? prior.list : copyList, done = prior?.saved ?? 0, priorIds = prior?.ids ?? []
+    const list = full.slice(done), withIds = !!planNames
     clearTimeout(undoTimer.current)
-    setCopy({ running: true, saved: 0, total: list.length })
+    setCopy({ running: true, saved: done, total: full.length, list: full, ids: priorIds })
     const result = await copyYesterdayMeals({ athleteId, today, meals: list, client: latest.current.u5Client, withIds })
+    const saved = done + result.saved, ids = withIds ? [...priorIds, ...(result.ids ?? [])] : undefined
     // Fortryd gælder kun hele gruppen, ligesom "Alt fra i går" i Kost i dag; mangler et id, vises den ikke.
-    const canUndo = withIds && result.saved === result.total && result.ids?.length === result.total
-    setCopy({ running: false, ...result, undo: canUndo })
+    const canUndo = withIds && saved === full.length && ids.length === full.length
+    setCopy({ running: false, saved, total: full.length, ...(withIds ? { ids } : {}), list: full, undo: canUndo })
     if (canUndo) undoTimer.current = setTimeout(() => setCopy(current => current?.undo ? { ...current, undo: false } : current), props.u5UndoMs ?? UNDO_MS)
   }
   const undoCopy = async () => {
@@ -300,6 +320,9 @@ export default function TodayCard(props) {
   const naesteKnap = () => naestePlan && typeof props.setTab === 'function' ? h('button', { type: 'button', style: primary, 'data-hjem-et-tryk-plan': '',
     'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
+  // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
+  const partialLine = () => copy && !copy.undoResult && !copy.running && copy.saved < copy.total
+    ? h('p', { key: 'meal-partial', role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`) : null
   const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
     naesteKnap(),
@@ -310,8 +333,7 @@ export default function TodayCard(props) {
       : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
     copy?.undoResult ? undoResultLine()
-      : copy && !copy.running && copy.saved < copy.total
-          ? h('p', { role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`)
+      : partialLine() ? partialLine()
           : (planText || copyList.length) ? h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
             || 'Spiste du andet? Ret det under Kost.') : null)
 
@@ -329,6 +351,7 @@ export default function TodayCard(props) {
     !model.missing.includes('meal') && model.free > 0 && h('p', { style: { ...hint, margin: '4px 0 0' }, 'data-u5-meal-free': '' }, `+ ${model.free}${plan?.friPct > 0 ? ' fri' : ' uden for planen'}`),
     // 2353: lukkede kopien Mad-rækken, står Fortryd lige under overskriften, så den ses over folden på 390 px.
     !model.missing.includes('meal') && undoRow(),
+    !model.missing.includes('meal') && partialLine(),
     ...shownOrder(model.missing).map(key => rows[key]?.()),
     feeling())
 }

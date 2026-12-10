@@ -94,6 +94,8 @@ export async function medKostPakke(client, athlete, now) {
 // Ordre 3197: parathedsskrivninger i gang pr. atlet; fabrikken bygges hver render, så vagten ligger her.
 const parathedSkrivninger = new Set()
 
+const pastLogsVisning = new WeakMap()
+
 export function lavLaesninger({
   indbakke2 = false,
   athlete, coachAthleteId, currentWeek, exerciseHistory, fetchAthleteMessages, fetchCustomFoods, fetchFrequentFoods, fetchHistoricalMealLogs,
@@ -601,21 +603,25 @@ export function lavLaesninger({
       const skriv = raekke => existing
         ? trainingDatabase.from('readiness_logs').update(raekke).eq('id', existing.id)
         : trainingDatabase.from('readiness_logs').insert(raekke)
-      let { error } = await skriv(payload)
+      let sendt = payload
+      let { error } = await skriv(sendt)
       // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
       // Dagens log her i appen beholder sulten, så Hjems bekræftelse matcher det, atleten valgte.
       if (error && 'hunger' in payload && manglerSultKolonne(error)) {
         logFrontendError('saveReadiness: kolonnen hunger mangler, gemt uden sult', error, athlete.id)
-        const udenSult = { ...payload }
-        delete udenSult.hunger
-        ;({ error } = await skriv(udenSult))
+        sendt = { ...payload }
+        delete sendt.hunger
+        ;({ error } = await skriv(sendt))
       }
       if (error && erDublet(error)) {
-        // Ordre 3380a (F1, readiness_logs_en_pr_dag i prod 8. dec.): en anden telefon gemte dagens række mellem
-        // opslaget og insert. Rækken findes, så den læses og vises som gemt; atleten ser ingen fejl.
-        setReadinessLog(await dagensParathed(athlete.id, payload.logged_date) || { ...payload })
-        clearReadinessDraft(athlete.id, today())
-      } else if (error) {
+        // Ordre 3380a (F1, readiness_logs_en_pr_dag i prod 8. dec.): en anden telefon eller et fejlet opslag gav insert
+        // på en dag, der allerede har en række. Ordre 3578: atletens nye svar retter dagens række som ved et fundet
+        // opslag; før blev de gamle tal vist som gemt og de nye smidt væk. Rettes ingen række, vises den almindelige fejl.
+        const rettet = await trainingDatabase.from('readiness_logs').update(sendt)
+          .eq('athlete_id', athlete.id).eq('logged_date', payload.logged_date).select('id')
+        error = rettet?.error || (Array.isArray(rettet?.data) && rettet.data.length > 0 ? null : new Error('ingen række rettet efter 23505'))
+      }
+      if (error) {
         // Atleten skal ikke se en rå Supabase-fejlbesked — detaljen går til
         // frontend_errors, hvor den kan slås op, hvis mønsteret gentager sig.
         logFrontendError('saveReadiness fejlede', error, athlete.id)
@@ -641,16 +647,6 @@ export function lavLaesninger({
       const { data, error } = await trainingDatabase.from('readiness_logs').select('id').eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
       if (error || !Array.isArray(data)) return null
       return data[0]?.id ? data[0] : null
-    } catch {
-      return null
-    }
-  }
-
-  // Ordre 3380a: hele dagens række efter 23505; en fejlet læsning giver null, og så vises atletens egne svar.
-  async function dagensParathed(athleteId, dato) {
-    try {
-      const { data, error } = await trainingDatabase.from('readiness_logs').select('*').eq('athlete_id', athleteId).eq('logged_date', dato).limit(1)
-      return !error && Array.isArray(data) && data[0] ? data[0] : null
     } catch {
       return null
     }
@@ -863,6 +859,10 @@ export function lavLaesninger({
 
   async function fetchPastLogs(week, athleteId) {
     const exerciseIds = (week?.sessions || []).flatMap(s => (s.exercises || []).map(e => e.id))
+    // Ordre 3507: kun den sidst valgte uge må skrive pastLogs. Tælleren hænger på React-setteren, fordi
+    // fabrikken laves på ny ved hver gengivelse, mens setteren er den samme.
+    const visning = typeof setPastLogs === 'function' ? (pastLogsVisning.get(setPastLogs) || 0) + 1 : null
+    if (visning !== null) pastLogsVisning.set(setPastLogs, visning)
     if (exerciseIds.length === 0) { setPastLogs([]); return }
     const { data, ok } = await runGuardedRead(
       () => supabase
@@ -872,7 +872,8 @@ export function lavLaesninger({
         .in('exercise_id', exerciseIds),
       onReadError('Tidligere logs', athleteId),
     )
-    if (!ok) return
+    // Ordre 3507: et sent svar for en uge, atleten allerede har forladt, må ikke vises i den nye uge.
+    if (!ok || (visning !== null && pastLogsVisning.get(setPastLogs) !== visning)) return
     setPastLogs(data || [])
   }
 

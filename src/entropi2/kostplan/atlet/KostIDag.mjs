@@ -1,6 +1,6 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
-import { flushMealQueue, mealQueueCount, readMealQueue, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
+import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, readRejectedMeals, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
@@ -86,12 +86,14 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ready: v => !v || v.mode !== 'plan' || (readyPhase(v.phase) && !v.pending) || v.phase === 'uncertain' }] : []),
   ]
   // Optimistisk: tallet og "Gemmer …" vises straks; trykkene gemmes i rækkefølge.
-  const run = (navn, values, action, tekst = {}) => {
+  // 3409: Prøv igen sender samme intent som første forsøg, så kostloggen bruger samme id i meal_logs,
+  // og et første forsøg, der lander sent, aldrig bliver til en række mere.
+  const run = (navn, values, action, tekst = {}, tryk = null) => {
     const id = ++seq.current
     setPending(list => [...list, { id, navn, values, kunGemte: !!tekst.kunGemte }])
     setNote({ text: tekst.gemmer ?? `Gemmer ${navn}…` })
     queue.current = queue.current.then(async () => {
-      const intent = `kost-i-dag:${date}:${Date.now()}:${id}`
+      const intent = tryk ?? `kost-i-dag:${date}:${Date.now()}:${id}`
       let result = false
       const foer = new Set(readMealQueue(athleteId).map(item => item.id))
       try { result = await whenReady(sources) ? await action(intent) : false } catch { result = false }
@@ -109,7 +111,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       if (!alive.current) return
       setPending(list => list.filter(item => item.id !== id))
       setNote(ok ? { text: tekst.gemt ?? `${navn} gemt.`, intent }
-        : result?.note ?? { error: true, text: tekst.fejl ?? `${navn} blev ikke gemt. Tjek forbindelsen og prøv igen.`, retry: () => run(navn, values, action, tekst) })
+        : result?.note ?? { error: true, text: tekst.fejl ?? `${navn} blev ikke gemt. Tjek forbindelsen og prøv igen.`, retry: () => run(navn, values, action, tekst, intent) })
     })
   }
   const busy = navn => pending.some(item => item.navn === navn)
@@ -131,12 +133,23 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       setNote(r.left ? { koe: true, text: koeTekst(r.left), retry: sendKoe }
         : { text: r.sent === 1 ? 'Måltidet fra telefonen er sendt.' : `${r.sent} måltider fra telefonen er sendt.` })
     } else if (r.left) setNote({ koe: true, text: koeTekst(r.left), retry: sendKoe })
+    visAfvist()
+  }
+  // 3471: et måltid, serveren afviste, er taget ud af køen; atleten får én besked om det.
+  const visAfvist = () => {
+    const navne = readRejectedMeals(athleteId)
+    if (!navne.length) return false
+    clearRejectedMeals(athleteId)
+    setNote({ error: true, text: navne.length === 1 ? `${navne[0]} blev afvist af serveren og sendes ikke igen. Log det igen.`
+      : `${navne.length} måltider blev afvist af serveren og sendes ikke igen. Log dem igen.` })
+    return true
   }
   const sendRef = useRef(sendKoe)
   sendRef.current = sendKoe
   useEffect(() => {
     if (!athleteId) return undefined
     rememberMealClient(athleteId, client)
+    visAfvist()
     if (mealQueueCount(athleteId)) void sendRef.current()
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
     const online = () => { if (mealQueueCount(athleteId)) void sendRef.current() }
@@ -271,14 +284,21 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     }, { gemmer: `Fjerner ${navn}…`, gemt: `${navn} er fjernet.`, fejl: `${navn} blev ikke fjernet. Det er stadig gemt.` })
   }
   const fortrydFjern = async () => {
+    if (!fjernRef.current) return
     const { row, planMeal } = fjernRef.current
     const navn = String(row.meal ?? '').trim()
     fjernRef.current = null
     setNote({ text: `Sætter ${navn} tilbage…` })
     let ok = false
+    const foer = new Set(readMealQueue(athleteId).map(item => item.id))
     try {
       ok = planMeal && controller?.markEaten ? await controller.markEaten(planMeal) === true : await tracker.log(row, `kost-i-dag-fortryd-fjern:${date}:${Date.now()}`) === true
     } catch { ok = false }
+    // 3445: uden net ligger måltidet i køen (som i run); "log det igen" ville sende det to gange.
+    if (!ok && readMealQueue(athleteId).some(item => !foer.has(item.id))) {
+      if (alive.current) setNote({ koe: true, text: `${navn} er gemt på telefonen og sendes, når der er net.`, retry: sendKoe })
+      return
+    }
     if (alive.current) setNote(ok ? { text: `${navn} er sat tilbage.` } : { error: true, text: `${navn} blev ikke sat tilbage. Log det igen under Nyt måltid.` })
   }
   const choose = ({ index, food }) => {
@@ -580,8 +600,11 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     if (!wantNext) return undefined
     let live = true
     const r = nextRead.current
-    const read = r?.athleteId === athleteId && r?.date === date && r?.client === client ? r
-      : (nextRead.current = { athleteId, date, client, promise: readNextPlanStart({ client, athleteId, today: date }) })
+    // 3457: en læsefejl glemmes, så næste gang Kost i dag vises, læses igen.
+    const fresh = () => { const entry = { athleteId, date, client }
+      entry.promise = readNextPlanStart({ client, athleteId, today: date, onFail: () => { if (nextRead.current === entry) nextRead.current = null } })
+      return (nextRead.current = entry) }
+    const read = r?.athleteId === athleteId && r?.date === date && r?.client === client ? r : fresh()
     void read.promise.then(start => { if (live) setNext({ athleteId, date, client, start }) })
     return () => { live = false }
   }, [wantNext, client, athleteId, date])

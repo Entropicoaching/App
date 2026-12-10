@@ -7,7 +7,7 @@ const date = '2026-11-03'
 const goals = { kcal_target: 100, protein_target: 10 }
 const row = (extra = {}) => ({ date, meal: 'Synthetic meal', kcal: 100, protein: 10, carb: 5, fat: 2, ...extra })
 const trend = (rows, targets = goals, today = date) => nutritionTrend(rows, targets, today)
-const seven = () => ['2026-10-01', '2026-10-03', '2026-10-10', '2026-10-19', '2026-10-27', '2026-11-01', date]
+const seven = () => ['2026-10-21', '2026-10-23', '2026-10-25', '2026-10-27', '2026-10-30', '2026-11-01', date]
   .map((date, i) => row({ date, protein: i < 4 ? 7.99 : 10 }))
 
 test('four calendar weeks, empty data and invalid dates are explicit', () => {
@@ -56,9 +56,9 @@ test('decimal comma, exponent and identical meals sum as integers before compari
   }
 })
 
-test('signal uses four of seven logged days including history before the four-week window', () => {
+test('signal uses four of seven logged days within the last 14 days', () => {
   const r = trend(seven())
-  assert.equal(r.days.length, 4)
+  assert.equal(r.days.length, 7)
   assert.equal(r.recent.loggedDays, 7)
   assert.equal(r.recent.belowProtein80Days, 4)
   assert.equal(r.signal, 'lavt protein')
@@ -117,8 +117,8 @@ test('invalid meals remain unknown, never zero or a low-protein signal', () => {
       assert.equal(r.weeks[3].proteinReachedShare, null)
       assert.equal(r.signal, null)
       assert.equal(r.recent.belowProtein80Days, null)
-      assert.equal(r.weeks[1].loggedDays, 1)
-      assert.equal(r.weeks[1].totals.protein, 7.99)
+      assert.equal(r.weeks[1].loggedDays, 3)
+      assert.equal(r.weeks[1].totals.protein, 23.97)
     }
   }
   assert.equal(trend([row({ meal: '  [appData2-day-v1][]' })]).days[0].totals.kcal, null)

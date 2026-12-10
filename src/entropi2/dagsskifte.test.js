@@ -63,7 +63,8 @@ test('R9 F1: kostskærmen monteres igen med den nye dato, og vægten kan kun log
   assert.match(athleteView, /const e2Dag = useEntropi2Dag\(\{ enabled: e2, today \}\) \?\? \{\}/)
   assert.match(athleteView, /<Entropi2Kost enabled=\{true\} athlete=\{athlete\} date=\{kostDate\}/)
   assert.match(athleteView, /\.\.\.\(kostDate === e2Dag\.day \|\| kostDate === e2Day \? \{ onWeightInput: setWeightInput, logWeight, currentDay: today, onDayChanged: e2Dag\.refresh \} : \{\}\)/)
-  assert.match(read('./Entropi2Kost.mjs'), /\}, \[enabled, athlete\?\.id, athlete\?\.kcal_target, athlete\?\.protein_target, date, client, foods\]\)/)
+  // 3412: målskift genmonterer ikke længere; de går ind i den åbne tracker (kostLifecycle.react.test.mjs).
+  assert.match(read('./Entropi2Kost.mjs'), /\}, \[enabled, athlete\?\.id, date, client, foods\]\)/)
 })
 
 test('R9: coachsiden har samme dagsur; kostmål og coachens samtale følger dagsskiftet', () => {

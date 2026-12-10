@@ -1,4 +1,5 @@
 import { antalOrd } from '../../antalOrd.mjs'
+import { heleKcal } from '../kcalVisning.mjs'
 export function nutritionReportView(h, props = {}) {
   const labels = [
     ['kcal', 'Energi', 'kcal'], ['protein', 'Protein', 'g'],
@@ -10,6 +11,7 @@ export function nutritionReportView(h, props = {}) {
   }).format(new Date(value + 'T00:00:00Z'))
   const range = (from, through) => `${dateLabel(from)} – ${dateLabel(through)}`
   const card = { border: '1px solid currentColor', borderRadius: 12, padding: 16, minWidth: 0 }
+  const fmt = (key, value) => key === 'kcal' ? heleKcal(value) : number(value)
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 17rem), 1fr))', gap: 16 }
 
   function MacroList({ entries, weekly = false, daily = false }) {
@@ -18,8 +20,8 @@ export function nutritionReportView(h, props = {}) {
       return h('div', { key, style: { marginBlock: 12 } },
         h('dt', { style: { fontWeight: 600 } }, label),
         h('dd', { style: { margin: 0 } },
-          `${actual === null ? 'Ukendt' : `${number(actual)} ${unit}`} registreret`,
-          ' · ', target === null ? daily ? 'Historisk planindhold ukendt' : 'Mål mangler' : `${number(target)} ${unit} plan${weekly ? ' for loggede dage' : ''}`,
+          `${actual === null ? 'Ukendt' : `${fmt(key, actual)} ${unit}`} registreret`,
+          ' · ', target === null ? daily ? 'Historisk planindhold ukendt' : 'Mål mangler' : `${fmt(key, target)} ${unit} plan${weekly ? ' for loggede dage' : ''}`,
           ' · ', percent === null ? 'Procent kan ikke beregnes' : `${number(percent)} % af ${daily ? 'planindhold' : 'mål'}`))
     }))
   }
@@ -57,7 +59,7 @@ export function nutritionReportView(h, props = {}) {
           h('p', null, 'Ingen kostlog · dagens indtag er ukendt.'),
           day.planState === 'active' && h('dl', null, ...labels.map(([key, label, unit]) => h('div', { key },
             h('dt', null, label), h('dd', { style: { margin: 0 } }, day.targets[key] === null
-              ? daily ? 'Planindhold ukendt' : 'Mål mangler' : `${number(day.targets[key])} ${unit} plan`)))))
+              ? daily ? 'Planindhold ukendt' : 'Mål mangler' : `${fmt(key, day.targets[key])} ${unit} plan`)))))
           : h('div', null,
             h('p', null, `${day.mealCount} ${antalOrd(day.mealCount, 'registreret måltid', 'registrerede måltider')}.`),
             day.logState === 'unknown' && h('p', { role: 'alert' }, 'Nogle næringsdata mangler. Ukendte tal vises ikke som nul.'),

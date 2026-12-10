@@ -46,6 +46,14 @@ test('2958: coachens meet_plans bliver til planer, og kun godkendte forsøg tæl
   assert.equal(meetResultRow(plans, { squat: ['miss', 'pending', 'pending'], bench: ['pending', 'pending', 'pending'], deadlift: ['pending', 'pending', 'pending'] }), null)
 })
 
+test('3462: Kun bænkpres viser og sender kun bænk, selv med gamle squat- og dead-forsøg i planen', () => {
+  const benchMeet = plansFromMeetPlan({ ...PLAN_ROW, meet_type: 'bench' })
+  assert.equal(benchMeet.squat.status, 'empty')
+  assert.equal(benchMeet.deadlift.status, 'empty')
+  assert.deepEqual(benchMeet.bench.attempts, [85, 90, 95])
+  assert.deepEqual(meetResultRow(benchMeet, results), { meet_type: 'bench', squat: null, bench: 95, deadlift: null, total: 95 })
+})
+
 test('2958: første afsendelse indsætter med entered_by athlete', async () => {
   const client = fakeClient({ insert: { data: [{ id: 'ny' }], error: null } })
   assert.deepEqual(await sendMeetResults({ client, athleteId: ATHLETE, meetDate: DAY, plans, results }), { status: 'sent' })
@@ -81,7 +89,8 @@ test('2958: mangler kolonnen, er det ren kladde; andre fejl er rolige fejl uden 
   assert.equal((await sendMeetResults({ client: fakeClient({ select: () => { throw new Error('net') } }), athleteId: ATHLETE, meetDate: DAY, plans, results })).status, 'error')
   const none = fakeClient()
   assert.equal((await sendMeetResults({ client: none, athleteId: ATHLETE, meetDate: DAY, plans, results: { squat: ['miss', 'miss', 'miss'], bench: ['pending', 'pending', 'pending'], deadlift: ['pending', 'pending', 'pending'] } })).status, 'empty')
-  assert.equal(none.calls.length, 0)
+  // Ordre 3566: alle markerede forsøg ugyldige slår dagen op for at rette en sendt række; uden række skrives intet.
+  assert.deepEqual(none.calls.map(c => c.op), ['select'])
 })
 
 const component = new URL('./AthleteMeetDay.mjs', import.meta.url).href

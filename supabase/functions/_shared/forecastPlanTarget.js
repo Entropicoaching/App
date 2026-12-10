@@ -1,3 +1,5 @@
+import { copenhagenDate } from './draftWeekDays.js'
+
 function isText(value) {
   return typeof value === 'string' && value.trim().length > 0
 }
@@ -6,9 +8,10 @@ function normalizedText(value) {
   return isText(value) ? value.trim() : null
 }
 
-/** Næste mandag i lokal uge-logik, når der ikke findes en planlagt måluge. */
+/** Næste mandag efter dansk kalenderdato, når der ikke findes en planlagt måluge (3486). */
 export function fallbackForecastStartDate(now = new Date()) {
-  const nextMonday = new Date(now.getTime() + (((7 - ((now.getDay() + 6) % 7)) % 7 || 7)) * 86400000)
+  const today = new Date(`${copenhagenDate(now)}T00:00:00Z`)
+  const nextMonday = new Date(today.getTime() + (((7 - ((today.getUTCDay() + 6) % 7)) % 7 || 7)) * 86400000)
   return nextMonday.toISOString().slice(0, 10)
 }
 

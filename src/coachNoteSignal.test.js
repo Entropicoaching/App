@@ -63,9 +63,10 @@ async function flow(enabled = true) {
   const backend = { from(table) {
     assert.equal(table, 'messages')
     return {
-      select() { return { in() { return { async order() {
-        return failRead ? { error: new Error('syntetisk') } : { data: structuredClone(rows) }
-      } } } } },
+      // Ordre 3431: laeseren kaeder .order('created_at').order('id'); begge trin giver samme svar.
+      select() { const query = { order: () => query,
+        then: resolve => resolve(failRead ? { error: new Error('syntetisk') } : { data: structuredClone(rows) }) }
+        return { in() { return query } } },
       async insert(value) {
         calls.push(value)
         if (failSend) return { error: new Error('syntetisk') }

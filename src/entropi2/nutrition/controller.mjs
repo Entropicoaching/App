@@ -37,7 +37,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   const id = athlete.id
   foods = markOwnFoods(foods)
   const yesterdayDate = new Date(calendarTime(date) - 86400000).toISOString().slice(0, 10)
-  const profileTargets = { kcal: parseInputNumber(athlete.kcal_target), protein: parseInputNumber(athlete.protein_target) }
+  let profileTargets = { kcal: parseInputNumber(athlete.kcal_target), protein: parseInputNumber(athlete.protein_target) }
   const dayTargets = contracts?.dayTargets
   const dailyReference = () => {
     const fallback = state => ({ targets: { ...profileTargets }, targetReference: { source: 'profile', state } })
@@ -60,7 +60,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
   }
   const storageKey = 'entropi2:nutrition:favorites:v1:' + encodeURIComponent(id)
   let rows = [], favorites = [], phase = 'idle', message = '', disposed = false, loadToken = 0
-  let pending = null, history = false, favoriteError = '', committed = new Set()
+  let pending = null, history = false, favoriteError = '', committed = new Set(), clientIds = new Map()
   let portions = foods.length ? createPortionMemory(storage, id) : null
   let fridaStatus = 'off', fridaMessage = '', fridaGate = null, fridaToken = 0
   let extendedStatus = 'off', extendedMessage = '', extendedGate = null, extendedToken = 0
@@ -114,6 +114,11 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     && rows.filter(r => r.id === row.id).length === 1
   const ready = intent => !disposed && validId(intent) && !pending && !committed.has(intent)
     && ['ready', 'saved', 'save-error'].includes(phase)
+  // 3549: lander en sletning, men svaret tabes, rammer næste forsøg 0 rækker. Dagen læses
+  // igen; er rækken væk i databasen, er den fjernet. Fejler læsningen, står fejlen.
+  const goneAfterLostReply = async rowId => {
+    try { return !checkedRows(await contracts.load(id, date)).some(r => r.id === rowId) } catch { return false }
+  }
   const mutate = async (kind, rowId, meal, intent, confirmed, undoing = false) => {
     if (!ready(intent) || typeof contracts?.[kind] !== 'function' || (kind === 'remove' && confirmed !== true)) return false
     const row = rows.find(r => r.id === rowId)
@@ -123,12 +128,14 @@ export function createNutritionController({ enabled = false, athlete, date, cont
     const payload = { id: row.id, athlete_id: id, date, ...(value || {}) }
     writeVersion++; pending = intent; phase = 'saving'; message = kind === 'remove' ? 'Fjerner måltid…' : 'Gemmer ændring…'; emit()
     try {
-      if (await contracts[kind](payload) !== true) throw new Error()
+      if (await contracts[kind](payload) !== true && !(kind === 'remove' && await goneAfterLostReply(row.id))) throw new Error()
       committed.add(intent)
       if (disposed) return false
       if (undo?.rowId === row.id) clearUndo()
-      selectedParts.delete(row)
-      rows = kind === 'remove' ? rows.filter(r => r !== row) : rows.map(r => r === row ? { ...row, ...value } : r)
+      const wasSelected = selectedParts.delete(row)
+      const updated = kind === 'remove' ? null : { ...row, ...value }
+      rows = kind === 'remove' ? rows.filter(r => r !== row) : rows.map(r => r === row ? updated : r)
+      if (wasSelected && updated) selectedParts.add(updated)
       templates = refreshTemplates()
       phase = 'saved'; message = undoing ? 'Måltid fortrudt.' : kind === 'remove' ? 'Måltid fjernet.' : 'Måltid rettet.'; return true
     } catch {
@@ -430,7 +437,9 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         // The production adapter returns the identity from this exact insert.
         // Legacy boolean fixtures retain their existing unambiguous read-back path.
         const identified = typeof contracts.saveWithIdentity === 'function'
-        const result = identified ? await contracts.saveWithIdentity(payload) : await contracts.save(payload)
+        // 3409: samme intent (Prøv igen på samme tryk) sender samme id i meal_logs som første forsøg.
+        const result = identified ? await contracts.saveWithIdentity(payload, clientIds.has(intent) ? { clientId: clientIds.get(intent) } : undefined) : await contracts.save(payload)
+        if (identified && typeof result?.clientId === 'string') clientIds.set(intent, result.clientId)
         // 3202: intet net; rækken ligger på telefonen og sendes én gang senere.
         // Samme tryk må ikke lægge den i kø igen, og dagbogen viser den først, når den er sendt.
         if (identified && result?.queued === true) {
@@ -479,9 +488,18 @@ export function createNutritionController({ enabled = false, athlete, date, cont
         return false
       } finally { pending = null; emit() }
     },
+    // 3412: coachens mål kan skifte, mens skærmen står åben (fx frisk hentning efter offline). Målene skiftes
+    // i samme controller, så ugemte felter og ventende gemninger bliver.
+    setProfileTargets(next) {
+      if (disposed) return
+      const kcal = parseInputNumber(next?.kcal_target), protein = parseInputNumber(next?.protein_target)
+      if (Object.is(kcal, profileTargets.kcal) && Object.is(protein, profileTargets.protein)) return
+      profileTargets = { kcal, protein }
+      emit()
+    },
     update(rowId, meal, intent) { return mutate('update', rowId, meal, intent) },
     remove(rowId, intent, confirmed = false) { return mutate('remove', rowId, null, intent, confirmed) },
-    dispose() { clearUndo(); disposed = true; extendedToken++; extendedGate = null; extendedIds.clear(); fridaToken++; fridaGate = null; references.clear(); unsubscribeTargets?.(); loadToken++; listeners.clear(); rows = []; favorites = []; committed.clear(); selectedParts.clear() },
+    dispose() { clearUndo(); disposed = true; extendedToken++; extendedGate = null; extendedIds.clear(); fridaToken++; fridaGate = null; references.clear(); unsubscribeTargets?.(); loadToken++; listeners.clear(); rows = []; favorites = []; committed.clear(); clientIds.clear(); selectedParts.clear() },
   }
   const unsubscribeTargets = dayTargets?.subscribe?.(emit)
   return api

@@ -159,13 +159,30 @@ export function selectCoachNutrition(result, enabled, readContext) {
     sameScope(readContext, result.batch ?? {}) ? result.batch : undefined
 }
 
+// Ordre 3494: "Hent kost igen" viser Henter og giver op efter tidsgrænsen, så coachen ikke venter for evigt.
+export const COACH_NUTRITION_RELOAD_MS = 20000
+
 export function useEntropi2CoachNutrition({ enabled, client, readContext }) {
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
+  const [reloading, setReloading] = useState(false)
+  const [timedOut, setTimedOut] = useState(false)
   const scope = enabled === true && validContext(readContext) ? JSON.stringify(capture(readContext)) : null
-  useEffect(() => startCoachNutritionRead({ enabled, client, readContext },
-    value => setResult({ ...value, client })), [enabled, client, readContext, scope, attempt])
+  useEffect(() => {
+    const cancel = startCoachNutritionRead({ enabled, client, readContext },
+      value => { setResult({ ...value, client }); setReloading(false); setTimedOut(false) })
+    if (!cancel) setReloading(false)
+    return cancel
+  }, [enabled, client, readContext, scope, attempt])
+  // Ordre 3541: skift af scope (atlet, dag, coach, slaaet fra) nulstiller henter-tilstand og tidsgraense.
+  useEffect(() => { setReloading(false); setTimedOut(false) }, [scope])
+  useEffect(() => {
+    if (!reloading) return undefined
+    const timer = setTimeout(() => { setReloading(false); setTimedOut(true) }, COACH_NUTRITION_RELOAD_MS)
+    return () => clearTimeout(timer)
+  }, [reloading, attempt])
   const batch = selectCoachNutrition(result?.client === client ? result : null, enabled, readContext)
   // En fejlet laesning kan hentes igen fra coachens overblik (K-R3-ENTROPI-SAMLET fund 3).
-  return batch && batch.state !== 'ready' ? { ...batch, reload: () => setAttempt(n => n + 1) } : batch
+  const reload = () => { if (reloading) return; setTimedOut(false); setReloading(true); setAttempt(n => n + 1) }
+  return batch && batch.state !== 'ready' ? { ...batch, reload, reloading, timedOut } : batch
 }

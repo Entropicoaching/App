@@ -591,6 +591,9 @@ export function lavSaetSkrivning({
           const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('exercise_logs').delete().eq('id', clientId).eq('athlete_id', athlete.id), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
           if (!error) { clearOfflineSetIfSame(athlete.id, key, entry); noterBekraeftet(athlete.id, exerciseId, setNumber) }
           else if (seemsOffline()) break
+          // Ordre 3445: en afvist sletning tælles og parkeres som andre poster; ellers står den
+          // forrest for altid, og alle senere Entropi 2-sæt venter bag den (sessionSetSave.mjs:44).
+          else noteRoundFailure(key, entry, error, 'sletning')
           continue
         }
         let realId = exerciseLogs.find(l => l.exercise_id === exerciseId && l.set_number === setNumber && !l._optimistic)?.id
@@ -853,7 +856,9 @@ export function lavSaetSkrivning({
       () => supabase.from('exercise_logs').delete().eq('id', existing.id),
       () => showFlash('Kunne ikke fortryde spring over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    // Ordre 3456: false, så Entropi 2-passet (sessionModel writeSkip) frigiver knapperne;
+    // undefined fik den til at vente på, at rækken forsvandt, til genindlæsning.
+    if (!ok) return false
     noterBekraeftet(athlete.id, exerciseId, setNumber)
     fetchExerciseLogs(athlete.id, currentWeek)
   }

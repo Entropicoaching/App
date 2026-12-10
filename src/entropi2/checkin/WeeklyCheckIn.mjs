@@ -93,7 +93,9 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     // Ordre 3198 (F32): en tom kladde er ikke et fejlet Send.
     const next = result?.state === 'sent' ? 'sent' : result?.state === 'missing' ? (saved ? 'saved' : 'unavailable')
       : result?.state === 'empty' ? 'send-empty' : 'send-failed'
-    setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: next,
+    // Ordre 3401: rettede atleten et felt, mens Send ventede, er den nye værdi hverken sendt eller gemt.
+    const shown = current => current.draft === draft ? next : next === 'sent' ? 'sent-changed' : next === 'send-failed' ? 'dirty' : next
+    setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: shown(current),
       sendFailed: next === 'sent' ? false : current.sendFailed || next === 'send-failed',
       sentAt: next === 'sent' ? result.sentAt ?? new Date().toISOString() : current.sentAt }))
     if ((next === 'sent' || next === 'saved') && typeof onSaved === 'function') onSaved()
@@ -128,6 +130,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const sentText = sentAt ? `Sendt til din coach ${sentDate(sentAt)}`.replace(/([^.])$/, '$1.') : null
   const message = status === 'sending' ? 'Sender til din coach …'
     : status === 'sent' ? `${sentText} Kladden ligger stadig på denne enhed; ret og send igen, hvis noget ændrer sig.`
+    : status === 'sent-changed' ? `${sentText} Din seneste ændring er ikke sendt. Tryk Send til coach igen.`
     : status === 'send-failed' ? 'Ikke sendt endnu. Dine svar er gemt på denne enhed, og Send prøves igen, næste gang du åbner appen.'
     : status === 'send-empty' ? 'Udfyld mindst ét felt, før du sender.'
     : send && status === 'saved' ? `Kladde gemt på denne enhed.${sentText ? ` Sidst ${sentText.charAt(0).toLowerCase()}${sentText.slice(1)}` : ' Den er ikke sendt til din coach endnu.'}`

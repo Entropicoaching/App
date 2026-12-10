@@ -165,7 +165,8 @@ export function friUge({ dage, raekker }) {
   if (!planDage.length) return null
   let basis = 0, basisAf = 0, holdt = 0, vurderede = 0
   for (const d of planDage) {
-    const dagens = (raekker ?? []).filter(row => row?.date === d.date)
+    // 3498: dagskvitteringer er metadata, ikke mad (som coachNutrition); en dag med kun en kvittering er ikke logget.
+    const dagens = (raekker ?? []).filter(row => row?.date === d.date && !isDayReceipt(row))
     // Hver loggede række dækker højst ét planmåltid: to planmåltider med samme navn kræver to rækker.
     const logget = new Map()
     for (const row of dagens.filter(row => !erFriRaekke(row))) {

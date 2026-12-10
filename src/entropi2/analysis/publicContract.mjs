@@ -8,8 +8,9 @@ const list = x => Array.isArray(x) ? x.filter(r => r && typeof r === 'object') :
 const signature = r => JSON.stringify([r.exercise_id, r.logged_at, r.weight,
   r.reps_completed, r.skipped ?? false, r.exercises])
 
-// History has no id/set_number in fremgangLogsQuery. Never guess a winner
-// for conflicting rows at the same exercise/timestamp. Exact repeats count once.
+// fremgangLogsQuery carries id/set_number (order 3610), so distinct saved sets
+// never collapse. Without them, never guess a winner for conflicting rows at
+// the same exercise/timestamp; exact repeats count once.
 export function uniqueLogs(rows) {
   const groups = new Map()
   for (const row of list(rows)) {

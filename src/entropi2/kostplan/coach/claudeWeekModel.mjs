@@ -24,7 +24,7 @@ const sendtDag = value => { const ms = Date.parse(value); return Number.isFinite
 const positiv = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
 // Ren model: rækkerne fra de tre tabeller bliver til 7 dage, status og en låsegrund.
-export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart }) {
+export function weekModel({ plans = [], versions = [], approvals = [], seen = null, athlete, today, start: fixedStart, from = null }) {
   if (!identifier(athlete?.id) || !day(today)) fail()
   const targets = { kcal: positiv(Number(athlete.kcal_target)), protein: positiv(Number(athlete.protein_target)) }
   // Arkiverede planer kan ikke godkendes og indgår ikke.
@@ -38,9 +38,12 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     const first = own.at(-1)
     return { plan: p, latest, batch: JSON.stringify([first.rationale ?? null, first.basis_as_of ?? null]),
       sent: Boolean(latestApproval), everSent: ownApprovals.length > 0,
-      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null }
+      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null,
+      sentAt: latestApproval ? Date.parse(latestApproval.approved_at) : NaN, createdAt: Date.parse(latest.created_at) }
   }).filter(Boolean)
   // Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
+  // 3434: starter et løb ved læsevinduets første dag (from), kan forslagets første dage være skåret
+  // væk. Så regnes ugerne bagfra fra løbets sidste dag, så et forslag på flere uger beholder sine uger.
   const weeks = []
   for (const batch of new Set(perPlan.map(x => x.batch))) {
     const dates = [...new Set(perPlan.filter(x => x.batch === batch).map(x => x.plan.valid_from))].sort()
@@ -48,7 +51,8 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       if (i && dates[i - 1] === plusDage(dates[i], -1)) continue
       let n = 1
       while (dates.includes(plusDage(dates[i], n))) n++
-      for (let k = 0; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k) })
+      const skaaret = day(from) && dates[i] <= from ? n % 7 : 0
+      for (let k = skaaret; k + 7 <= n; k += 7) weeks.push({ batch, start: plusDage(dates[i], k) })
     }
   }
   const inWeek = (w, date) => perPlan.filter(x => x.batch === w.batch && x.plan.valid_from === date)
@@ -56,16 +60,31 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const unsentWeek = w => weekDates(w).some(d => inWeek(w, d).some(x => !x.sent))
   weeks.sort((a, b) => a.start.localeCompare(b.start))
   // Den tidligste uge med noget at sende, som ikke er helt forbi; ellers den nyeste sendte uge.
+  const current = w => plusDage(w.start, 6) >= today
   const chosenWeek = day(fixedStart) ? weeks.find(w => w.start === fixedStart)
-    : weeks.find(w => unsentWeek(w) && plusDage(w.start, 6) >= today) ?? weeks.filter(w => !unsentWeek(w)).at(-1)
-  if (!chosenWeek) return { state: 'empty', targets }
+    : weeks.find(w => unsentWeek(w) && current(w)) ?? weeks.filter(w => !unsentWeek(w) && current(w)).at(-1)
+  // 3417: en uge, der er gået uden at blive sendt, siges til coachen i stedet for at forsvinde.
+  // Er en dag sendt i en anden udgave, tæller ugen ikke som glemt.
+  const sentDates = new Set(perPlan.filter(x => x.sent).map(x => x.plan.valid_from))
+  const glemt = weeks.filter(w => !current(w) && weekDates(w).every(d => !sentDates.has(d))).at(-1)
+  const missed = glemt ? { start: glemt.start, end: plusDage(glemt.start, 6) } : null
+  if (!chosenWeek) return { state: 'empty', targets, missed }
   const start = chosenWeek.start
   const dates = Array.from({ length: 7 }, (_, i) => plusDage(start, i))
   const days = dates.map(date => {
     // Én plan pr. dato i ugen. Står der flere, vinder et usendt forslag, ellers den nyest sendte.
     const candidates = inWeek(chosenWeek, date)
       .sort((a, b) => Number(a.sent) - Number(b.sent) || String(b.sentOn).localeCompare(String(a.sentOn)))
-    const chosen = candidates[0]
+    // 3442: en dag, coachen har rettet og aktiveret i hånden ("Ret denne dag"), efter at forslaget blev skrevet,
+    // er hos atleten. Forslaget samme dato må ikke godkendes oven i den, for den seneste godkendelse vinder.
+    // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
+    const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
+    // 3784: er ugens dag sendt, og har coachen bagefter aktiveret dagen i hånden, er den håndrettede hos atleten
+    // (seneste godkendelse vinder). Her skal begge tider være kendte.
+    const efter = x => draft ? !(x.sentAt <= draft.createdAt) : x.sentAt > candidates[0].sentAt
+    const manual = candidates[0] ? perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent
+      && efter(x)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
+    const chosen = manual ?? candidates[0]
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
     let meals = [], summary = null, unreadable = false
     try {
@@ -75,7 +94,7 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       if (meals.length) summary = summarizePlanSnapshot(snapshot).nutrients
     } catch { meals = []; summary = null; unreadable = true }
     return { date, label: dagNavn(date), planId: chosen.plan.id, versionId: chosen.latest.id,
-      versionNo: chosen.latest.version_no, rationale: chosen.latest.rationale ?? null,
+      versionNo: chosen.latest.version_no, rationale: manual ? null : chosen.latest.rationale ?? null, manual: Boolean(manual),
       state: chosen.sent ? 'sendt' : unreadable ? 'ulaeselig' : chosen.everSent ? 'aendret' : 'udkast', sentOn: chosen.sentOn, unreadable,
       meals, mealCount: meals.length,
       seenOn: chosen.sent && Array.isArray(seen) ? seen.filter(r => r.version_id === chosen.latest.id).map(r => sendtDag(r.seen_at)).filter(Boolean).sort().at(-1) ?? null : null,
@@ -97,14 +116,16 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const seenState = status !== 'sendt' || !Array.isArray(seen) ? null : seenDays === 7 ? 'set' : seenDays ? 'delvist' : 'ikke'
   const seenOn = seenState && seenDays ? days.map(d => d.seenOn).filter(Boolean).sort().at(-1) : null
   // 2137: ugens niveau; null når dagene er blandede (fx en afbrudt ændring).
-  const planDays = days.filter(d => d.state !== 'mangler')
+  const planDays = days.filter(d => d.state !== 'mangler' && !d.manual)
   const friPct = planDays.length && planDays.every(d => d.friPct === planDays[0].friPct) ? planDays[0].friPct : null
-  return { state: 'ready', status, sentOn, friPct, seen: seenState, seenDays, seenOn, start, end: dates[6], days, targets, rationale,
+  return { state: 'ready', status, sentOn, friPct, missed, seen: seenState, seenDays, seenOn, start, end: dates[6], days, targets, rationale,
     lock: status === 'sendt' ? null : lockReason(days, targets) }
 }
 
 // Én linje, der siger hvorfor knappen er låst. Null betyder, at ugen kan sendes.
-export function lockReason(days, targets) {
+export function lockReason(allDays, targets) {
+  // 3442: en rettet dag er allerede hos atleten og sendes ikke; den låser ikke resten af ugen.
+  const days = allDays.filter(d => !d.manual)
   const missing = days.find(d => d.state === 'mangler')
   if (missing) return `${missing.label} mangler en plan.`
   const unreadable = days.find(d => d.state === 'ulaeselig')
@@ -119,19 +140,20 @@ export function lockReason(days, targets) {
 }
 
 async function readRows(client, athleteId, today) {
+  const from = plusDage(today, -13)
   const plans = rows(await client.from(PLANS).select('id,athlete_id,valid_from,status')
-    .eq('athlete_id', athleteId).gte('valid_from', plusDage(today, -6)).order('valid_from', { ascending: true }).limit(501))
-  if (!plans.length) return { plans, versions: [], approvals: [], seen: null }
+    .eq('athlete_id', athleteId).gte('valid_from', from).order('valid_from', { ascending: true }).limit(501))
+  if (!plans.length) return { plans, versions: [], approvals: [], seen: null, from }
   const ids = plans.map(p => p.id)
   const versions = rows(await client.from(VERSIONS)
-    .select('id,plan_id,version_no,effective_from,basis_as_of,rationale,goal,intensity,meals,calculation_basis,portion_guidance').in('plan_id', ids).limit(501))
+    .select('id,plan_id,version_no,effective_from,basis_as_of,rationale,goal,intensity,meals,calculation_basis,portion_guidance,created_at').in('plan_id', ids).limit(501))
   const approvals = rows(await client.from(APPROVALS)
     .select('version_id,plan_id,athlete_id,approved_at,approval_kind').in('plan_id', ids).eq('athlete_id', athleteId).limit(501))
   // Set-tabellen er ny (U10f). Mangler den eller svarer den med fejl, vises intet Set-mærke, og ugen læses som før.
   const seenResult = versions.length ? await client.from(SEEN).select('version_id,athlete_id,seen_at')
     .in('version_id', versions.map(v => v.id)).eq('athlete_id', athleteId).limit(501) : null
   const seen = seenResult && !seenResult.error && Array.isArray(seenResult.data) && seenResult.data.length < 501 ? seenResult.data : null
-  return { plans, versions, approvals, seen }
+  return { plans, versions, approvals, seen, from }
 }
 
 export async function readClaudeWeek({ client, athlete, today, start }) {
@@ -170,7 +192,7 @@ export async function setClaudeWeekFri({ client, athlete, today, shown, pct }) {
   const data = await readRows(client, athlete.id, today)
   const fresh = weekModel({ ...data, athlete, today, start: shown.start })
   if (fresh.state !== 'ready' || fresh.days.some((d, i) => d.versionId !== shown.days[i]?.versionId)) throw Error('Ugen er ændret. Se den igen, før du ændrer niveauet.')
-  for (const d of fresh.days.filter(d => d.versionId && d.friPct !== fri)) {
+  for (const d of fresh.days.filter(d => d.versionId && !d.manual && d.friPct !== fri)) {
     const latest = data.versions.find(v => v.id === d.versionId)
     const result = await client.from(VERSIONS).insert({ plan_id: latest.plan_id, version_no: latest.version_no + 1,
       effective_from: latest.effective_from, basis_as_of: latest.basis_as_of, calculation_basis: medFriPct(latest.calculation_basis, fri),

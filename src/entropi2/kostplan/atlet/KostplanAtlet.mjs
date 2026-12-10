@@ -4,14 +4,16 @@ import { mountExistingTracker } from './trackerAdapter.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import MealFoodData from './MealFoodData.mjs'
 import MealDayOverview from './MealDayOverview.mjs'
+import { heleKcal } from '../kcalVisning.mjs'
 
 const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = React
 
 const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', whiteSpace: 'normal', font: 'inherit',
   background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const number = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(value)
+const fmt = (key, value) => key === 'kcal' ? heleKcal(value) : number(value)
 const metricLabels = [['kcal', 'Energi', 'kcal'], ['protein', 'Protein', 'g'], ['carb', 'Kulhydrat', 'g'], ['fat', 'Fedt', 'g']]
-const macros = values => values ? `${number(values.kcal)} kcal · ${number(values.protein)} g protein · ${number(values.carb)} g kulhydrat · ${number(values.fat)} g fedt`
+const macros = values => values ? `${heleKcal(values.kcal)} kcal · ${number(values.protein)} g protein · ${number(values.carb)} g kulhydrat · ${number(values.fat)} g fedt`
   : 'Næringsdata mangler eller gram er ugyldige.'
 // The app's global headings are dark; this view sits on the dark athlete page.
 const heading = { color: '#edeae2' }
@@ -44,10 +46,10 @@ export function KostplanAtletView(props = {}) {
   h('section', { 'aria-label': 'Dagens status' },
     h('h2', { style: heading }, 'Dagens status'),
     h('p', null, `${s.eatenCount} af ${s.meals.length} ${antalOrd(s.meals.length, 'måltid', 'måltider')} spist`),
-    h('p', { 'aria-live': 'polite' }, `Tilbage i dag: ${s.remaining.kcal === null ? 'kcal ukendt' : `${number(Math.round(s.remaining.kcal))} kcal`} · ${s.remaining.protein === null ? 'protein ukendt' : `${number(s.remaining.protein)} g protein`}`),
+    h('p', { 'aria-live': 'polite' }, `Tilbage i dag: ${s.remaining.kcal === null ? 'kcal ukendt' : `${heleKcal(s.remaining.kcal)} kcal`} · ${s.remaining.protein === null ? 'protein ukendt' : `${number(s.remaining.protein)} g protein`}`),
     h('details', null,
     h('summary', { style: { ...control, paddingBlock: 12, cursor: 'pointer' } }, 'Registreret og mål'),
-    ...metricLabels.map(([key, label, unit]) => h('p', { key }, `${label}: ${s.totals[key] === null ? 'ukendt' : number(s.totals[key])} ${unit} / ${s.targets[key] === null ? 'mål mangler' : `${number(s.targets[key])} ${unit}`}`)),
+    ...metricLabels.map(([key, label, unit]) => h('p', { key }, `${label}: ${s.totals[key] === null ? 'ukendt' : fmt(key, s.totals[key])} ${unit} / ${s.targets[key] === null ? 'mål mangler' : `${fmt(key, s.targets[key])} ${unit}`}`)),
     s.targets.kcal > 0 && s.totals.kcal !== null && h('progress', { max: s.targets.kcal, value: Math.min(s.targets.kcal, s.totals.kcal), 'aria-label': 'Registreret energi i forhold til dagens mål', style: { width: '100%' } })),
     h('p', null, 'Status viser kun registrerede måltider. Planlagte måltider tæller først, når de er spist.')),
   s.message && h('p', { role: ['save-error', 'uncertain'].includes(s.phase) ? 'alert' : 'status', 'aria-live': 'polite' }, s.message),

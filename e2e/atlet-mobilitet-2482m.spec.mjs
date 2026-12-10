@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { ATHLETE_USER, buildSeed, kostPakkeTilAtlet } from './fixtures.mjs'
 
+const { overvaag } = await import('./sidefejl.mjs')
 const { createMockSupabase } = await import('./mock-supabase.mjs')
 const { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } = await import('./harness.mjs')
 const s = buildSeed({ withLogs: true }); kostPakkeTilAtlet(s.tables)
@@ -13,8 +14,7 @@ const kraev = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FEJL', tekst); if (!ok
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const page = await ctx.newPage()
-  const konsol = []
-  page.on('pageerror', e => konsol.push(e.message))
+  const sf = overvaag(page, 'atlet')
   // Safari/iOS giver ikke en trykket knap fokus (2454a): bevar rettelsen i beviset.
   await page.addInitScript(() => {
     document.addEventListener('mousedown', e => {
@@ -22,7 +22,7 @@ try {
     })
   })
   await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
-  await page.goto(APP_URL)
+  await page.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email)
   await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
   await page.getByRole('button', { name: 'Log ind' }).click()
@@ -75,6 +75,7 @@ try {
   await page.waitForTimeout(800)
   kraev(!/Hvad har du brug for/.test(await body()), 'Varm op aabner en egen visning')
   await shot('varm-op')
+  const konsol = sf.fund()
   console.log('konsolfejl:', JSON.stringify(konsol.slice(0, 5)))
   kraev(konsol.length === 0, 'ingen sidefejl')
 } finally { await browser.close().catch(() => {}); await mock.close().catch(() => {}); await vite.stop?.() }

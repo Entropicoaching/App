@@ -26,6 +26,11 @@ const oldestUnread = (rows, athleteId, track) => (Array.isArray(rows) ? rows : [
   .filter(m => m?.athlete_id === athleteId && m.sender_role === 'athlete' && !m.read_by_coach && ((m.category || 'besked') === 'teknik' ? 'teknik' : 'besked') === track
     && Number.isFinite(Date.parse(m.created_at)))
   .map(m => m.created_at).sort((x, y) => Date.parse(x) - Date.parse(y))[0]
+// Ordre 3433 (F7): forhåndsteksten under ulæst er atletens nyeste ulæste besked i sporet, ikke coachens egen nyere besked.
+const newestUnread = (rows, athleteId, track) => (Array.isArray(rows) ? rows : [])
+  .filter(m => m?.athlete_id === athleteId && m.sender_role === 'athlete' && !m.read_by_coach && ((m.category || 'besked') === 'teknik' ? 'teknik' : 'besked') === track
+    && Number.isFinite(Date.parse(m.created_at)))
+  .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0]
 const count = n => Number.isSafeInteger(n) && n > 0 ? n : 0
 const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? activityDay(value) : null
 const loggedDay = value => typeof value === 'string' ? activityDay(value) : null
@@ -74,7 +79,8 @@ export function adaptCoachState(props = {}, today = new Date()) {
     const scopedRows = usable ? s.rows.filter(r => visible.has(r?.athlete_id)) : []
     const validRows = key !== 'logs' || scopedRows.every(r => r.skipped === true ||
       loggedDay(r.logged_at) && loggedDay(r.logged_at) <= day)
-    return { usable: Boolean(usable), complete: Boolean(usable && validRows && s.state === 'ready' && s.rows.length < cap),
+    // Ordre 3495: en kilde hentet helt side for side (komplet) er komplet trods 1000 rækker eller flere.
+    return { usable: Boolean(usable), complete: Boolean(usable && validRows && s.state === 'ready' && (s.rows.length < cap || s.komplet === true)),
       rows: scopedRows }
   }
   return { day, athletes: scoped, plans, calendarReady,
@@ -112,7 +118,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
       const last = data.noteSignalEnabled === true ? pending?.latestNote : data.latestByTrack[athlete.id]?.[track]
       if (!n || !last || last.athlete_id !== athlete.id) continue
       const item = { kind: 'message', key: `message-${athlete.id}-${track}`, athlete, track,
-        title: athlete.name, detail: messageText(last), count: n,
+        title: athlete.name, detail: messageText(data.noteSignalEnabled === true ? last : newestUnread(messages.rows, athlete.id, track) || last), count: n,
         createdAt: data.noteSignalEnabled === true ? pending.oldestAt : oldestUnread(messages.rows, athlete.id, track) || last.created_at }
       candidates.push({ key: item.key, athlete, rank: 0, item,
         reason: `${n} ${antalOrd(n, 'ulæst', 'ulæste')} ${track === 'teknik' ? antalOrd(n, 'teknikbesked', 'teknikbeskeder') : antalOrd(n, 'besked', 'beskeder')}` })
@@ -181,6 +187,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
   const traenede = data.rosterReady && logs.usable ? traenedeIGaar({ athletes, rows: logs.rows, day, complete: logs.complete }) : null
   return { ...data, traenede, actions, inbox, waiting, signals, idag: idagSynlig, uge, complete, nutrition, nutritionState, summaries, kostvane, ...(u3 ? { u3: { attentionState } } : {}),
     nutritionReload: typeof nutritionSource?.reload === 'function' ? nutritionSource.reload : null,
+    nutritionReloading: nutritionSource?.reloading === true, nutritionTimedOut: nutritionSource?.timedOut === true,
     state: !data.rosterReady ? data.hasError ? 'error' : 'unknown' : athletes.length === 0 ? 'empty' : complete ? 'ready' : 'unknown' }
 }
 

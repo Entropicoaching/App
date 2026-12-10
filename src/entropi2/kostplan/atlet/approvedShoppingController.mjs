@@ -6,6 +6,9 @@ import { openPurchaseMarkers, purchaseScope } from './purchaseMarkers.mjs'
 const current = () => true
 const reasons = { empty: 'Ingen godkendt plan', unavailable: 'Kostplanens tabeller er ikke tilgængelige',
   error: 'Læsning eller portionsgrundlag kunne ikke bekræftes', pending: 'Afventer læsning' }
+// 3784: en dag kan være sendt flere gange (fx "Ret denne dag" midt i ugen). weekEnd tager de 7 seneste forskellige
+// datoer, så der læses flere rækker end 7.
+const SEND_ROWS = 100
 
 // Read-only transport per mounted client/athlete/today. Purchase markers use
 // only their own local boundary, never diary, coach, auth/session or plan writes.
@@ -47,18 +50,20 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
-      let gone = [], known = false, sentEnd = null
+      let gone = [], known = false, sentEnd = null, failed = false
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
-          .order('valid_from', { ascending: false }).limit(7)
+          .order('valid_from', { ascending: false }).limit(SEND_ROWS)
         if (!alive() || token !== attempt) return false
-        if (!response?.error && Array.isArray(response?.data) && response.data.length > 0) {
+        failed = Boolean(response?.error) || !Array.isArray(response?.data)
+        if (!failed && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
           gone = datesAfterWeek(shoppingWindow(today), froms); sentEnd = weekEnd(froms); known = sentEnd !== null
         }
-      } catch { if (!alive() || token !== attempt) return false }
-      if (defaulted && !known) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
-      defaulted = false
+      } catch { if (!alive() || token !== attempt) return false; failed = true }
+      // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
+      if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
+      if (!failed) defaulted = false
       outside = gone
       if (gone.length) {
         const kept = selected.filter(d => !gone.includes(d))

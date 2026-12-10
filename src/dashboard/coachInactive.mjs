@@ -51,8 +51,10 @@ export function readCoachActivity(enabled, ids, setStatus, run) {
   return (async () => {
     try {
       const result = await run()
-      update({ ids: scope, day, rows: result?.data,
-        state: result?.error || !Array.isArray(result?.data) ? 'error' : result.data.length >= 1000 ? 'partial' : 'ready' })
+      // Ordre 3495: et svar hentet side for side til ende (komplet) er ikke afskåret.
+      const komplet = result?.komplet === true
+      update({ ids: scope, day, rows: result?.data, ...(komplet && { komplet }),
+        state: result?.error || !Array.isArray(result?.data) ? 'error' : result.data.length >= 1000 && !komplet ? 'partial' : 'ready' })
       return result
     } catch (error) { update({ state: 'error' }); throw error }
   })()
