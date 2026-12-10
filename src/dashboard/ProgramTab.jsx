@@ -631,7 +631,7 @@ export default function ProgramTab({
 
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <button style={s.btnGhost} onClick={() => setShowBlockPlanner(false)}>Luk</button>
-                        <button style={s.btnPrimary} onClick={generateWeeksFromPlan} disabled={!planStartDate || totalWeeks === 0}>
+                        <button style={s.btnPrimary} onClick={() => generateWeeksFromPlan()} disabled={!planStartDate || totalWeeks === 0}>
                           Opret {totalWeeks} uger
                         </button>
                       </div>
