@@ -109,7 +109,7 @@ function coachHandlinger(form, flash) {
     setMeetResultForm: () => {}, setSelectedAthlete: () => {}, setAthletes: () => {} })
 }
 
-test('F8: coachens andet resultat samme stævnedag giver 23505, rækken rettes; atletens egen række står urørt', async () => {
+test('F8: coachens første resultat overtager atletens række (3462), det andet giver 23505 og rækken rettes', async () => {
   const s = await scene()
   try {
     globalThis.uge50Klient3380a = s.klient(PEOPLE.coach)
@@ -123,7 +123,9 @@ test('F8: coachens andet resultat samme stævnedag giver 23505, rækken rettes; 
     await coachHandlinger(form('152,5'), flash).saveMeetResult()
     assert.deepEqual(flash.map(([art]) => art), ['success', 'success'], 'ingen fejl til coachen')
     const raekker = await s.rows('select entered_by, squat::float as squat from public.meet_results where athlete_id = $1 and meet_date = $2 order by entered_by', [ATHLETES.mine, dag])
-    assert.deepEqual(raekker, [{ entered_by: 'athlete', squat: 140 }, { entered_by: 'coach', squat: 152.5 }])
+    // Ordre 3534: efter 3462 overtager coachen atletens række (2948 regel 4); andet tryk finder ingen
+    // atletrække, insert giver 23505 på meet_results_en_pr_dag, og coachens række rettes. Én række for dagen.
+    assert.deepEqual(raekker, [{ entered_by: 'coach', squat: 152.5 }])
   } finally { delete globalThis.uge50Klient3380a; await s.close() }
 })
 
