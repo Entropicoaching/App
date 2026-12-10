@@ -98,11 +98,13 @@ export function lavProgramHandlinger({
     const sorted = [...blockWeeks].sort((a, b) => a.week_number - b.week_number)
     if (!addCalendarDays(isoDate, 0)) return
     const firstNo = sorted[0].week_number
-    await Promise.all(sorted.map(w => {
+    const svar = await Promise.all(sorted.map(w => {
       const ds = addCalendarDays(isoDate, (w.week_number - firstNo) * 7)
       if (!ds) return null
       return w.start_date === ds ? null : supabase.from('weeks').update({ start_date: ds }).eq('id', w.id)
     }))
+    const fejl = svar.find(r => r?.error)?.error
+    if (fejl) visSkrivefejl('Datoerne', fejl)
     await fetchCalendarWeeks(athletes.map(a => a.id))
     if (selectedAthlete?.id === athleteId) fetchWeeks(athleteId)
   }
@@ -331,7 +333,8 @@ export function lavProgramHandlinger({
         currentDate = addCalendarDays(currentDate, 7)
       }
     }
-    await supabase.from('weeks').insert(rows)
+    const { error } = await supabase.from('weeks').insert(rows)
+    if (error) { visSkrivefejl('Ugerne', error); return }
     setShowBlockPlanner(false)
     setCalBlockAthlete(null)
     if (athleteId === selectedAthlete?.id) await fetchWeeks(athleteId)
@@ -360,7 +363,7 @@ export function lavProgramHandlinger({
   // hvor der blev klikket og holder anker-modellen konsistent. Samme insert-form
   // som addWeek/generateWeeksFromPlan.
   async function createCalendarWeek(athleteId, weekNumber, isoDate) {
-    await supabase.from('weeks').insert({
+    const { error } = await supabase.from('weeks').insert({
       athlete_id: athleteId,
       week_number: weekNumber,
       block_name: null,
@@ -368,6 +371,7 @@ export function lavProgramHandlinger({
       block_description: null,
       start_date: isoDate,
     })
+    if (error) { visSkrivefejl('Ugen', error); return }
     await fetchCalendarWeeks(athletes.map(a => a.id))
     fetchAthleteWeekSummaries(athletes.map(a => a.id))
     if (selectedAthlete?.id === athleteId) fetchWeeks(athleteId)
@@ -383,7 +387,8 @@ export function lavProgramHandlinger({
 
   function deleteWeekLegacy(weekId) {
     askConfirm('Slet denne uge og alle dens træninger?', async () => {
-      await supabase.from('weeks').delete().eq('id', weekId)
+      const { error } = await supabase.from('weeks').delete().eq('id', weekId)
+      if (error) { showFlash(`Ugen blev ikke slettet: ${error.message}`, 'error'); return }
       if (openWeekId === weekId) setOpenWeekId(null)
       fetchWeeks(selectedAthlete.id)
     })
@@ -588,17 +593,19 @@ export function lavProgramHandlinger({
 
   function deleteLibraryExercise(id) {
     askConfirm('Slet øvelse fra biblioteket?', async () => {
-      await supabase.from('exercise_library').delete().eq('id', id)
+      const { error } = await supabase.from('exercise_library').delete().eq('id', id)
+      if (error) { showFlash(`Øvelsen blev ikke slettet fra biblioteket: ${error.message}`, 'error'); return }
       fetchExerciseLibrary()
     })
   }
 
   async function addToLibraryQuick(name) {
-    await supabase.from('exercise_library').insert({
+    const { error } = await supabase.from('exercise_library').insert({
       coach_id: session.user.id,
       name,
       category: 'Accessory',
     })
+    if (error) { visSkrivefejl('Øvelsen i biblioteket', error); return }
     fetchExerciseLibrary()
   }
 
@@ -737,7 +744,7 @@ export function lavProgramHandlinger({
 
   async function kopierUge(week) {
     const nextNum = Math.max(...weeks.map(w => w.week_number)) + 1
-    const { data: newWeek } = await supabase.from('weeks').insert({
+    const { data: newWeek, error: weekError } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
       week_number: nextNum,
       block_name: week.block_name,
@@ -745,10 +752,11 @@ export function lavProgramHandlinger({
       block_description: week.block_description,
       start_date: nextWeekStartDate(weeks),
     }).select().single()
-    if (!newWeek) return
+    if (weekError || !newWeek) { visSkrivefejl('Ugen', weekError || { message: 'ingen svar' }); return }
+    let kopiFejl = null
     let foersteNyePas = null // ordre 2500: første pas i den nye uge står åbent, så første ret er ét tryk kortere
     for (const session of (week.sessions || [])) {
-      const { data: newSession } = await supabase.from('sessions').insert({
+      const { data: newSession, error: passFejl } = await supabase.from('sessions').insert({
         week_id: newWeek.id,
         title: session.title,
         session_order: session.session_order,
@@ -756,10 +764,11 @@ export function lavProgramHandlinger({
         // ugestrimmel ikke, hvornår passene ligger.
         weekday: session.weekday ?? null,
       }).select().single()
-      if (newSession) {
+      if (passFejl || !newSession) { kopiFejl = kopiFejl || passFejl || { message: 'ingen svar' }; continue }
+      {
         if (!foersteNyePas || (session.session_order ?? 0) < foersteNyePas.order) foersteNyePas = { id: newSession.id, order: session.session_order ?? 0 }
         for (const ex of (session.exercises || [])) {
-          await supabase.from('exercises').insert({
+          const { error: oevFejl } = await supabase.from('exercises').insert({
             session_id: newSession.id,
             name: ex.name,
             sets: ex.sets,
@@ -771,10 +780,15 @@ export function lavProgramHandlinger({
             // retter det, der ændres (før: alle vægte skulle skrives igen).
             recommended_weight: ex.recommended_weight ?? null,
           })
+          if (oevFejl) kopiFejl = kopiFejl || oevFejl
         }
       }
     }
     fetchWeeks(selectedAthlete.id)
+    if (kopiFejl) {
+      showFlash(`Ugen er kun delvist kopieret: ${kopiFejl.message}. Tjek ugen, før du går videre.`, 'error')
+      return
+    }
     setOpenWeekId(newWeek.id)
     if (foersteNyePas) setOpenSessionId?.(foersteNyePas.id)
     if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
