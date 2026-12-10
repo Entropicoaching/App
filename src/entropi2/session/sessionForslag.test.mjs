@@ -8,7 +8,7 @@ import { udenForslagVedSmerte, SMERTE_BESKED } from '../../athlete/smerteStop.js
 // Ordre 2093: appens forslag og Marcs rolige smertelinje i Entropi 2-passet.
 const NU = Date.parse('2026-11-04T12:00:00Z')
 const ex = (id, name, extra = {}) => ({ id, name, sets: 2, reps: 5, intensity: '@8', tempo: '3-1-X-0', restSeconds: 90, ...extra })
-function setup({ kommentar = null, raa = () => ({ weight: 102.5, fromRpe: 8 }), extra = {}, oevelser = [ex('sq', 'Squat')] } = {}) {
+function setup({ kommentar = null, raa = () => ({ weight: 102.5, fromRpe: 8, baseWeight: 100 }), extra = {}, oevelser = [ex('sq', 'Squat')] } = {}) {
   const week = { id: 'week', athlete_id: 'synthetic-a', start_date: '2026-11-02',
     sessions: [{ id: 'session', athlete_comment: kommentar, exercises: oevelser }] }
   const timers = new Map(); let next = 0
@@ -25,7 +25,7 @@ const tekster = (t, sel) => [...t.root.querySelectorAll(sel)].map(n => n.textCon
 test('uden smerte vises appens forslag og næste sæt', () => {
   const t = setup()
   try {
-    assert.deepEqual(tekster(t, '[data-forslag="forslag"]'), ['Appens forslag: 102,5 kg (RPE 8)', 'Næste: 5 reps @ 102,5 kg'])
+    assert.deepEqual(tekster(t, '[data-forslag="forslag"]'), ['Appens forslag: 102,5 kg (sidst 100 kg ved RPE 8 af 10)', 'Næste: 5 reps med 102,5 kg'])
     assert.equal(t.root.querySelector('[data-forslag="smerte"]'), null)
   } finally { t.dispose() }
 })
@@ -66,4 +66,13 @@ test('broen: AthleteView giver HomeSession den smertepakkede suggestNextWeight, 
   assert.match(host, /<HomeSession [\s\S]*?\n\s+suggestNextWeight=\{suggestNextWeight\}[\s\S]*?onFilmSet/)
   const home = await readFile(new URL('../home/HomeSession.mjs', import.meta.url), 'utf8')
   assert.match(home, /props\.enabled === true \? \{ \.\.\.props,/)
+})
+test('forslaget forklarer RPE i ord og bruger ikke snabel-a', () => {
+  const linjer = f => sessionForslag({ suggestNextWeight: () => f }, ex('sq', 'Squat')).lines
+  const med = linjer({ weight: 82.5, fromRpe: 8, baseWeight: 80 })
+  assert.deepEqual(med, ['Appens forslag: 82,5 kg (sidst 80 kg ved RPE 8 af 10)', 'Næste: 5 reps med 82,5 kg'])
+  assert.doesNotMatch(med.join(' '), /@/)
+  assert.equal(linjer({ weight: 82.5, fromRpe: 8 })[0], 'Appens forslag: 82,5 kg (sidst RPE 8 af 10)')
+  assert.equal(linjer({ weight: 82.5, fromRpe: 8, baseWeight: 0 })[0], 'Appens forslag: 82,5 kg (sidst RPE 8 af 10)')
+  assert.equal(linjer({ weight: 82.5 })[0], 'Appens forslag: 82,5 kg')
 })

@@ -1,5 +1,5 @@
 // ORDRE 2093 · Entropi 2-passet viser appens forslag og Marcs rolige smertelinje.
-//   Atlet 390 px, lys og moerk: uden smerte staar "Appens forslag: N kg" og "Næste: N reps @ y kg";
+//   Atlet 390 px, lys og moerk: uden smerte staar "Appens forslag: N kg" og "Næste: N reps med y kg";
 //   med smerte-note paa knaeet (samme region, 14 dage) staar kun "Ingen forslag i dag: tal med din coach om smerten";
 //   smerte i skulderen rammer ikke Squat. Syntetiske data (seed fra saet-smerte-1560).
 // Koersel: E2E_VITE_PORT=5293 E2E_MOCK_PORT=8993 VITE_SUPABASE_URL=http://127.0.0.1:8993 node e2e/smerte-forslag-2093.spec.mjs
@@ -10,7 +10,7 @@ import { atletSeed } from './saet-smerte-1560.spec.mjs'
 
 const LINJE = 'Ingen forslag i dag: tal med din coach om smerten'
 const FORSLAG = /Appens forslag:\s*[\d.,]+\s*kg/
-const NAESTE = /Næste:\s*[\d–-]+ reps @ [\d.,]+ kg/
+const NAESTE = /Næste:\s*[\d–-]+ reps med [\d.,]+ kg/
 
 async function loeb(browser, { createMockSupabase, MOCK_PORT, APP_URL, OUT_DIR }, { tema, foer, stop, billede }) {
   const mock = createMockSupabase(atletSeed(foer))

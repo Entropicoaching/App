@@ -13,8 +13,12 @@ export function sessionForslag(p, ex) {
   if (suggestion?.stop || besked) return { kind: 'smerte', lines: [SMERTE_BESKED] }
   const weight = Number(suggestion?.weight)
   if (!suggestion || !Number.isFinite(weight) || weight <= 0) return null
-  const lines = [`Appens forslag: ${komma(weight)} kg${suggestion.fromRpe != null ? ` (RPE ${komma(suggestion.fromRpe)})` : ''}`]
+  const base = Number(suggestion.baseWeight)
+  const hvorfra = suggestion.fromRpe == null ? ''
+    : Number.isFinite(base) && base > 0 ? ` (sidst ${komma(base)} kg ved RPE ${komma(suggestion.fromRpe)} af 10)`
+    : ` (sidst RPE ${komma(suggestion.fromRpe)} af 10)`
+  const lines = [`Appens forslag: ${komma(weight)} kg${hvorfra}`]
   const reps = ex.reps != null && String(ex.reps).trim() !== '' ? String(ex.reps).trim() : null
-  if (reps) lines.push(`Næste: ${reps} reps @ ${komma(weight)} kg`)
+  if (reps) lines.push(`Næste: ${reps} reps med ${komma(weight)} kg`)
   return { kind: 'forslag', lines }
 }
