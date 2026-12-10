@@ -4,16 +4,16 @@ export const ingredientText = value => typeof value === 'string'
   ? value.normalize('NFC').replace(/\p{Cc}/gu, ' ').trim().replace(/\s+/g, ' ') : ''
 export function quantityNumber(raw) {
   return typeof raw === 'number' ? raw
-    : typeof raw === 'string' && /^\d+(?:[.,]\d+)?$/.test(raw.trim()) ? Number(raw.trim().replace(',', '.')) : NaN
+    : typeof raw === 'string' && /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(raw.trim()) ? Number(raw.trim().replace(',', '.')) : NaN
 }
 export function readIngredients(value) {
   if (value == null) return undefined // Legacy templates remain valid, incomplete.
   if (!Array.isArray(value) || value.length > 100) throw new TypeError('Højst 100 ingredienser')
-  return value.map(row => {
+  return value.map((row, index) => {
     const name = ingredientText(row?.name), unit = ingredientText(row?.unit).toLocaleLowerCase('da-DK')
     const quantity = quantityNumber(row?.quantity)
     if (!name || name.length > 200 || !unit || unit.length > 40 || !Number.isFinite(quantity) || quantity <= 0) {
-      throw new TypeError('Ingredienser kræver navn, positiv mængde og enhed')
+      throw new TypeError(`Ingrediens ${name ? `"${name.slice(0, 40)}" ` : ''}(række ${index + 1}) kræver navn, positiv mængde og enhed`)
     }
     const item = { name, quantity, unit }
     for (const field of ['foodId', 'preparation']) {
