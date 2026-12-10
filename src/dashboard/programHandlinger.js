@@ -750,13 +750,13 @@ export function lavProgramHandlinger({
   }
 
   async function copyWeekLegacy(weekId) {
-    if (kopiererUge) return
+    if (kopiererUge) return false
     const week = weeks.find(w => w.id === weekId)
-    if (!week) return
+    if (!week) return false
     kopiererUge = true
     setCopyingWeek?.(true)
     try {
-      await kopierUge(week)
+      return await kopierUge(week)
     } finally {
       kopiererUge = false
       setCopyingWeek?.(false)
@@ -773,7 +773,7 @@ export function lavProgramHandlinger({
       block_description: week.block_description,
       start_date: nextWeekStartDate(weeks),
     }).select().single()
-    if (weekError || !newWeek) { visSkrivefejl('Ugen', weekError || { message: 'ingen svar' }); return }
+    if (weekError || !newWeek) { visSkrivefejl('Ugen', weekError || { message: 'ingen svar' }); return false }
     let kopiFejl = null
     let foersteNyePas = null // ordre 2500: første pas i den nye uge står åbent, så første ret er ét tryk kortere
     for (const session of (week.sessions || [])) {
@@ -813,6 +813,7 @@ export function lavProgramHandlinger({
     setOpenWeekId(newWeek.id)
     if (foersteNyePas) setOpenSessionId?.(foersteNyePas.id)
     if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
+    return true
   }
 
   async function copyWeek(weekId, progression = 'none') {
