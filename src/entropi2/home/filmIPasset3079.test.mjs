@@ -44,3 +44,57 @@ test('uden lukket videocoach, efter dispose, eller uden Hjem åbner passet ikke 
   f.bridge.dispose()
   assert.equal(f.watchers[0].stopped, true, 'vagten stoppes ved dispose')
 })
+
+// Ordre 3449: langsom chunk (over 15 s) giver ikke op; passet åbner, eller atleten kan åbne det med en knap.
+import { mock } from 'node:test'
+function slowFixture(t) {
+  const dom = syntheticDom(), observers = []
+  let dialog = false
+  const realObserver = globalThis.MutationObserver
+  globalThis.MutationObserver = class { constructor(cb) { this.cb = cb; observers.push(this) } observe() {} disconnect() {} }
+  mock.timers.enable({ apis: ['setTimeout'] })
+  t.after(() => { globalThis.MutationObserver = realObserver; mock.timers.reset() })
+  const week = { id: 'synthetic-week', athlete_id: 'synthetic-a', start_date: '2026-11-02', week_number: 1,
+    sessions: [{ id: 'synthetic-session', title: 'Syntetisk pas', exercises: [
+      { id: 'synthetic-exercise', name: 'Syntetisk løft', sets: 2, reps: 5, recommended_weight: 40 } ] }] }
+  const p = { enabled: true, athlete: { id: 'synthetic-a' }, allWeeks: [week], currentWeek: week,
+    exerciseLogs: [], logInputs: {}, now: new Date('2026-11-03T12:00:00Z'),
+    parsePlannedRpe: () => null, setLogInputs(fn) { p.logInputs = fn(p.logInputs) }, onLogSet() { return false }, onFilmSet() {} }
+  const base = dom.root.ownerDocument
+  const doc = { body: {}, createElement: n => base.createElement(n), querySelector: () => dialog ? {} : null }
+  const root = dom.root
+  const realDoc = Object.getOwnPropertyDescriptor(root, 'ownerDocument')
+  Object.defineProperty(root, 'ownerDocument', { configurable: true, get: () => doc })
+  const bridge = mountHomeSession(root, () => p)
+  t.after(() => { bridge.dispose(); if (realDoc) Object.defineProperty(root, 'ownerDocument', realDoc) })
+  const dom2 = (open) => { dialog = open; observers.forEach(o => o.cb()) }
+  return { ...dom, bridge, dom2 }
+}
+const filmen = async f => {
+  assert.equal(await f.bridge.start('synthetic-session', 'synthetic-week'), true)
+  button(f.root, 'Film sættet').fire('click')
+  await flush()
+}
+
+test('chunk efter 15 s: passet åbner stadig, når videocoachen har været åben og lukket', async t => {
+  const f = slowFixture(t)
+  await filmen(f)
+  mock.timers.tick(16000)
+  assert.ok(button(f.root, 'Åbn passet igen'), 'knap efter 15 s')
+  f.dom2(true); f.dom2(false)
+  await flush()
+  assert.ok(button(f.root, 'Film sættet'), 'passet åbnet efter sen chunk')
+  assert.equal(button(f.root, 'Åbn passet igen'), undefined)
+})
+
+test('knappen Åbn passet igen åbner ét pas og ikke to', async t => {
+  const f = slowFixture(t)
+  await filmen(f)
+  mock.timers.tick(16000)
+  button(f.root, 'Åbn passet igen').fire('click')
+  await flush()
+  assert.equal(f.root.querySelectorAll('button').filter(n => n.textContent === 'Film sættet').length, 1)
+  f.dom2(true); f.dom2(false)
+  await flush()
+  assert.equal(f.root.querySelectorAll('button').filter(n => n.textContent === 'Film sættet').length, 1, 'intet dobbelt pas')
+})
