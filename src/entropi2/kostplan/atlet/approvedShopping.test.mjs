@@ -137,3 +137,18 @@ test('current day revoked during read/copy never publishes success or initiates 
   current = false; g.resolve(); assert.equal(await pending, false); assert.notEqual(c.snapshot().copyStatus, 'copied')
   const count = f.calls.length; assert.equal(await c.load(), false); assert.equal(await c.copy(null), false); assert.equal(f.calls.length, count)
 })
+
+test('3714: writeText der aldrig afgoeres giver failed efter 3 s og frigiver knappen', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const f = shoppingFixture(), c = controller(f); t.after(c.dispose); await c.load()
+  const pending = c.copy({ writeText: () => new Promise(() => {}) })
+  assert.equal(c.snapshot().copyStatus, 'pending')
+  t.mock.timers.tick(2999); await Promise.resolve(); assert.equal(c.snapshot().copyStatus, 'pending')
+  t.mock.timers.tick(1); assert.equal(await pending, false)
+  assert.equal(c.snapshot().copyStatus, 'failed'); assert.equal(c.snapshot().copyPending, false)
+  assert.equal(c.snapshot().copyText, formatApprovedShopping(c.snapshot().result))
+  assert.equal(await c.copy({ writeText: () => {} }), true)
+  const compact = c.copyCompact({ writeText: () => new Promise(() => {}) })
+  t.mock.timers.tick(3000); assert.equal(await compact, false)
+  assert.equal(c.snapshot().compactCopyStatus, 'failed')
+})

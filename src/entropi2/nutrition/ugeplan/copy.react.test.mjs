@@ -196,3 +196,16 @@ test('normal lazy nutrition route passes fake clipboard into actual mounted week
   await act(async () => dispose()); dispose = null
   assert.equal(host.textContent, '')
 })
+
+test('3714: pending writeText goes back to failed with Danish fallback after 3 s', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const calls = []
+  const f = await fixture(t, { writeText(text) { calls.push(text); return new Promise(() => {}) } })
+  const stale = propsOf(f.button()).onClick
+  await act(async () => { stale() })
+  assert.match(f.host.textContent, /Kopierer…/); assert.equal(propsOf(f.button()).disabled, true)
+  await act(async () => { t.mock.timers.tick(3000); await tick() })
+  assert.doesNotMatch(f.host.textContent, /Kopierer…/)
+  assert.match(f.host.textContent, /Kopiering kunne ikke bekræftes/)
+  assert.notEqual(propsOf(f.button()).disabled, true); assert.equal(calls.length, 1)
+})
