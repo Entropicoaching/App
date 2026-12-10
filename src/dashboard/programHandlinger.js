@@ -18,6 +18,8 @@ import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressi
 // langsom telefon; et dobbelttryk gav to uger. Spærren står på modul-niveau
 // (fabrikken kaldes i hvert render), og knappen viser "Kopierer ..." imens.
 let kopiererUge = false
+// 3700: samme slags spærre pr. pas for "Tilføj"; to tryk før svaret gav to ens øvelser.
+const tilfoejerOevelse = new Set()
 
 export function lavProgramHandlinger({
   coachTabCleanup = false, askConfirm, athleteLogs, athletes, blockPlan, calendarWeeks, exerciseForm,
@@ -567,15 +569,22 @@ export function lavProgramHandlinger({
     const week = weeks.find(w => w.sessions?.some(s => s.id === sessionId))
     const session = week?.sessions?.find(s => s.id === sessionId)
     const nextOrder = (session?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
-    const { error } = await supabase.from('exercises').insert({
-      session_id: sessionId,
-      name: canonicalName(exerciseForm.name) || 'Øvelse',
-      sets: parseInt(exerciseForm.sets) || null,
-      reps: exerciseForm.reps || null,
-      intensity: buildIntensity(),
-      note: exerciseForm.note || null,
-      exercise_order: nextOrder,
-    })
+    if (tilfoejerOevelse.has(sessionId)) return false
+    tilfoejerOevelse.add(sessionId)
+    let error
+    try {
+      ;({ error } = await supabase.from('exercises').insert({
+        session_id: sessionId,
+        name: canonicalName(exerciseForm.name) || 'Øvelse',
+        sets: parseInt(exerciseForm.sets) || null,
+        reps: exerciseForm.reps || null,
+        intensity: buildIntensity(),
+        note: exerciseForm.note || null,
+        exercise_order: nextOrder,
+      }))
+    } finally {
+      tilfoejerOevelse.delete(sessionId)
+    }
     if (error) { visSkrivefejl('Øvelsen', error); return false }
     // "Tilføj og næste" lader formularen stå åben i samme pas, tom.
     if (!next) setAddingExercise(null)
@@ -769,11 +778,14 @@ export function lavProgramHandlinger({
   async function applyWeekDateFill() {
     if (!weekDateFill?.rows?.length) { setWeekDateFill(null); return }
     setWeekDateFill(current => ({ ...current, saving: true }))
-    await Promise.all(weekDateFill.rows.map(row =>
+    const svar = await Promise.all(weekDateFill.rows.map(row =>
       supabase.from('weeks').update({ start_date: row.start_date }).eq('id', row.id)
     ))
     setWeekDateFill(null)
     fetchWeeks(selectedAthlete.id)
+    // 3700: en afvist skrivning hed før "N uger fik en dato"; genindlæsningen viser, hvad der står.
+    const fejl = svar.find(r => r?.error)?.error
+    if (fejl) { visSkrivefejl('Datoerne', fejl); return }
     showFlash(`${weekDateFill.rows.length} uge${weekDateFill.rows.length !== 1 ? 'r' : ''} fik en dato`, 'success')
   }
 
