@@ -34,7 +34,7 @@ test('historyDays: invalid nutrient invalidates both sums only for its day', () 
     for (const bad of [null, undefined, '', 'bad', -1, NaN, Infinity, -Infinity, {}, [], true]) {
       const invalid = row({ [key]: bad })
       for (const rows of [[invalid, row()], [row(), invalid]]) {
-        assert.deepEqual(historyDays([...rows, row({ date: '2026-11-02' })], { kcal: 1, protein: 1 }), [
+        assert.deepEqual(historyDays([...rows, row({ date: '2026-11-02' })], { kcal: 100, protein: 1 }), [
           day({ count: 2, kcal: null, protein: null }),
           day({ date: '2026-11-02', reached: { kcal: true, protein: true } }),
         ])
@@ -62,10 +62,13 @@ test('historyDays: 10.1 + 20.2 + 30.3 reaches 60.6 with the fixed tolerance', ()
   assert.deepEqual(result[0].reached, { kcal: true, protein: true })
 })
 
-test('historyDays: 149.99 does not reach 150; fixed tolerance boundary', () => {
+test('historyDays: protein 149.99 does not reach 150; kcal within 10 % counts (3815)', () => {
   for (const value of [149.99, 150 - 2e-9]) {
     assert.deepEqual(historyDays([row({ kcal: value, protein: value })], { kcal: 150, protein: 150 })[0].reached,
-      { kcal: false, protein: false })
+      { kcal: true, protein: false })
+  }
+  for (const [value, reached] of [[135, true], [134.99, false], [165, true], [165.01, false]]) {
+    assert.equal(historyDays([row({ kcal: value })], { kcal: 150 })[0].reached.kcal, reached)
   }
   assert.equal(historyDays([row({ protein: 150 - 5e-10 })], { protein: 150 })[0].reached.protein, true)
 })
@@ -74,7 +77,7 @@ test('historyDays: missing, zero and invalid goals stay null; partial goals work
   for (const targets of [undefined, null, {}]) assert.deepEqual(historyDays([row()], targets), [day()])
   for (const bad of [undefined, null, '', 'bad', 0, '0', -1, NaN, Infinity, {}, [], true]) {
     assert.deepEqual(historyDays([row()], { kcal: bad, protein: bad }), [day()])
-    assert.deepEqual(historyDays([row()], { kcal: 50, protein: bad })[0].reached, { kcal: true, protein: null })
+    assert.deepEqual(historyDays([row()], { kcal: 100, protein: bad })[0].reached, { kcal: true, protein: null })
     assert.deepEqual(historyDays([row()], { kcal: bad, protein: 50 })[0].reached, { kcal: null, protein: false })
   }
 })
@@ -83,7 +86,7 @@ test('historyDays: known zero sums, exceeded goals and overflow', () => {
   assert.deepEqual(historyDays([row({ kcal: 0, protein: 0 })], { kcal: 1, protein: 1 }), [
     day({ kcal: 0, protein: 0, reached: { kcal: false, protein: false } }),
   ])
-  assert.deepEqual(historyDays([row()], { kcal: 1, protein: 1 })[0].reached, { kcal: true, protein: true })
+  assert.deepEqual(historyDays([row()], { kcal: 1, protein: 1 })[0].reached, { kcal: false, protein: true })
   for (const key of ['kcal', 'protein']) {
     assert.deepEqual(historyDays([row({ [key]: Number.MAX_VALUE }), row({ [key]: Number.MAX_VALUE })]), [
       day({ count: 2, kcal: null, protein: null }),
