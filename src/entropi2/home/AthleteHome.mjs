@@ -170,9 +170,19 @@ export function useHomeTracking(props, readOverride) {
   return { ownTracking, tracking, retry: () => setReadAttempt(n => n + 1) }
 }
 
+// Ordre 3735: dagen beregnes igen ved tryk. Er den skiftet siden tegningen (midnat), starter intet på den gamle dag;
+// kalderen tegner Hjem igen og siger det, i stedet for at Start gør intet.
+export function startVedTryk(current, model, trykNu, meldDagSkiftet) {
+  if (calendarDay(trykNu) !== model.today) { meldDagSkiftet(true); return false }
+  meldDagSkiftet(false)
+  return startHomeSession(current, model, trykNu)
+}
+
 export default function AthleteHome(props) {
   const { enabled = false } = props
   const [tick, setTick] = useState(0)
+  // Ordre 3735: dagen skiftede mellem tegning og tryk på Start; Hjem tegnes straks igen og siger det.
+  const [dagSkiftet, setDagSkiftet] = useState(false)
   const headingRef = useRef(null)
   const latest = useRef(props)
   latest.current = props
@@ -244,7 +254,8 @@ export default function AthleteHome(props) {
     const current = latest.current
     if (programAttempt.current?.athleteId === current.athlete?.id || current.programLoading) return false
     if (current.coachOwnTraining === true && current.currentWeek?.id !== model.target?.week.id) return false
-    return startHomeSession(current, model, current.getNow ? current.getNow() : current.now ?? clock())
+    return startVedTryk(current, model, current.getNow ? current.getNow() : current.now ?? clock(),
+      skiftet => { setDagSkiftet(skiftet); if (skiftet) setTick(n => n + 1) })
   }
   const retryProgram = () => retryProgramOnce(retryWeek)
   const ugeNoteTekst = typeof props.currentWeek?.coach_note === 'string' ? props.currentWeek.coach_note.trim() : ''
@@ -303,7 +314,8 @@ export default function AthleteHome(props) {
           : retryWeek
           ? 'En ny uge er startet. Hent programmet igen for at registrere passet.'
           : 'En ny uge er startet. Genindlæs siden for at registrere passet.')
-          : !canStart && h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')),
+          : !canStart ? h('p', { role: 'status', style: s.text }, 'Passet kunne ikke åbnes. Prøv at genindlæse siden.')
+          : dagSkiftet && h('p', { role: 'status', style: s.text, 'data-dag-skiftet': '' }, 'Dagen er skiftet, og Hjem er opdateret. Tryk på Start igen.')),
         // Ordre 2848: antal sæt og ugetal står i én linje under Start.
         (model.logged != null || week?.line) && h('p', { style: { ...s.text, margin: '8px 0 0' }, ...(week?.line ? { 'data-week-sessions': '' } : {}) },
           [model.logged != null ? `${model.logged} af ${model.total} sæt klaret` : null, week?.line].filter(Boolean).join(' · ')),
