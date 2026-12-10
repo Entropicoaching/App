@@ -3,7 +3,7 @@ import { runGuardedRead } from '../../athleteReadGuard.js'
 import { calendarTime } from '../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
-import { clientMealId, dropQueuedMeal, isNetworkError, queueMeal, rememberMealClient } from './maaltidKoe.mjs'
+import { clientMealId, dropQueuedMeal, isNetworkError, queueMeal, readMealQueue, rememberMealClient } from './maaltidKoe.mjs'
 
 // Same meal_logs fields and guards as lavKostHandlinger. No client singleton.
 // The assembly supplies its existing authenticated client; tests supply a fake.
@@ -13,9 +13,12 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
     // Select the affected identity: a zero-row write must not look successful.
     async remove(row) {
       if (!writableRow(row)) return false
-      dropQueuedMeal(row.athlete_id, row.id)
-      return affected(() => client.from('meal_logs').delete()
+      // 3817: et måltid i køen på samme dag er ikke sendt endnu og droppes med det samme; ellers først efter bekræftet sletning (3705).
+      if (readMealQueue(row.athlete_id).some(item => item.id === row.id && item.date === row.date)) dropQueuedMeal(row.athlete_id, row.id)
+      const ok = await affected(() => client.from('meal_logs').delete()
         .eq('id', row.id).eq('athlete_id', row.athlete_id).eq('date', row.date).select('id'), row.id)
+      if (ok) dropQueuedMeal(row.athlete_id, row.id)
+      return ok
     },
     async update(row) {
       const items = mealTemplateItems([row])

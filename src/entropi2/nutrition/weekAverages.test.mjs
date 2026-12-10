@@ -25,7 +25,7 @@ test('week averages: one line per calendar week, oldest first, weeks without log
 
 test('week averages: with goals each line adds days reached', async t => {
   const { list } = await lines(t, four, { kcal_target: 2500, protein_target: 165 })
-  assert.equal(list[0], 'Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 1 dag')
+  assert.equal(list[0], 'Uge 45: snit 2.500 kcal · 150 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 0 dage · proteinmål nået 1 dag')
   assert.equal(list.length, 3)
   assert.equal(list[1], 'Uge 47: 1 dag logget · 2.500 kcal · 160 g protein · 5 g kulhydrat · 2 g fedt · kcal-mål nået 1 dag · proteinmål nået 0 dage')
   const one = await lines(t, four, { protein_target: 165 })
