@@ -409,7 +409,9 @@ export function CoachView(input = {}) {
       h('p', { role: 'alert' }, model.nutritionState === 'error'
         ? 'Kostdata kunne ikke hentes. Overblikket viser ikke kost lige nu.'
         : 'Kostdata er ufuldstændige. Overblikket viser ikke kost lige nu.'),
-      model.nutritionReload && h('button', { type: 'button', style: button, onClick: model.nutritionReload }, 'Hent kost igen')),
+      model.nutritionTimedOut && !model.nutritionReloading && h('p', { role: 'alert' }, 'Det tog for lang tid at hente kost. Prøv igen om lidt.'),
+      model.nutritionReload && h('button', { type: 'button', style: button, disabled: model.nutritionReloading,
+        'aria-busy': model.nutritionReloading, onClick: model.nutritionReload }, model.nutritionReloading ? 'Henter' : 'Hent kost igen')),
     // U11: det, der hører sammen, under én overskrift. Grupperne er lukkede.
     inbox ? model.rosterReady && h('details', { 'aria-label': 'Alle samtaler', 'data-coach-fold': 'samtaler', style: fold },
       h('summary', { style: foldSummary }, arrow, h('h2', { style: foldHeading }, `Alle samtaler (${model.athletes.length})`)),
