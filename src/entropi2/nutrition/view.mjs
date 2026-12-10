@@ -1,7 +1,7 @@
 import { templateIngredientEditor } from './skabeloner/editor.mjs'
 import { antalOrd } from '../antalOrd.mjs'
 import { mountUgeplan } from './ugeplan/mount.mjs'
-import { unitsForFood, mealKey, foodPortion } from './controller.mjs'
+import { unitsForFood, mealKey, logPortion } from './controller.mjs'
 import { startAdvice, weightSummary, displayNumber, remainingToday } from './startModel.mjs'
 import { historyDays, historyMacros, macroAverages } from './historyDays.mjs'
 import { weekText } from './weekText.mjs'
@@ -392,7 +392,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         let preview
         const showPortion = () => {
           if (!preview) return
-          const value = foodPortion(food, amount, Number(unit))
+          const value = logPortion(food, amount, Number(unit))
           preview.textContent = value
             ? `${value.kcal} kcal · ${value.protein} g protein · ${value.carb} g kulhydrat · ${value.fat} g fedt`
             : 'Angiv en gyldig mængde med kendte makroværdier.'

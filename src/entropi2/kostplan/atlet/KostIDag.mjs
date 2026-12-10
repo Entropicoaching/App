@@ -3,7 +3,7 @@ import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
 import { flushMealQueue, mealQueueCount, readMealQueue, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
-import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
+import { logPortion, unitsForFood } from '../../nutrition/controller.mjs'
 import { statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
@@ -157,7 +157,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const valg = forslag(log, query)
   const valgt = chosen && log.foods?.[chosen.index]?.name === chosen.name ? chosen : null
   const units = valgt ? unitsForFood(log.foods[valgt.index]) : []
-  const portion = valgt ? foodPortion(log.foods[valgt.index], valgt.amount, valgt.unit) : null
+  const portion = valgt ? logPortion(log.foods[valgt.index], valgt.amount, valgt.unit) : null
 
   // 1921: mængdefeltet ligger under Nyt måltid; åbnes det af Ret g, rulles det på plads.
   useEffect(() => { if (chosen) mangdeRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [chosen?.index])

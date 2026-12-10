@@ -298,7 +298,7 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       const food = foods[index]
       if (food && extendedIds.has(food.id) && !extendedAllowed()) return false
       if (food && references.get(food.id) === food && (!fridaAllowed() || pending)) return false
-      const value = foodPortion(food, amount, unitIndex)
+      const value = logPortion(food, amount, unitIndex)
       if (!value) return api.log(null, intent)
       const grams = parseInputNumber(amount) * unitsForFood(food)[unitIndex].grams
       const ok = await api.log(value, intent)
@@ -500,5 +500,17 @@ export function foodPortion(food, amount, unitIndex = 0) {
   if (!values) return null
   return { meal: unit.label === 'g' ? `${food.name} · ${Math.round(grams)} g`
     : `${food.name} · ${n} ${unit.label} (${Math.round(grams)} g)`, ...values }
+}
+
+// 3756 (3621 Å2, samme regel som 3734): ny logning gemmer gram i navnet som hele gram, og
+// makroerne regnes på samme tal; en mængde der rundes til 0 g logges ikke. foodPortion
+// beholder de præcise decimalgram, som intakeEvidence og kataloget sammenlignes med.
+export function logPortion(food, amount, unitIndex = 0) {
+  const unit = food ? unitsForFood(food)[unitIndex] : null, n = parseInputNumber(amount)
+  if (!unit || n === null || n <= 0) return null
+  const grams = Math.round(n * unit.grams)
+  if (!Number.isFinite(grams) || grams <= 0) return null
+  const value = foodPortion(food, grams, 0)
+  return value && unit.label !== 'g' ? { ...value, meal: `${food.name} · ${n} ${unit.label} (${grams} g)` } : value
 }
 export { unitsForFood }
