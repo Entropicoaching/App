@@ -7,7 +7,7 @@ import { calendarTime } from '../../athlete/kostNumbers.mjs'
 const DAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const MDR = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
 const gyldig = iso => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && calendarTime(iso) !== null && addCalendarDays(iso, 0) === iso
-const dagOgDato = iso => `${DAGE[(new Date(calendarTime(iso)).getUTCDay() + 6) % 7]} ${Number(iso.slice(8))}. ${MDR[Number(iso.slice(5, 7)) - 1]}`
+export const dagOgDato = iso => `${DAGE[(new Date(calendarTime(iso)).getUTCDay() + 6) % 7]} ${Number(iso.slice(8))}. ${MDR[Number(iso.slice(5, 7)) - 1]}`
 
 export function kommendeUgeDato(model, allWeeks) {
   try {

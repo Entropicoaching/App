@@ -36,7 +36,7 @@ function fixture(options = {}) {
 test('home renders one weekly sentence directly beneath the session card, with public slot semantics', () => {
   assert.equal(weekSummary(props()), 'Ugen: 1 af 4 pas')
   const html = renderToStaticMarkup(createElement(AthleteHome, props()))
-  assert.match(html, /Se mit program<\/button><\/section><p[^>]*data-week-sessions=""[^>]*>Ugen: 1 af 4 pas<\/p>/)
+  assert.match(html, /Se (?:mit program|i Program)<\/button><\/section><p[^>]*data-week-sessions=""[^>]*>Ugen: 1 af 4 pas<\/p>/)
   assert.equal((html.match(/Ugen:/g) || []).length, 1)
   assert.equal(weekSummary(props({ exerciseLogs: [] })), 'Ugen: 0 af 4 pas')
   assert.equal(weekSummary(props({ exerciseLogs: [0,1,2,3].map(i => log(i)) })), 'Ugen: 4 af 4 pas')

@@ -3,7 +3,7 @@ import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, 
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { homeModel, startHomeSession } from './homeModel.mjs'
 import { naesteUgeKlar } from './naesteUgeLinje.mjs'
-import { kommendeUgeDato } from './kommendeUgeDato.mjs'
+import { kommendeUgeDato, dagOgDato } from './kommendeUgeDato.mjs'
 import { homeStyles as s } from './homeStyles.mjs'
 import { nutritionTodayModel } from './nutritionTodayModel.mjs'
 import { homeWeekOverview, weekContainingToday } from './homeWeekOverview.mjs'
@@ -321,7 +321,7 @@ export default function AthleteHome(props) {
           : programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.'
           : model.kind === 'holiday' ? holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.'
           : props.offlineSnapshotAt != null ? 'Opdatér programmet, når du har net, før du registrerer et pas.'
-          : model.kind === 'done' ? 'Næste pas står under Program.'
+          : model.kind === 'done' ? (model.naeste ? `Næste: ${model.naeste.title}, ${dagOgDato(model.naeste.date).toLowerCase()}` : 'Næste pas står under Program.')
           : model.kind === 'no-next' && blokSlut(props.allWeeks, model.today) ? 'Blokken er slut. Din coach lægger næste blok.'
             : 'Se programmet eller kontakt din coach.'),
       (retryWeek || (!programLoading && (programError || props.offlineSnapshotAt != null))) && h('button', {
@@ -330,7 +330,7 @@ export default function AthleteHome(props) {
       props.sessionRootRef && h('section', { ref: props.sessionRootRef, 'aria-label': 'Dit valgte pas' }),
       // Ordre 1714: uden program er der intet at åbne; den ene handling er en besked til coachen.
       // Ordre 2035f: programmet ligger også i bundmenuen, så vejen dertil er et tekstlink, ikke endnu en knap.
-      noProgram ? link('beskeder', 'Skriv til din coach', s.link) : link('program', 'Se mit program', s.link)),
+      noProgram ? link('beskeder', 'Skriv til din coach', s.link) : link('program', model.kind === 'done' && model.naeste ? 'Se i Program' : 'Se mit program', s.link)),
     // Ordre 2519: coachens ugenote (som Program viser) møder også atleten på Hjem; ca. tre linjer, resten foldet. Tom note: intet.
     ugeNote && h('section', { style: { ...s.card, marginBottom: 8 }, 'aria-label': 'Fra din coach, ugens note', 'data-coach-ugenote': '' },
       h('p', { style: s.eyebrow }, 'Fra din coach'),
