@@ -1,3 +1,4 @@
+import { withClipboardTimeout } from '../../nutrition/indkoeb/clipboardTimeout.mjs'
 import { formatCompactShopping } from './compactShoppingText.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { weekEnd, datesAfterWeek, shoppingDates, shoppingVersion, shoppingWindow, scaleShoppingVersion, sumApprovedShopping, formatApprovedShopping, freezeShopping } from './approvedShoppingModel.mjs'
@@ -145,7 +146,7 @@ export function createApprovedShopping(options = {}) {
         // Injected null means unavailable; no OS clipboard is used by tests.
         const adapter = clipboard === undefined ? globalThis.navigator?.clipboard : clipboard
         if (typeof adapter?.writeText !== 'function') throw Error('Clipboard unavailable')
-        await adapter.writeText(text)
+        await withClipboardTimeout(() => adapter.writeText(text))
         if (!stillCurrent()) return false
         publish({ copyStatus: 'copied', copyText: '' }); return true
       } catch {
@@ -167,7 +168,7 @@ export function createApprovedShopping(options = {}) {
         const adapter = clipboard === undefined ? globalThis.navigator?.clipboard : clipboard
         const write = adapter?.writeText
         if (typeof write !== 'function' || !stillCurrent()) throw Error('Clipboard unavailable')
-        const response = await write.call(adapter, text)
+        const response = await withClipboardTimeout(() => write.call(adapter, text))
         if (!stillCurrent()) return false
         // Clipboard.writeText resolves void. Explicit non-void/unknown outcomes
         // from an injected boundary cannot truthfully confirm that contract.
