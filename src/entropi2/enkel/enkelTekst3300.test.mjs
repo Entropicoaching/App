@@ -36,11 +36,11 @@ test('tekst-reps gemmes ikke af Pas lavet og tælles som skriv selv', () => {
 
 test('planLinje viser coachens intensitet, som den står, også ved siden af kg', () => {
   const ex = intensity => ({ sets: 3, reps: '5', intensity, recommended_weight: 80 })
-  assert.equal(planLinje(ex('RPE 7-8'), parsePlannedRpe), '3 × 5 @ 80 kg · RPE 7-8')
-  assert.equal(planLinje(ex('2 RIR'), parsePlannedRpe), '3 × 5 @ 80 kg · 2 RIR')
-  assert.equal(planLinje(ex('80%'), parsePlannedRpe), '3 × 5 @ 80 kg · 80%')
-  assert.equal(planLinje(ex('RPE 8, backoff -10%'), parsePlannedRpe), '3 × 5 @ 80 kg · RPE 8, backoff -10%')
-  assert.equal(planLinje(ex('RPE 8'), parsePlannedRpe), '3 × 5 @ 80 kg · RPE 8')
-  assert.equal(planLinje({ sets: 3, reps: '5', intensity: 'RPE 8' }, parsePlannedRpe), '3 × 5 @ RPE 8')
-  assert.equal(planLinje({ sets: 3, reps: '5', intensity: 'RPE 7-8' }, parsePlannedRpe), '3 × 5 @ RPE 7-8')
+  assert.equal(planLinje(ex('RPE 7-8'), parsePlannedRpe), '3 sæt × 5 gentagelser · 80 kg · RPE 7-8')
+  assert.equal(planLinje(ex('2 RIR'), parsePlannedRpe), '3 sæt × 5 gentagelser · 80 kg · 2 RIR')
+  assert.equal(planLinje(ex('80%'), parsePlannedRpe), '3 sæt × 5 gentagelser · 80 kg · 80%')
+  assert.equal(planLinje(ex('RPE 8, backoff -10%'), parsePlannedRpe), '3 sæt × 5 gentagelser · 80 kg · RPE 8, backoff -10%')
+  assert.equal(planLinje(ex('RPE 8'), parsePlannedRpe), '3 sæt × 5 gentagelser · 80 kg · RPE 8')
+  assert.equal(planLinje({ sets: 3, reps: '5', intensity: 'RPE 8' }, parsePlannedRpe), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8')
+  assert.equal(planLinje({ sets: 3, reps: '5', intensity: 'RPE 7-8' }, parsePlannedRpe), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 7-8')
 })

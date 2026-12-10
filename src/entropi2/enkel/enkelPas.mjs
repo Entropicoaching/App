@@ -32,19 +32,23 @@ export function senesteKg(historik, navn) {
   return null
 }
 
-// "4 × 4-6 @ 80 kg · RPE 8"; uden kg og RPE står intensiteten, som coachen skrev den.
+// "4 sæt × 4-6 gentagelser · 80 kg · RPE 8"; uden kg står "vælg selv vægten". Uden RPE står intensiteten, som coachen skrev den.
 // Ordre 3300: rummer teksten mere end et rent RPE-tal ("RPE 7-8", "2 RIR", "80%"), står den, som den er, også ved siden af kg.
+// Ordre 3858: sæt og gentagelser i ord, og "Sidst løftet", så seneste log ikke læses som et krav.
+const taelOrd = (n, ental, flertal) => String(n) === '1' ? `1 ${ental}` : `${n} ${flertal}`
 export function planLinje(ex, parsePlannedRpe, historik) {
   const sets = antal(ex?.sets), reps = String(ex?.reps ?? '').trim()
   const kg = planKg(ex), tekst = String(ex?.intensity ?? '').trim()
   const rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
   const renRpe = /^(?:RPE\s*|@\s*)\d+(?:[.,]\d+)?$/i.test(tekst)
-  const maengde = [sets ? String(sets) : null, reps || null].filter(Boolean).join(' × ')
-  const last = [kg != null ? `${tal(kg)} kg` : null, tekst && !renRpe ? tekst : rpe != null ? `RPE ${tal(rpe)}` : null].filter(Boolean)
-  const linje = [maengde, last.join(' · ')].filter(Boolean).join(' @ ')
+  const gentagelser = /^\d+(?:\s*[-–]\s*\d+)?$/.test(reps) ? taelOrd(reps, 'gentagelse', 'gentagelser') : reps
+  const maengde = [sets ? taelOrd(sets, 'sæt', 'sæt') : null, gentagelser || null].filter(Boolean)
+  const vaegt = kg != null ? `${tal(kg)} kg` : maengde.length ? 'vælg selv vægten' : null
+  const intensitet = tekst && !renRpe ? tekst : rpe != null ? `RPE ${tal(rpe)}` : null
+  const linje = [maengde.join(' × '), vaegt, intensitet].filter(Boolean).join(' · ')
   // Ordre 3353: uden anbefalet vægt vises seneste loggede kg; intet forslag, og intet gemmes.
   const sidst = kg == null ? senesteKg(historik, ex?.name) : null
-  return sidst == null ? linje : [linje, `Sidst: ${tal(sidst)} kg`].filter(Boolean).join(' · ')
+  return sidst == null ? linje : [linje, `Sidst løftet: ${tal(sidst)} kg`].filter(Boolean).join(' · ')
 }
 
 // Ordre 3288: 'idag' eller 'kommer' for et pas med fast ugedag i ugen; null for tidligere pas, pas uden ugedag og ukendt dato.
