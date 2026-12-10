@@ -51,8 +51,8 @@ const PORTION_UNITS = {
 
 // Returnerer tilgængelige enheder for en fødevare. Gram er altid først (standard).
 // Indbyggede fødevarer slår op i PORTION_UNITS; egne fødevarer kan have én
-// brugerdefineret enhed via unit_label/unit_grams. 3487: det gælder også delte
-// fødevarer, ellers tabes ejerens enhed eller katalogets gram bruges.
+// brugerdefineret enhed via unit_label/unit_grams. 3487 og 3646: det gælder også delte
+// fødevarer (isShared), ellers tabes ejerens enhed eller katalogets gram bruges.
 export function unitsForFood(food) {
   const units = [{ label: 'g', grams: 1 }]
   if (!food) return units
