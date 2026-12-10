@@ -63,20 +63,22 @@ export function databaseTemplates(rows, athleteId) {
     if (row?.athlete_id !== athleteId || !validId(row.id) || !name) continue
     const items = mealTemplateItems(row.items)
     if (!items) continue
-    const meal = cleanMeal(items.length === 1 ? items[0]
+    // 3674: skabelonens navn bruges også ved ét måltid; dubletter vurderes på det oprindelige måltid.
+    const original = cleanMeal(items.length === 1 ? items[0]
       : { meal: name, ...Object.fromEntries(metrics.map(key => [key, items.reduce((sum, item) => sum + item[key], 0)])) })
+    const meal = original && cleanMeal({ ...original, meal: name })
     if (!meal) continue
-    const same = name + '\u0000' + keyOf(meal)
+    const same = name + '\u0000' + keyOf(original)
     if (seen.has(same)) continue
     seen.add(same)
-    result.push({ id: 'db:' + row.id, name, meal, source: 'database' })
+    result.push({ id: 'db:' + row.id, name, meal, source: 'database', dedupKey: keyOf(original) })
   }
   return result
 }
 
 export function mergeTemplates(local, remote) {
   const same = new Set(local.map(item => item.name + '\u0000' + keyOf(item.meal)))
-  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + keyOf(item.meal)))]
+  return [...local, ...remote.filter(item => !same.has(item.name + '\u0000' + (item.dedupKey ?? keyOf(item.meal))))]
 }
 
 // No browser globals, backend or UI wiring. The assembly supplies storage and
@@ -124,6 +126,12 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
   }
   try { templates = readStored() }
   catch { templates = []; readFailed = true; error = 'Skabeloner kunne ikke læses.' }
+  // 3646: hver ændring læser lageret igen, så en ældre kopi (anden fane eller
+  // controller) ikke skriver sin gamle liste oven på en skabelon gemt imens.
+  function reread() {
+    try { templates = readStored(); readFailed = false; error = ''; return true }
+    catch { readFailed = true; error = 'Skabeloner kunne ikke læses.'; return false }
+  }
 
   function commit(next) {
     if (readFailed) return false
@@ -149,15 +157,14 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
     // A failed read never authorizes replacing unknown stored data; retry here.
     saveFromDiary(rowId) {
       const candidate = diary.get(rowId)
-      if (!candidate) return false
-      try { templates = readStored(); readFailed = false; error = '' }
-      catch { readFailed = true; error = 'Skabeloner kunne ikke læses.'; return false }
+      if (!candidate || !reread()) return false
       if (templates.some(item => item.id === candidate.id)) return 'duplicate'
       if (templates.length >= 100) { error = 'Der er plads til højst 100 skabeloner.'; return false }
       return commit([...templates, clone(candidate)]) ? 'stored' : false
     },
     // One action accepts a suggestion; double taps are idempotent.
     accept(id) {
+      if (!reread()) return false
       if (templates.some(item => item.id === id)) return true
       const candidate = candidates.find(item => item.id === id)
       if (!candidate || templates.length >= 100) return false
@@ -165,19 +172,19 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
       return commit([...templates, { id, name, meal: clone(meal), ...(ingredients === undefined ? {} : { ingredients: clone(ingredients) }) }])
     },
     setIngredients(id, value) {
-      if (!templates.some(item => item.id === id)) return false
+      if (!reread() || !templates.some(item => item.id === id)) return false
       let ingredients
       try { ingredients = readIngredients(value) }
-      catch { error = 'Ingredienser blev ikke gemt. Tjek navn, positiv mængde, enhed og kilde.'; return false }
+      catch (cause) { error = 'Ingredienser blev ikke gemt. ' + (cause instanceof TypeError && /^Ingrediens /.test(cause.message) ? cause.message + '.' : 'Tjek navn, positiv mængde, enhed og kilde.'); return false }
       return commit(templates.map(item => item.id === id ? { ...item, ingredients } : item))
     },
     rename(id, value) {
       const name = nameOf(value)
-      if (!name || !templates.some(item => item.id === id)) return false
+      if (!name || !reread() || !templates.some(item => item.id === id)) return false
       return commit(templates.map(item => item.id === id ? { ...item, name } : item))
     },
     remove(id) {
-      if (!templates.some(item => item.id === id)) return false
+      if (!reread() || !templates.some(item => item.id === id)) return false
       return commit(templates.filter(item => item.id !== id))
     },
     // The later integration can pass this detached payload to its existing log

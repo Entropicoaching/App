@@ -86,5 +86,5 @@ test('controlleren viser og logger en databaseskabelon efter indlæsning', async
   assert.deepEqual(c.snapshot().mealTemplates.templates.map(t => t.id), ['db:t1'])
   assert.deepEqual(c.weekPlanInputs().templates.map(t => t.id), ['db:t1'])
   assert.equal(await c.logTemplate('db:t1', 'intent-1'), true)
-  assert.equal(saved[0].meal, 'Syntetisk grød')
+  assert.equal(saved[0].meal, 'Morgen') // 3674: skabelonens navn
 })

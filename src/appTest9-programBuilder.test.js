@@ -333,7 +333,8 @@ test('APP-TEST9 FUND F2 kopier pas til anden uge bevarer ugedag', async () => {
   const f = setup({ weeks: [wk('mål', 52)] })
   await f.h.copySessionToWeek(frozen(sn('kilde', 3, [ex('e', 0)])), 'mål')
   assert.equal(writes(f, 'sessions', 'insert')[0].value.weekday, 2)
-  assert.equal(writes(f, 'exercises', 'insert')[0].value.session_id, 'new-1')
+  // 3592: øvelserne indsættes samlet i ét kald.
+  assert.equal(writes(f, 'exercises', 'insert')[0].value[0].session_id, 'new-1')
 })
 
 test('APP-TEST9 FUND F3 nyt pas efter sletning får fri sidste rækkefølge', async () => {

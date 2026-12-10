@@ -69,7 +69,8 @@ test('3477 kopier pas efter en sletning: session_order er stoerste plus en, ikke
   assert.equal(pas.length, 1)
   assert.equal(pas[0].value.session_order, 3)
   const oev = f.calls.filter(c => c.table === 'exercises' && c.op === 'insert')
-  assert.deepEqual(oev.map(c => [c.value.session_id, c.value.exercise_order]), [['ny-pas', 0], ['ny-pas', 1]])
+  // 3592: oevelserne skrives i een indsaettelse (raekke-liste); 3477 gaelder raekkefoelgen.
+  assert.deepEqual(oev.flatMap(c => [].concat(c.value)).map(v => [v.session_id, v.exercise_order]), [['ny-pas', 0], ['ny-pas', 1]])
 })
 
 test('3477 tomt saet eller tomme reps i raekken gemmes ikke som null', async () => {

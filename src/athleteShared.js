@@ -59,7 +59,7 @@ export function unitsForFood(food) {
   const grams = parseInputNumber(food.unit_grams)
   if ((food.isCustom || food.isShared) && food.unit_label && grams > 0) {
     units.push({ label: food.unit_label, grams })
-  } else if (PORTION_UNITS[food.name]) {
+  } else if (Object.hasOwn(PORTION_UNITS, food.name)) {
     units.push(...PORTION_UNITS[food.name])
   }
   return units

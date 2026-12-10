@@ -36,6 +36,7 @@ function setup(failTable) {
       const query = {
         insert() { calls.push(table); return query },
         select() { return query },
+        delete() { return { eq: () => Promise.resolve({ error: null }) } },
         single() { return Promise.resolve({ data: fejl ? null : { id: 'ny-pas' }, error: fejl }) },
         then(resolve, reject) { return Promise.resolve({ data: null, error: fejl }).then(resolve, reject) },
       }
