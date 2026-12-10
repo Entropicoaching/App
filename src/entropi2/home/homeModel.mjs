@@ -27,7 +27,7 @@ function validSession(session) {
 }
 
 export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new Date(), onHoliday = false, programError = false, programLoading = false, offlineSnapshotAt, athlete,
-  pendingSyncKeys = [], parkedSets = [] } = {}) {
+  pendingSyncKeys = [], parkedSets = [], logsHentes = false, logsFejl = false } = {}) {
   const today = calendarDay(now)
   const unavailable = kind => ({ kind, today, target: null })
   if (programLoading) return unavailable('loading')
@@ -89,7 +89,9 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
   if (target.session.week_id != null && target.session.week_id !== target.week.id) return unavailable('missing')
   return { kind, today, date, target,
     stamp: JSON.stringify([athlete?.id, allWeeks, currentWeek]),
-    logged: sessionLoggedCount(target.session, logs), total: sessionSetTotal(target.session) }
+    // Ordre 3596: mens sætloggen hentes eller fejler, kendes antallet ikke; så vises intet "0 af N".
+    logs: logsFejl === true ? 'error' : logsHentes === true ? 'loading' : 'ready',
+    logged: logsFejl === true || logsHentes === true ? null : sessionLoggedCount(target.session, logs), total: sessionSetTotal(target.session) }
 }
 
 export function startHomeSession(props, shown, now) {
