@@ -12,6 +12,7 @@ function kør(svar) {
     meetPlan: { id: 'synthetic-plan' },
     setMeetPlan: v => set.plan.push(v), setMeetPlanForm: v => set.form.push(v),
     showFlash: (...x) => set.flash.push(x),
+    askConfirm: (_msg, fn) => fn(),
   })))
   return { set, tree }
 }
