@@ -390,3 +390,11 @@ test('APP-TEST9 sent databasesvar erstatter ikke den nye atlets program', async 
   await loading
   assert.deepEqual(updates, [])
 })
+
+test('3732 kopier pas og øvelse efter sletning får max+1, ikke antal rækker', async () => {
+  const f = setup({ weeks: [wk('mål', 5, [sn('a', 0), sn('c', 2)]), wk('u1', 1, [sn('p', 0, [ex('x', 0), ex('z', 2)])])] })
+  await f.h.copySessionToWeek(frozen(sn('kilde', 0, [])), 'mål')
+  assert.equal(writes(f, 'sessions', 'insert')[0].value.session_order, 3)
+  await f.h.copyExerciseToSession(frozen(ex('e', 9)), 'p')
+  assert.equal(writes(f, 'exercises', 'insert')[0].value.exercise_order, 3)
+})
