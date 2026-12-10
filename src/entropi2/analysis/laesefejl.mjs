@@ -17,3 +17,11 @@ export function ryddLaesefejl(art, athleteId) {
 export function laesefejl(art, athleteId) {
   return athleteId == null ? null : fejl.get(noegle(art, athleteId)) ?? null
 }
+
+// Ordre 3855: nyt forsøg i gang pr. art og atlet, så Hent igen er deaktiveret i selve gengivelsen og ikke kun i DOM'en.
+const gaar = new Set()
+export function saetNytForsoegGaar(art, athleteId, aktiv) {
+  if (athleteId == null) return
+  if (aktiv) gaar.add(noegle(art, athleteId)); else gaar.delete(noegle(art, athleteId))
+}
+export const nytForsoegGaar = (art, athleteId) => athleteId != null && gaar.has(noegle(art, athleteId))

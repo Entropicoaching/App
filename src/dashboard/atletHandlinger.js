@@ -14,6 +14,49 @@ import { supabase } from '../supabase'
 import { normalizeAthleteLoginEmail } from '../athleteOnboarding'
 import { nextWeekStartDate } from '../weekDates'
 
+// Ordre 3855 (Marc 10. dec., dom om 3622): rettes eller slettes et stævneresultat, genberegnes rekorden, så den
+// kan falde. For hvert løft, hvor den gamle værdi er væk eller lavere: stævnets egen rekordrække (samme dato,
+// vægt og 1 rep) fjernes, og atletens maks sænkes til det bedste, der er tilbage i andre stævner og rekorder,
+// men kun hvis maks var netop den gamle værdi. Intet tilbage lader maks stå. Giver løftene, der fejlede.
+const REKORD_NAVN = { squat: 'Squat', bench: 'Bænkpres', deadlift: 'Dødløft' }
+async function genberegnRekord({ athlete, gammel, ny = {}, meetDate, resultatId }) {
+  const fejlede = []
+  const opdateret = {}
+  const lifts = ['squat', 'bench', 'deadlift'].filter(k => {
+    const g = parseInputNumber(gammel?.[k])
+    return g !== null && g > 0 && g > (parseInputNumber(ny[k]) || 0)
+  })
+  if (!lifts.length) return { fejlede, opdateret }
+  const { data: rest, error: restFejl } = await supabase.from('meet_results').select('id, squat, bench, deadlift').eq('athlete_id', athlete.id)
+  const { data: prs, error: prFejl } = await supabase.from('personal_records').select('id, exercise_name, weight, reps, logged_at').eq('athlete_id', athlete.id)
+  if (restFejl || prFejl || !Array.isArray(rest) || !Array.isArray(prs)) return { fejlede: lifts, opdateret }
+  for (const k of lifts) {
+    const navn = REKORD_NAVN[k]
+    const g = parseInputNumber(gammel[k])
+    try {
+      const staevnePr = prs.filter(r => r.exercise_name === navn && Number(r.weight) === g && Number(r.reps) === 1 && calendarDay(r.logged_at) === calendarDay(meetDate))
+      for (const r of staevnePr) {
+        const { error } = await supabase.from('personal_records').delete().eq('id', r.id)
+        if (error) throw error
+      }
+      const vaek = new Set(staevnePr.map(r => r.id))
+      const kandidater = [
+        ...rest.filter(r => r.id !== resultatId).map(r => Number(r[k])),
+        ...prs.filter(r => r.exercise_name === navn && !vaek.has(r.id)).map(r => Number(r.weight)),
+      ].filter(v => Number.isFinite(v) && v > 0)
+      if (ny[k] != null && Number(ny[k]) > 0) kandidater.push(Number(ny[k]))
+      if (!kandidater.length || parseInputNumber(athlete[k]) !== g) continue
+      const bedst = Math.max(...kandidater)
+      if (bedst < g) opdateret[k] = bedst
+    } catch { fejlede.push(k) }
+  }
+  if (Object.keys(opdateret).length) {
+    const { error } = await supabase.from('athletes').update(opdateret).eq('id', athlete.id)
+    if (error) { fejlede.push(...Object.keys(opdateret)); return { fejlede, opdateret: {} } }
+  }
+  return { fejlede, opdateret }
+}
+
 // Ordre 1600: coachen retter login-mailen på en atlet, der endnu ikke er koblet
 // (samme normalisering som addAthlete og claim-rpc'en). En koblet atlets mail
 // ændres aldrig: tjekkes her og igen i selve skrivningen (.is('user_id', null)).
@@ -283,28 +326,40 @@ export function lavAtletHandlinger({
     try {
       // Ordre 3462: har atleten sendt dagen (entered_by athlete), overtager coachen den række (2948 regel 4)
       // i stedet for at lægge en ekstra række for samme dag ved siden af. Fejler opslaget, indsættes som før.
-      const { data: athleteRows, error: readErr } = await supabase.from('meet_results').select('id')
+      const { data: athleteRows, error: readErr } = await supabase.from('meet_results').select('id, squat, bench, deadlift')
         .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'athlete')
       const ownRow = !readErr && Array.isArray(athleteRows) ? athleteRows.find(r => r?.id != null) : null
+      let gammelRaekke = ownRow || null
       let { error: insErr } = ownRow
         ? await supabase.from('meet_results').update(resultat).eq('id', ownRow.id)
         : await supabase.from('meet_results').insert(resultat)
       // Ordre 3380a (F8, meet_results_en_pr_dag i prod 8. dec.): coachens resultat for dagen findes allerede
       // (dobbelttryk, anden fane); rækken slås op og rettes i stedet for en fejl.
       if (erDublet(insErr)) {
-        const { data: fundet, error: laesFejl } = await supabase.from('meet_results').select('id')
+        const { data: fundet, error: laesFejl } = await supabase.from('meet_results').select('id, squat, bench, deadlift')
           .eq('athlete_id', resultat.athlete_id).eq('meet_date', resultat.meet_date).eq('entered_by', 'coach').limit(1)
+        gammelRaekke = fundet?.[0] || gammelRaekke
         insErr = laesFejl || (fundet?.[0]?.id
           ? (await supabase.from('meet_results').update(resultat).eq('id', fundet[0].id)).error
           : insErr)
       }
       if (insErr) { showFlash('Kunne ikke gemme resultat', 'error'); return }
       gemt = true
+      // Ordre 3855: et rettet resultat kan være lavere end før, så rekorden genberegnes (kan falde).
+      let atletNu = selectedAthlete
+      if (gammelRaekke) {
+        const g = await genberegnRekord({ athlete: selectedAthlete, gammel: gammelRaekke, ny: vals, meetDate: f.meet_date, resultatId: gammelRaekke.id })
+        if (g.fejlede.length) mangler.push('rekorden')
+        if (Object.keys(g.opdateret).length) {
+          atletNu = { ...selectedAthlete, ...g.opdateret }
+          setSelectedAthlete(atletNu); setAthletes(prev => prev.map(x => x.id === atletNu.id ? atletNu : x))
+        }
+      }
       // Opdater kun de konkurrerede løfts maks (+ status/dato) — og kun hvis det nye
       // resultat faktisk er tungere end atletens nuværende maks. Et lavere stævneløft
       // må ikke trumfe en eksisterende rekord.
       const upd = {}
-      picked.forEach(k => { if (vals[k] != null && vals[k] > (parseInputNumber(selectedAthlete[k]) || 0)) upd[k] = vals[k] })
+      picked.forEach(k => { if (vals[k] != null && vals[k] > (parseInputNumber(atletNu[k]) || 0)) upd[k] = vals[k] })
       if (f.setOffseason) upd.status = 'offseason'
       if (f.clearDate) upd.competition_date = null
       else if (f.newDate) upd.competition_date = f.newDate
@@ -373,10 +428,25 @@ export function lavAtletHandlinger({
 
   function deleteMeetResult(id) {
     askConfirm('Slet dette stævneresultat?', async () => {
+      // Ordre 3855: rækken læses først, så rekorden kan genberegnes uden det slettede resultat.
+      const { data: gammel, error: laesFejl } = await supabase.from('meet_results').select('id, meet_date, squat, bench, deadlift').eq('id', id).single()
       const { error } = await supabase.from('meet_results').delete().eq('id', id)
       if (error) { showFlash('Kunne ikke slette resultatet: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
       setMeetResults(prev => prev.coachRead ? Object.assign(prev.filter(m => m.id !== id), { coachRead: prev.coachRead }) : prev.filter(m => m.id !== id))
-      showFlash('Resultat slettet', 'success')
+      let rekordFejl = !!laesFejl || !gammel
+      if (gammel && selectedAthlete) {
+        try {
+          const g = await genberegnRekord({ athlete: selectedAthlete, gammel, ny: {}, meetDate: gammel.meet_date, resultatId: id })
+          rekordFejl = g.fejlede.length > 0
+          if (Object.keys(g.opdateret).length) {
+            const atlet = { ...selectedAthlete, ...g.opdateret }
+            setSelectedAthlete(atlet); setAthletes(prev => prev.map(x => x.id === atlet.id ? atlet : x))
+          }
+          await fetchAthletePRs(selectedAthlete.id)
+        } catch { rekordFejl = true }
+      }
+      if (rekordFejl) showFlash('Resultatet er slettet, men rekorden blev ikke genberegnet. Ret den på profilen.', 'error')
+      else showFlash('Resultat slettet', 'success')
     })
   }
 

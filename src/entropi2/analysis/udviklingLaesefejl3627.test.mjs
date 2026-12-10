@@ -118,3 +118,22 @@ test('godt svar giver ingen fejl og ingen Hent igen', async t => {
     assert.doesNotMatch(udvikling(host), /kunne ikke hentes/)
   })
 })
+
+// Ordre 3855 (Marc 10. dec., dom om 3627): under nyt forsøg er Hent igen deaktiveret, og Din udvikling viser
+// "Henter din udvikling…" som det eneste, ikke fejlteksten ved siden af. Fejler forsøget igen, kan der trykkes igen.
+test('under nyt forsøg er Hent igen deaktiveret og Din udvikling viser kun Henter, og fejl åbner knappen igen', async t => {
+  const v = vaert(t)
+  await vis(v, async host => {
+    await act(async () => { await v.laes.fetchFremgangLogs(athlete.id); await flush() })
+    assert.equal(knap(host, 'fremgang').disabled, false)
+    let slip
+    v.svar(() => new Promise(resolve => { slip = resolve }))
+    await act(async () => { klik(knap(host, 'fremgang')); await flush() })
+    assert.match(udvikling(host), /Henter din udvikling/)
+    assert.doesNotMatch(udvikling(host), /kunne ikke hentes/)
+    assert.equal(knap(host, 'fremgang').disabled, true, 'Hent igen er deaktiveret under nyt forsøg')
+    await act(async () => { slip({ data: null, error: { message: 'syntetisk fejl' } }); await flush(); await flush() })
+    assert.match(udvikling(host), /Din udvikling kunne ikke hentes/)
+    assert.equal(knap(host, 'fremgang').disabled, false, 'knappen kan trykkes igen efter en ny fejl')
+  })
+})
