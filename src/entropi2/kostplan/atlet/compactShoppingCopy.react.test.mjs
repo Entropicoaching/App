@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import ApprovedPlanShopping from './ApprovedPlanShopping.mjs'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
-import { formatApprovedShopping, shoppingNumber, maxShoppingText } from './approvedShoppingModel.mjs'
+import { formatApprovedShopping, shoppingNumber, maxShoppingText, preparationSuffix } from './approvedShoppingModel.mjs'
 import { FRIDA_FOODS } from '../foedevarer/frida55.mjs'
 import { createPlanSnapshot } from '../planSnapshot.mjs'
 import { historyFixture, uuid } from '../dailyReference.fixture.mjs'
@@ -39,7 +39,7 @@ test('pinned official 27-food full export repeats official tuples; immutable gol
   const full = formatApprovedShopping(c.snapshot().result)
   assert.equal(full.split('[ParameterID,Source,SourceFood]=').length - 1, 27)
   console.log(`OFFICIAL_BASELINE bytes=${Buffer.byteLength(full)} sha256=${digest(full)}`)
-  assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+  assert.equal(digest(full), 'ab556cc635eceda7605c6f8a8cf7256101aaa5864e08ebf8d827890e836f6ce0')
   assert.equal(JSON.stringify(f.data), raw); assert.equal(f.writes().length, 0)
 })
 
@@ -75,7 +75,7 @@ async function mount(t, { f = official(), route = false, ...extra } = {}) {
 test('official 27 foods: explicit short action preserves every exact gross row/order and full golden bytes before/after purchases', async t => {
   const r = await mount(t), c = make(r.f); t.after(c.dispose); await c.load()
   const result = c.snapshot().result, full = formatApprovedShopping(result), short = formatCompactShopping(result)
-  assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+  assert.equal(digest(full), 'ab556cc635eceda7605c6f8a8cf7256101aaa5864e08ebf8d827890e836f6ce0')
   assert.equal(r.copies.length, 0)
   const control = button(section(r.host), shortLabel), p = propsOf(control)
   assert.equal(control.tagName, 'BUTTON'); assert.equal(p.type, 'button'); assert.equal(p.style.minHeight, 44)
@@ -88,7 +88,7 @@ test('official 27 foods: explicit short action preserves every exact gross row/o
   assert.match(short, /Bruttobehov – lager ikke fratrukket/)
   const rows = short.split('\n').slice(3)
   assert.equal(rows.length, 27)
-  result.items.forEach((item, i) => assert.equal(rows[i], `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g. Tilberedning: ${item.preparation}.`))
+  result.items.forEach((item, i) => assert.equal(rows[i], `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`))
   assert.match(rows[0], /0,9 g/); assert.match(rows.at(-1), /Ris, kogte/)
   assert.doesNotMatch(short, /ParameterID|https:|godkendt version|næringsdækning|kcal|protein/)
   assert.ok(short.length < full.length / 3)

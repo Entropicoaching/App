@@ -1,6 +1,7 @@
 import { createElement as h } from 'react'
 import { MICRONUTRIENTS, NUTRIENTS } from '../foedevarer/index.mjs'
 import { supportedFoodSnapshot } from '../sqlSnapshot.mjs'
+import { isPlaceholderPreparation } from './approvedShoppingModel.mjs'
 
 const nutrients = Object.values(MICRONUTRIENTS).map(({ nutrient }) => nutrient)
 const macros = [['energyKcal', 'kcal100'], ['proteinG', 'protein100'], ['carbohydrateG', 'carb100'], ['fatG', 'fat100']]
@@ -31,7 +32,7 @@ export default function MealFoodData({ meal }) {
       return h('li', { key: food.id, style: { marginBlock: 16, minWidth: 0 } },
         h('h3', null, food.name),
         nutrition ? h('div', null,
-          h('p', null, ['unspecified', 'as-named; otherwise unspecified'].includes(preparation)
+          h('p', null, isPlaceholderPreparation(preparation)
             ? 'Tilberedning/tilstand: ikke oplyst.' : `Tilberedning/tilstand: ${preparation}`),
           h('p', null, 'Referenceværdier pr. 100 g af fødevaren i den angivne tilstand.'))
           : h('p', null, 'Næringsgrundlag ikke dokumenteret for denne fødevare'),

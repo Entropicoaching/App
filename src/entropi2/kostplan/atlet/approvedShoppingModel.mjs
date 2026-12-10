@@ -127,7 +127,11 @@ export function sumApprovedShopping(today, selected, evidence) {
 }
 
 // The catalogue's placeholder preparation is not information for a person.
-export const preparationSuffix = preparation => ['unspecified', 'as-named; otherwise unspecified'].includes(preparation)
+// The skill writes "Som navngivet: <navn>" for named foods; that is the name again, not a preparation.
+export const isPlaceholderPreparation = preparation => ['unspecified', 'as-named; otherwise unspecified'].includes(preparation)
+  || (typeof preparation === 'string' && /^Som navngivet: /.test(preparation))
+
+export const preparationSuffix = preparation => isPlaceholderPreparation(preparation)
   ? '' : ` Tilberedning: ${preparation}.`
 
 export function shoppingItemText(item) {

@@ -118,7 +118,7 @@ test('official 27 mounted foods on three/four days: short unique names, exact fu
     assert.equal(names.length, 27); assert.ok(names.every(n => n.length < 200))
     console.log(JSON.stringify({ accessibilityDays: count, items: names.length, minNameLength: Math.min(...names.map(n => n.length)), maxNameLength: Math.max(...names.map(n => n.length)) }))
     const full = formatApprovedShopping(gross), short = formatCompactShopping(gross)
-    if (count === 3) assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+    if (count === 3) assert.equal(digest(full), 'ab556cc635eceda7605c6f8a8cf7256101aaa5864e08ebf8d827890e836f6ce0')
     const evidence = gross.dates.map(date => ({ date, planId: r.version.plan_id, versionId: r.version.id,
       versionNumber: 1, effectiveFrom: today, meals: r.version.meals }))
     await r.invoke(marks(r.host)[26]); assert.equal(propsOf(marks(r.host)[26])['aria-checked'], true)
@@ -196,7 +196,8 @@ test('1228-character baseline mechanism: full official evidence with synthetic a
   const longest = [...FRIDA_FOODS].sort((a, b) => b.source.citation.length + 2 * b.name.length - a.source.citation.length - 2 * a.name.length).slice(0, 27)
   const r = await mount(t, fixture(longest, { official: true, aliases: true })), result = r.c.snapshot().result
   const names = contract(r), canonical = shoppingItemText(result.items[0])
-  assert.equal(('Købt: ' + canonical).length, 1228)
+  // 3801: "Som navngivet: <navn>" er ikke længere en tilberedning i teksten; 1228 var længden med den.
+  assert.equal(('Købt: ' + canonical).length, 1228 - ` Tilberedning: ${result.items[0].preparation}.`.length)
   assert.ok(names[0].length < canonical.length)
   for (const name of result.items[0].names) assert.ok(names[0].includes(name), 'no hard truncation of distinct visible foods')
   console.log(JSON.stringify({ aliasBaselineNameLength: 1228, finalNameLength: names[0].length }))
