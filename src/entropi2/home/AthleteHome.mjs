@@ -322,6 +322,7 @@ export default function AthleteHome(props) {
           : model.kind === 'holiday' ? holiday ? `Din træning venter fra ${holiday.back}` : 'Din træning venter, når du er tilbage.'
           : props.offlineSnapshotAt != null ? 'Opdatér programmet, når du har net, før du registrerer et pas.'
           : model.kind === 'done' ? 'Næste pas står under Program.'
+          : model.reason ? 'Kontakt din coach, ugerne overlapper.'
           : model.kind === 'no-next' && blokSlut(props.allWeeks, model.today) ? 'Blokken er slut. Din coach lægger næste blok.'
             : 'Se programmet eller kontakt din coach.'),
       (retryWeek || (!programLoading && (programError || props.offlineSnapshotAt != null))) && h('button', {

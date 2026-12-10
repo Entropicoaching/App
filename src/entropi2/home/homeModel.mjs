@@ -23,6 +23,13 @@ const validId = id => (typeof id === 'string' && id.length > 0 && id.length <= 2
 // Ordre 3706: coachen kan gemme en øvelse uden sæt (sets null); den tæller 0 som i sessionSetTotal.
 const validSets = sets => sets == null || (Number.isSafeInteger(sets) && sets >= 0)
 
+function weeksOverlapToday(weeks, active, today) {
+  return weeks.filter(w => {
+    const start = startOfWeek(weeks, active, w, today)
+    return start && start <= today && today <= addCalendarDays(start, 6)
+  }).length > 1
+}
+
 function validSession(session) {
   return validId(session?.id) && Array.isArray(session.exercises) && session.exercises.some(e => e?.sets > 0) &&
     session.exercises.every(e => validId(e?.id) && validSets(e.sets)) &&
@@ -43,6 +50,8 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
   if (allWeeks.some(w => !w || !validId(w.id) || !Array.isArray(w.sessions) || w.sessions.some(s => !s || !Array.isArray(s.exercises) || s.exercises.some(e => !e)))) return unavailable('missing')
   if (allWeeks.some(w => new Set(w.sessions.map(s => s.id)).size !== w.sessions.length)) return unavailable('missing')
   if (new Set(allWeeks.map(w => w.id)).size !== allWeeks.length || exerciseLogs.some(l => !l)) return unavailable('missing')
+  // Ordre 3736: to uger med dagens dato forbliver lukkede, men Hjem kan sige hvorfor.
+  if (weeksOverlapToday(allWeeks, originalActive, today)) return { ...unavailable('missing'), reason: 'overlap' }
   // Advance the calendar anchor without mutating the parent's stale currentWeek.
   const dated = allWeeks.filter(w => {
     const start = startOfWeek(allWeeks, originalActive, w, today)
@@ -78,7 +87,8 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
   else {
     const start = startOfWeek(allWeeks, active, active, today)
     if (!start || start > today || addCalendarDays(start, 6) < today) return unavailable('missing')
-    const sessions = active.sessions.filter(s => s.weekday == null ||
+    // Ordre 3736: to pas samme dag følger session_order som næste-grenen, ikke array-rækkefølgen.
+    const sessions = [...active.sessions].sort((a, b) => (a.session_order ?? 0) - (b.session_order ?? 0)).filter(s => s.weekday == null ||
       (Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 && sessionCalendarDay(start, s.weekday) === today))
     // Ordre 2837: samme dagsvælger som Dagens pas (vaelgDagensPas i nextSet.js): er dagens pas klaret, vises intet ugedagsløst pas i stedet.
     const pas = findDagensPas(allWeeks, { ...active, sessions }, logs, new Date(`${today}T12:00:00Z`))
