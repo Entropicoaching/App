@@ -41,8 +41,20 @@ begin
 end
 $ret$;
 
-drop trigger if exists zz_profil_skal_findes_3841 on auth.users;
-drop function if exists public.profil_skal_findes_3841();
+-- drop trigger kræver ejerskab af auth.users (supabase_auth_admin). Kan postgres ikke, bliver triggeren stående,
+-- men funktionen gøres virkningsløs (return new), så oprettelsen opfører sig som før DRAFT.
+do $trg$
+begin
+  begin
+    drop trigger if exists zz_profil_skal_findes_3841 on auth.users;
+    drop function if exists public.profil_skal_findes_3841();
+  exception when insufficient_privilege then
+    raise notice '3841 rollback: ingen ret til drop trigger på auth.users; funktionen gøres virkningsløs i stedet';
+    create or replace function public.profil_skal_findes_3841() returns trigger
+      language plpgsql security definer set search_path = '' as $fn$ begin return new; end $fn$;
+  end;
+end
+$trg$;
 
 drop schema rls3841_backup cascade;
 
