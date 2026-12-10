@@ -12,7 +12,8 @@ export function unreadSummary(snapshot) {
     role: snapshot.role, athleteId: snapshot.athleteId,
     messages: thread.filter(item => item.kind === 'message' && unread(item)).length,
     videos: thread.filter(item => item.kind === 'video' && unread(item)).length,
-    readVideoIds: thread.filter(item => item.kind === 'video' && !unread(item)).map(item => item.value.id),
+    readVideoIds: thread.filter(item => item.kind === 'video' && !unread(item)
+      && !(snapshot.role === 'athlete' && item.value.status === 'draft')).map(item => item.value.id),
     readMessageIds: thread.filter(item => item.kind === 'message' && !unread(item)).map(item => item.value.id),
   }
 }
