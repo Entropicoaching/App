@@ -132,6 +132,12 @@ export function createNutritionController({ enabled = false, athlete, date, cont
       templates = refreshTemplates()
       phase = 'saved'; message = undoing ? 'Måltid fortrudt.' : kind === 'remove' ? 'Måltid fjernet.' : 'Måltid rettet.'; return true
     } catch {
+      // 3733: et tabt svar på Fjern kan skjule en sletning, der landede. Hent dagen igen og
+      // vis den rigtige tilstand; står rækken stadig, er fejlen ægte.
+      if (kind === 'remove' && !undoing && !disposed) {
+        pending = null
+        if (await api.load() && !rows.some(r => r.id === row.id)) { committed.add(intent); phase = 'saved'; message = 'Måltid fjernet.'; return true }
+      }
       if (!disposed) { phase = 'save-error'; message = undoing ? 'Måltidet blev ikke fortrudt. Det er stadig gemt.' : kind === 'remove' ? 'Måltidet blev ikke fjernet. Prøv igen.' : 'Ændringen blev ikke gemt. Prøv igen.' }
       return false
     } finally { pending = null; emit() }
