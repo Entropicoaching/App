@@ -171,13 +171,18 @@ export function lavLaesninger({
   async function fetchAthleteFromServer(snapshotShown, fallBackToSnapshot) {
     let data
     let error
+    // Ordre 3842: athletes læses med kolonnelisten uden notes (3450); atleten får aldrig coachens noter.
+    // Dynamisk import: importgrafen er uændret.
+    const { laesAtleter, medCoachNoter } = await import('../atletKolonner.mjs')
     if (coachAthleteId) {
       ({ data, error } = await withRetry(() =>
-        supabase.from('athletes').select('*').eq('id', coachAthleteId).maybeSingle()
+        laesAtleter(supabase, query => query.eq('id', coachAthleteId).maybeSingle())
       ))
+      // Ordre 3842: coachen ser atletvisningen med sine noter fra coach_athlete_notes_v1 (gammel vej før migrationen).
+      if (!error && data) data = await medCoachNoter(supabase, data)
     } else {
       ({ data, error } = await withRetry(() =>
-        supabase.from('athletes').select('*').eq('user_id', session.user.id).maybeSingle()
+        laesAtleter(supabase, query => query.eq('user_id', session.user.id).maybeSingle())
       ))
       if (isSessionCurrent() === false) return
       if (!error && !data) {
@@ -190,10 +195,10 @@ export function lavLaesninger({
           return
         }
         ({ data, error } = await withRetry(() =>
-          supabase.from('athletes').select('*')
+          laesAtleter(supabase, query => query
             .eq('user_id', session.user.id)
             .eq('id', claim.data)
-            .maybeSingle()
+            .maybeSingle())
         ))
         if (!error && !data) {
           setLoadError(true)

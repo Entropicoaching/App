@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import { ATHLETE_COLUMNS } from './atletKolonner.mjs'
 import { startTidligeKald, tagTidligtSvar, tidligeKaldForRolle, tidligNoegle, laesSessionFraLager, TIDLIG_MAX_ALDER_MS } from './tidligStart.js'
 
 function fakeStorage(entries) {
@@ -28,13 +29,13 @@ test('coachens tidlige adresser er præcis dem Dashboard laver', async () => {
   const forventet = [
     await adresseFor((r) => r.from('exercise_library').select('*').order('category').order('name')),
     await adresseFor((r) => r.from('profiles').select('last_backup_at').eq('id', 'u-1').maybeSingle()),
-    await adresseFor((r) => r.from('athletes').select('*').order('name')),
+    await adresseFor((r) => r.from('athletes').select(ATHLETE_COLUMNS).order('name')),
   ]
   assert.deepEqual(tidligeKaldForRolle('coach', 'u-1'), forventet)
 })
 
 test('atletens tidlige adresse er præcis den athlete/laesninger.js laver', async () => {
-  const forventet = await adresseFor((r) => r.from('athletes').select('*').eq('user_id', 'u-1').maybeSingle())
+  const forventet = await adresseFor((r) => r.from('athletes').select(ATHLETE_COLUMNS).eq('user_id', 'u-1').maybeSingle())
   assert.deepEqual(tidligeKaldForRolle('athlete', 'u-1'), [forventet])
 })
 

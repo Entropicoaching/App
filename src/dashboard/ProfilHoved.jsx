@@ -72,10 +72,11 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
     try {
       let q = supabase.from('athletes').update({ enkel_visning: vaerdi }).eq('id', a.id)
       if (typeof mobilityCoachId === 'string' && mobilityCoachId) q = q.eq('coach_id', mobilityCoachId)
-      const { data, error } = await q.select().maybeSingle()
+      // Ordre 3842: .select() uden notes (3450); resten af rækken er den viste.
+      const { data, error } = await q.select('id, enkel_visning').maybeSingle()
       if (error || !data) { setEnkelSvar({ ok: false, besked: 'Valget blev ikke gemt. Prøv igen.' }); return }
       setEnkelSvar({ ok: true, besked: 'Gemt. Atleten ser det næste gang appen åbnes.' })
-      onMobilitySaved?.(data)
+      onMobilitySaved?.({ ...a, ...data })
     } catch {
       setEnkelSvar({ ok: false, besked: 'Valget blev ikke gemt. Prøv igen.' })
     } finally {

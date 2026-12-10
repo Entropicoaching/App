@@ -46,6 +46,16 @@ export function createCoachNoteSaver({ enabled = false, athlete, coachId, client
     const notes = appendCoachNote(athlete.notes, text, now())
     pending = true
     try {
+      // Ordre 3842: set_athlete_notes_v1 gemmer med samme sammenligning; findes den ikke endnu, bruges den gamle vej.
+      const gemt = typeof client.rpc === 'function'
+        ? await client.rpc('set_athlete_notes_v1', { p_athlete_id: athlete.id, p_expected: athlete.notes ?? null, p_notes: notes })
+        : null
+      const mangler = gemt?.error && (gemt.error.code === 'PGRST202' || gemt.error.code === '42883' || /could not find the function/i.test(String(gemt.error.message || '')))
+      if (gemt && !mangler) {
+        if (gemt.error || gemt.data !== notes) throw new Error('Noten blev ikke gemt. Genindlæs profilen og prøv igen.')
+        onSaved({ ...athlete, notes })
+        return true
+      }
       let request = client.from('athletes').update({ notes }).eq('id', athlete.id).eq('coach_id', coachId)
       request = athlete.notes == null ? request.is('notes', null) : request.eq('notes', athlete.notes)
       const { data, error } = await request.select().single()

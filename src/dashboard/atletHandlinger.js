@@ -26,15 +26,17 @@ export async function retAtletMail({ athlete, email, client = supabase } = {}) {
   if (!GYLDIG_MAIL.test(mail)) return { ok: false, besked: 'Skriv en gyldig mail, fx navn@eksempel.dk.' }
   if (mail === normalizeAthleteLoginEmail(athlete.email)) return { ok: true, athlete, besked: 'Mailen er uændret.' }
   let data, error
+  // Ordre 3842: .select() med kolonnelisten uden notes (3450); noterne beholdes fra den viste række.
+  const { ATHLETE_COLUMNS, medNoterFra } = await import('../atletKolonner.mjs')
   try {
     ({ data, error } = await client.from('athletes').update({ email: mail })
-      .eq('id', athlete.id).is('user_id', null).select())
+      .eq('id', athlete.id).is('user_id', null).select(ATHLETE_COLUMNS))
   } catch (thrown) {
     error = thrown || new Error('save failed')
   }
   if (error?.code === '23505') return { ok: false, besked: 'En anden af dine atleter har allerede den mail.' }
   if (error) return { ok: false, besked: 'Mailen blev ikke gemt. Prøv igen.' }
-  const opdateret = Array.isArray(data) ? data[0] : data
+  const opdateret = medNoterFra(Array.isArray(data) ? data[0] : data, athlete)
   if (!opdateret) return { ok: false, besked: 'Mailen blev ikke gemt. Atleten er måske lige blevet koblet, så åbn profilen igen.' }
   return { ok: true, athlete: opdateret, besked: 'Mailen er gemt. Kopiér invitationen igen, så atleten får den nye mail.' }
 }
@@ -130,7 +132,10 @@ export function lavAtletHandlinger({
     const invalid = ['bodyweight', 'height', 'weightClass', 'squat', 'bench', 'deadlift', 'ohp'].some(k => !optionalInput(na[k]) && num(na[k]) === null) ||
       ['age', 'kcal_target', 'protein_target'].some(k => !optionalInput(na[k]) && int(na[k]) === null)
     if (invalid || (!optionalInput(na.competition_date) && calendarTime(na.competition_date) === null)) { showFlash('Brug gyldige tal i atletens felter.', 'error'); setSaving(false); return }
-    const { data, error } = await supabase.from('athletes').insert({
+    // Ordre 3842: .select() med kolonnelisten uden notes (3450); den gemte note lægges på rækken bagefter.
+    const { ATHLETE_COLUMNS } = await import('../atletKolonner.mjs')
+    const nyNote = String(na.notes || '').trim() || null
+    const { data: oprettet, error } = await supabase.from('athletes').insert({
       coach_id: session.user.id,
       name: na.name.trim(),
       email: normalizeAthleteLoginEmail(na.email) || null,
@@ -142,14 +147,15 @@ export function lavAtletHandlinger({
       status: na.status,
       goal: String(na.goal || '').trim() || null,
       competition_date: na.competition_date || null,
-      notes: String(na.notes || '').trim() || null,
+      notes: nyNote,
       // SBD-maks bruges direkte i "Dine rekorder"-totalen; OHP har ingen kolonne.
       squat: num(na.squat),
       bench: num(na.bench),
       deadlift: num(na.deadlift),
       kcal_target: int(na.kcal_target),
       protein_target: int(na.protein_target),
-    }).select().single()
+    }).select(ATHLETE_COLUMNS).single()
+    const data = oprettet && !error ? { ...oprettet, notes: nyNote } : oprettet
     if (!error) {
       // Opret startmaks som personal_records (inkl. OHP) → dukker op i atletens
       // "Dine rekorder" og e1RM-graf fra dag ét.
@@ -206,7 +212,10 @@ export function lavAtletHandlinger({
     if (payload.status && payload.status !== 'ferie') payload.vacation_until = null
     let data = null, error = null
     try {
-      ({ data, error } = await supabase.from('athletes').update(payload).eq('id', selectedAthlete.id).select().single())
+      // Ordre 3842: .select() med kolonnelisten uden notes (3450); noterne beholdes fra den viste række.
+      const { ATHLETE_COLUMNS, medNoterFra } = await import('../atletKolonner.mjs')
+      ;({ data, error } = await supabase.from('athletes').update(payload).eq('id', selectedAthlete.id).select(ATHLETE_COLUMNS).single())
+      data = medNoterFra(data, selectedAthlete)
     } catch (thrown) {
       // En kastet fejl (fx netfejl) maa aldrig efterlade gemningen laast (K-R4-ENTROPI-SAMLET fund 1).
       error = thrown || new Error('save failed')
@@ -310,7 +319,10 @@ export function lavAtletHandlinger({
       else if (f.newDate) upd.competition_date = f.newDate
       let atletFejl = false
       if (Object.keys(upd).length) {
-        const { data: updated, error: updErr } = await supabase.from('athletes').update(upd).eq('id', selectedAthlete.id).select().single()
+        // Ordre 3842: .select() med kolonnelisten uden notes (3450); noterne beholdes fra den viste række.
+        const { ATHLETE_COLUMNS, medNoterFra } = await import('../atletKolonner.mjs')
+        const { data: raekke, error: updErr } = await supabase.from('athletes').update(upd).eq('id', selectedAthlete.id).select(ATHLETE_COLUMNS).single()
+        const updated = medNoterFra(raekke, selectedAthlete)
         if (updated && !updErr) { setSelectedAthlete(updated); setAthletes(prev => prev.map(x => x.id === updated.id ? updated : x)) }
         else { atletFejl = true; mangler.push('atletens status, stævnedato og maks') }
       }
@@ -401,7 +413,9 @@ export function lavAtletHandlinger({
   async function exportTraeningsdata() {
     setExportingTraening(true)
     const dateStr = calendarDay()
-    const { data: allAthletes } = await supabase.from('athletes').select('*').order('name')
+    // Ordre 3842: kolonnelisten uden notes (3450); eksporten bruger ikke noterne.
+    const { laesAtleter } = await import('../atletKolonner.mjs')
+    const { data: allAthletes } = await laesAtleter(supabase, query => query.order('name'))
     const result = { exported_at: new Date().toISOString(), athletes: [] }
 
     for (const ath of (allAthletes || [])) {
@@ -487,8 +501,11 @@ export function lavAtletHandlinger({
       const tables = ['athletes', 'weeks', 'sessions', 'exercises', 'exercise_logs', 'meal_logs', 'weight_logs', 'readiness_logs', 'personal_records', 'messages', 'meet_plans', 'warmup_templates', 'exercise_library', 'custom_foods', 'meal_templates']
       const backup = { exported_at: new Date().toISOString(), tables: {} }
       const mangler = []
+      // Ordre 3842: athletes læses med kolonnelisten uden notes (3450), og coachens noter lægges på via coach_athlete_notes_v1.
+      const { laesAtleter, medCoachNoter } = await import('../atletKolonner.mjs')
       for (const table of tables) {
-        const { data, error } = await supabase.from(table).select('*')
+        let { data, error } = table === 'athletes' ? await laesAtleter(supabase, query => query) : await supabase.from(table).select('*')
+        if (table === 'athletes' && !error && Array.isArray(data)) data = await medCoachNoter(supabase, data)
         if (error || !Array.isArray(data)) { mangler.push(table); continue }
         backup.tables[table] = data
       }

@@ -12,6 +12,10 @@ import { findAuthTokenKey } from './roleCache.js'
 
 export const TIDLIG_MAX_ALDER_MS = 20000
 
+// Ordre 3842: athletes læses med kolonnelisten uden notes (src/atletKolonner.mjs, ATHLETE_COLUMNS),
+// sådan som postgrest-js skriver den i adressen. tidligStart.test.js holder de to ens.
+export const ATLET_SELECT = 'id%2Ccoach_id%2Cname%2Cemail%2Cage%2Csex%2Cweight_class%2Cbodyweight%2Cheight%2Cactivity%2Cgoal%2Cstatus%2Csquat%2Cbench%2Cdeadlift%2Ckcal_target%2Cprotein_target%2Ccreated_at%2Ctraining_squat%2Ctraining_bench%2Ctraining_deadlift%2Cuser_id%2Ccompetition_date%2Chidden%2Cvacation_until%2Csnooze_until%2Conboarding_completed_at%2Cenkel_visning'
+
 // Samme adresser som supabase.from(...)-kaldene i src/dashboard/laesninger.js og
 // src/athlete/laesninger.js
 // (afvises af tidligStart.test.js, hvis postgrest-js laver dem anderledes).
@@ -20,12 +24,12 @@ export function tidligeKaldForRolle(rolle, brugerId) {
     return [
       '/rest/v1/exercise_library?select=*&order=category.asc%2Cname.asc',
       '/rest/v1/profiles?select=last_backup_at&id=eq.' + encodeURIComponent(brugerId),
-      '/rest/v1/athletes?select=*&order=name.asc',
+      '/rest/v1/athletes?select=' + ATLET_SELECT + '&order=name.asc',
     ]
   }
   // Atletens første kald (athlete/laesninger.js); resten af skærmen venter på atlet-id'et herfra.
   if (rolle === 'athlete' && brugerId) {
-    return ['/rest/v1/athletes?select=*&user_id=eq.' + encodeURIComponent(brugerId)]
+    return ['/rest/v1/athletes?select=' + ATLET_SELECT + '&user_id=eq.' + encodeURIComponent(brugerId)]
   }
   return []
 }
