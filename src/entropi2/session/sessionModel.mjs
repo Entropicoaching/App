@@ -4,7 +4,7 @@ import { fixedRepsEntry } from '../../fixedRepsEntry.js'
 import { parseRepsPrescription } from '../../repsPrescription.js'
 import { noteValue, noteText, withSetNote } from './noter/noteModel.mjs'
 import { calcWarmupSets } from '../../warmup.js'
-import { draftStorage, readDrafts, saveDraft, clearDrafts, draftFields } from './pasKladde.mjs'
+import { draftStorage, createDraftStore, draftFields } from './pasKladde.mjs'
 
 // Existing weeks are the program: fetchProgram reads weeks/sessions/exercises.
 // Include prescriptions, order and comments so a retained click cannot write an old plan.
@@ -86,25 +86,21 @@ export function createSessionController(latest, changed = () => {}) {
   const draftKey = (session, key) => session && key ? `${session.id}:${key}` : null
   function draftsFor(p) {
     const storage = draftStorage(p)
-    if (!storage) return { storage: null, all: {} }
-    if (drafts?.storage !== storage || drafts.athleteId !== p.athleteId)
-      drafts = { storage, athleteId: p.athleteId, all: readDrafts(storage, p.athleteId) }
+    if (!storage) return null
+    if (drafts?.storage !== storage || drafts.athleteId !== p.athleteId) { drafts?.close(); drafts = createDraftStore(storage, p.athleteId) }
     return drafts
   }
   function remember(p, session, key, fields) {
     const d = draftsFor(p), id = draftKey(session, key)
-    if (!d.storage || !id) return
-    saveDraft(d.storage, p.athleteId, id, fields)
-    d.all = readDrafts(d.storage, p.athleteId)
+    if (d && id) d.set(id, fields)
   }
+  // Rydder kun i hukommelsen; lageret skrives af kladdens egen drosling, aldrig af state().
   function forget(p, session) {
     const d = draftsFor(p)
-    if (!d.storage || !session) return
-    const done = Object.keys(d.all).filter(id => id.startsWith(`${session.id}:`) &&
+    if (!d || !session) return
+    const done = d.keys().filter(id => id.startsWith(`${session.id}:`) &&
       ['saved', 'queued', 'parked'].includes(status(p, id.slice(session.id.length + 1))))
-    if (!done.length) return
-    clearDrafts(d.storage, p.athleteId, done)
-    d.all = readDrafts(d.storage, p.athleteId)
+    if (done.length) d.clear(done)
   }
   function logsReady(p) {
     const stamp = programStamp(p)
@@ -265,7 +261,7 @@ export function createSessionController(latest, changed = () => {}) {
     const key = setKey(next), phase = key ? status(p, key) : 'idle'
     const suggestion = setSuggestion(p, next, withAhead)
     if (session) forget(p, session)
-    const draft = draftFields(draftsFor(p).all[draftKey(session, key)])
+    const draft = draftFields(draftsFor(p)?.get(draftKey(session, key)))
     // Felterne i værten er friskest; kladden fylder kun det, værten har glemt ved genmontering.
     const host = draft ? { ...p, logInputs: { ...(p.logInputs || {}), [key]: { ...draft, ...(p.logInputs?.[key] || {}) } } } : p
     const input = defaults(host, next, suggestion, edits.get(`${selection?.stamp}:${key}`))
@@ -300,7 +296,7 @@ export function createSessionController(latest, changed = () => {}) {
   return {
     state,
     // Terminal revocation precedes view teardown; retained methods cannot reopen it.
-    dispose() { dead = true; lifetime++; selection = null; open = false; finished = false; error = ''; feelingScope = null; feelingDraft = {}; skipConfirm = null; skipWrite = null },
+    dispose() { drafts?.close(); drafts = null; dead = true; lifetime++; selection = null; open = false; finished = false; error = ''; feelingScope = null; feelingDraft = {}; skipConfirm = null; skipWrite = null },
     refresh() {
       if (dead) return
       if (selection && !resolve(latest())) { lifetime++; selection = null; open = false; finished = false; error = ''; feelingScope = null; feelingDraft = {}; skipConfirm = null; skipWrite = null }
@@ -414,7 +410,7 @@ export function createSessionController(latest, changed = () => {}) {
           storageFailed = result?.storageFailed
           deletePending = result?.deletePending === true
           if (['saved', 'queued', 'parked'].includes(write.phase)) {
-            clearDrafts(draftStorage(latest()), latest().athleteId, [draftKey(s.session, expected)]); drafts = null
+            draftsFor(latest())?.clear([draftKey(s.session, expected)], true)
           }
         } catch {
           write.phase = 'error'
@@ -430,7 +426,7 @@ export function createSessionController(latest, changed = () => {}) {
       changed()
       // Svaret kan være tomt (settled); værtens række eller kø afgør, om kladden er brugt.
       if (['saved', 'queued', 'parked'].includes(status(latest(), expected))) {
-        clearDrafts(draftStorage(latest()), latest().athleteId, [draftKey(s.session, expected)]); drafts = null
+        draftsFor(latest())?.clear([draftKey(s.session, expected)], true)
       }
       return programStamp(latest()) === stamp && status(latest(), expected) === 'saved'
     },

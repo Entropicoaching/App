@@ -21,7 +21,7 @@ export function readDrafts(storage, athleteId, now = Date.now()) {
   } catch { return {} }
 }
 
-function write(storage, athleteId, drafts) {
+export function writeDrafts(storage, athleteId, drafts) {
   try {
     if (Object.keys(drafts).length) storage.setItem(storageKey(athleteId), JSON.stringify(drafts))
     else storage.removeItem(storageKey(athleteId))
@@ -33,7 +33,7 @@ export function saveDraft(storage, athleteId, key, fields, now = Date.now()) {
   const drafts = readDrafts(storage, athleteId, now), kept = drafts[key] || {}
   const given = Object.fromEntries(FIELDS.filter(f => fields?.[f] != null).map(f => [f, String(fields[f])]))
   drafts[key] = { ...kept, ...given, at: now }
-  write(storage, athleteId, drafts)
+  writeDrafts(storage, athleteId, drafts)
 }
 
 export function clearDrafts(storage, athleteId, keys) {
@@ -41,8 +41,55 @@ export function clearDrafts(storage, athleteId, keys) {
   const drafts = readDrafts(storage, athleteId)
   if (!keys.some(key => drafts[key])) return
   for (const key of keys) delete drafts[key]
-  write(storage, athleteId, drafts)
+  writeDrafts(storage, athleteId, drafts)
 }
 
 export const draftFields = draft => draft
   ? Object.fromEntries(FIELDS.filter(f => draft[f] != null).map(f => [f, draft[f]])) : null
+
+// Ordre 3737: kladden læstes, parsedes og skrev ved hvert tastetryk. Nu ligger den i hukommelsen,
+// og lageret skrives højst hver DRAFT_DELAY_MS, samt altid ved pagehide, skjult side og dispose.
+// state() skriver aldrig; lageret røres kun gennem set/clear.
+export const DRAFT_DELAY_MS = 300
+
+export function createDraftStore(storage, athleteId, { delay = DRAFT_DELAY_MS, now = Date.now } = {}) {
+  let all = readDrafts(storage, athleteId, now()), dirty = false, timer = null, closed = false
+  const hidden = () => { try { return globalThis.document?.visibilityState === 'hidden' } catch { return false } }
+  function flush() {
+    if (timer) { clearTimeout(timer); timer = null }
+    if (!dirty) return
+    dirty = false
+    writeDrafts(storage, athleteId, all)
+  }
+  const onHide = () => flush()
+  const onVisibility = () => { if (hidden()) flush() }
+  const target = globalThis.window || globalThis
+  try { target.addEventListener?.('pagehide', onHide); globalThis.document?.addEventListener?.('visibilitychange', onVisibility) } catch { /* ingen side */ }
+  function touch(immediate) {
+    dirty = true
+    if (immediate) return flush()
+    if (!timer && !closed) { timer = setTimeout(flush, delay); timer.unref?.() }
+  }
+  return {
+    storage, athleteId, flush,
+    get: key => all[key],
+    set(key, fields) {
+      if (!key) return
+      const kept = all[key] || {}
+      const given = Object.fromEntries(FIELDS.filter(f => fields?.[f] != null).map(f => [f, String(fields[f])]))
+      all = { ...all, [key]: { ...kept, ...given, at: now() } }
+      touch(false)
+    },
+    clear(keys, immediate = false) {
+      const hit = keys.filter(key => all[key])
+      if (!hit.length) return
+      all = Object.fromEntries(Object.entries(all).filter(([key]) => !hit.includes(key)))
+      touch(immediate)
+    },
+    keys: () => Object.keys(all),
+    close() {
+      flush(); closed = true
+      try { target.removeEventListener?.('pagehide', onHide); globalThis.document?.removeEventListener?.('visibilitychange', onVisibility) } catch { /* ingen side */ }
+    },
+  }
+}
