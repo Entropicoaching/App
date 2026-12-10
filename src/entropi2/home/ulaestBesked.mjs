@@ -12,6 +12,32 @@ export function noteReadMessages(athleteId, ids) {
   seenByConversation.set(athleteId, seen)
 }
 
+// Ordre 3432: samtalens beskedrækker (også dem, den hentede live), så Hjems seneste besked følger med,
+// selv om værtens messages ikke opdateres (AthleteView er låst). Kun samme atlet; værten og samtalen flettes efter id.
+const conversationMessages = new Map()
+export function noteConversationMessages(athleteId, rows) {
+  if (!athleteId || !Array.isArray(rows)) return
+  const known = conversationMessages.get(athleteId) ?? new Map()
+  for (const row of rows) if (row?.id && row.athlete_id === athleteId) known.set(row.id, row)
+  conversationMessages.set(athleteId, known)
+}
+
+export function withConversationMessages(messages, athleteId) {
+  const known = conversationMessages.get(athleteId)
+  if (!known?.size) return messages
+  const host = Array.isArray(messages) ? messages : []
+  const byId = new Map(host.filter(m => m?.id).map(m => [m.id, m]))
+  let added = false
+  for (const [id, row] of known) {
+    const own = byId.get(id)
+    if (!own) { byId.set(id, row); added = true }
+    else if (!own.read_at && row.read_at) byId.set(id, row)
+  }
+  if (!added) return host.map(m => byId.get(m?.id) ?? m)
+  const time = m => typeof m?.created_at === 'string' ? m.created_at : ''
+  return [...host.filter(m => !m?.id), ...byId.values()].sort((a, b) => time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0)
+}
+
 function unreadCoachMessages(messages, athleteId) {
   if (!Array.isArray(messages)) return []
   const seen = seenByConversation.get(athleteId)
