@@ -1,7 +1,7 @@
 // Parathedsudkastet (G12: overlever en lukket fane) og forudfyldningen fra
 // seneste check-in (ordre 267) — de to effekter og deres refs flyttet uaendret
 // ud af AthleteView.jsx (ordre 373) som en hook, kaldt paa effekternes gamle plads.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadReadinessDraft, saveReadinessDraft, clearReadinessDraft, isEmptyReadinessDraft } from '../readinessDraft'
 import { today } from '../athleteShared'
 
@@ -12,20 +12,33 @@ export function useParathedUdkast({ athlete, readinessInput, setReadinessInput, 
   // hentet, før genindsættelsen har nået at slå igennem i state.
   const readinessDraftRestoredForRef = useRef(null)
 
+  // Ordre 3612: dagen læses som state, så et udkast startet før midnat følger med over i den nye dag
+  // (gammel dags nøgle ryddes, udkastet gemmes under dagens nøgle) i stedet for at blive liggende.
+  const [dag, setDag] = useState(() => today())
+  const draftDagRef = useRef(dag)
+  useEffect(() => {
+    const id = setInterval(() => setDag(today()), 30000)
+    return () => clearInterval(id)
+  }, [])
+
   useEffect(() => {
     if (!athlete?.id) return
+    if (draftDagRef.current !== dag) {
+      clearReadinessDraft(athlete.id, draftDagRef.current)
+      draftDagRef.current = dag
+    }
     if (readinessDraftRestoredForRef.current !== athlete.id) {
       readinessDraftRestoredForRef.current = athlete.id
-      const draft = loadReadinessDraft(athlete.id, today())
+      const draft = loadReadinessDraft(athlete.id, dag)
       if (draft && !isEmptyReadinessDraft(draft)) {
         setReadinessInput(draft)
         return
       }
     }
-    if (isEmptyReadinessDraft(readinessInput)) clearReadinessDraft(athlete.id, today())
-    else saveReadinessDraft(athlete.id, today(), readinessInput)
+    if (isEmptyReadinessDraft(readinessInput)) clearReadinessDraft(athlete.id, dag)
+    else saveReadinessDraft(athlete.id, dag, readinessInput)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadinessInput er stabil (useState i AthleteView); deps uændret fra før ordre 373
-  }, [readinessInput, athlete?.id])
+  }, [readinessInput, athlete?.id, dag])
 
   // ORDRE 267 · commit 1 — "to minutter": det eneste felt appen reelt kan
   // udlede er "sandsynligvis som sidst" (atletens egen seneste log). Før
