@@ -1,6 +1,7 @@
 import { parseInputNumber, calendarTime } from '../../athlete/kostNumbers.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
+import { kcalIndenForMaal } from '../analysis/kostDageModPlan.mjs'
 
 // Pure snapshot projection. Dates are ISO calendar dates; malformed dates are ignored.
 // Unknown meal data invalidates both daily sums, as in the nutrition controller.
@@ -34,7 +35,8 @@ export function historyDays(historyRows, targets) {
   }
   return [...days.values()].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
     .map(day => ({ ...day, reached: Object.fromEntries(['kcal', 'protein'].map(key => [
-      key, day[key] === null || goals[key] === null ? null : day[key] + 1e-9 >= goals[key],
+      key, day[key] === null || goals[key] === null ? null
+        : key === 'kcal' ? kcalIndenForMaal(day.kcal, goals.kcal) : day[key] + 1e-9 >= goals[key],
     ])) }))
 }
 

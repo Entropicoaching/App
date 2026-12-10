@@ -1,13 +1,15 @@
 import { calendarTime, parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { mealTemplateItems } from '../../athlete/kostSkabeloner.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
+import { kcalIndenForMaal } from '../analysis/kostDageModPlan.mjs'
 
 const DAY = 86400000
 const keys = ['kcal', 'protein']
 // 324 decimal places cover every finite JS number, including Number.MIN_VALUE.
-// BigInt sums and comparisons never round meals or apply a goal tolerance.
+// BigInt sums never round meals. Protein is compared exactly; kcal uses the shared 10 % rule (3815, same as the coach).
 const PLACES = 324
 const EXTRA = 10n ** 20n
+const fromUnits = value => Number(`${value}e-${PLACES}`)
 function units(value) {
   if (parseInputNumber(value) === null) return null
   const [mantissa, exponent = '0'] = String(value).trim().replace(',', '.').toLowerCase().split('e')
@@ -78,7 +80,9 @@ export function weeklyTrend(historyRows, targets, date) {
         average(unknown ? null : entries.reduce((sum, day) => sum + day[key], 0n), entries.length),
       ])),
       reached: Object.fromEntries(keys.map(key => [key,
-        goals[key] === null || unknown ? null : entries.filter(day => day[key] >= goals[key]).length,
+        goals[key] === null || unknown ? null : entries.filter(day => key === 'kcal'
+          ? kcalIndenForMaal(fromUnits(day.kcal), fromUnits(goals.kcal))
+          : day[key] >= goals[key]).length,
       ])),
     }
   })

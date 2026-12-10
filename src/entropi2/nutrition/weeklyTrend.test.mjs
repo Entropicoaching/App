@@ -23,7 +23,7 @@ test('weekly trend: four empty calendar weeks, no means and known zero counts', 
 })
 
 test('weekly trend: daily sums then average by logged dates, duplicate meals preserved', () => {
-  const w = latest([row(), row(), row({ date: '2026-11-02', kcal: 400, protein: 60 })], { kcal: 250, protein: 20 })
+  const w = latest([row(), row(), row({ date: '2026-11-02', kcal: 400, protein: 60 })], { kcal: 200, protein: 20 })
   assert.equal(w.loggedDays, 2)
   assert.deepEqual(w.averages, { kcal: 300, protein: 40 })
   assert.deepEqual(w.reached, { kcal: 1, protein: 2 })
@@ -35,7 +35,7 @@ test('weekly trend: each of four weeks independent; excludes older and future me
   const weeks = weeklyTrend([...rows, row({ date: '2026-10-11' }), row({ date: '2026-11-04' })], { kcal: 3 }, date)
   assert.deepEqual(weeks.map(w => w.loggedDays), [1, 1, 1, 1])
   assert.deepEqual(weeks.map(w => w.averages.kcal), [1, 2, 3, 4])
-  assert.deepEqual(weeks.map(w => w.reached.kcal), [0, 0, 1, 1])
+  assert.deepEqual(weeks.map(w => w.reached.kcal), [0, 0, 1, 0])
 })
 
 test('weekly trend: exact decimal sums, comma, dot, exponent and target equality', () => {
@@ -47,10 +47,13 @@ test('weekly trend: exact decimal sums, comma, dot, exponent and target equality
     { kcal: 0.3, protein: '3e-1' }).reached, { kcal: 1, protein: 1 })
 })
 
-test('weekly trend: just below target never promoted by an epsilon or display rounding', () => {
+test('weekly trend: protein just below target never promoted; kcal uses the shared 10 % rule (3815)', () => {
   for (const n of [149.99, 150 - 5e-10, '149.999999999999999999']) {
     assert.deepEqual(latest([row({ kcal: n, protein: n })], { kcal: 150, protein: 150 }).reached,
-      { kcal: 0, protein: 0 })
+      { kcal: 1, protein: 0 })
+  }
+  for (const [n, reached] of [[135, 1], [134.99, 0], [165, 1], [165.01, 0]]) {
+    assert.equal(latest([row({ kcal: n })], { kcal: 150 }).reached.kcal, reached)
   }
   assert.equal(latest([row({ protein: '0.299999999999999999' })], { protein: '0.3' }).reached.protein, 0)
 })
