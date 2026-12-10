@@ -48,22 +48,22 @@ function setup(failing) {
   return { h: lavProgramHandlinger(args), calls, state, refresh, flashes }
 }
 
-test('2904 ret reps: samme raekke og samme fem kolonner som formularen, kun reps aendret', async () => {
+test('2904 ret reps: samme raekke, kun reps sendes (3731)', async () => {
   const f = setup(false)
   assert.equal(await f.h.updateExercise('e1', { reps: '4-5' }), true)
   assert.equal(f.calls.length, 1)
   assert.equal(f.calls[0].table, 'exercises')
   assert.deepEqual(f.calls[0].ids, [['id', 'e1']])
-  assert.deepEqual(f.calls[0].value, { name: 'Squat', sets: 4, reps: '4-5', intensity: 'RPE 8', note: 'dyb' })
+  assert.deepEqual(f.calls[0].value, { reps: '4-5' })
   assert.deepEqual(f.refresh, ['a'])
   assert.equal(f.state.EditingExercise, undefined, 'formularen roeres ikke')
   assert.equal(f.flashes.length, 0)
 })
 
-test('2904 ret saet: kun sets aendret, tomt bliver null som i formularen', async () => {
+test('2904 ret saet: kun sets sendes (3731), tomt bliver null som i formularen', async () => {
   const f = setup(false)
   await f.h.updateExercise('e1', { sets: '5' })
-  assert.deepEqual(f.calls[0].value, { name: 'Squat', sets: 5, reps: '4-6', intensity: 'RPE 8', note: 'dyb' })
+  assert.deepEqual(f.calls[0].value, { sets: 5 })
   const g = setup(false)
   await g.h.updateExercise('e1', { sets: '' })
   assert.equal(g.calls[0].value.sets, null)

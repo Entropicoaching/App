@@ -593,24 +593,38 @@ export function lavProgramHandlinger({
     return true
   }
 
-  // 2904: et objekt som andet argument ({ sets } eller { reps }) gemmer det direkte fra øvelsesrækken,
-  // ad samme vej, med samme kolonner og samme fejl som formularen; formularen står uberørt.
+  // 3731: sætantal er tomt (null) eller et helt tal over 0; alt andet er ugyldigt og gemmes ikke.
+  function saetantal(vaerdi) {
+    const t = String(vaerdi ?? '').trim()
+    if (!t) return null
+    return /^\d+$/.test(t) && Number(t) > 0 ? Number(t) : undefined
+  }
+
+  // 2904: et objekt som andet argument ({ sets } eller { reps }) gemmer det direkte fra øvelsesrækken
+  // med samme fejl som formularen; formularen står uberørt.
+  // 3731: kun det rettede felt sendes, så en ældre visning ikke skriver gamle værdier tilbage.
   async function updateExercise(exerciseId, direkte) {
     let felter
     if (direkte) {
       const ex = (weeks || []).flatMap(w => w.sessions || []).flatMap(x => x.exercises || []).find(e => e.id === exerciseId)
       if (!ex) return false
-      const sat = { ...ex, ...direkte }
-      felter = { name: sat.name, sets: parseInt(sat.sets) || null, reps: sat.reps || null, intensity: sat.intensity || null, note: sat.note || null }
+      felter = {}
+      if ('sets' in direkte) felter.sets = saetantal(direkte.sets)
+      if ('reps' in direkte) felter.reps = direkte.reps || null
     } else {
       felter = {
         name: canonicalName(exerciseForm.name),
-        sets: parseInt(exerciseForm.sets) || null,
+        sets: saetantal(exerciseForm.sets),
         reps: exerciseForm.reps || null,
         intensity: buildIntensity(),
         note: exerciseForm.note || null,
       }
     }
+    if (felter.sets === undefined && 'sets' in felter) {
+      showFlash('Sæt skal være et helt tal over 0. Intet er gemt.', 'error')
+      return false
+    }
+    if (!Object.keys(felter).length) return false
     const { error } = await supabase.from('exercises').update(felter).eq('id', exerciseId)
     if (error) { visSkrivefejl('Øvelsen', error); return false }
     if (!direkte) setEditingExercise(null)
