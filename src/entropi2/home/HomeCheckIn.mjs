@@ -34,7 +34,8 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     } finally { egen() }
   }
   // Kun det, der ventede, da Hjem åbnede; en fejl lige nu prøves først igen ved næste åbning.
-  const [retryOnOpen] = useState(() => sendStatus?.state === 'pending')
+  // Ordre 3633: også et fejlet gensend af en uge, der står som sendt (resend).
+  const [retryOnOpen] = useState(() => sendStatus?.state === 'pending' || sendStatus?.resend === true)
   const retried = useRef(false)
   useEffect(() => {
     if (!retryOnOpen || retried.current) return
