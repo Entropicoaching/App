@@ -4,11 +4,20 @@ import { calendarDay } from '../../calendarDate.js'
 
 // Ordre 2958: på selve stævnedagen åbner atleten stævnedagen fra Hjem, taster forsøg og sender dem til coachen.
 // Coachens forsøg læses fra meet_plans; klienten hentes først ved kald, aldrig ved import.
-export async function readMeetPlan({ athleteId, client } = {}) {
+// Ordre 3798 (3781): meet_plans har én række pr. atlet og ingen stævnedato. Flytter coachen
+// competition_date efter et stævne uden at rette planen, hører planen til det gamle stævne.
+// Er et tidligere stævne afholdt samme dag som eller efter planens sidste gem, vises ingen plan.
+export async function readMeetPlan({ athleteId, meetDate, client } = {}) {
   const database = client ?? (await import('../../supabase.js')).supabase
   const { data, error } = await database.from('meet_plans').select('*').eq('athlete_id', athleteId).maybeSingle()
   if (error) throw error
-  return data ?? null
+  if (!data || typeof meetDate !== 'string' || calendarDay(meetDate) !== meetDate) return data ?? null
+  const planDay = data.updated_at ? calendarDay(data.updated_at) : null
+  let query = database.from('meet_results').select('meet_date').eq('athlete_id', athleteId).lt('meet_date', meetDate)
+  if (planDay) query = query.gte('meet_date', planDay)
+  const { data: earlier, error: earlierError } = await query.limit(1)
+  if (earlierError) throw earlierError
+  return earlier?.length ? null : data
 }
 
 // Stævnedagen og afsenderen hentes først, når atleten åbner kortet, så Hjem ikke bliver tungere (bundleStoerrelse).
@@ -30,7 +39,7 @@ export default function HomeStaevnedag({ athlete, now, client, storage, readPlan
     let active = true
     setPlan({ athleteId, status: 'loading' })
     Promise.resolve().then(() => load()).then(
-      mod => Promise.resolve().then(() => readPlan({ athleteId, client })).then(
+      mod => Promise.resolve().then(() => readPlan({ athleteId, meetDate, client })).then(
         row => { if (active) setPlan({ athleteId, status: 'ready', row, mod }) },
         () => { if (active) setPlan({ athleteId, status: 'error', mod }) }),
       () => { if (active) setPlan({ athleteId, status: 'unloaded' }) })
