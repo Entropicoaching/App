@@ -92,8 +92,9 @@ export function createRestTimer(doc, clock = globalThis) {
     const exercise = exercises.find(ex => ex.id === row.exercise_id)
     const rest = parsePlannedRest(sessionPrescription(exercise).restSeconds)
     duration = rest.status === 'valid' ? rest.seconds : mainLiftName(exercise.name) ? 120 : 90
-    source.textContent = `Efter ${exercise.name || 'sættet'}. ` + (rest.status === 'valid' ? 'Programmets pause.'
-      : rest.status === 'invalid' ? 'Programmets pause kan ikke læses. Bruger standardpause.' : 'Standardpause.')
+    const time = `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}`
+    source.textContent = rest.status === 'valid' ? `Efter ${exercise.name || 'sættet'}: ${time} pause fra dit program.`
+      : `Standardpause ${time} (din coach har ikke sat en pause).`
     startedAt = at; deadline = at + duration * 1000; paused = null; signalled = false
   }
   return { node,

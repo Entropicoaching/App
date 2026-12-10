@@ -63,7 +63,7 @@ for (const [prescription, expected] of [
       assert.equal(f.rest().querySelector('[role="timer"]').getAttribute('aria-live'), 'off')
       assert.equal(f.rest().querySelector('[role="status"]').getAttribute('aria-live'), 'polite')
       if (prescription.restSeconds === 'bad' || prescription.restSeconds === -1)
-        assert.match(f.rest().textContent, /kan ikke læses.*standardpause/)
+        assert.match(f.rest().textContent, /Standardpause .*din coach har ikke sat en pause/)
       for (const label of ['Pause', 'Nulstil', '+30 s']) {
         const control = button(f.rest(), label)
         assert.equal(control.tagName, 'button'); assert.equal(control.getAttribute('type'), 'button')
