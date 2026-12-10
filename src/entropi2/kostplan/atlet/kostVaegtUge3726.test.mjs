@@ -43,7 +43,7 @@ test('3726 F1: mens vægten hentes, står der Henter vægt', async t => {
 
 test('3726 F1: klar viser vægt og snit', async t => {
   const klar = await vis(t, { weightStatus: { state: 'ready', athleteId } })
-  assert.match(klar.textContent, /Vægt: 80 kg\s+· Snit 7 dage: 80 kg/)
+  assert.match(klar.textContent, /Vægt: 80 kg \(i dag\)\s+· Snit 7 dage: 80 kg/)
 })
 
 test('3726 F1: uden status (ældre kaldere) er det som før', async t => {
@@ -60,4 +60,14 @@ test('3726 F2: to vejninger samme dag tælles én gang i ugens snit, ligesom i t
   // Nævneren er ugens snit af én vejning pr. dag (dagens laveste), altså 80 kg.
   assert.equal(enkelt.observedPct, -1 / 80 * 100)
   assert.equal(medDublet.observedPct, enkelt.observedPct)
+})
+
+test('3751: vægt ældre end i dag viser dato', async t => {
+  const gammel = await vis(t, { weightLogs: [{ athlete_id: athleteId, logged_at: '2026-11-08', weight: 79, created_at: '2026-11-08T07:00:00Z' }], weightStatus: { state: 'ready', athleteId } })
+  assert.match(gammel.textContent, /Vægt: 79 kg \(8\. nov\.\)/)
+})
+
+test('3751: vægt fra i dag viser "i dag"', async t => {
+  const idag = await vis(t, { weightStatus: { state: 'ready', athleteId } })
+  assert.match(idag.textContent, /Vægt: 80 kg \(i dag\)/)
 })
