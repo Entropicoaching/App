@@ -33,6 +33,8 @@ export function scenario(mode, tab, state = 'ready', extra = {}) {
     profileOwner: tab === 'profil' ? `${session.user.id}:${athlete.id}` : null,
   }
   if (state === 'empty') Object.assign(seed, { currentWeek: null, allWeeks: [], exerciseLogs: [], volumeLogs: [], fremgangLogs: [], messages: [], weightLogs: [], historicalMealLogs: [] })
+  // 3655: efter 3563/3596 venter Hjem paa hentet saetlog; vaerten har hentet ugens sæt (ingen hentning i static render).
+  if (state !== 'loading' && state !== 'error') seed.exerciseLogsStatus = { athleteId: seed.athlete.id, weekId: seed.currentWeek?.id, loading: false, error: false }
   // These are the real host loading/error states; do not invent per-tab error props.
   if (state === 'loading' || state === 'error') Object.assign(seed, { athlete: null, loading: true, loadError: state === 'error' })
   return { seed: { ...seed, ...extra }, props: { entropi2: true, role: mode === 'athlete' ? 'athlete' : 'coach', session,
