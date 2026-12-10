@@ -241,7 +241,7 @@ test('R2 kostfixture: sent terminalt svar får ikke en ny kalenderkontekst eller
   let release, entered
   const held = new Promise(resolve => { release = resolve }), waiting = new Promise(resolve => { entered = resolve })
   const client = nutritionClient(rows, { serverCap: 2, before: call => {
-    if (call.table === 'meal_logs' && call.range[0] === 4) { entered(); return held }
+    if (call.table === 'meal_logs' && call.range?.[0] === 4) { entered(); return held }
   } })
   const values = [], stop = startCoachNutritionRead({ enabled: true, client, readContext: context }, value => values.push(value))
   try {
@@ -274,7 +274,7 @@ test('R2 kostfixture: annullering på næste side standser senere sider, mål og
   let release, entered
   const held = new Promise(resolve => { release = resolve }), waiting = new Promise(resolve => { entered = resolve })
   const client = nutritionClient(rows, { serverCap: 2, before: call => {
-    if (call.table === 'meal_logs' && call.range[0] === 2) { entered(); return held }
+    if (call.table === 'meal_logs' && call.range?.[0] === 2) { entered(); return held }
   } })
   const values = [], stop = startCoachNutritionRead({ enabled: true, client, readContext: context }, value => values.push(value))
   try {
@@ -282,6 +282,6 @@ test('R2 kostfixture: annullering på næste side standser senere sider, mål og
     stop(); release()
     await flush()
     assert.deepEqual(values, [])
-    assert.deepEqual(client.calls.map(call => [call.table, call.range[0]]), [['meal_logs', 0], ['meal_logs', 2]])
+    assert.deepEqual(client.calls.map(call => [call.table, call.range?.[0]]), [['meal_logs', 0], ['meal_logs', 2]])
   } finally { stop(); release() }
 })

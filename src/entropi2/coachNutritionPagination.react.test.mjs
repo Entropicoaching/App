@@ -85,7 +85,7 @@ for (const failure of ['error', 'budget', 'overlap']) {
     const db = database(rows(failure === 'budget' ? 101 : 80), {
       serverCap: failure === 'budget' ? 1 : 37,
       response(call, data) {
-        if (broken && call.table === 'meal_logs' && call.range[0] === 37) {
+        if (broken && call.table === 'meal_logs' && call.range?.[0] === 37) {
           if (failure === 'error') return { data: null, error: { code: 'synthetic' } }
           if (failure === 'overlap') return { data: [meal(0, { date: '2026-11-01' })], error: null }
         }
@@ -120,7 +120,7 @@ for (const change of ['owner', 'day', 'roster', 'context', 'client', 'OFF', 'unm
     let release, held = false
     const wait = new Promise(resolve => { release = resolve })
     const old = database(rows(80), { serverCap: 37, before(call) {
-      if (!held && call.table === 'meal_logs' && call.range[0] === 37) { held = true; return wait }
+      if (!held && call.table === 'meal_logs' && call.range?.[0] === 37) { held = true; return wait }
     } })
     const next = database(rows(4)), initial = context()
     await withRoot(async ({ host, show, batch, unmount }) => {
@@ -155,7 +155,7 @@ for (const field of ['coachId', 'day', 'athleteIds']) {
     let release, held = false
     const wait = new Promise(resolve => { release = resolve }), readContext = context()
     const db = database(rows(80), { serverCap: 37, before(call) {
-      if (!held && call.table === 'meal_logs' && call.range[0] === 37) { held = true; return wait }
+      if (!held && call.table === 'meal_logs' && call.range?.[0] === 37) { held = true; return wait }
     } })
     await withRoot(async ({ show, batch }) => {
       try {

@@ -90,10 +90,11 @@ test('2695: sidste log for 8 dage siden giver datoen', async () => {
   assert.equal(kostlogTekst(null, today, '2026-10-25'), 'Ingen kostlog de seneste 7 dage (sidst 25/10)')
 })
 
-test('2695: fejl i det ekstra kald giver samme tekst som i dag', async () => {
+test('3739: fejl i det ekstra kald giver fejllinje, ikke Ingen kostlog endnu', async () => {
   const db = client([], '2026-10-25', true), batch = await readCoachNutrition(db.client, ctx)
-  assert.equal(batch.state, 'ready'); assert.equal(batch.complete, true); assert.equal(batch.lastBefore, undefined)
-  assert.equal(count(view(batch), 'Ingen kostlog endnu'), 1)
+  assert.equal(batch.state, 'error'); assert.equal(batch.complete, false)
+  const s = view(batch)
+  assert.match(s, /Prøv igen/); assert.doesNotMatch(s, /Ingen kostlog endnu/)
 })
 
 test('2695: med log i vinduet sker intet ekstra kald', async () => {

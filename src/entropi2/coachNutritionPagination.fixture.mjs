@@ -15,6 +15,8 @@ export function nutritionDatabase(rows = [], options = {}) {
       in(key, values) { call.filters.push([key, 'in', [...values]]); return q },
       gte(key, value) { call.filters.push([key, 'gte', value]); return q },
       lte(key, value) { call.filters.push([key, 'lte', value]); return q },
+      eq(key, value) { call.filters.push([key, 'eq', value]); return q },
+      lt(key, value) { call.filters.push([key, 'lt', value]); return q },
       order(key, { ascending = true } = {}) { call.orders.push([key, ascending]); return q },
       limit(cap) { call.cap = cap; return q },
       range(from, through) { call.range = [from, through]; return q },
@@ -25,7 +27,8 @@ export function nutritionDatabase(rows = [], options = {}) {
           if (options.errorTable === table) return { error: { code: '42501' }, data: null }
           if (options.malformedTable === table) return { error: null, data: null }
           const selected = (table === 'meal_logs' ? rows : goals).filter(row => call.filters.every(([key, op, value]) =>
-            op === 'in' ? value.includes(row[key]) : op === 'gte' ? row[key] >= value : row[key] <= value))
+            op === 'in' ? value.includes(row[key]) : op === 'gte' ? row[key] >= value : op === 'eq' ? row[key] === value
+              : op === 'lt' ? row[key] < value : row[key] <= value))
             .sort((a, b) => {
               for (const [key, ascending] of call.orders) {
                 const diff = a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0
