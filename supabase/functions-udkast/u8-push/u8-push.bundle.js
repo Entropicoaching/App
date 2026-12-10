@@ -332,13 +332,20 @@ function todayItems({ weight, readiness, training, meal }, { passKort = false } 
 		done: (Number.isFinite(meal.planLogged) ? meal.planLogged : meal.today) >= (Number.isSafeInteger(meal.planned) && meal.planned > 0 ? meal.planned : 1),
 		free: meal.free > 0 ? meal.free : 0
 	});
+	else if (meal && meal.status === "error") items.push({
+		key: "meal",
+		done: false,
+		error: true
+	});
 	const missing = items.filter((item) => !item.done).map((item) => item.key);
 	const done = items.filter((item) => item.done).map((item) => item.key);
+	const known = items.filter((item) => !item.done && !item.error).map((item) => item.key);
+	const lastLine = items.some((item) => item.error) ? "Mad kunne ikke hentes" : meal?.status === "ready" && meal.partial === true ? "Mad er kun delvist logget" : openTraining ? "Resten er logget i dag" : "Alt er logget i dag";
 	return {
 		items,
 		missing,
 		done,
-		headline: !items.length ? null : missing.length ? `Mangler i dag: ${joinDanish(missing.map((key) => names[key]))}` : openTraining ? "Resten er logget i dag" : "Alt er logget i dag",
+		headline: !items.length ? null : known.length ? `Mangler i dag: ${joinDanish(known.map((key) => names[key]))}` : lastLine,
 		doneLine: done.length && missing.length ? `Klaret: ${joinDanish(done.map((key) => names[key]))}` : null,
 		free: items.find((item) => item.key === "meal")?.free ?? 0
 	};

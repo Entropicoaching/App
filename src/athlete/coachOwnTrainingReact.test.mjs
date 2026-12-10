@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { loadViews, seed, begin, session, ownAthlete, otherAthlete } from './coachOwnTrainingFixture.mjs'
+import { loadViews, seed, begin, session, ownAthlete, otherAthlete, week } from './coachOwnTrainingFixture.mjs'
 
 const { default: AthleteView, dispose } = await loadViews({ realReact: true })
 test.after(dispose)
@@ -13,7 +13,8 @@ globalThis.Date = class extends NativeDate {
 }
 test.after(() => { globalThis.Date = NativeDate })
 const html = (athlete, requestedTab = 'hjem', extra = {}) => {
-  seed({ athlete, requestedTab }); begin()
+  // 3885: sætloggen er hentet (3596); ellers står Start låst som 'Henter dine sæt'.
+  seed({ athlete, requestedTab, exerciseLogsStatus: { athleteId: athlete.id, weekId: week.id, loading: false, error: false } }); begin()
   return renderToStaticMarkup(h(AthleteView, { role: 'coach', session, coachAthleteId: athlete.id,
     onExitPreview() {}, ...extra }))
 }

@@ -7,7 +7,8 @@ import { loadViews, seed, render, named, nodes, session, ownAthlete, otherAthlet
 const { default: AthleteView, dispose } = await loadViews()
 test.after(dispose)
 const homeFor = (athlete, extra = {}, state = {}) => {
-  seed({ athlete, ...state })
+  // 3885: sætloggen er hentet (3596); ellers står Start låst som 'Henter dine sæt'.
+  seed({ athlete, exerciseLogsStatus: { athleteId: athlete.id, weekId: week.id, loading: false, error: false }, ...state })
   const view = render(AthleteView, { role: 'coach', session,
     coachAthleteId: athlete.id, onExitPreview() {}, ...extra })
   const wrapper = named(view, 'HomeSession')

@@ -184,9 +184,8 @@ test('normal mounted reference editor preserves silent-reply reservation, typed 
       await ui.invoke(d, 'onToggle', { currentTarget: { open: false } })
       await ui.invoke(d, 'onToggle', { currentTarget: { open: true } })
       assert.equal(storage.data.get(key), bytes)
-      await ui.click('Kontrollér aktivering igen')
-      await ui.wait(() => ui.find('button', 'Aktivér for atleten')?.getAttribute('disabled') === null)
-      await ui.click('Aktivér for atleten')
+      // 3718: Aktivér igen kontrollerer først og sender så samme operation, i ét tryk.
+      await ui.click('Aktivér igen')
       assert.deepEqual(await counts(f), [1, 1, 1, 0])
       const retried = f.calls.filter(c => c.payload)
       for (const old of original) assert.equal(retried.filter(c => c.table === old.table).every(c => JSON.stringify(c.payload) === JSON.stringify(old.payload)), true)
