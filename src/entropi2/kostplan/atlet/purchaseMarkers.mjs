@@ -228,8 +228,12 @@ export function openPurchaseMarkers({ athleteId, today, result, evidence, storag
         bought = new Set(value.bought)
       } else if (weekStart(checkedScope[1]) === weekStart(today) && sameOverlap(checkedScope, scope, result, today)) {
         // Behold afkrydsningen på de ingredienser, der stadig er på listen.
+        // Stiger grambehovet efter afkrydsning, er det købte ikke nok, og varen står igen som ikke købt.
         const now = new Map(result.items.map((item, index) => [item.key, index]))
-        bought = new Set(value.bought.map(i => now.get(checkedScope[4][i][0])).filter(i => i !== undefined))
+        bought = new Set(value.bought.flatMap(i => {
+          const [k, g] = checkedScope[4][i], at = now.get(k)
+          return at === undefined || Number(result.items[at].grams) > Number(g) ? [] : [at]
+        }))
       }
     }
     persistent = true

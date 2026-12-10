@@ -114,6 +114,9 @@ export function coachPlanView(h, snapshot, actions) {
     h('h3', null, 'Dagsplan til gennemgang'),
     h('p', null, 'Gennemgå fødevarer og portioner før gemning.'),
     s.gramFeedback && h('p', { role: 'status', 'aria-live': 'polite' }, s.gramFeedback.message),
+    // 3854 valg A: planens sum ligger inden for 5 % af målet; vis begge tal, så 156 mod 160 ikke ser ud som en fejl.
+    s.totals && s.planTargets && Math.round(s.totals.protein) !== Math.round(s.planTargets.protein)
+      && h('p', { role: 'status' }, `Plan ${format(s.totals.protein)} g, dit mål ${format(s.planTargets.protein)} g`),
     s.planTargets ? h('div', { style: { overflowX: 'auto' } }, h('table', { style: { width: '100%', textAlign: 'left' } },
       h('caption', null, 'Dagens plan og mål'),
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Indhold'), h('th', { scope: 'col' }, 'Plan'), h('th', { scope: 'col' }, 'Mål'),

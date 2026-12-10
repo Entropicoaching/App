@@ -312,6 +312,12 @@ export function createCoachPlan(options = {}) {
             publishedVersion: version, message: 'Den gemte kladde svarer allerede til atletens aktive plan.' })
           return false
         }
+        // 3854: en plan med startdato i fortiden bliver aldrig aktiv for den dato; sig det ærligt.
+        const today = options.today
+        if (result.state === 'ready' && typeof today === 'string' && typeof date === 'string' && date < today) {
+          publish({ busy: null, error: 'Startdatoen ligger i fortiden. Vælg i dag eller senere.' })
+          return false
+        }
         if (result.state !== 'ready') {
           publish({ busy: null, canPublish: false, activationState: 'unavailable',
             activationError: 'Aktivering er ikke tilgængelig: kostplanens tabeller mangler. Den lokale kladde er bevaret.' })
