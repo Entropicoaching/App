@@ -22,6 +22,7 @@ import { danskFejl } from '../danskFejl.js'
 import { guideGennemfoert, huskGuide } from './guideHuskLokalt.mjs'
 import { guideKontekstFraAtlet, isLastOnboardingGuideStep } from '../athleteOnboardingGuide.js'
 import { runGuardedRead } from '../athleteReadGuard.js'
+import { meldLaesefejl, ryddLaesefejl } from '../entropi2/analysis/laesefejl.mjs'
 import { bagPort } from './laesPort.mjs'
 import { clearReadinessDraft } from '../readinessDraft.js'
 import { loadRestPause } from '../restPause.js'
@@ -387,6 +388,9 @@ export function lavLaesninger({
       () => hentAlleSider((fra, til) => fremgangLogsQuery(supabase, athleteId, { fra, til })),
       onReadError('Fremgang', athleteId),
     )
+    // Ordre 3627: fejlen og nyt forsøg når Udvikling uden om værten; meldes før loading slutter.
+    if (ok) ryddLaesefejl('fremgang', athleteId)
+    else meldLaesefejl('fremgang', athleteId, () => fetchFremgangLogs(athleteId))
     setFremgangLoading(false)
     if (!ok) return
     setFremgangLogs(fremgangLogsKronologisk(data))
@@ -439,7 +443,9 @@ export function lavLaesninger({
         .order('meet_date', { ascending: false }),
       onReadError('Stævneresultater', athleteId),
     )
-    if (!ok) return
+    // Ordre 3627: som fetchFremgangLogs; Stævner i Udvikling viser fejlen med nyt forsøg.
+    if (!ok) return meldLaesefejl('staevner', athleteId, () => fetchMeetResults(athleteId))
+    ryddLaesefejl('staevner', athleteId)
     setMeetResults(data || [])
   }
 
