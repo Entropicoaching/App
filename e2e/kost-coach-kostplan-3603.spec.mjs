@@ -1,3 +1,4 @@
+// ORDRE 3718: efter fejlet godkendelse siger status ikke "kontrollen fejlede", og kun Aktivér igen vises.
 // ORDRE 3657: fejler godkendelsen, viser coachen en dansk besked og Aktivér igen; genforsøget (dobbelttryk) giver én godkendelse uden ekstra version, og atleten ser planen.
 // ORDRE 3603: coachen laver kladde med min og max, kontrollerer igen og aktiverer (dobbelttryk giver en aktivering); atleten ser planen i Kost. Bygget paa 2512.
 // ORDRE 2512 (forlaeg): coachen retter en sendt dag ("Ret denne dag", ét måltid byttes, kcal ændres, Aktivér), og atleten ser den rettede dag i Kost i dag.
@@ -62,22 +63,21 @@ try {
       await c.getByRole('button', { name: 'Gem som kladde' }).click(); await c.getByText(/[Kk]ladde gemt/).first().waitFor()
       const plansFoer = mock.table('kostplan_v1_approvals').length
       if (navn === 'fejl') {
-        // To godkendelser rammer en injiceret fejl: aktiveringen bliver uafklaret og Kontrollér aktivering igen vises.
+        // To godkendelser rammer en injiceret fejl: aktiveringen bliver uafklaret, og kun Aktivér igen vises (3718).
         await fault({ pathPrefix: '/rest/v1/kostplan_v1_approvals', method: 'POST', times: 2 })
         const versionerFoer = versionerFor(mock, s.today).length
         await c.getByRole('button', { name: 'Aktivér for atleten' }).click()
-        const igen = c.getByRole('button', { name: 'Kontrollér aktivering igen' })
-        await igen.waitFor(); krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: ingen godkendelse efter fejl')
-        await igen.click(); await c.waitForTimeout(3000)
+        await c.getByRole('button', { name: 'Aktivér igen', exact: true }).waitFor()
+        krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: ingen godkendelse efter fejl')
         const efter = (await c.locator('section[aria-label="Coachens kostplan"]').innerText()).replace(/\s+/g, ' ')
-        console.log(JSON.stringify({ tema: navn, godkendelserEfterKontrol: mock.table('kostplan_v1_approvals').length - plansFoer, aktiveret: /Planen er aktiveret/.test(efter), afventer: /uafklaret/.test(efter), knapIgenStadig: await igen.count() }))
-        // Intet er godkendt, så kontrollen kan ikke bekræfte noget; planen forbliver uafklaret og låst.
-        krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: kontrollen må ikke skabe en godkendelse')
+        const kontrol = await c.getByRole('button', { name: 'Kontrollér aktivering igen' }).count(), foerste = await c.getByRole('button', { name: 'Aktivér for atleten' }).count()
+        console.log(JSON.stringify({ tema: navn, efterFejl: efter.slice(0, 600), kontrol, foerste }))
+        // 3718: kontrollen virkede, kun godkendelsen fejlede; én genforsøgsknap ad gangen.
+        krav(!/kontrollen fejlede/.test(efter) && /godkendelsen blev ikke bekræftet/.test(efter), `fejl: status skal sige at godkendelsen fejlede: ${efter.slice(0, 300)}`)
+        krav(kontrol === 0 && foerste === 0, `fejl: kun Aktivér igen må vises, fik Kontrollér ${kontrol} og Aktivér for atleten ${foerste}`)
         krav(/uafklaret/.test(efter) && !/Planen er aktiveret/.test(efter), `fejl: aktiveringen skal stå uafklaret: ${efter.slice(0, 300)}`)
-        krav(await igen.count() > 0, 'fejl: Kontrollér aktivering igen skal stadig kunne trykkes')
         // 3657: dansk besked og Aktivér igen med samme kladde. Det første genforsøg fejler også.
         krav(/Aktiveringen fejlede/.test(efter), `fejl: dansk besked om fejlet aktivering mangler: ${efter.slice(0, 300)}`)
-        console.log(JSON.stringify({ tema: navn, efterKontrol: efter.slice(0, 600) }))
         const aktiverIgen = c.getByRole('button', { name: 'Aktivér igen', exact: true })
         await aktiverIgen.click(); await c.waitForTimeout(3000)
         await aktiverIgen.waitFor(); krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: andet fejlede forsøg må ikke give en godkendelse')

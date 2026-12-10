@@ -133,7 +133,8 @@ if (!vm.SourceTextModule) {
      else assert.equal(reopened.snapshot().publishedVersion, reopened.snapshot().version)
      assert.deepEqual(f.calls.filter(c => c.payload), attempts)
     } finally { stop() }
-    if (lost !== names[2]) { await ui.click('Kontrollér aktivering igen'); await ready(ui); await ui.click('Aktivér for atleten'); await ui.wait(() => ui.host.textContent.includes('bekræftede aktive plan')) }
+    // 3718: one retry button at a time; Aktivér igen rechecks the server before resending the same operation.
+    if (lost !== names[2]) { assert.equal(ui.host.querySelectorAll('button').some(n => n.textContent === 'Kontrollér aktivering igen'), false); await ui.click('Aktivér igen'); await ui.wait(() => ui.host.textContent.includes('bekræftede aktive plan')) }
     const writes = f.calls.filter(c => c.payload)
     for (const original of attempts) assert.ok(writes.filter(c => c.table === original.table).every(c => JSON.stringify(c.payload) === JSON.stringify(original.payload)))
    })
