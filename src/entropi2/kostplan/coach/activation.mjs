@@ -26,7 +26,7 @@ export async function readActivationState({ client, athleteId, date }) {
 // does not create a second session; hermetic tests always inject a synthetic one.
 export const productionClient = async () => (await import('../../../supabase.js')).supabase
 
-export function startPlanActivation({ controller, athleteId, date, client, loadClient = productionClient }) {
+export function startPlanActivation({ controller, athleteId, date, client, loadClient = productionClient, onConfirmed }) {
   let current = true
   controller.setActivationAdapter(null)
   Promise.resolve().then(async () => {
@@ -48,7 +48,10 @@ export function startPlanActivation({ controller, athleteId, date, client, loadC
     }
     if (current) {
       controller.setActivationAdapter(session.adapter)
+      const wasPending = controller.snapshot().activationPending
       await controller.checkActivation()
+      // A lost activation answer confirmed by the recheck changes the active plan.
+      if (current && wasPending && !controller.snapshot().activationPending) onConfirmed?.()
     }
   }).catch(() => {
     if (current) controller.setActivationAdapter(null, 'Aktivering kunne ikke kontrolleres. Den lokale kladde virker stadig. Prøv kontrollen igen.')
@@ -56,10 +59,10 @@ export function startPlanActivation({ controller, athleteId, date, client, loadC
   return () => { current = false; controller.setActivationAdapter(null) }
 }
 
-export default function PlanActivation({ controller, athleteId, date, client, loadClient }) {
+export default function PlanActivation({ controller, athleteId, date, client, loadClient, onActivated }) {
   const [attempt, setAttempt] = useState(0)
   const snapshot = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot)
-  useEffect(() => startPlanActivation({ controller, athleteId, date, client, loadClient }),
+  useEffect(() => startPlanActivation({ controller, athleteId, date, client, loadClient, onConfirmed: onActivated }),
     [controller, athleteId, date, client, loadClient, attempt])
   return snapshot.activationError || snapshot.activationPending ? h('button', { type: 'button', disabled: Boolean(snapshot.busy), style: { minHeight: 44 },
     onClick: () => setAttempt(value => value + 1) }, 'Kontrollér aktivering igen') : null
