@@ -87,7 +87,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     if (!validDraft(draft)) return setState({ ...state, status: 'invalid' })
     if (!rowFromDraft(athleteId, weekStart, draft)) return setState({ ...state, status: 'send-empty' })
     const saved = saveDraft(draftStorageKey, draft, storage)
-    setState({ ...state, suggested: saved ? [] : suggested, status: 'sending' })
+    setState({ ...state, suggested: saved ? [] : suggested, status: 'sending', localSaved: saved })
     let result
     try { result = await send(draft) } catch { result = { state: 'error' } }
     // Ordre 3198 (F32): en tom kladde er ikke et fejlet Send.
@@ -144,6 +144,10 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
               : prefilled.length ? 'Forslag fra din dagsform. Svar på resten, og send til din coach.'
                 : suggested.length ? 'Forslag fra sidste uges lokale kladde. Tjek svarene, og bekræft med ét tryk for at gemme dem for denne uge.'
                   : 'Ingen kladde gemt endnu.'
+  // Ordre 3631: fejlede både kladden på enheden og Send, findes svarene kun i formen; sig ikke "gemt".
+  const statusText = status === 'send-failed' && state.localSaved === false
+    ? 'Ikke sendt, og dine svar kunne ikke gemmes på denne enhed. De står kun her, mens formularen er åben. Tryk Send til coach igen.'
+    : message
   const suggestionText = prefilled.length ? 'Forslag kommer fra din dagsform denne uge. Ret dem, hvis ugen føltes anderledes.'
     : 'Forslag vises kun, hvis sidste uges kladde findes på denne enhed.'
   const pasFact = facts.find(fact => fact.startsWith('Pas:'))
@@ -170,7 +174,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
           })))),
       label('comment', 'Kommentar', `Valgfrit · højst ${COMMENT_LIMIT} tegn.`,
         h('textarea', { ...inputProps('comment'), maxLength: COMMENT_LIMIT, rows: 4 })),
-      h('p', { role: 'status', 'aria-live': 'polite', style: styles.text }, message),
+      h('p', { role: 'status', 'aria-live': 'polite', style: styles.text }, statusText),
       send ? h('div', { style: styles.actions },
         h('button', { type: 'submit', style: { ...styles.button, ...styles.primary }, disabled: status === 'sending' }, 'Send til coach'),
         h('button', { type: 'button', style: { ...styles.button, ...styles.small }, onClick: submit }, saveLabel),
