@@ -16,7 +16,7 @@ export function install(lineEnding) {
         const base = specifier.split('/').at(-1)
         if (files.includes(base)) return { url: moduleURL(base).href, shortCircuit: true }
         if (['../athleteShared.js', './CountdownRing.jsx', '../coachRyd.mjs', '../supabase.js',
-          '../dashboardShared.js', '../coachFremgang.js', './coachKonstanter.js', './hubSektioner.jsx'].includes(specifier))
+          '../dashboardShared.js', '../coachFremgang.js', './coachKonstanter.js', './hubSektioner.jsx', '../calendarDate.js'].includes(specifier))
           return { url: new URL('mob4Stubs.mjs', root).href, shortCircuit: true }
         throw Error('Forbidden synthetic import: ' + specifier)
       }

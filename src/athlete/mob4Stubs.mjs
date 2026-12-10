@@ -12,3 +12,6 @@ export const ferieBadgeLabel = () => ''
 export const HUB_SECTIONS = []
 export function ProfileActions() { return null }
 export function CoachFold({ children }) { return createElement('div', null, children) }
+// Ordre 3650: ProfilHoved henter styrkevinduets dato fra calendarDate.js (3491).
+export const calendarDay = () => '2026-01-01'
+export const addCalendarDays = day => day
