@@ -344,13 +344,21 @@ export function lavAtletHandlinger({
           }
         }
       }
-      await fetchMeetResults(selectedAthlete.id)
-      await fetchAthletePRs(selectedAthlete.id)
+      // Ordre 3574 (3534 TJEK): en kastet fejl i hentningen efter et gemt resultat er ikke en afbrudt gemning.
+      // Formularen lukkes, beskeden siger at resultatet er gemt, og listerne hentes igen om lidt.
+      const hentLister = async () => { await fetchMeetResults(selectedAthlete.id); await fetchAthletePRs(selectedAthlete.id) }
+      let listeFejl = false
+      try { await hentLister() } catch {
+        listeFejl = true
+        setTimeout(() => { hentLister().catch(() => {}) }, 3000)
+      }
       setMeetResultForm(null)
       const navne = { squat: 'squat', bench: 'bænkpres', deadlift: 'dødløft' }
       const udenTotal = tomme.length ? `uden total, fordi ${tomme.map(k => navne[k]).join(' og ')} mangler` : ''
       if (mangler.length) {
-        showFlash(`Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}, men ${mangler.join(' og ')} blev ikke opdateret. Ret det på profilen.`, 'error')
+        showFlash(`Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}, men ${mangler.join(' og ')} blev ikke opdateret. Ret det på profilen.${listeFejl ? ' Listen kunne ikke hentes lige nu og hentes igen om lidt.' : ''}`, 'error')
+      } else if (listeFejl) {
+        showFlash(`Resultatet er gemt${udenTotal ? ' ' + udenTotal : ''}, men listen kunne ikke hentes lige nu. Den hentes igen om lidt.`, 'error')
       } else if (udenTotal) showFlash(`Stævneresultat registreret ${udenTotal}.`, 'success')
       else showFlash('Stævneresultat registreret', 'success')
     } catch {
