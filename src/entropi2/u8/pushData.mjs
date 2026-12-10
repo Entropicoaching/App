@@ -50,16 +50,30 @@ export async function enablePush({ client, registration, notification, publicKey
     subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
     const row = subscriptionRow(subscription, userAgent)
     if (!row) return 'error'
-    // Slet og indsæt i stedet for upsert: rækken får et nyt created_at, og edge-funktionen sender
-    // kun til den nyeste tilmelding af en telefon. Så vinder den, der sidst slog til (delt telefon).
-    const old = await client.from(SUBSCRIPTIONS).delete().eq('endpoint', row.endpoint)
-    if (old?.error) return 'error'
-    const saved = await client.from(SUBSCRIPTIONS).insert(row)
-    if (saved?.error) return 'error'
-    const prefs = await client.from(PREFERENCES).upsert({ remind_at: time, reminders_on: true, replies_on: true }, { onConflict: 'user_id' })
+    if (!(await saveSubscription(client, row))) return 'error'
+    // replies_on sendes ikke med: første gang giver kolonnens default true, og ved genaktivering
+    // beholder atleten sit eget valg om svar.
+    const prefs = await client.from(PREFERENCES).upsert({ remind_at: time, reminders_on: true }, { onConflict: 'user_id' })
     if (prefs?.error) return 'error'
     return 'on'
   } catch { return 'error' }
+}
+
+// Indsæt først; den gamle række slettes aldrig, før vi ved, at den nye kan gemmes.
+// Unik-konflikt (23505) betyder, at egen række for telefonen findes. Så slettes og indsættes den,
+// så rækken får et nyt created_at: edge-funktionen sender kun til den nyeste tilmelding af en
+// telefon, og den der sidst slog til, vinder (delt telefon). created_at kan ikke opdateres af
+// authenticated. Fejler indsættelsen efter sletningen, prøves den én gang til, så rækken genskabes.
+async function saveSubscription(client, row) {
+  const first = await client.from(SUBSCRIPTIONS).insert(row)
+  if (!first?.error) return true
+  if (first.error.code !== '23505') return false
+  const old = await client.from(SUBSCRIPTIONS).delete().eq('endpoint', row.endpoint)
+  if (old?.error) return false
+  const saved = await client.from(SUBSCRIPTIONS).insert(row)
+  if (!saved?.error) return true
+  await client.from(SUBSCRIPTIONS).insert(row)
+  return false
 }
 
 export async function saveTime({ client, time } = {}) {

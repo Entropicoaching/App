@@ -77,7 +77,9 @@ test('U8 2/4: kortets tilstand; uden opsætning er der intet kort', () => {
 })
 
 // Syntetisk klient: kun det, U8 bruger (select, limit, upsert, delete().eq, functions.invoke).
-function fakeClient({ missing = [], key = PUBLIC_KEY, functionError = false, failOn = null } = {}) {
+// Som i databasen: unique (user_id, endpoint) giver 23505, og præferencerne får kolonnernes default.
+// failOn kan være en liste; failCount fejler kun de første n kald af den slags.
+function fakeClient({ missing = [], key = PUBLIC_KEY, functionError = false, failOn = null, failCount = Infinity } = {}) {
   const db = { push_subscriptions_v1: [], push_preferences_v1: [] }
   const calls = []
   const client = {
@@ -91,13 +93,16 @@ function fakeClient({ missing = [], key = PUBLIC_KEY, functionError = false, fai
       const run = async () => {
         calls.push([q.op, table, q.options?.onConflict ?? null])
         if (missing.includes(table)) return { data: null, error: { code: 'PGRST205', message: `Could not find the table 'public.${table}'` } }
-        if (failOn === `${q.op}:${table}`) return { data: null, error: { code: '42501', message: 'nej' } }
         const rows = db[table]
+        const unique = q.op === 'insert' && table === 'push_subscriptions_v1' && rows.some(r => r.endpoint === q.payload.endpoint)
+        if (unique) return { data: null, error: { code: '23505', message: 'duplicate key value' } }
+        if ([failOn].flat().includes(`${q.op}:${table}`) && failCount-- > 0) return { data: null, error: { code: '42501', message: 'nej' } }
         if (q.op === 'insert') { rows.push({ ...q.payload }); return { data: null, error: null } }
         if (q.op === 'upsert') {
           const key = table === 'push_subscriptions_v1' ? 'endpoint' : null
           const hit = key ? rows.find(r => r[key] === q.payload[key]) : rows[0]
-          if (hit) Object.assign(hit, q.payload); else rows.push({ ...q.payload })
+          const defaults = table === 'push_preferences_v1' ? { remind_at: '19:00', reminders_on: true, replies_on: true } : {}
+          if (hit) Object.assign(hit, q.payload); else rows.push({ ...defaults, ...q.payload })
           return { data: null, error: null }
         }
         if (q.op === 'delete') {
@@ -148,11 +153,14 @@ test('U8 2/4: ét tryk slår til: tilladelse, abonnement med nøglen, egen rækk
   assert.deepEqual(phone.log, ['ask', ['subscribe', true, 65]])
   assert.deepEqual(f.db.push_subscriptions_v1, [{ endpoint: SUB.endpoint, p256dh: SUB.keys.p256dh, auth: SUB.keys.auth, user_agent: 'syntetisk' }])
   assert.deepEqual(f.db.push_preferences_v1, [{ remind_at: '07:30', reminders_on: true, replies_on: true }])
-  // Slet og indsæt, så tilmeldingen bliver den nyeste for telefonen; tidspunktet er en upsert.
+  // Første gang: kun indsæt, ingen sletning; tidspunktet er en upsert.
   assert.deepEqual(f.calls.filter(c => c[0] !== 'select').map(c => c.slice(0, 2)),
-    [['delete', 'push_subscriptions_v1'], ['insert', 'push_subscriptions_v1'], ['upsert', 'push_preferences_v1']])
-  // Igen: samme række, ingen ny afmelding.
+    [['insert', 'push_subscriptions_v1'], ['upsert', 'push_preferences_v1']])
+  // Igen: egen række findes (23505), så slet og indsæt, så tilmeldingen bliver den nyeste for telefonen.
+  f.calls.length = 0
   assert.equal(await enablePush({ client: f.client, ...phone, notification: { permission: 'granted' }, publicKey: PUBLIC_KEY }), 'on')
+  assert.deepEqual(f.calls.filter(c => c[0] !== 'select').map(c => c.slice(0, 2)),
+    [['insert', 'push_subscriptions_v1'], ['delete', 'push_subscriptions_v1'], ['insert', 'push_subscriptions_v1'], ['upsert', 'push_preferences_v1']])
   assert.equal(f.db.push_subscriptions_v1.length, 1)
   assert.equal(phone.log.filter(x => x === 'unsubscribe').length, 0)
 })
@@ -169,6 +177,29 @@ test('U8 2/4: nej til tilladelse gemmer intet; gammel nøgle erstattes; forkert 
   const failing = fakeClient({ failOn: 'insert:push_subscriptions_v1' })
   assert.equal(await enablePush({ client: failing.client, ...fakePhone({ permission: 'granted' }), publicKey: PUBLIC_KEY }), 'error')
   assert.deepEqual(failing.db.push_preferences_v1, [])
+})
+
+test('U8 3392: insert-fejl efterlader det gamle abonnement; genaktivering bevarer replies_on false', async () => {
+  const oldRow = { endpoint: SUB.endpoint, p256dh: 'gammel', auth: 'gammel', user_agent: 'gammel' }
+  // Fejl i første indsættelse: intet slettes, den gamle række står.
+  const failing = fakeClient({ failOn: 'insert:push_subscriptions_v1' })
+  failing.db.push_subscriptions_v1.push({ ...oldRow, endpoint: 'https://push.example.test/anden' })
+  assert.equal(await enablePush({ client: failing.client, ...fakePhone({ permission: 'granted' }), publicKey: PUBLIC_KEY }), 'error')
+  assert.deepEqual(failing.db.push_subscriptions_v1, [{ ...oldRow, endpoint: 'https://push.example.test/anden' }])
+  assert.equal(failing.calls.some(c => c[0] === 'delete'), false)
+  // Egen række findes, og indsættelsen efter sletningen fejler én gang: rækken genskabes.
+  const flaky = fakeClient({ failOn: 'insert:push_subscriptions_v1', failCount: 1 })
+  flaky.db.push_subscriptions_v1.push({ ...oldRow })
+  assert.equal(await enablePush({ client: flaky.client, ...fakePhone({ permission: 'granted' }), publicKey: PUBLIC_KEY }), 'error')
+  assert.equal(flaky.db.push_subscriptions_v1.length, 1)
+  assert.equal(flaky.db.push_subscriptions_v1[0].endpoint, SUB.endpoint)
+  // Atleten har slået svar fra; slår påmindelser til igen: replies_on forbliver false.
+  const f = fakeClient(), phone = fakePhone({ permission: 'granted' })
+  f.db.push_preferences_v1.push({ remind_at: '19:00', reminders_on: false, replies_on: false })
+  assert.equal(await enablePush({ client: f.client, ...phone, publicKey: PUBLIC_KEY, time: '07:30' }), 'on')
+  assert.deepEqual(f.db.push_preferences_v1, [{ remind_at: '07:30', reminders_on: true, replies_on: false }])
+  const prefsCall = f.calls.find(c => c[0] === 'upsert' && c[1] === 'push_preferences_v1')
+  assert.deepEqual(prefsCall, ['upsert', 'push_preferences_v1', 'user_id'])
 })
 
 test('U8 2/4: skift tidspunkt og slå fra; rækken slettes før telefonen afmeldes', async () => {
