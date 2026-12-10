@@ -239,13 +239,13 @@ export function lavProgramHandlinger({
     showFlash(coachTabCleanup ? `${hvad} blev ikke gemt. Prøv igen.` : `Kunne ikke gemme ${hvad.toLowerCase()}: ${error.message}`, 'error')
   }
 
-  // 3598: ugenummeret skal være et helt tal fra 1 og op, som ingen anden uge bruger.
+  // 3598: ugenummeret skal være et helt tal fra 1 og op, som ingen anden uge bruger (højst 2147483647).
   // Ellers gemmes intet, og coachen får én besked.
   function gyldigtUgenummer(raw, ownId = null) {
     const text = String(raw ?? '').trim()
     const num = /^\d+$/.test(text) ? Number(text) : NaN
-    if (Number.isSafeInteger(num) && num >= 1 && !weeks.some(w => w.id !== ownId && Number(w.week_number) === num)) return num
-    showFlash('Ugenummeret skal være et helt tal fra 1 og op, som ikke er brugt.', 'error')
+    if (Number.isSafeInteger(num) && num >= 1 && num <= 2147483647 && !weeks.some(w => w.id !== ownId && Number(w.week_number) === num)) return num
+    showFlash('Ugenummeret skal være et helt tal fra 1 til 2147483647, som ikke er brugt.', 'error')
     return null
   }
 
@@ -488,7 +488,9 @@ export function lavProgramHandlinger({
     }))
     const { error } = rows.length ? await supabase.from('exercises').insert(rows) : { error: null }
     if (error) {
-      const { error: sletFejl } = await supabase.from('sessions').delete().eq('id', newSession.id)
+      // 3743: 0 slettede rækker (fx afvist af adgangsregler) tæller ikke som slettet.
+      const { data: slettet, error: sletError } = await supabase.from('sessions').delete().eq('id', newSession.id).select('id')
+      const sletFejl = sletError || (Array.isArray(slettet) && slettet.length === 0)
       if (sletFejl) halvtKopieretPas.set(halvKey, newSession.id)
       showFlash(sletFejl
         ? 'Passet blev kun oprettet uden øvelser. Prøv igen, så fyldes samme pas.'
