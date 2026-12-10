@@ -18,6 +18,8 @@ function ActiveProfileGoals(props) {
     const values = athleteGoals(props.athlete)
     return { phase: 'loading', values, draft: goalDraft(values), localFields: [], errors: {}, message: '', pending: false }
   })
+  // Ordre 3816: ny athlete-reference med samme mål må ikke kassere et ugemt udkast.
+  const athleteKey = JSON.stringify([props.athlete.id, props.athlete.user_id, athleteGoals(props.athlete)])
   useEffect(() => {
     const instance = createProfileGoals({ enabled: true, athlete: props.athlete,
       storage: () => props.storage ? props.storage() : globalThis.localStorage,
@@ -33,7 +35,7 @@ function ActiveProfileGoals(props) {
     const unsubscribe = instance?.subscribe(() => setState(instance.snapshot()))
     instance?.refresh()
     return () => { unsubscribe?.(); instance?.dispose(); controller.current = null }
-  }, [props.ownerId, props.athlete, props.storage])
+  }, [props.ownerId, athleteKey, props.storage])
   return h(ProfileGoalsView, { state,
     onChange: (key, value) => controller.current?.change(key, value),
     onSave: () => controller.current?.save(), onReset: () => controller.current?.reset(),
