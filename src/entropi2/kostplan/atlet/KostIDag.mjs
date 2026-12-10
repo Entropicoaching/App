@@ -276,9 +276,15 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     fjernRef.current = null
     setNote({ text: `Sætter ${navn} tilbage…` })
     let ok = false
+    const foer = new Set(readMealQueue(athleteId).map(item => item.id))
     try {
       ok = planMeal && controller?.markEaten ? await controller.markEaten(planMeal) === true : await tracker.log(row, `kost-i-dag-fortryd-fjern:${date}:${Date.now()}`) === true
     } catch { ok = false }
+    // 3747: uden net ligger måltidet nu på telefonen; "Log det igen" ville give det to gange.
+    if (!ok && readMealQueue(athleteId).some(item => !foer.has(item.id))) {
+      if (alive.current) setNote({ koe: true, text: `${navn} er gemt på telefonen og sendes, når der er net.`, retry: sendKoe })
+      return
+    }
     if (alive.current) setNote(ok ? { text: `${navn} er sat tilbage.` } : { error: true, text: `${navn} blev ikke sat tilbage. Log det igen under Nyt måltid.` })
   }
   const choose = ({ index, food }) => {

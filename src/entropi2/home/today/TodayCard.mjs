@@ -166,7 +166,9 @@ export default function TodayCard(props) {
       planned: plan?.athleteId === athleteId && plan?.day === today ? plan.planned : null,
       ...(tally ? { planLogged: tally.logged, free: tally.free } : {}) } : null
   // 2353: for en kostklient får kopien plannavne som i Kost i dag; uden plan er listen gårsdagens som før.
-  const copyList = mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
+  // 3747: efter en kopi tilbydes kun det, der ikke blev gemt; de gemte rækker står ikke i mealData.todayNames.
+  const copyList = copy?.list && !copy.undoResult ? copy.list.slice(copy.saved ?? 0)
+    : mealData ? yesterdayToCopy(mealData.yesterday, planNames, mealData.todayNames) : []
   const training = props.u5Training
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
     training: training ? { ...training, today: true } : null, meal: showMeals ? mealData : null }, { passKort: true })
@@ -263,13 +265,17 @@ export default function TodayCard(props) {
 
   const repeatYesterday = async () => {
     if (copy?.running || copy?.undoing || !copyList.length) return
-    const list = copyList, withIds = !!planNames
+    // 3747: et nyt tryk efter en delvis kopi sender kun resten og lægger det til det, der allerede er gemt.
+    const tidligere = copy?.list && !copy.undoResult ? copy : null
+    const all = tidligere ? tidligere.list : copyList, fra = tidligere?.saved ?? 0
+    const withIds = !!planNames
     clearTimeout(undoTimer.current)
-    setCopy({ running: true, saved: 0, total: list.length })
-    const result = await copyYesterdayMeals({ athleteId, today, meals: list, client: latest.current.u5Client, withIds })
+    setCopy({ running: true, saved: fra, total: all.length, list: all, ids: tidligere?.ids })
+    const result = await copyYesterdayMeals({ athleteId, today, meals: all.slice(fra), client: latest.current.u5Client, withIds })
+    const saved = fra + result.saved, ids = withIds ? [...(tidligere?.ids ?? []), ...(result.ids ?? [])] : undefined
     // Fortryd gælder kun hele gruppen, ligesom "Alt fra i går" i Kost i dag; mangler et id, vises den ikke.
-    const canUndo = withIds && result.saved === result.total && result.ids?.length === result.total
-    setCopy({ running: false, ...result, undo: canUndo })
+    const canUndo = withIds && saved === all.length && ids.length === all.length
+    setCopy({ running: false, saved, total: all.length, list: all, ...(withIds ? { ids } : {}), undo: canUndo })
     if (canUndo) undoTimer.current = setTimeout(() => setCopy(current => current?.undo ? { ...current, undo: false } : current), props.u5UndoMs ?? UNDO_MS)
   }
   const undoCopy = async () => {
