@@ -6,6 +6,7 @@ import { ProfileGoals } from './ProfileGoals.mjs'
 import { TemaValg } from '../../tema/temaValg.mjs'
 import { PausetimerValg } from './PausetimerValg.mjs'
 import { EnkelVisningValg } from './EnkelVisningValg.mjs'
+import { isEnkelVisning } from '../../enkelVisning.js'
 
 // Uses the host's existing topbar slot; no changes to the shared account menu.
 export function ProfileMenu({ enabled, onOpen, summaryRef } = {}) {
@@ -29,6 +30,8 @@ function ActiveProfilePage(props) {
   const [active, setActive] = useState(true)
   // Ordre 3816: layout-effekten kører før barnets effekter, så ProfileGoals aldrig ser den nulstillede reference.
   useLayoutEffect(() => { live.current = props; return () => { live.current = { enabled: false } } }, [props])
+  // Ordre 3844: Enkel-valget løftes hertil, så pausetimer-valget følger det uden genindlæsning.
+  const [enkel, setEnkel] = useState(() => isEnkelVisning(props.athlete))
   if (props.enabled !== true || !props.ownerId || props.athlete?.user_id !== props.ownerId) return null
   const close = () => { live.current = { enabled: false }; setActive(false); props.onClose() }
   const getScope = () => {
@@ -42,9 +45,9 @@ function ActiveProfilePage(props) {
       // Ordre 1542a (Marc 16. nov.: "gør evt så man selv kan vælge om man vil have hvid eller mørk tema"): valget står øverst på Mig.
       h(TemaValg, { style: { marginTop: 0, marginBottom: 16 } }),
       // Ordre 2033f (Marc 23. nov.: timeren kan tilvaelges skjult): valget huskes pr. atlet paa telefonen.
-      h(PausetimerValg, { athleteId: props.athlete?.id, style: { marginTop: 0, marginBottom: 16 } }),
+      h(PausetimerValg, { athleteId: props.athlete?.id, enkel, style: { marginTop: 0, marginBottom: 16 } }),
       // Ordre 3190 (Marc 7. dec.: kun programmet og "Pas lavet"): valget huskes pr. atlet på telefonen.
-      h(EnkelVisningValg, { athleteId: props.athlete?.id, athlete: props.athlete, style: { marginTop: 0, marginBottom: 16 } }),
+      h(EnkelVisningValg, { athleteId: props.athlete?.id, athlete: props.athlete, onChange: setEnkel, style: { marginTop: 0, marginBottom: 16 } }),
       active && h(ProfileGoals, { enabled: true, athlete: props.athlete, ownerId: props.ownerId, client: props.client,
         getScope }),
       h('p', { style: s.label }, 'Log ud findes i kontomenuen ⋯.'),
