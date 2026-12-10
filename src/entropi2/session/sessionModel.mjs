@@ -117,7 +117,12 @@ export function createSessionController(latest, changed = () => {}) {
     if (parked(p, key) || entry?.phase === 'parked') return 'parked'
     if (queued(p, key)) return 'queued'
     const row = rowFor(p, key)
-    if (row && !row._optimistic) return 'saved'
+    if (row && !row._optimistic) {
+      // Ordre 3670: værtens række har bekræftet sættet, så posten er brugt. Forsvinder rækken senere
+      // (coach sletter, fortryd fra Program), er sættet frit igen i stedet for at stå som "waiting".
+      if (entry) writes.delete(`${programStamp(p)}:${key}`)
+      return 'saved'
+    }
     if (entry?.phase === 'queued') return 'queued'
     if (row?._optimistic) return 'waiting'
     if (entry?.phase === 'error' || (entry && p.setConfirm?.[key] === 'error')) return 'error'
