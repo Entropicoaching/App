@@ -5,7 +5,7 @@ import DayFeeling from '../u7/DayFeeling.mjs'
 import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, withConversationMessages, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
-import { readCoachWarmup } from '../session/opvarmning/coachWarmup.mjs'
+import { readCoachWarmup, keepGoodWarmup } from '../session/opvarmning/coachWarmup.mjs'
 import { mountHomeSession } from './homeSessionBridge.mjs'
 import { subscribeSessionRecordCelebrations } from '../session/sessionRecordCelebration.mjs'
 import { createSessionRecordReceipts } from '../session/sessionRecordReceipt.mjs'
@@ -151,8 +151,8 @@ export default function HomeSession(hostProps) {
     if (props.enabled !== true || !athleteId) return
     let active = true
     Promise.resolve().then(() => warmupReader({ athleteId })).then(
-      read => { if (active) setWarmupRead({ athleteId, ...warmupAnswer(read) }) },
-      () => { if (active) setWarmupRead({ athleteId, templates: [], failed: true }) })
+      read => { if (active) setWarmupRead(prev => keepGoodWarmup(prev, { athleteId, ...warmupAnswer(read) })) },
+      () => { if (active) setWarmupRead(prev => keepGoodWarmup(prev, { athleteId, templates: [], failed: true })) })
     return () => { active = false }
   }, [props.enabled, athleteId, warmupReader])
   // Ordre 3051: en klient uden kostpakke får Kost og "Log mad", når coachen aktiverer første kostplan, uden genindlæsning.

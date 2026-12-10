@@ -26,6 +26,17 @@ export function coachWarmupSteps(templates, exerciseName) {
   const lift = mainLiftName(exerciseName)
   const category = lift === 'Sumo dødløft' ? 'Dødløft' : lift
   if (!category || !Array.isArray(templates)) return []
-  const steps = templates.find(t => t?.exercise_category === category)?.steps
-  return Array.isArray(steps) ? steps.filter(step => typeof step === 'string' && step.trim()).map(step => step.trim()) : []
+  // Ordre 3802: første række for kategorien med ikke-tomme trin; en tom dublet skjuler ikke coachens trin.
+  for (const row of templates) {
+    if (row?.exercise_category !== category || !Array.isArray(row.steps)) continue
+    const steps = row.steps.filter(step => typeof step === 'string' && step.trim()).map(step => step.trim())
+    if (steps.length) return steps
+  }
+  return []
+}
+
+// Ordre 3802: en fejlet genlæsning for samme atlet beholder de sidst gode skabeloner, men markeres som fejlet.
+export function keepGoodWarmup(prev, next) {
+  if (next.failed !== true || prev?.athleteId !== next.athleteId || !Array.isArray(prev.templates) || !prev.templates.length) return next
+  return { ...next, templates: prev.templates }
 }

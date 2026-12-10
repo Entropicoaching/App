@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readCoachWarmupTemplates, coachWarmupSteps } from './coachWarmup.mjs'
+import { readCoachWarmupTemplates, coachWarmupSteps, keepGoodWarmup } from './coachWarmup.mjs'
 import { createOpvarmning } from './OpvarmningView.mjs'
 import { syntheticDom } from '../sessionSyntheticDom.mjs'
 import { mountSession } from '../sessionView.mjs'
@@ -90,4 +90,21 @@ test('ordre 1704: without templates the pass is unchanged', () => {
     assert.doesNotMatch(t.root.textContent, /Fra din coach/)
     assert.match(t.root.querySelector('[data-detail="warmup"]').textContent, /32,5 kg × 5/)
   } finally { t.view.dispose() }
+})
+
+// Ordre 3802: en tom første række for samme kategori skjuler ikke coachens trin.
+test('ordre 3802: first row with non-empty steps wins, empty duplicate is skipped', () => {
+  const templates = [{ exercise_category: 'Squat', steps: [' ', ''] }, { exercise_category: 'Squat', steps: null }, squat]
+  assert.deepEqual(coachWarmupSteps(templates, 'Squat'), squat.steps)
+  assert.deepEqual(coachWarmupSteps([{ exercise_category: 'Squat', steps: [] }], 'Squat'), [])
+})
+
+// Ordre 3802: fejlet genlæsning for samme atlet beholder sidste gode skabeloner, men viser fejllinjen.
+test('ordre 3802: failed re-read keeps last good templates for same athlete and flags failure', () => {
+  const good = { athleteId: 'a', templates: [squat], failed: false }
+  const failed = { athleteId: 'a', templates: [], failed: true }
+  assert.deepEqual(keepGoodWarmup(good, failed), { athleteId: 'a', templates: [squat], failed: true })
+  assert.deepEqual(keepGoodWarmup({ ...good, athleteId: 'b' }, failed), failed)
+  assert.deepEqual(keepGoodWarmup(null, failed), failed)
+  assert.deepEqual(keepGoodWarmup(good, { athleteId: 'a', templates: [], failed: false }), { athleteId: 'a', templates: [], failed: false })
 })
