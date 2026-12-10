@@ -69,7 +69,7 @@ test('coachAttentionRead henter kun atletens beskeder med de nødvendige kolonne
   assert.equal(res.complete, true)
   assert.deepEqual(kald.filter(k => k[0] === 'messages').map(k => k.slice(1)), [
     ['select', 'id, athlete_id, sender_role, content, created_at'], ['in', 'athlete_id', [athlete.id]], ['eq', 'sender_role', 'athlete'],
-    ['gte', 'created_at', `${addCalendarDays(day, -15)}T00:00:00Z`], ['order', 'created_at']])
+    ['gte', 'created_at', `${addCalendarDays(day, -15)}T00:00:00Z`], ['order', 'created_at'], ['order', 'id']]) // 3419: id gør siderne stabile
   assert.deepEqual(attentionFor(res, athlete.id, day).messages, [besked(1)])
   const fejl = { from: table => table === 'messages' ? query(table, { data: null, error: { message: 'nej' } }) : query(table, { data: [], error: null }) }
   const uden = await readCoachAttention(fejl, [athlete.id], day, { daily: false })
