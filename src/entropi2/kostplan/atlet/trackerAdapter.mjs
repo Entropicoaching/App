@@ -61,6 +61,8 @@ export function mountExistingTracker(host, options = {}) {
       remove: (rowId, intent) => alive ? controller.remove(rowId, intent, true) : Promise.resolve(false),
       // 3202: dagbogen hentes igen, når køen har sendt et måltid.
       reload: () => { if (alive) cleanup.refresh() },
+      // 3817: "Hent igen" på Kost i dag og kostvanekortet, når første læsning fejlede uden net.
+      load: () => alive ? controller.load() : Promise.resolve(false),
     })
     cleanup.updateWeight = unmount.updateWeight
     cleanup.updateTargets = athlete => { if (alive) controller.setProfileTargets(athlete) }
