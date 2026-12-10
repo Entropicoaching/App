@@ -4,6 +4,7 @@
 import { guideKontekstFraAtlet, onboardingGuideSteps } from '../athleteOnboardingGuide'
 import { s } from '../athleteShared'
 import { kostSynlig } from './kostValg.mjs'
+import { EnkelVelkomstKnap } from '../entropi2/enkel/EnkelVelkomstKnap.mjs'
 
 function OnboardingGuide({
   advanceOnboardingGuide, athlete, completeOnboardingGuide, currentWeek, guideStep,
@@ -60,6 +61,9 @@ function OnboardingGuide({
                     <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>{label}</div>
                   </div>
                 ))}
+              </div>
+              <div style={{ marginBottom: '2.5rem' }}>
+                <EnkelVelkomstKnap athlete={athlete} />
               </div>
             </>
           ) : (
