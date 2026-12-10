@@ -21,6 +21,13 @@ function toNumber(value) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+// 3478: RPE er 0 til 10. "80%" er en belastning i procent og ingen RPE; tal uden for 0-10 afvises.
+function toRpe(value) {
+  if (typeof value === 'string' && value.includes('%')) return null
+  const rpe = toNumber(value)
+  return rpe !== null && rpe >= 0 && rpe <= 10 ? rpe : null
+}
+
 function targetWeight(exercise) {
   if (!Array.isArray(exercise?.sets)) return null
   const weights = exercise.sets
@@ -48,7 +55,7 @@ export function targetPrescriptionForExercise(exercise) {
     set_count: setCount,
     reps: repTarget(exercise),
     load_kg: targetWeight(exercise),
-    rpe_target: toNumber(exercise?.rpeTarget ?? exercise?.intensity),
+    rpe_target: toRpe(exercise?.rpeTarget ?? exercise?.intensity),
   }
 }
 
@@ -218,7 +225,7 @@ export function buildProgressionStateV1({ sourceWeek, targetWeek, actuals = {}, 
           load_kg: sourceWeight(source),
           sets: source?.sets ?? null,
           reps: source?.reps ?? null,
-          rpe_target: toNumber(source?.intensity),
+          rpe_target: toRpe(source?.intensity),
         },
         expected: {
           decision: projection.decision,
