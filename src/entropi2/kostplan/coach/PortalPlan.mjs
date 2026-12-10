@@ -46,7 +46,13 @@ export function dagTilRaekker(dag) {
   const ids = new Set(FOODS.map(food => food.id))
   const maaltider = dag?.meals
   if (!Array.isArray(maaltider) || !maaltider.length || maaltider.length > meals.length) return null
+<<<<<<< HEAD
   const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), ...graenser(p.grams) })))
+=======
+  // 3605: gramgeneratoren kræver min/max i 5 g-trin fra 5 til 1.000 g; et sendt gram uden for trinet får nærmeste trin omkring sig.
+  const trin = (grams, round) => String(Math.min(1000, Math.max(5, round(Number(grams) / 5) * 5)))
+  const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), minGrams: trin(p.grams, Math.floor), maxGrams: trin(p.grams, Math.ceil) })))
+>>>>>>> origin/app-scan-coach-kostplan-3605
   if (raekker.some(items => !items.length || items.length > 12 || items.some(item => !ids.has(item.foodId) || !(Number(item.grams) > 0)))) return null
   return meals.map((_, i) => raekker[i] ?? [{ foodId: '', grams: '' }])
 }
