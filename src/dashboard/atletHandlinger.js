@@ -40,6 +40,8 @@ export async function retAtletMail({ athlete, email, client = supabase } = {}) {
 }
 
 const warmupGemmerNu = new Set()
+// Handlerne bygges i hvert render, så låsen mod dobbelt oprettelse ligger her (ordre 3595).
+let opretterAtlet = false
 
 export function lavAtletHandlinger({
   askConfirm, editData, emptyNewAthlete, exerciseLibrary, fetchAthletePRs, fetchMeetPlan,
@@ -123,13 +125,27 @@ export function lavAtletHandlinger({
 
   async function addAthlete() {
     if (!newAthlete?.name?.trim()) return
+    // Andet tryk under gem gør intet, også fra en nyere render-udgave af handlerne (ordre 3595).
+    if (opretterAtlet) return
+    opretterAtlet = true
     setSaving(true)
+    try {
+      await opretAtlet()
+    } catch (thrown) {
+      showFlash('Kunne ikke oprette atlet: ' + danskFejl(thrown, 'prøv igen.'), 'error')
+    } finally {
+      opretterAtlet = false
+      setSaving(false)
+    }
+  }
+
+  async function opretAtlet() {
     const na = newAthlete
     const num = v => parseInputNumber(v)
     const int = v => inputInteger(v)
     const invalid = ['bodyweight', 'height', 'weightClass', 'squat', 'bench', 'deadlift', 'ohp'].some(k => !optionalInput(na[k]) && num(na[k]) === null) ||
       ['age', 'kcal_target', 'protein_target'].some(k => !optionalInput(na[k]) && int(na[k]) === null)
-    if (invalid || (!optionalInput(na.competition_date) && calendarTime(na.competition_date) === null)) { showFlash('Brug gyldige tal i atletens felter.', 'error'); setSaving(false); return }
+    if (invalid || (!optionalInput(na.competition_date) && calendarTime(na.competition_date) === null)) { showFlash('Brug gyldige tal i atletens felter.', 'error'); return }
     const { data, error } = await supabase.from('athletes').insert({
       coach_id: session.user.id,
       name: na.name.trim(),
@@ -180,14 +196,15 @@ export function lavAtletHandlinger({
     } else {
       showFlash('Kunne ikke oprette atlet: ' + danskFejl(error, 'prøv igen.'), 'error')
     }
-    setSaving(false)
   }
 
   async function saveEdit() {
     setSaving(true)
     const payload = { ...editData }
     const integers = new Set(['age', 'kcal_target', 'protein_target'])
-    for (const key of ['age', 'bodyweight', 'height', 'weight_class', 'squat', 'bench', 'deadlift', 'kcal_target', 'protein_target']) {
+    // Træningsmaks skal også normaliseres: '' og '182,5' afvises ellers af numeric-kolonnen (ordre 3583).
+    for (const key of ['age', 'bodyweight', 'height', 'weight_class', 'squat', 'bench', 'deadlift',
+      'training_squat', 'training_bench', 'training_deadlift', 'kcal_target', 'protein_target']) {
       if (!(key in payload)) continue
       const value = (integers.has(key) ? inputInteger : parseInputNumber)(payload[key])
       if (value === null && !optionalInput(payload[key])) {
@@ -381,8 +398,9 @@ export function lavAtletHandlinger({
   }
 
   async function deleteAthlete() {
-    const { error } = await supabase.from('athletes').delete().eq('id', selectedAthlete.id)
+    const { data, error } = await supabase.from('athletes').delete().eq('id', selectedAthlete.id).select('id')
     if (error) { showFlash('Kunne ikke slette atleten: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
+    if (!data?.length) { showFlash('Atleten blev ikke slettet. Du har ikke ret til det, eller atleten findes ikke mere.', 'error'); return }
     setAthletes(prev => prev.filter(a => a.id !== selectedAthlete.id))
     setShowDeleteModal(false)
     setView('list')
