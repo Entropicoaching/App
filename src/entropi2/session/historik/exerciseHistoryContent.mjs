@@ -7,9 +7,9 @@ function Curve(h, { points }) {
     x: end === start ? 160 : 36 + (Date.parse(p.day) - start) / (end - start) * 248,
     y: max === min ? 70 : 108 - (p.e1rm - min) / (max - min) * 76 }))
   return h('figure', { style: { margin: 0 } },
-    h('figcaption', null, 'Estimeret 1RM (kg) – bedste sæt pr. vist dag'),
+    h('figcaption', null, 'Cirka hvor meget du kunne løfte én gang (kg). Regnet ud fra dit bedste sæt hver dag.'),
     h('svg', { viewBox: '0 0 320 150', role: 'img',
-      'aria-label': `Estimeret 1RM: ${points.map(p => `${p.date}: ${estimate(p.e1rm)} kg`).join('; ')}`,
+      'aria-label': `Cirka hvor meget du kunne løfte én gang: ${points.map(p => `${p.date}: ${estimate(p.e1rm)} kg`).join('; ')}`,
       style: { display: 'block', width: '100%', maxWidth: 520, height: 'auto', color: '#f5f5ee' } },
     h('line', { x1: 36, y1: 112, x2: 284, y2: 112, stroke: 'currentColor' }),
     h('text', { x: 4, y: 24, fill: 'currentColor', fontSize: 12 }, `${estimate(max)} kg`),
