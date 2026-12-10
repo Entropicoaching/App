@@ -29,6 +29,17 @@ function validSession(session) {
     new Set(session.exercises.map(e => e.id)).size === session.exercises.length
 }
 
+// Ordre 3838: er dagens pas lavet, finder vi næste pas med nextTrainingHome. Pas på faste dage til og med i dag lades ude,
+// ellers giver dagens egen dag null. Uger uden startdato eller uden pas giver null, så Hjem beholder den gamle tekst.
+export function naestePasEfterDone(allWeeks, active, logs, now, today) {
+  const weeks = allWeeks.map(w => {
+    const start = startOfWeek(allWeeks, active, w, today)
+    return { ...w, sessions: w.sessions.filter(s => !Number.isInteger(s.weekday) || (start && sessionCalendarDay(start, s.weekday) > today)) }
+  })
+  const next = nextTrainingHome({ enabled: true, allWeeks: weeks, currentWeek: weeks.find(w => w.id === active.id), exerciseLogs: logs, now })
+  return next?.kind === 'next' && next.date ? { title: next.title, date: next.date } : null
+}
+
 export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new Date(), onHoliday = false, programError = false, programLoading = false, offlineSnapshotAt, athlete,
   pendingSyncKeys = [], parkedSets = [] } = {}) {
   const today = calendarDay(now)
@@ -82,7 +93,10 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
       (Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 && sessionCalendarDay(start, s.weekday) === today))
     // Ordre 2837: samme dagsvælger som Dagens pas (vaelgDagensPas i nextSet.js): er dagens pas klaret, vises intet ugedagsløst pas i stedet.
     const pas = findDagensPas(allWeeks, { ...active, sessions }, logs, new Date(`${today}T12:00:00Z`))
-    if (pas?.status !== 'open' || !pas.next) return unavailable(pas?.status === 'done' ? 'done' : 'no-next')
+    if (pas?.status !== 'open' || !pas.next) {
+      if (pas?.status !== 'done') return unavailable('no-next')
+      return { ...unavailable('done'), naeste: naestePasEfterDone(allWeeks, active, logs, now, today) }
+    }
     target = { week: active, session: pas.session }
     date = target.session.weekday == null ? null : today
     kind = 'today'
