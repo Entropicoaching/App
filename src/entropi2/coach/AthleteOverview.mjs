@@ -4,6 +4,7 @@ import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { hasUndatedPlannedWeek } from './coachModel.mjs'
 import { erKostKlient } from './kostKlienter.mjs'
+import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
@@ -115,7 +116,9 @@ export function athleteOverviewModel(context = {}) {
       // Ordre 2103: en kostklient har kostpakke og intet program; det er ikke en mangel.
       program: calendarReady ? (erKostKlient(athlete, plans[athlete.id]) ? 'Kostklient' : programLine(Array.isArray(plans[athlete.id]) ? plans[athlete.id] : [], day)) : null,
       lastSession: logs?.usable && !erKostKlient(athlete, plans[athlete.id]) ? lastSessionLine(logs.rows || [], athlete.id, day, logs.complete === true) : null,
-      competition: erKostKlient(athlete, plans[athlete.id]) ? null : competitionLine(athlete, day) }
+      competition: erKostKlient(athlete, plans[athlete.id]) ? null : competitionLine(athlete, day),
+      // Ordre 3833: coachen ser, hvem der har enkel visning (kun coachens eget valg; null er atletens eget og kendes ikke her).
+      enkel: coachensEnkelValg(athlete) === true }
     const pause = row.marks.some(mark => PAUSE_MARK.test(mark.text))
     return { ...row, note: forsideNote(row), prik: kraever.has(athlete.id) || badge?.tone === 'warn' ? 'kraever' : pause ? 'pause' : 'rolig' }
   }).sort((a, b) => a.athlete.name.localeCompare(b.athlete.name, 'da') || a.athlete.id.localeCompare(b.athlete.id))
@@ -164,6 +167,8 @@ export default function AthleteOverview({ context, openProfile, details, query =
     h('span', { 'data-u11-prik': row.prik, title: PRIK[row.prik].text, 'aria-hidden': true,
       style: { flex: 'none', width: 10, height: 10, borderRadius: 999, background: PRIK[row.prik].color } }),
     h('strong', { style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 } }, row.athlete.name),
+    row.enkel && h('span', { 'data-u11-enkel': row.athlete.id, title: 'Ser den forenklede app',
+      style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Enkel'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.note)), more)
   }))
