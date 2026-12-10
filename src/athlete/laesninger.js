@@ -600,9 +600,13 @@ export function lavLaesninger({
       }
       if (hunger !== null) payload.hunger = hunger
       const existing = await dagensParathedRaekke(athlete.id, payload.logged_date)
-      const skriv = raekke => existing
-        ? trainingDatabase.from('readiness_logs').update(raekke).eq('id', existing.id)
-        : trainingDatabase.from('readiness_logs').insert(raekke)
+      // Ordre 3611 (3578 F2): rammer opdateringen ingen række (slettet imens, fx Fortryd på anden telefon), gemmes dagen som ny række.
+      const skriv = async raekke => {
+        if (!existing) return trainingDatabase.from('readiness_logs').insert(raekke)
+        const svar = await trainingDatabase.from('readiness_logs').update(raekke).eq('id', existing.id).select('id')
+        if (!svar.error && Array.isArray(svar.data) && svar.data.length === 0) return trainingDatabase.from('readiness_logs').insert(raekke)
+        return svar
+      }
       let sendt = payload
       let { error } = await skriv(sendt)
       // Før migrationen findes kolonnen hunger ikke. Så gemmes søvn og energi alligevel, og fejlen går til frontend_errors.
