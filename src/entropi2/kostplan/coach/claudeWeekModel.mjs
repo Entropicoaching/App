@@ -56,9 +56,15 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const unsentWeek = w => weekDates(w).some(d => inWeek(w, d).some(x => !x.sent))
   weeks.sort((a, b) => a.start.localeCompare(b.start))
   // Den tidligste uge med noget at sende, som ikke er helt forbi; ellers den nyeste sendte uge.
+  const current = w => plusDage(w.start, 6) >= today
   const chosenWeek = day(fixedStart) ? weeks.find(w => w.start === fixedStart)
-    : weeks.find(w => unsentWeek(w) && plusDage(w.start, 6) >= today) ?? weeks.filter(w => !unsentWeek(w)).at(-1)
-  if (!chosenWeek) return { state: 'empty', targets }
+    : weeks.find(w => unsentWeek(w) && current(w)) ?? weeks.filter(w => !unsentWeek(w) && current(w)).at(-1)
+  // 3417: en uge, der er gået uden at blive sendt, siges til coachen i stedet for at forsvinde.
+  // Er en dag sendt i en anden udgave, tæller ugen ikke som glemt.
+  const sentDates = new Set(perPlan.filter(x => x.sent).map(x => x.plan.valid_from))
+  const glemt = weeks.filter(w => !current(w) && weekDates(w).every(d => !sentDates.has(d))).at(-1)
+  const missed = glemt ? { start: glemt.start, end: plusDage(glemt.start, 6) } : null
+  if (!chosenWeek) return { state: 'empty', targets, missed }
   const start = chosenWeek.start
   const dates = Array.from({ length: 7 }, (_, i) => plusDage(start, i))
   const days = dates.map(date => {
@@ -99,7 +105,7 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   // 2137: ugens niveau; null når dagene er blandede (fx en afbrudt ændring).
   const planDays = days.filter(d => d.state !== 'mangler')
   const friPct = planDays.length && planDays.every(d => d.friPct === planDays[0].friPct) ? planDays[0].friPct : null
-  return { state: 'ready', status, sentOn, friPct, seen: seenState, seenDays, seenOn, start, end: dates[6], days, targets, rationale,
+  return { state: 'ready', status, sentOn, friPct, missed, seen: seenState, seenDays, seenOn, start, end: dates[6], days, targets, rationale,
     lock: status === 'sendt' ? null : lockReason(days, targets) }
 }
 
@@ -120,7 +126,7 @@ export function lockReason(days, targets) {
 
 async function readRows(client, athleteId, today) {
   const plans = rows(await client.from(PLANS).select('id,athlete_id,valid_from,status')
-    .eq('athlete_id', athleteId).gte('valid_from', plusDage(today, -6)).order('valid_from', { ascending: true }).limit(501))
+    .eq('athlete_id', athleteId).gte('valid_from', plusDage(today, -13)).order('valid_from', { ascending: true }).limit(501))
   if (!plans.length) return { plans, versions: [], approvals: [], seen: null }
   const ids = plans.map(p => p.id)
   const versions = rows(await client.from(VERSIONS)

@@ -28,12 +28,17 @@ export function seenText(week) {
   return null
 }
 
+// 3417: en uge fra Claude, der er gået uden at blive sendt, får én kort linje.
+export const missedText = week => week.missed ? `Ugen ${kortDato(week.missed.start)} til ${kortDato(week.missed.end)} blev ikke sendt.` : null
+const missedLine = week => week.missed && h('p', { 'data-missed': week.missed.start, style: { margin: '0 0 8px' } }, missedText(week))
+
 export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, sending = false, error = '' } = {}) {
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
-    h('h3', null, 'Forslag fra Claude'), h('p', null, 'Intet forslag endnu.'))
+    h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'))
   const { kcal, protein } = week.targets
   return h('section', { 'data-claude-week': week.status, style: { textAlign: 'left', overflowWrap: 'anywhere' } },
     h('h3', { style: { marginBottom: 8 } }, 'Forslag fra Claude'),
+    missedLine(week),
     h('p', { style: { margin: '0 0 8px' } }, h('span', { role: 'status', 'data-status': week.status, style: maerke }, statusText(week))),
     seenText(week) && h('p', { style: { margin: '0 0 8px' } }, h('span', { role: 'status', 'data-seen': week.seen, style: maerke }, seenText(week))),
     week.rationale && h('p', { style: { margin: '0 0 12px' } }, week.rationale),
@@ -83,7 +88,7 @@ export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
       h('button', { type: 'button', style: button, onClick: () => setAttempt(n => n + 1) }, 'Prøv igen'))
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
-  if (state.week.state === 'empty') return null
+  if (state.week.state === 'empty' && !state.week.missed) return null
   return claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onFri: async pct => {
       if (state.sending || state.week.friPct === pct) return
