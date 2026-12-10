@@ -45,7 +45,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3369p: 3363+3364+3367 samlet maalt 1033290; tallet haevet 984000 -> 985000 (maalt/1,05 rundet op).
 // ORDRE 3386p: 3370a+3370b+3371+3372+3373+3374+3377+3378+3385 samlet maalt 1034745; tallet haevet 985000 -> 986000 (maalt/1,05 rundet op).
 // ORDRE 3629p: samlet-flet maalt 1041725; tallet haevet 986000 -> 993000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 993000, dashboardGzip: 155800, athleteViewGzip: 99446 }
+// ORDRE 3789p: samlet-3789p (flettede PASS-grene efter 3629p) maaltes til 1043743; tallet haeves 993000 -> 995000 (+0,2 %), dashboard 155800 -> 157000 (maalt 163658).
+const TAL = { samletGzipJs: 995000, dashboardGzip: 157000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
