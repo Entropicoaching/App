@@ -65,7 +65,7 @@ function ShoppingExport({ snapshot, context, clipboard, isCurrent }) {
     if (!shopping.error && shopping.items.length && !items.length) { setResult({ lifetime, status: 'nothing-to-buy' }); return }
     const ok = !shopping.error && printShoppingList({ title: 'Ugens indkøbsliste',
       subtitle: [`Ugen fra ${week}.`, shoppingIncompleteWarning(shopping)].filter(Boolean).join(' '),
-      items: items.map(item => ({ name: item.name, text: `${item.name}: ${number(item.netPurchase)} ${item.unit}` })) })
+      items: items.map(item => ({ name: item.name, text: `${item.name}: ${number(item.netPurchase)} ${item.unit}${item.preparation ? ` (${item.preparation})` : ''}` })) })
     setResult({ lifetime, status: ok ? 'printed' : 'print-failed' })
   }
   return h('div', null,
