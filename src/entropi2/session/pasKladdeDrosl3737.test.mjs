@@ -8,8 +8,8 @@ import { quickSetFixture } from './sessionQuickSetFixture.mjs'
 function countingStorage(preset = {}) {
   const data = new Map(Object.entries(preset)), writes = []
   return { data, writes, getItem: k => data.has(k) ? data.get(k) : null,
-    setItem: (k, v) => { writes.push(['set', k]); data.set(k, String(v)) },
-    removeItem: k => { writes.push(['remove', k]); data.delete(k) } }
+    setItem: (k, v) => { writes.push(['set', k]);; data.set(k, String(v)) },
+    removeItem: k => { writes.push(['remove', k]);; data.delete(k) } }
 }
 function mount(storage, flags = {}) {
   const f = quickSetFixture()
@@ -61,13 +61,36 @@ test('pagehide skriver straks, og uden lukning skrives efter drosslingen', async
   } finally { if (prev === undefined) delete globalThis.window; else globalThis.window = prev }
 })
 
-test('state() skriver ikke, heller ikke når et sæt står som i køen', () => {
+test('state() skriver ikke, heller ikke når et sæt står som i køen', async () => {
   const storage = countingStorage()
   const a = mount(storage); type(a, 'weight', '77'); a.c.dispose()
   const before = storage.writes.length
   const b = mount(storage, { pendingSyncKeys: ['quick-a_1'],
     exerciseLogs: [{ athlete_id: 'quick-athlete', exercise_id: 'quick-a', set_number: 1, weight: 75, reps_completed: 5 }] })
   for (let i = 0; i < 5; i++) assert.equal(b.c.state().phase, 'queued')
+  await wait(450)
   assert.equal(storage.writes.length, before)
   b.c.dispose()
+})
+
+test('state() efter dispose opretter ingen lyttere, og skift til visning lukker kladden', () => {
+  const added = [], removed = []
+  const prev = globalThis.window
+  globalThis.window = { addEventListener: (n, h) => added.push(h), removeEventListener: (n, h) => removed.push(h) }
+  try {
+    const storage = countingStorage()
+    const a = mount(storage)
+    a.c.state()
+    assert.equal(added.length, 1)
+    a.c.dispose()
+    a.c.state()
+    assert.equal(added.length, 1)
+    assert.equal(removed.length, 1)
+    const b = mount(storage)
+    b.c.state()
+    assert.equal(added.length, 2)
+    b.f.p.readOnly = true
+    b.c.state()
+    assert.equal(removed.length, 2)
+  } finally { if (prev === undefined) delete globalThis.window; else globalThis.window = prev }
 })

@@ -80,11 +80,12 @@ export function createDraftStore(storage, athleteId, { delay = DRAFT_DELAY_MS, n
       all = { ...all, [key]: { ...kept, ...given, at: now() } }
       touch(false)
     },
-    clear(keys, immediate = false) {
+    // quiet: kun hukommelsen (state()), lageret får det med næste skrivning.
+    clear(keys, immediate = false, quiet = false) {
       const hit = keys.filter(key => all[key])
       if (!hit.length) return
       all = Object.fromEntries(Object.entries(all).filter(([key]) => !hit.includes(key)))
-      touch(immediate)
+      if (!quiet) touch(immediate)
     },
     keys: () => Object.keys(all),
     close() {

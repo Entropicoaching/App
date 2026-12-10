@@ -85,8 +85,8 @@ export function createSessionController(latest, changed = () => {}) {
   let drafts = null
   const draftKey = (session, key) => session && key ? `${session.id}:${key}` : null
   function draftsFor(p) {
-    const storage = draftStorage(p)
-    if (!storage) return null
+    const storage = dead ? null : draftStorage(p)
+    if (!storage) { drafts?.close(); drafts = null; return null }
     if (drafts?.storage !== storage || drafts.athleteId !== p.athleteId) { drafts?.close(); drafts = createDraftStore(storage, p.athleteId) }
     return drafts
   }
@@ -100,7 +100,7 @@ export function createSessionController(latest, changed = () => {}) {
     if (!d || !session) return
     const done = d.keys().filter(id => id.startsWith(`${session.id}:`) &&
       ['saved', 'queued', 'parked'].includes(status(p, id.slice(session.id.length + 1))))
-    if (done.length) d.clear(done)
+    if (done.length) d.clear(done, false, true)
   }
   function logsReady(p) {
     const stamp = programStamp(p)
