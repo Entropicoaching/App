@@ -108,11 +108,8 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     // Den rå klient bruges, ikke kapacitetsproberne.
     const markSeen = () => {
       if (!active || seen) return
-      // Låst mens kaldet kører; først når serveren har gemt (written > 0) er ugen set.
-      // Ved fejl låses op, så næste visning prøver igen (3497).
       seen = true
-      const unlock = () => { seen = false }
-      markSentWeekSeen({ client, athleteId: athlete.id, date }).then(r => { if (!(r?.written > 0)) unlock() }, unlock)
+      void markSentWeekSeen({ client, athleteId: athlete.id, date })
     }
     setSession({ ...day, foodEntry, markSeen, attachTracker(container, currentWeight) {
       if (!trackerHost) {
