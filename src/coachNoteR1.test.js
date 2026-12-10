@@ -10,7 +10,9 @@ test('R1: samtidige modulgrafer holder flag og backend adskilt uden VM-flag', as
   const calls = []
   const backend = name => ({ from(table) {
     calls.push([name, table])
-    return { select() { return { in() { return { async order() { return { data: [row] } } } } } } }
+    // Ordre 3431: laeseren kaeder .order('created_at').order('id'); begge trin giver samme svar.
+    const query = { order: () => query, then: resolve => resolve({ data: [row] }) }
+    return { select() { return { in() { return query } } } }
   } })
   const [on, off] = await Promise.all([
     app({ enabled: true, backend: backend('on') }),

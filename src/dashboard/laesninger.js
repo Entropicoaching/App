@@ -655,7 +655,10 @@ export function lavLaesninger({
 
   async function fetchLatestMessages(athleteIds) {
     try {
-      const { data, error } = await readMorningSource(coachMorning, 'messages', athleteIds, setCoachMorningData, () => supabase.from('messages').select('*').in('athlete_id', athleteIds).order('created_at', { ascending: false }), morningStartDay)
+      // Ordre 3431: over 1000 beskeder hentes resten side for side (se medResten), så en atlet,
+      // hvis nyeste besked ligger efter de første 1000, ikke mangler. id gør siderne stabile.
+      const build = () => supabase.from('messages').select('*').in('athlete_id', athleteIds).order('created_at', { ascending: false }).order('id')
+      const { data, error } = await readMorningSource(coachMorning, 'messages', athleteIds, setCoachMorningData, async () => medResten(build, await build()), morningStartDay)
       if (error) throw error
 
       const summary = summarizeCoachMessages(data, { noteSignalEnabled: COACH_NOTE_SIGNAL_ENABLED })
