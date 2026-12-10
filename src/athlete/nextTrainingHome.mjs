@@ -8,6 +8,13 @@ const weekdays = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag',
 const hasSets = session => (session.exercises || []).some(ex => Number(ex.sets) > 0)
 const fixedDay = session => Number.isInteger(session.weekday) && session.weekday >= 0 && session.weekday <= 6
 
+// Ordre 3706: weekday er den rigtige ugedag (mandag = 0), også når ugens startdato ikke er en mandag,
+// som i vaelgDagensPas og coachPlanCopy.sessionDate.
+export function sessionCalendarDay(start, weekday) {
+  const startWd = (new Date(calendarTime(start)).getUTCDay() + 6) % 7
+  return addCalendarDays(start, (weekday - startWd + 7) % 7)
+}
+
 // Read-only calendar projection. Date arithmetic uses calendar days, including DST.
 // Undated weeks follow the same anchor rule as weekStartDate. With no anchor,
 // the active week is this calendar week, as in WeekCalendar.
@@ -47,7 +54,7 @@ export function nextTrainingHome({ enabled = DEFAULT_NEXT_TRAINING_HOME, allWeek
         if (start > today && !isSessionDone(session, exerciseLogs)) candidates.push({ week, session, date: null, orderDate: start })
         continue
       }
-      const date = addCalendarDays(start, session.weekday)
+      const date = sessionCalendarDay(start, session.weekday)
       // A scheduled training day keeps the existing UI, even after completion.
       if (date === today) return null
       if (date > today && !isSessionDone(session, exerciseLogs)) candidates.push({ week, session, date, orderDate: date })
