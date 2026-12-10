@@ -79,8 +79,11 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     // er hos atleten. Forslaget samme dato må ikke godkendes oven i den, for den seneste godkendelse vinder.
     // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
     const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
-    const manual = draft ? perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent
-      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
+    // 3784: er ugens dag sendt, og har coachen bagefter aktiveret dagen i hånden, er den håndrettede hos atleten
+    // (seneste godkendelse vinder). Her skal begge tider være kendte.
+    const efter = x => draft ? !(x.sentAt <= draft.createdAt) : x.sentAt > candidates[0].sentAt
+    const manual = candidates[0] ? perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent
+      && efter(x)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
     const chosen = manual ?? candidates[0]
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
     let meals = [], summary = null, unreadable = false
