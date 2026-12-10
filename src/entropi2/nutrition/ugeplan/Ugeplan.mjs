@@ -60,15 +60,18 @@ function ShoppingExport({ snapshot, context, clipboard, isCurrent }) {
   const print = () => {
     if (!lifetime.isActive()) return
     const { shopping, week } = snapshot
+    const items = shopping.error ? [] : shopping.items.filter(item => item.netPurchase > 0)
+    // 3686: en fuld liste dækket af bekræftet beholdning er ikke en printfejl.
+    if (!shopping.error && shopping.items.length && !items.length) { setResult({ lifetime, status: 'nothing-to-buy' }); return }
     const ok = !shopping.error && printShoppingList({ title: 'Ugens indkøbsliste',
       subtitle: [`Ugen fra ${week}.`, shoppingIncompleteWarning(shopping)].filter(Boolean).join(' '),
-      items: shopping.items.filter(item => item.netPurchase > 0)
-        .map(item => ({ name: item.name, text: `${item.name}: ${number(item.netPurchase)} ${item.unit}` })) })
+      items: items.map(item => ({ name: item.name, text: `${item.name}: ${number(item.netPurchase)} ${item.unit}` })) })
     setResult({ lifetime, status: ok ? 'printed' : 'print-failed' })
   }
   return h('div', null,
     h('button', { type: 'button', style: buttonStyle, onClick: print }, 'Print indkøbsliste'),
     status === 'print-failed' && h('p', { role: 'alert' }, 'Listen kunne ikke åbnes til print. Brug Kopiér indkøbsliste i stedet.'),
+    status === 'nothing-to-buy' && h('p', { role: 'status' }, 'Intet at købe. Beholdningen dækker hele listen.'),
     h('button', { type: 'button', style: buttonStyle, onClick: copy, disabled: status === 'pending' }, 'Kopiér indkøbsliste'),
     status === 'pending' && h('p', { role: 'status' }, 'Kopierer…'),
     status === 'copied' && h('p', { role: 'status' }, 'Kopieret.'),

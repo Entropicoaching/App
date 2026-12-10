@@ -1,6 +1,6 @@
 import { quantityNumber, ingredientKey } from '../indkoeb/ingredients.mjs'
 import { calendarTime, parseInputNumber } from '../../../athlete/kostNumbers.mjs'
-import { buildShoppingList } from '../indkoeb/shoppingList.mjs'
+import { buildShoppingList, roundQuantity } from '../indkoeb/shoppingList.mjs'
 
 export const dayNames = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const dayMs = 86400000
@@ -145,7 +145,7 @@ export function createWeekPlan(options = {}) {
         shopping = { ...buildShoppingList(shoppingMeals, selected), error: '' }
         shopping.items = shopping.items.map(item => {
           const confirmedStock = stock.find(row => row.key === ingredientKey(item))?.quantity ?? null
-          return { ...item, confirmedStock, netPurchase: Math.max(0, item.quantity - (confirmedStock ?? 0)) }
+          return { ...item, confirmedStock, netPurchase: Math.max(0, roundQuantity(item.quantity - (confirmedStock ?? 0))) }
         })
       } catch {
         shopping = { items: [], missingMeals: [], error: 'Indkøbslisten kunne ikke beregnes. Tjek ingrediensernes navn, mængde og enhed.' }
