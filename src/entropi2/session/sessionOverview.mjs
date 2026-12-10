@@ -1,5 +1,5 @@
 import { planKg } from '../../planKg.mjs'
-import { intensityLine } from './planIntensity.mjs'
+import { intensityLine, NO_WEIGHT_LINE } from './planIntensity.mjs'
 import { standardPauseSeconds } from './standardPause.mjs'
 import { sessionPrescription } from './sessionPrescription.mjs'
 import { parsePlannedRest, parseTempo } from './tempo/tempoParser.mjs'
@@ -7,6 +7,8 @@ import { sessionGroupsForDisplay } from './supersaet/supersetModel.mjs'
 import { weekSessions } from './weekSessions.mjs'
 
 const given = value => value != null && String(value).trim() !== ''
+// 0 kg betyder "vælg selv" (som plannedWeight i u6), så det tæller ikke som en planlagt vægt.
+const hasPlanWeight = value => given(value) && Number(String(value).trim().replace(',', '.')) !== 0
 const labels = { completed: 'Registreret', skipped: 'Sprunget over', remaining: 'Tilbage',
   pending: 'Venter på net · ikke bekræftet', parked: 'Kunne ikke synkroniseres · ikke bekræftet',
   waiting: 'Afventer bekræftelse', error: 'Ikke gemt', unknown: 'Status ukendt' }
@@ -54,11 +56,12 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
       { class: 'overview-dosage' }))
     fold.append(summary)
     if (group) fold.append(el('p', group.label))
-    if (given(ex.recommended_weight)) fold.append(el('p', `Planlagt vægt: ${planKg(ex.recommended_weight)} kg`))
+    if (hasPlanWeight(ex.recommended_weight)) fold.append(el('p', `Planlagt vægt: ${planKg(ex.recommended_weight)} kg`))
+    else fold.append(el('p', NO_WEIGHT_LINE))
     if (given(ex.intensity)) fold.append(el('p', intensityLine(ex.intensity)))
     const prescription = sessionPrescription(ex), rest = parsePlannedRest(prescription.restSeconds), tempo = parseTempo(prescription.tempo)
     if (rest.status === 'valid') fold.append(el('p', `Pause: ${rest.label}`))
-    else if (rest.status === 'invalid') fold.append(el('p', 'Planlagt pause kan ikke læses'))
+    else if (rest.status === 'invalid') fold.append(el('p', 'Pausen i planen kan ikke vises. Hold den pause, du plejer, eller spørg din coach.'))
     else if (p.restTimerHidden !== true) {
       fold.append(el('p', `Pause: ${parsePlannedRest(`${standardPauseSeconds(ex)} sek`).label} (standard)`))
     }
