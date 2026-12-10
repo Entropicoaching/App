@@ -9,7 +9,7 @@ install()
 registerHooks({ load(url, context, next) {
   const result = next(url, context)
   return url === 'rest-stub:' + encodeURIComponent('./programBlockOverview.mjs')
-    ? { ...result, source: result.source + '\nexport const DEFAULT_ENTROPI2 = false;' } : result
+    ? { ...result, source: result.source + '\nexport const DEFAULT_ENTROPI2 = false; export const blokslutWeekKey = () => null;' } : result
 } })
 const { restMobilityText } = await import('./restMobility.mjs')
 const { coachNotes } = await import('./coachMobility.mjs')
