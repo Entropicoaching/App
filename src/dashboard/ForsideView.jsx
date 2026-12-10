@@ -125,12 +125,20 @@ function renderForsideList({ followUp = null, coachRyd = false, coachMorning = f
             },
           ]
 
+          // Ordre 3436: listen opdateres først, når skrivningen er gået igennem; fejl vises.
           const unshelveAthlete = async (event, athleteId) => {
             event.stopPropagation()
+            let error = null
+            try {
+              ({ error } = await supabase.from('athletes').update({ hidden: false }).eq('id', athleteId))
+            } catch (caught) {
+              error = caught || new Error('unshelve failed')
+            }
+            if (error) { globalThis.alert?.('Kunne ikke genaktivere atleten. Prøv igen.'); return false }
             setHiddenAthleteIds(prev => {
               const next = new Set(prev); next.delete(athleteId); return next
             })
-            await supabase.from('athletes').update({ hidden: false }).eq('id', athleteId)
+            return true
           }
 
           return (
