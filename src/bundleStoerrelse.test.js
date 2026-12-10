@@ -44,7 +44,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3362p: coach 3357+3358+3359 og kost 3361 samlet maalt 1033084; tallet haevet 983000 -> 984000 (maalt/1,05 rundet op).
 // ORDRE 3369p: 3363+3364+3367 samlet maalt 1033290; tallet haevet 984000 -> 985000 (maalt/1,05 rundet op).
 // ORDRE 3386p: 3370a+3370b+3371+3372+3373+3374+3377+3378+3385 samlet maalt 1034745; tallet haevet 985000 -> 986000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 986000, dashboardGzip: 155646, athleteViewGzip: 99446 }
+// ORDRE 3651: 3562+3592+3598 flettet samlet maalt 1035389; tallet haevet 986000 -> 987000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 987000, dashboardGzip: 155646, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
