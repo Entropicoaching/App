@@ -5,6 +5,8 @@ import { sessionGroupsForDisplay } from './supersaet/supersetModel.mjs'
 import { weekSessions } from './weekSessions.mjs'
 
 const given = value => value != null && String(value).trim() !== ''
+// 0 kg betyder "vælg selv" (som plannedWeight i u6), så det tæller ikke som en planlagt vægt.
+const hasPlanWeight = value => given(value) && Number(String(value).trim().replace(',', '.')) !== 0
 const labels = { completed: 'Registreret', skipped: 'Sprunget over', remaining: 'Tilbage',
   pending: 'Venter på net · ikke bekræftet', parked: 'Kunne ikke synkroniseres · ikke bekræftet',
   waiting: 'Afventer bekræftelse', error: 'Ikke gemt', unknown: 'Status ukendt' }
@@ -52,11 +54,12 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
       { class: 'overview-dosage' }))
     fold.append(summary)
     if (group) fold.append(el('p', group.label))
-    if (given(ex.recommended_weight)) fold.append(el('p', `Planlagt vægt: ${planKg(ex.recommended_weight)} kg`))
+    if (hasPlanWeight(ex.recommended_weight)) fold.append(el('p', `Planlagt vægt: ${planKg(ex.recommended_weight)} kg`))
+    else fold.append(el('p', 'Ingen vægt i planen. Vælg selv vægten.'))
     if (given(ex.intensity)) fold.append(el('p', `Intensitet: ${ex.intensity}`))
     const prescription = sessionPrescription(ex), rest = parsePlannedRest(prescription.restSeconds), tempo = parseTempo(prescription.tempo)
     if (rest.status === 'valid') fold.append(el('p', `Pause: ${rest.label}`))
-    else if (rest.status === 'invalid') fold.append(el('p', 'Planlagt pause kan ikke læses'))
+    else if (rest.status === 'invalid') fold.append(el('p', 'Pausen i planen kan ikke vises. Hold den pause, du plejer, eller spørg din coach.'))
     if (tempo.status === 'valid') fold.append(el('p', `Tempo: ${tempo.notation}`))
     if (ex.note) fold.append(el('p', `Fra din coach: ${ex.note}`))
     const slots = el('ol', null, { class: 'overview-sets', 'aria-label': `Sæt i ${ex.name || 'øvelsen'}` })
