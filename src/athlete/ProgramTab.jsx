@@ -424,7 +424,7 @@ function ProgramTabFuld({
           useEffect(() => {
             if (!blockOverviewOn || !athlete?.id || !block.length) return
             let cancelled = false
-            setBlockStatus(null)
+            // Ingen nulstilling her: den gamle status bevares til den nye er hentet (knownUpcomingLogs tjekker uge og atlet).
             Promise.resolve().then(() => fetchProgramBlockLogs(athlete.id, entropi2 === true ? allWeeks.filter((w, i) => i >= activeWeekIdx || block.some(row => row.week === w)) : block.map(row => row.week)))
               .then(logs => { if (!cancelled) setBlockStatus({ weeks: allWeeks, athleteId: athlete.id, activeWeekIdx, logs }) })
               .catch(() => { if (!cancelled) setBlockStatus(null) })
@@ -849,12 +849,12 @@ function ProgramTabFuld({
                           {...a11y({ type: 'button', 'aria-label': `Spring resten over · ${sessionContext}` })}
                           onClick={e => { e.stopPropagation(); askConfirm('Spring de resterende sæt over? De markeres som ikke gennemført, så træningen lukkes.', () => skipRemainingSets(session)) }}
                         >{pendingSessionAction === `${session.id}:skip` ? '...' : 'Spring resten over'}</button>
-                        <button
+                        {isCurrentWeek && <button
                           style={{ ...programTapTarget, ...programGhost, fontSize: '0.62rem', padding: '0.35rem 0.7rem', color: '#c8923a', borderColor: 'rgba(200,146,58,0.35)', opacity: pendingSessionAction?.startsWith(`${session.id}:`) ? 0.6 : 1, ...(programAppearanceOn ? programLayout.label : {}) }}
                           disabled={pendingSessionAction?.startsWith(`${session.id}:`)}
                           {...a11y({ type: 'button', 'aria-label': `Auto-udfyld · ${sessionContext}` })}
                           onClick={e => { e.stopPropagation(); askConfirm('Udfyld manglende sæt med den anbefalede vægt (ellers sidst loggede) og sidste reps? Brug kun hvis du faktisk lavede sættene.', () => autoCompleteSession(session, suggestNextWeight)) }}
-                        >{pendingSessionAction === `${session.id}:autofill` ? '...' : 'Auto-udfyld'}</button>
+                        >{pendingSessionAction === `${session.id}:autofill` ? '...' : 'Auto-udfyld'}</button>}
                       </>
                     )
 
