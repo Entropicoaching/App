@@ -44,6 +44,7 @@ export default function TodayCard(props) {
   const [grace, setGrace] = React.useState(null)
   const [weightCheck, setWeightCheck] = React.useState(null)
   const [weightOffline, setWeightOffline] = React.useState(null)
+  const [weightRejected, setWeightRejected] = React.useState(false)
   const timer = React.useRef(null)
   const sent = React.useRef(null)
   const latest = React.useRef(props)
@@ -108,11 +109,15 @@ export default function TodayCard(props) {
       : p.readinessInput?.energy === pending.input.energy && p.readinessInput?.motivation === pending.input.motivation
     if (!ready) return
     sent.current = pending
+    // 3572: afvist af værtens vagt (en vejning er allerede på vej) er ikke en netfejl og lægges ikke i offlinekøen.
+    let afvist = false
     Promise.resolve(pending.kind === 'weight' ? p.logWeight?.() : p.saveReadiness?.())
+      .then(result => { afvist = pending.kind === 'weight' && result === 'afvist' }, () => {})
       .finally(() => {
         if (sent.current !== pending) return
         setPending(null)
-        if (pending.kind === 'weight') setWeightCheck({ value: pending.value })
+        if (afvist) { setWeightRejected(true); return }
+        if (pending.kind === 'weight') { setWeightRejected(false); setWeightCheck({ value: pending.value }) }
       })
   }, [pending, props.weightInput, props.readinessInput])
   // 3172: værtens logWeight rydder feltet ved succes og viser ellers kun en flash, som Hjem ikke viser.
@@ -224,6 +229,7 @@ export default function TodayCard(props) {
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null),
     h('button', { type: 'button', style: { ...primary, marginTop: 8 }, disabled: busy || !parsed.kg, onClick: saveWeight },
       pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt'),
+    weightRejected && pending?.kind !== 'weight' ? h('p', { role: 'alert', style: hint, 'data-u5-weight-afvist': '' }, 'Din vægt er allerede på vej. Vent et øjeblik, og se så, om den står gemt.') : null,
     offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
       h('p', { role: 'alert', style: hint }, `${offlineValue} kg er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
       h('button', { type: 'button', style: { ...s.secondary, marginTop: 8 }, disabled: busy, onClick: resendWeight }, 'Prøv igen')) : null,

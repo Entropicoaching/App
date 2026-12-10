@@ -84,7 +84,8 @@ export function lavBeskederOgVaegt({
     // Ordre 3234 (F27): en tastefejl som 850 kg gemmes aldrig; værdien bliver i feltet, så atleten kan rette den.
     // Grænserne står her og ikke som import: lukkede prøve-loadere tillader ingen ny import (samme tal som src/vaegtGraense.mjs).
     if (weight < 30 || weight > 250) { showFlash('Tjek tallet. Vægten skal være mellem 30 og 250 kg.', 'error'); return }
-    if (vaegtSkrivninger.has(athlete.id)) return
+    // 3572: afvisningen meldes tilbage, så Hjem ikke tolker det uryddede felt som en netfejl og gemmer vægten offline.
+    if (vaegtSkrivninger.has(athlete.id)) return 'afvist'
     vaegtSkrivninger.add(athlete.id)
     setSavingWeight(true)
     try {
