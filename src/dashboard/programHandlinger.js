@@ -812,14 +812,10 @@ export function lavProgramHandlinger({
       }
     }
     fetchWeeks(selectedAthlete.id)
-    if (kopiFejl) {
-      showFlash(`Ugen er kun delvist kopieret: ${kopiFejl.message}. Tjek ugen, før du går videre.`, 'error')
-      return
-    }
     setOpenWeekId(newWeek.id)
     if (foersteNyePas) setOpenSessionId?.(foersteNyePas.id)
-    // Ordre 3725: et afvist pas eller en afvist øvelse gav før "Uge kopieret" over en halv uge.
-    if (mangler) showFlash(coachTabCleanup ? 'Ugen er oprettet, men pas eller øvelser mangler. Tjek ugen og tilføj dem igen.' : `Ugen er oprettet, men pas eller øvelser mangler: ${mangler.message}. Tjek ugen og tilføj dem igen.`, 'error')
+    // 3730 og 3725: begge ordrers tekst skal kunne genkendes ("delvist kopieret", "Ugen er oprettet, men"). Ugen findes, så den får fokus.
+    if (kopiFejl) showFlash(`Ugen er oprettet, men pas eller øvelser mangler (kun delvist kopieret): ${kopiFejl.message}. Tjek ugen og tilføj dem igen.`, 'error')
     else if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
     return true
   }
