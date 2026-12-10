@@ -75,6 +75,19 @@ export function createSessionController(latest, changed = () => {}) {
   // Ordre 3086: sæt gemmes i baggrunden, ét ad gangen og i den rækkefølge, atleten trykkede.
   let chain = Promise.resolve(), order = 0, queueLength = 0
   let feelingScope = null, feelingDraft = {}, skipConfirm = null, skipWrite = null
+  // Ordre 3645: indtil passet har set én gyldig læsning af sæt-loggen, er en tom liste ikke "intet logget".
+  // Godkendt ville ellers sende sæt 1 igen, og skriveren overskriver serverens sæt 1 (lookupFirst).
+  // Senere genhentninger beholder den kendte liste, så de bremser ikke næste sæt.
+  let logsKnown = null, logsWait = ''
+  function logsReady(p) {
+    const stamp = programStamp(p)
+    if (stamp && !p.exerciseLogsLoading && !p.exerciseLogsError) {
+      logsKnown = stamp
+      if (logsWait && error === logsWait) error = ''
+      logsWait = ''
+    }
+    return stamp != null && logsKnown === stamp
+  }
   function confirmed(p) {
     return (p.exerciseLogs || []).filter(l => !l._optimistic &&
       !queued(p, `${l.exercise_id}_${l.set_number}`) && !parked(p, `${l.exercise_id}_${l.set_number}`) &&
@@ -216,6 +229,7 @@ export function createSessionController(latest, changed = () => {}) {
   }
   function state() {
     const p = latest(), session = resolve(p), logs = confirmed(p)
+    logsReady(p)
     const day = !dead && programStamp(p) ? findDagensPas(p.allWeeks, p.currentWeek, logs) : null
     // Ordre 3086: et godkendt sæt, der stadig gemmes, står som klaret, så næste sæt kan trykkes straks.
     // Er det passets sidste sæt, venter passet på svaret som før (opsummeringen tæller kun bekræftede sæt).
@@ -316,6 +330,13 @@ export function createSessionController(latest, changed = () => {}) {
     async approve(expected, values, stamp) {
       const p = latest(), s = state()
       if (p.readOnly === true || skipBusy(p) || !s.open || s.summary || stamp !== selection.stamp || !s.next || s.key !== expected || !['idle', 'error'].includes(s.phase)) return false
+      if (!logsReady(p)) {
+        error = logsWait = p.exerciseLogsError ? 'Dine sæt kunne ikke hentes. Hent dem igen, før du godkender.'
+          : 'Dine sæt hentes stadig. Prøv igen om et øjeblik.'
+        // En afvist læsning (fx ordre 3106) sætter ingen status; trykket starter en ny, så passet ikke står låst.
+        try { p.onRetryExerciseLogs?.() } catch { /* Beskeden står, og næste tryk prøver igen. */ }
+        changed(); return false
+      }
       const input = sessionInput(notes.has(`${stamp}:${expected}`) ? withSetNote(values, s.note) : values)
       if (!input) { error = 'Skriv vægt og hele gentagelser over 0. RPE er valgfri fra 0 til 10.'; changed(); return false }
       if (typeof p.onLogSet !== 'function' || typeof p.parsePlannedRpe !== 'function') {
