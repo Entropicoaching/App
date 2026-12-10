@@ -29,7 +29,7 @@ test('coachens opslag: ét kald, kun godkendte planer de sidste 42 dage; fejl gi
   const client = { from(tabel) {
     const q = { filters: [] }
     const kaede = { select: () => kaede, in: (k, v) => (q.filters.push(['in', k, v]), kaede), eq: (k, v) => (q.filters.push(['eq', k, v]), kaede),
-      gte: (k, v) => (q.filters.push(['gte', k, v]), kaede), limit: () => { kald.push({ tabel, ...q }); return Promise.resolve({ data: [{ athlete_id: 'a1', status: 'godkendt', valid_from: '2026-11-20' }, { athlete_id: 'a1', status: 'godkendt', valid_from: '2026-11-23' }, { athlete_id: 'a3', status: 'forslag', valid_from: '2026-11-25' }], error: null }) } }
+      gte: (k, v) => (q.filters.push(['gte', k, v]), kaede), order: () => kaede, range: () => { kald.push({ tabel, ...q }); return Promise.resolve({ data: [{ athlete_id: 'a1', status: 'godkendt', valid_from: '2026-11-20' }, { athlete_id: 'a1', status: 'godkendt', valid_from: '2026-11-23' }, { athlete_id: 'a3', status: 'forslag', valid_from: '2026-11-25' }], error: null }) } }
     return kaede
   } }
   const set = await laesKostKlienter(client, ['a1', 'a2'], '2026-11-24')
@@ -37,7 +37,7 @@ test('coachens opslag: ét kald, kun godkendte planer de sidste 42 dage; fejl gi
   assert.equal(kald.length, 1)
   assert.equal(kald[0].tabel, 'kostplan_v1_plans')
   assert.deepEqual(kald[0].filters, [['in', 'athlete_id', ['a1', 'a2']], ['in', 'status', ['forslag', 'godkendt']], ['gte', 'valid_from', '2026-10-13']])
-  for (const slet of [null, {}, { from: () => { throw new Error('nede') } }, { from: () => ({ select: () => ({ in: () => ({ in: () => ({ gte: () => ({ limit: () => Promise.resolve({ data: null, error: { message: 'x' } }) }) }) }) }) }) }])
+  for (const slet of [null, {}, { from: () => { throw new Error('nede') } }, { from: () => ({ select: () => ({ in: () => ({ in: () => ({ gte: () => ({ order: () => ({ range: () => Promise.resolve({ data: null, error: { message: 'x' } }) }) }) }) }) }) }) }])
     assert.equal((await laesKostKlienter(slet, ['a1'], '2026-11-24')).size, 0)
   assert.equal((await laesKostKlienter(client, [], '2026-11-24')).size, 0)
   assert.equal((await laesKostKlienter(client, ['a1'], 'ikke-en-dag')).size, 0)

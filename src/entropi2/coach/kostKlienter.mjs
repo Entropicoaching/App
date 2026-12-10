@@ -4,15 +4,28 @@
 export const KOST_KLIENT_DAGE = 42
 export const civil = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
 
+// Ordre 3481: serveren giver højst 1000 rækker pr. kald, så planer læses i sider (sorteret på id) til en side er kortere end sidestørrelsen.
+// En sidefejl giver null (ingen kostklienter), aldrig en halv liste.
+const SIDE = 1000
+async function laesSider(build) {
+  const alle = []
+  for (let fra = 0; ; fra += SIDE) {
+    const { data, error } = await build().range(fra, fra + SIDE - 1)
+    if (error || !Array.isArray(data)) return null
+    alle.push(...data)
+    if (data.length < SIDE) return alle
+  }
+}
+
 // Svaret er et Map: atlet-id til { sendtTil, kladde }. sendtTil er sidste dag i en sendt (godkendt) kostuge, kladde er sand,
 // når der ligger en plan, coachen ikke har sendt (forslag). Hvem er solgt kost uden en sendt uge, kan kun ses på kladden.
 export async function laesKostKlienter(client, athleteIds, day) {
   if (!client || typeof client.from !== 'function' || !civil(day) || !Array.isArray(athleteIds) || !athleteIds.length) return new Map()
   const fra = new Date(Date.parse(`${day}T00:00:00Z`) - KOST_KLIENT_DAGE * 86400000).toISOString().slice(0, 10)
   try {
-    const { data, error } = await client.from('kostplan_v1_plans').select('athlete_id,status,valid_from')
-      .in('athlete_id', athleteIds).in('status', ['forslag', 'godkendt']).gte('valid_from', fra).limit(1000)
-    if (error || !Array.isArray(data)) return new Map()
+    const data = await laesSider(() => client.from('kostplan_v1_plans').select('athlete_id,status,valid_from')
+      .in('athlete_id', athleteIds).in('status', ['forslag', 'godkendt']).gte('valid_from', fra).order('id', { ascending: true }))
+    if (!data) return new Map()
     const ud = new Map()
     for (const row of data) {
       if (typeof row?.athlete_id !== 'string') continue
