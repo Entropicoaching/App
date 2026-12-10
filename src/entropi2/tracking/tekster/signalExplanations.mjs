@@ -32,7 +32,7 @@ export const SIGNAL_EXPLANATIONS = Object.freeze([
     key: 'lavt protein',
     title: 'Registreret protein under målet',
     explanation: 'Det registrerede protein ligger under 80 % af det aktuelle proteinmål på mindst fire af de seneste syv registrerede datoer.',
-    dataBasis: 'Der kræves syv registrerede datoer med kendte måltidsværdier og et proteinmål over nul. Datoerne kan ligge spredt og før de viste fire uger. Uregistrerede dage tælles ikke som nul; sammenligningen bruger det aktuelle mål.',
+    dataBasis: 'Der kræves syv registrerede datoer med kendte måltidsværdier og et proteinmål over nul. Kun datoer fra de seneste 14 dage tæller. Uregistrerede dage tælles ikke som nul; sammenligningen bruger det aktuelle mål.',
     conversation: 'Er måltiderne registreret dækkende, og passer det aktuelle mål stadig til aftalen? Tal om, hvad der fungerer i hverdagen.',
     caveat: 'Registreringerne viser ikke nødvendigvis det samlede indtag og kan ikke fastslå proteinmangel.',
   }),

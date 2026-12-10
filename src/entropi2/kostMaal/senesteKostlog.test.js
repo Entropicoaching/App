@@ -33,7 +33,9 @@ test('linjen står én gang ved 1 og 2 loggede dage uden kostmål', () => {
     const s = out(fixture(dates, false))
     assert.equal(count(s, 'Seneste kostlog'), 1)
     assert.ok(s.includes(`Seneste kostlog: ${expected}`))
-    assert.doesNotMatch(s, /Seneste 7 dage: gns\./)
+    // 3393: snittet vises fra 2 loggede dage, samme tærskel som weekText.
+    if (dates.length === 1) assert.doesNotMatch(s, /Seneste 7 dage: gns\./)
+    else assert.match(s, /Seneste 7 dage: gns\./)
   }
 })
 
