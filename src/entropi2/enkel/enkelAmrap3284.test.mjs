@@ -39,9 +39,12 @@ test('et pas med kun AMRAP viser linjen og ingen knap', () => {
 })
 test('lavPasLavet gemmer 3 sæt uden fejl', async () => {
   const gemt = []
-  const timers = { setTimeout: fn => { setImmediate(fn); return 1 }, clearTimeout() {} }
+  // Ordre 3689: falsk ur uden rigtig tid; ventetiden udløses af prøven, som så venter på status.
+  const udloes = []
+  const timers = { setTimeout: fn => { udloes.push(fn); return udloes.length }, clearTimeout() {} }
   const ctl = lavPasLavet({ gem: s => { gemt.push(s); return true }, timers })
   ctl.tryk('s1', planlagteSaet(session, [], rpe))
-  await new Promise(r => setTimeout(r, 30))
+  udloes.splice(0).forEach(fn => fn())
+  for (let i = 0; i < 1000 && ctl.status('s1') !== 'gemt'; i++) await new Promise(r => setImmediate(r))
   assert.equal(gemt.length, 3); assert.equal(ctl.status('s1'), 'gemt')
 })
