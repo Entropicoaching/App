@@ -46,7 +46,7 @@ export default function EnkelUge(props) {
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
     const status = ctl.current.status(session.id)
     const { lavet, skrivSelv, udenAntal, sprunget } = pasStatus(session, logs)
-    const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt (AMRAP) skal du skrive selv under Ret`,
+    const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt har ikke et fast antal gentagelser. Tag så mange du kan, og skriv tallet under Ret`,
       udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse' : 'øvelser'} uden antal sæt skal du skrive selv under Ret`].filter(Boolean)
     const kanSpring = kanGemme && typeof props.skipSet === 'function'
     const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)
