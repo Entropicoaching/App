@@ -921,14 +921,23 @@ export function lavSaetSkrivning({
         for (const [sessionId, v] of Object.entries(loadQueuedRatings(athlete.id))) {
           let markSent
           const sent = new Promise((resolve) => { markSent = resolve })
-          const { error } = await withSlowNetCutoff(queueWrite(() => supabase.from('sessions').update({
+          const { data, error } = await withSlowNetCutoff(queueWrite(() => supabase.from('sessions').update({
             athlete_rating: v.rating,
             athlete_comment: v.comment || null,
-          }).eq('id', sessionId), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
+          }).eq('id', sessionId).select('id'), { giveUpIf: seemsOffline, onStart: markSent }), undefined, { startWhen: sent })
           // Ordre 3613: en varig afvisning lægges til side, og de næste sendes.
           if (error && !seemsOffline() && isPermanentRatingError(error) && parkQueuedRating(athlete.id, sessionId, v, String(error.code))) {
             logFrontendError(`Vurdering af passet afvist (${error.code}), lagt til side`, error, athlete.id)
             lagtTilSide++
+            continue
+          }
+          // Ordre 3669: et svar uden rækker (RLS afviser stille, passet er
+          // slettet) er ikke gemt. Vurderingen lægges til side som en afvisning.
+          if (!error && Array.isArray(data) && data.length === 0) {
+            if (parkQueuedRating(athlete.id, sessionId, v, 'NUL_RAEKKER')) {
+              logFrontendError('Vurdering af passet: ingen række opdateret, lagt til side', null, athlete.id)
+              lagtTilSide++
+            }
             continue
           }
           if (error) {

@@ -33,6 +33,8 @@ function klient() {
           if (net.nede) return { data: null, error: NET_FEJL }
           if (op.kind !== 'select') net.kald.push(op)
           if (net.afvis.has(op.filters.id)) return { data: null, error: AFVIST }
+          // Ordre 3669: et gemt update svarer med rækken (.select('id')).
+          if (op.kind === 'update') return { data: [{ id: op.filters.id }], error: null }
           return { data: [], error: null }
         }
         return svar().then(res, rej)
