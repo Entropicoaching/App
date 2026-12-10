@@ -5,6 +5,7 @@ import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
+const line = item => `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`
 const currentDayMatches = scope => {
   try { return !scope.currentDay || scope.currentDay() === scope.today } catch { return false }
 }
@@ -17,6 +18,7 @@ export default function ApprovedPlanShopping(props) {
 function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage }) {
   const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage }), [athleteId, today, client, currentDay, storage])
   const [record, setRecord] = useState(null)
+  const [allBought, setAllBought] = useState(null)
   useLayoutEffect(() => {
     let active = true, controller
     try {
@@ -106,19 +108,21 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
               'aria-label': `Købt: ${itemLabel}`, style: { ...control, minWidth: 44 },
               onClick: () => controller.markBought(index, !checked, s.result) }, checked ? '☑ Købt' : '☐ Ikke købt'),
             h('div', { style: { flex: '1 1 16rem', minWidth: 0, maxWidth: '100%' } },
-              h('span', null, `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`)))
+              h('span', null, line(item))))
         })),
-        h('button', { type: 'button', style: control, onClick: () => printShoppingList({ title: 'Indkøb fra kostplanen',
-          subtitle: `Dage: ${s.dates.map(danskDato).join(', ')}. Gram i den angivne tilberedning.`,
-          items: s.result.items.filter((_, index) => !s.purchases.bought.includes(index))
-            .map(item => ({ name: item.names[0], text: `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}` })) }) },
-        'Print indkøbsliste'),
+        h('button', { type: 'button', style: control, onClick: () => {
+          const items = s.result.items.filter((_, index) => !s.purchases.bought.includes(index)).map(item => ({ name: item.names[0], text: line(item) }))
+          setAllBought(!items.length && s.purchases.bought)
+          if (items.length) printShoppingList({ title: 'Indkøb fra kostplanen', subtitle: `Dage: ${s.dates.map(danskDato).join(', ')}. Gram i den angivne tilberedning.`, items })
+        } }, 'Print indkøbsliste'),
+        // 3713: Print svarer altid.
+        allBought === s.purchases.bought && h('p', { role: 'status' }, 'Alt er købt, intet at printe.'),
         // Ordre 2380: alle kilder og varegrundlag samlet bag ét lukket "Kilder"; intet indhold fjernet.
         h('details', { 'data-shopping-kilder': '' },
           h('summary', { style: { ...control, cursor: 'pointer' } }, 'Kilder'),
           h('p', null, 'Kilde og varegrundlag for hver vare på listen.'),
           h('ul', { 'aria-label': 'Kilde og varegrundlag pr. vare', style: { paddingLeft: 20 } }, ...s.result.items.map(item =>
             h('li', { key: item.key, style: { marginBlock: 8 } },
-              h('strong', null, `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`),
+              h('strong', null, line(item)),
               h('p', { style: { margin: '4px 0 0' } }, shoppingItemText(item))))))))))
 }
