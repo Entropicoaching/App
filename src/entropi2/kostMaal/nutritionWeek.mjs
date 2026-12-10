@@ -2,7 +2,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { kostMaalModel } from './model.mjs'
-import { ugeDageModPlan } from '../analysis/kostDageModPlan.mjs'
+import { ugeDageModPlan, kcalIndenForMaal } from '../analysis/kostDageModPlan.mjs'
 import { friUge } from '../kostplan/friPulje.mjs'
 import { MIN_AVERAGE_DAYS } from '../nutrition/weekSummary.mjs'
 
@@ -130,7 +130,9 @@ export function nutritionGoalWeek(props = {}, basis = nutritionBasis(props)) {
   // It never scales with the goal or rounds a 0.01 shortfall up to attainment.
   const count = (key, target) => target === null ? null :
     [...rest.values()].filter(day => target - day[key] <= 1e-9).length
-  const kcal = count('kcal', model.kcal), protein = count('protein', model.protein)
+  // 3740: energi nået er inden for 10 % over og under målet, som kostplanen og coachens kostlinje (ikke kun på eller over).
+  const kcal = model.kcal === null ? null : [...rest.values()].filter(day => kcalIndenForMaal(day.kcal, model.kcal)).length
+  const protein = count('protein', model.protein)
   const part = (kcalCount, proteinCount, of) => [['energi', kcalCount], ['protein', proteinCount]]
     .filter(([, n]) => n !== null).map(([label, n]) => `${label} ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}`).join(' · ')
   const logged = `${days.size} ${antalOrd(days.size, 'logget dag', 'loggede dage')}`

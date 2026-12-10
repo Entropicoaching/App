@@ -28,7 +28,7 @@ test('counts daily sums independently, exact targets and unrounded decimals; inc
   meal(p, today, '1000,25', '74,5'); meal(p, today, '999,75', '75,5')
   meal(p, '2026-11-01', '1999,9', '150,1')
   meal(p, '2026-10-31', '2000,1', '149,9')
-  meal(p, '2026-10-27', 2200, 160)
+  meal(p, '2026-10-27', 2300, 160)
   const before = structuredClone(p), tree = render(p), result = lines(tree)
   assert.equal(result.length, 1)
   assert.equal(text(result[0]), 'Seneste 7 dage mod profilens mål: energi 3 af 7 dage · protein 3 af 7 dage (4 loggede dage).')
@@ -50,7 +50,7 @@ test('zero, one and two logged days are shown without inventing unlogged attainm
 
 test('missing or invalid goals are independent and follow existing integer target contract', () => {
   for (const invalid of [undefined, null, '', 0, -1, NaN, Infinity, true, 'oops', '2000,5']) {
-    const p = fixture(); meal(p, today, 2500, 160)
+    const p = fixture(); meal(p, today, 2100, 160)
     p.athlete.kcal_target = invalid
     assert.match(line(p), /mål: protein 1 af 7 dage/)
     p.athlete.protein_target = invalid
@@ -125,8 +125,9 @@ test('three decimal meals 0.01 below each goal remain below independently', () =
     for (const [index, value] of [19.2, 115.6, 15.2].entries())
       meal(p, today, value - (key === 'kcal' && index === 2 ? 0.01 : 0),
         value - (key === 'protein' && index === 2 ? 0.01 : 0))
+    // 3740: 0,01 kcal under målet er inden for 10 %; kun protein har stadig den nøjagtige grænse.
     assert.match(line(p), key === 'kcal'
-      ? /energi 0 af 7 dage · protein 1 af 7 dage/
+      ? /energi 1 af 7 dage · protein 1 af 7 dage/
       : /energi 1 af 7 dage · protein 0 af 7 dage/)
   }
 })
@@ -136,7 +137,7 @@ test('comma text with three decimal meals reaches both goals without rounding up
     const p = fixture()
     for (const [kcal, protein] of [['19,2', '19,2'], ['1965,6', '115,6'],
       under ? ['15,19', '15,19'] : ['15,2', '15,2']]) meal(p, today, kcal, protein)
-    assert.match(line(p), under ? /energi 0 af 7 dage · protein 0 af 7 dage/
+    assert.match(line(p), under ? /energi 1 af 7 dage · protein 0 af 7 dage/
       : /energi 1 af 7 dage · protein 1 af 7 dage/)
   }
 })
@@ -163,7 +164,7 @@ test('300 reproducible random exact triples reach energy and protein goals; 0.01
           .toFixed(2).replace('.', iteration % 2 ? ',' : '.')
         meal(p, today, format(energy[i]), format(protein[i]))
       }
-      assert.match(line(p), under ? /energi 0 af 7 dage · protein 0 af 7 dage/
+      assert.match(line(p), under ? /energi 1 af 7 dage · protein 0 af 7 dage/
         : /energi 1 af 7 dage · protein 1 af 7 dage/, `triple ${iteration}, under=${under}`)
     }
   }
@@ -196,7 +197,7 @@ test('aktiv plan: alle syv dage tælles mod planens mål, ikke profilens (2029-m
   p.planDays = planDays(DAYS[0])
   assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 4 af 7 dage · protein 4 af 7 dage (7 loggede dage).')
   delete p.planDays
-  assert.equal(planLine(p), 'Seneste 7 dage mod profilens mål: energi 1 af 7 dage · protein 1 af 7 dage (7 loggede dage).')
+  assert.equal(planLine(p), 'Seneste 7 dage mod profilens mål: energi 4 af 7 dage · protein 1 af 7 dage (7 loggede dage).')
 })
 
 test('uden godkendt plan eller med arkiverede dage er teksten mod profilens mål', () => {
@@ -212,7 +213,7 @@ test('plan der starter midt i ugen: dage før start tælles mod profilens mål, 
   meal(p, '2026-10-30', 2100, 160); meal(p, '2026-10-31', 1900, 100)
   meal(p, '2026-11-01', 2550, 170); meal(p, today, 2000, 100)
   p.planDays = planDays('2026-11-01')
-  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 2 dage · protein 1 af 2 dage; øvrige 5 dage mod profilens mål: energi 1 af 5 dage · protein 1 af 5 dage (4 loggede dage).')
+  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 2 dage · protein 1 af 2 dage; øvrige 5 dage mod profilens mål: energi 2 af 5 dage · protein 1 af 5 dage (4 loggede dage).')
 })
 
 // Ordre 3171: ny kostklient uden profilmål, plan fra i dag og log i går og i dag.
@@ -229,7 +230,15 @@ test('3171: efter Ret mål ses profilens nye mål ved siden af planens tal', () 
   meal(p, '2026-11-01', 2400, 150); meal(p, today, 2600, 170)
   p.planDays = planDays(today, { kcal: 2600, protein: 156 })
   assert.equal(text(profilLinje(render(p))[0]), 'Tallene er dagens mål fra kostplanen. Profilens mål: 2.500 kcal · 150 g protein (bruges på dage uden kostplan).')
-  assert.match(planLine(p), /energi 1 af 1 dag · protein 1 af 1 dag; øvrige 6 dage mod profilens mål: energi 0 af 6 dage · protein 1 af 6 dage/)
+  assert.match(planLine(p), /energi 1 af 1 dag · protein 1 af 1 dag; øvrige 6 dage mod profilens mål: energi 1 af 6 dage · protein 1 af 6 dage/)
   delete p.planDays
   assert.equal(profilLinje(render(p)).length, 0)
+})
+
+// 3740: energi nået bruger samme plus minus 10 % som kostplanen og coachens kostlinje, ikke kun på eller over målet.
+test('energy reached is within 10 percent over and under, protein stays at or above', () => {
+  const p = fixture()
+  meal(p, today, 2200, 150); meal(p, '2026-11-01', 1800, 150)
+  meal(p, '2026-10-31', 2201, 150); meal(p, '2026-10-30', 1799, 150); meal(p, '2026-10-29', 3500, 150)
+  assert.match(line(p), /energi 2 af 7 dage · protein 5 af 7 dage \(5 loggede dage\)/)
 })
