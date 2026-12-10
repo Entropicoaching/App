@@ -1,6 +1,7 @@
 import { ingredientKey } from '../indkoeb/ingredients.mjs'
 import { formatShoppingSnapshot, shoppingIncompleteWarning } from '../indkoeb/export.mjs'
 import { printShoppingList } from '../indkoeb/print.mjs'
+import { withClipboardTimeout } from '../indkoeb/clipboardTimeout.mjs'
 import { createElement as h, useLayoutEffect, useMemo, useReducer, useState } from 'react'
 import { createWeekPlan } from './model.mjs'
 
@@ -47,7 +48,7 @@ function ShoppingExport({ snapshot, context, clipboard, isCurrent }) {
       // An injected null deliberately represents an unavailable clipboard.
       const adapter = lifetime.scope.clipboard === undefined ? globalThis.navigator?.clipboard : lifetime.scope.clipboard
       if (typeof adapter?.writeText !== 'function') throw new Error('Clipboard unavailable')
-      await adapter.writeText(lifetime.scope.text)
+      await withClipboardTimeout(() => adapter.writeText(lifetime.scope.text))
       if (lifetime.isActive()) setResult({ lifetime, status: 'copied' })
     } catch {
       if (lifetime.isActive()) setResult({ lifetime, status: 'failed' })
