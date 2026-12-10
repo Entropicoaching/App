@@ -4,17 +4,60 @@ import { createOwnQuickReplies } from './ownQuickReplies.mjs'
 import { threadFor, timestampContent } from './conversationModel.mjs'
 
 const LOAD_ERROR = 'Samtalen kunne ikke hentes sikkert. Opdatér og prøv igen.'
+const PENDING_KEY = 'entropi2:samtale-afsendelse:v1'
 
-export function createConversation({ enabled = false, adapters, storage, uuid = () => globalThis.crypto.randomUUID() }) {
+// Ordre 3614: en afsendelse med ukendt udfald gemmes lokalt med sit besked-id og sin kladde,
+// så samme tekst efter genindlæsning sendes igen med samme id og ikke bliver en dublet.
+function pendingStore(storage, s) {
+  const key = `${PENDING_KEY}:${s.role}:${s.ownerId}:${s.athleteId}`
+  const store = () => { try { return storage?.() || null } catch { return null } }
+  return {
+    read() {
+      try {
+        const v = JSON.parse(store()?.getItem(key) || 'null')
+        return v && typeof v.id === 'string' && typeof v.content === 'string' && typeof v.draft === 'string' ? v : null
+      } catch { return null }
+    },
+    write(row, draft) {
+      try { store()?.setItem(key, JSON.stringify({ id: row.id, content: row.content, category: row.category, draft })) }
+      catch { /* Uden lokal lagring gælder kun hukommelsen. */ }
+    },
+    clear(id) {
+      try { const s = store(); if (s && (id === undefined || this.read()?.id === id)) s.removeItem(key) }
+      catch { /* Uden lokal lagring er der intet at rydde. */ }
+    },
+  }
+}
+
+// pendingStorage (ordre 3614) er lageret for en ubekræftet afsendelse; uden det gælder kun hukommelsen.
+export function createConversation({ enabled = false, adapters, storage, pendingStorage, uuid = () => globalThis.crypto.randomUUID() }) {
   let skjulTraening = false, active = true, generation = 0, busy = false, loading = false, error = '', draft = '', operation = null
   // writes tæller bekræftede skrivninger (afsendelse, læst), så en ældre baggrundshentning ikke overskriver dem.
   let messages = [], analyses = [], submissions = new Map(), loaded = false, writes = 0
   // Ordre 3433 (F6): en fejl fra set/åbn/upload er en handlingsfejl; den må ikke gøre atletens kvitteringsknap død.
   let actionError = ''
+  // Ordre 3614: de seneste bekræftede rækker lægges oven på en manuel hentning, der læste serveren før dem.
+  let confirmed = []
   const usage = createQuickReplyUsage(storage)
   const ownReplies = createOwnQuickReplies(storage)
   const listeners = new Set()
   const initial = enabled === true ? adapters.scope() : null
+  const pending = pendingStore(initial ? pendingStorage : null, initial || {})
+  const restored = pending?.read()
+  if (restored) draft = restored.draft
+  const record = (kind, row) => {
+    writes++
+    confirmed = [...confirmed.filter(c => c.n > writes - 50), { n: writes, kind, row }]
+  }
+  const overlay = (data, version) => {
+    let m = data.messages, a = data.analyses
+    for (const c of confirmed) {
+      if (c.n <= version) continue
+      if (c.kind === 'message') m = [...m.filter(row => row.id !== c.row.id), c.row]
+      else a = a.some(row => row.id === c.row.id) ? a.map(row => row.id === c.row.id ? c.row : row) : [...a, c.row]
+    }
+    return { messages: m, analyses: a }
+  }
   const guard = () => {
     if (!active || enabled !== true) throw Error('Samtalen er slået fra.')
     const s = adapters.scope()
@@ -38,7 +81,13 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
   // U2: en afsendelse med ukendt udfald afgøres af næste hentning. Står rækken
   // i tråden, er beskeden sendt; den vises én gang, og "Prøv igen" sender intet nyt.
   function settle() {
+    // Efter genindlæsning: står den gemte besked i tråden, er den sendt; kladden ryddes.
+    if (restored && pending.read()?.id === restored.id && messages.some(row => row.id === restored.id)) {
+      pending.clear(restored.id)
+      if (!operation && draft === restored.draft) draft = ''
+    }
     if (operation?.status !== 'error' || !delivered()) return
+    pending.clear(operation.row.id)
     operation.status = 'sent'
     if (draft === operation.draft) draft = ''
     error = ''
@@ -57,7 +106,9 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       if (token !== generation) return false
       // En læsning eller afsendelse landede imens; det ældre svar må ikke overskrive den.
       if (quiet === true && version !== writes) return false
-      messages = data.messages; analyses = data.analyses; loaded = true
+      // Ordre 3614: en manuel hentning vises, men bekræftede skrivninger fra imens bevares.
+      const fresh = version !== writes ? overlay(data, version) : data
+      messages = fresh.messages; analyses = fresh.analyses; loaded = true
       if (quiet === true && error === LOAD_ERROR) error = ''
       settle()
       return true
@@ -73,8 +124,9 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
       const saved = await adapters.send(operation.row)
       guard()
       messages = [...messages.filter(row => row.id !== saved.id), saved]
-      writes++
+      record('message', saved)
       operation.status = 'sent'
+      pending.clear(operation.row.id)
       if (draft === operation.draft) draft = ''
       // A failed refresh is a read error, never a failed send.
       await refresh()
@@ -100,8 +152,12 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
         if (s.role !== 'coach') throw Error('Tidsfeedback kræver coachrollen.')
         content = timestampContent(row, seconds, draft); category = 'teknik'
       }
-      operation = { status: 'pending', draft, row: { id: uuid(), athlete_id: s.athleteId,
+      // Samme tekst som en gemt, ubekræftet afsendelse genbruger dens id; 23505 på eget id tæller som gemt.
+      const prior = pending.read()
+      const id = prior && prior.content === content && prior.category === category ? prior.id : uuid()
+      operation = { status: 'pending', draft, row: { id, athlete_id: s.athleteId,
         sender_role: s.role, content, category } }
+      pending.write(operation.row, draft)
       return transmit()
     } catch (e) { error = e.message; emit(); return Promise.resolve(false) }
   }
@@ -142,7 +198,7 @@ export function createConversation({ enabled = false, adapters, storage, uuid = 
         if (!item || !(initial.role === 'athlete' ? item.unreadAthlete : item.unreadCoach)) return true
         const saved = await adapters.seen(item)
         guard()
-        writes++
+        record(item.kind === 'message' ? 'message' : 'analysis', saved)
         if (item.kind === 'message') messages = messages.map(row => row.id === saved.id ? saved : row)
         else analyses = analyses.map(row => row.id === saved.id ? saved : row)
         return true
