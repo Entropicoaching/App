@@ -101,7 +101,8 @@ export function createSessionController(latest, changed = () => {}) {
   function status(p, key) {
     const entry = writes.get(`${programStamp(p)}:${key}`)
     if (entry?.phase === 'saving') return 'saving'
-    if (parked(p, key) || entry?.phase === 'parked') return 'parked'
+    // Ordre 3814: et parkeret sæt er en skrivefejl. Godkend og Spring over prøver igen.
+    if (parked(p, key) || entry?.phase === 'parked') return 'error'
     if (queued(p, key)) return 'queued'
     const row = rowFor(p, key)
     if (row && !row._optimistic) {
@@ -120,6 +121,8 @@ export function createSessionController(latest, changed = () => {}) {
     if (!skipWrite || skipWrite.stamp !== programStamp(p)) return false
     if (skipWrite.phase === 'saving') return true
     if (skipWrite.phase === 'error') return false
+    // Ordre 3814: et parkeret spring venter ikke længere; pladsen står som fejl og kan prøves igen.
+    if (skipWrite.keys.some(key => parked(p, key))) { skipWrite = null; return false }
     if (p.exerciseLogsLoading || p.exerciseLogsError) return true
     const matched = skipWrite.keys.every(key => skipWrite.undo
       ? !rowFor(p, key) && !queued(p, key) && !parked(p, key)
@@ -176,7 +179,8 @@ export function createSessionController(latest, changed = () => {}) {
       const result = await (undo ? current.onUnskipSet(ex.id, row.set_number)
         : kind === 'exercise' ? current.onSkipExercise(ex)
           : current.onSkipSet(ex.id, s.next.setNumber, planned))
-      write.phase = result === false ? 'error' : 'settled'
+      // Ordre 3814: et spring, værten parkerede, er en fejl som false.
+      write.phase = result === false || keys.some(key => parked(latest(), key)) ? 'error' : 'settled'
     } catch { write.phase = 'error' }
     if (dead || lifetime !== startedIn || !resolve(latest()) || skipWrite !== write) return false
     if (write.phase === 'error') error = 'Handlingen kunne ikke bekræftes. Kontrollér sættene og prøv igen.'
@@ -246,7 +250,6 @@ export function createSessionController(latest, changed = () => {}) {
       canRest: !!session && restAllowed(p, { ...base, session, logs }),
       restCount: session ? restKeys(p, session).length : 0,
       message: skipBlocked ? skipWrite.phase === 'saving' ? 'Behandler spring over. Vent på svar.'
-        : skipWrite.keys.some(k => parked(p, k)) ? 'Spring over kunne ikke synkroniseres. Kontakt din coach.'
         : skipWrite.keys.some(k => queued(p, k)) ? 'Spring over venter på net. Ikke bekræftet gemt.'
         : 'Afventer bekræftelse af spring over. Kontrollér sættene før du fortsætter.' : '' }
     return { open: open && !!session, selection, session, next, key, phase, error, skip,
@@ -338,7 +341,7 @@ export function createSessionController(latest, changed = () => {}) {
       // The athlete approved this exact set of this plan, and nothing has saved or rolled it back since.
       const sendable = () => { const current = latest(), row = rowFor(current, expected)
         return write.phase === 'saving' && writes.get(id) === write && current.readOnly !== true &&
-          programStamp(current) === stamp && (!row || row._optimistic) && !queued(current, expected) && !parked(current, expected) &&
+          programStamp(current) === stamp && (!row || row._optimistic || parked(current, expected)) && !queued(current, expected) &&
           typeof current.onLogSet === 'function' && typeof current.parsePlannedRpe === 'function' }
       // A first write is revoked by its own notification as before. A set that waited was already shown as done:
       // closing or unmounting the view must not drop it, only a plan, owner or read-only change does.

@@ -57,7 +57,8 @@ test('confirmed undo retires independently before re-skip and normal same-key co
   assert.deepEqual(f.calls.map(c => c[0]), ['undo', 'skip', 'undo', 'log'])
 })
 
-for (const kind of ['skip', 'undo']) for (const mode of ['loading', 'error', 'queued', 'parked', 'optimistic'])
+// Ordre 3814: parkeret afslutter operationen som fejl (sessionParkeret3814.test.mjs).
+for (const kind of ['skip', 'undo']) for (const mode of ['loading', 'error', 'queued', 'optimistic'])
   test(`${kind}: ${mode} host evidence cannot retire an operation`, async t => {
     const f = fixture(t), key = `${f.ex.id}_1`
     if (kind === 'undo') f.p.exerciseLogs = [f.row(1)]

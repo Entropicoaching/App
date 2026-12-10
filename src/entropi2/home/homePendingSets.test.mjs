@@ -48,7 +48,8 @@ function assertUnfinished(f, phase) {
   assert.equal(state.done, 1)
   assert.equal(state.key, f.key)
   assert.equal(state.next.setNumber, 2)
-  assert.equal(state.phase, phase)
+  // Ordre 3814: et parkeret sæt står som skrivefejl i passet.
+  assert.equal(state.phase, phase === 'parked' ? 'error' : phase)
   assert.equal(state.summary, false)
   assert.equal(state.feeling, null)
   return card
@@ -109,9 +110,10 @@ test('pending Home: queue -> failed/parked retry -> confirmed retry through Home
   f.p.setConfirm = { [f.key]: 'saved' }
   f.controller.refresh()
   assertUnfinished(f, 'parked')
+  // Ordre 3814: Godkend på det parkerede sæt prøver igen; svaret er kun "i kø".
   const state = f.controller.state()
   assert.equal(await f.controller.approve(state.key, state.input, selection.stamp), false)
-  assert.equal(f.writes.length, 1)
+  assert.equal(f.writes.length, 2)
 
   // During host replay it is queued again; only the confirmed parent snapshot
   // clears both guards. No storage or save implementation is reproduced here.
@@ -133,7 +135,7 @@ test('pending Home: queue -> failed/parked retry -> confirmed retry through Home
   assert.ok(complete.feeling)
   assert.deepEqual(complete.selection, selection)
   assert.equal(startHomeSession(f.p, shown, f.p.now), false)
-  assert.equal(f.writes.length, 1)
+  assert.equal(f.writes.length, 2)
 })
 
 test('pending Home: optimistic rejection and valid confirmed/skipped completion are preserved', () => {

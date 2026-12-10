@@ -98,8 +98,9 @@ test('mounted SessionScreen: void, queued and parked outcomes never advance or d
     assert.equal(calls, 1); assert.equal(button('Spring sættet over').disabled, true)
     assert.match(host.querySelector('dialog').textContent, /Sæt 1 af 3/)
     assert.equal(host.querySelector('[data-session-skips]'), null)
-    assert.equal(host.querySelector('.approve').disabled, true)
-    assert.match(host.querySelector('[data-announce]').textContent, /[Aa]fventer|venter på net|synkroniseres/)
+    // Ordre 3814: et parkeret spring står som skrivefejl; Godkend kan prøve igen.
+    assert.equal(host.querySelector('.approve').disabled, mode !== 'parked')
+    assert.match(host.querySelector('[data-announce]').textContent, mode === 'parked' ? /Prøv igen/ : /[Aa]fventer|venter på net/)
   })
 })
 
