@@ -8,6 +8,8 @@ export const KCAL_TOLERANCE = 0.10
 export const PROTEIN_MIN_SHARE = 0.90
 // Samme grænse som coachens kostlinje: under 4 vurderede dage vises intet.
 export const MIN_ASSESSED_DAYS = 4
+// 3740: fælles regel for "energi nået": inden for 10 % over og under målet. Fast 1e-9 fjerner kun decimalstøj.
+export const kcalIndenForMaal = (kcal, target) => Math.abs(kcal - target) <= target * KCAL_TOLERANCE + 1e-9
 export const WINDOW_DAYS = 14
 
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0

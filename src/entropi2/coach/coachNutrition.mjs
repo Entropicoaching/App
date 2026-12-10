@@ -2,7 +2,7 @@ import { antalOrd } from '../antalOrd.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { isDayReceipt, confirmedMealDays } from '../../mealEvidence.mjs'
-import { kostDageModPlan, makroDageModPlan, planWindow, KCAL_TOLERANCE, MIN_ASSESSED_DAYS } from '../analysis/kostDageModPlan.mjs'
+import { kostDageModPlan, makroDageModPlan, planWindow, kcalIndenForMaal, MIN_ASSESSED_DAYS } from '../analysis/kostDageModPlan.mjs'
 
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
 const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && activityDay(value) === value
@@ -143,7 +143,7 @@ export function coachNutritionLines(props, day, athletes, rosterReady) {
       ? [...days.values()].filter(d => d.protein + 1e-9 >= proteinTarget).length : null
     // Ordre 2534: kcal ramt = inden for samme 10 % som kostplanen, på samme dage som proteintællingen.
     const kcalReachedDays = kcalTarget > 0
-      ? [...days.values()].filter(d => Math.abs(d.kcal - kcalTarget) <= kcalTarget * KCAL_TOLERANCE).length : null
+      ? [...days.values()].filter(d => kcalIndenForMaal(d.kcal, kcalTarget)).length : null
     const kcalProgress = kcalReachedDays !== null
       ? ` · Kcal ramt ${kcalReachedDays} af ${days.size} ${antalOrd(days.size, 'dag', 'dage')}` : ''
     const proteinProgress = proteinReachedDays !== null
