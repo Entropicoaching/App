@@ -24,13 +24,14 @@ const trackingData = { status: 'ready', complete: true, athleteId: A, today,
   readinessRows: [{ athlete_id: A, logged_date: '2026-11-08', energy: 2, motivation: 4, stress: 2, soreness_level: 3, sleep_hours: 7 }] }
 
 // Værten efterligner AthleteView: udkast i state, logWeight/saveReadiness læser udkastet fra seneste render.
-function hostFor(writes, extra = {}) {
+function hostFor(writes, extra = {}, ctl = {}) {
   return function Host() {
     const [weightInput, setWeightInput] = React.useState('')
     const [readinessInput, setReadinessInput] = React.useState({})
     const [weightLogs, setWeightLogs] = React.useState([{ athlete_id: A, logged_at: '2026-11-09', weight: 82.5 }])
     const [readinessLog, setReadinessLog] = React.useState(null)
-    return h(TodayCard, { athlete: { id: A }, today, trackingData, u5GraceMs: 20, ...extra,
+    const [graceMs, setGraceMs] = React.useState(ctl.graceMs ?? 20); ctl.setGraceMs = setGraceMs
+    return h(TodayCard, { athlete: { id: A }, today, trackingData, u5GraceMs: graceMs, ...extra,
       weightInput, setWeightInput, weightLogs, readinessInput, setReadinessInput, readinessLog,
       logWeight: async () => { writes.push(['weight_logs', weightInput]); setWeightLogs(l => [...l, { athlete_id: A, logged_at: today, weight: Number(weightInput.replace(',', '.')) }]); setWeightInput('') },
       saveReadiness: async () => { writes.push(['readiness_logs', { ...readinessInput }]); setReadinessLog({ athlete_id: A, logged_date: today, energy: Number(readinessInput.energy) }) } })
@@ -73,17 +74,21 @@ test('Kropsvægt: feltet er forudfyldt med seneste vægt, kan skrives i, og ±0,
 })
 
 test('U5 2/4: dagsform gemmes på ét energitryk efter 5 sekunders fortryd, resten fra seneste række', gate, async () => {
-  const writes = [], m = await mount(h(hostFor(writes)))
+  // Fortrydvinduet er langt, mens prøven læser beskeden og trykker Fortryd; kort, når skrivningen skal ske.
+  // Prøven venter på tilstanden (skrivningen), ikke på et fast antal millisekunder.
+  const writes = [], ctl = { graceMs: 60000 }, m = await mount(h(hostFor(writes, {}, ctl)))
+  const until = async cond => { for (let i = 0; i < 200 && !cond(); i++) await act(async () => new Promise(r => setTimeout(r, 10))) }
   try {
     await tap(m.host, '4')
     assert.match(m.text(), /Energi 4 gemmes om 5 sek\./)
     await tap(m.host, 'Fortryd')
-    await act(async () => new Promise(r => setTimeout(r, 40)))
     assert.deepEqual(writes, [])
+    assert.doesNotMatch(m.text(), /gemmes om 5 sek\./)
+    await act(async () => ctl.setGraceMs(20))
     await tap(m.host, '3')
-    await act(async () => new Promise(r => setTimeout(r, 40)))
-    await act(async () => new Promise(r => setTimeout(r, 0)))
+    await until(() => writes.length > 0)
     assert.deepEqual(writes, [['readiness_logs', { sleep: '', energy: '3', motivation: '4', stress: '2', soreness: '3', soreZones: [] }]])
+    await until(() => /Klaret: dagsform ✓/.test(m.text()))
     assert.match(m.text(), /Klaret: dagsform ✓/)
   } finally { await m.done() }
 })
