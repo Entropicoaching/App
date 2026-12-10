@@ -12,6 +12,7 @@ const refused = error => /^(PGRST|22|23|28|42|P0)/.test(String(error?.code || ''
 // ét svar, der lignede en afvisning (fx PGRST002 eller udløbet JWT), sættet for altid. Nu tælles
 // afvisninger på køposten, og køens runde (flushOfflineSets) får lov at prøve igen, til grænsen nås.
 export const MAX_SET_REFUSALS = 5
+const REMOVED_EXERCISE = '23503'
 const confirmedListeners = new Set()
 // The session host can reuse a confirmed row without another history read.
 export function subscribeSessionSetConfirmed(listener) {
@@ -71,7 +72,9 @@ export async function saveSessionSet({ athleteId, exerciseId, setNumber, payload
   if (queued && refused(result?.error)) {
     const code = String(result.error.code || 'SERVER')
     const { failures } = noteOfflineSetFailure(athleteId, key, entry, code, { count: true }, storage)
-    if (failures >= MAX_SET_REFUSALS) {
+    // Ordre 3709: 23503 betyder, at coachen har slettet øvelsen; et nyt forsøg kan aldrig lykkes.
+    // Sættet parkeres straks (som den ældre kø, saetSkrivning.js) og vises på Hjem (removedExerciseNotice.mjs).
+    if (failures >= MAX_SET_REFUSALS || code === REMOVED_EXERCISE) {
       const parked = parkOfflineSet(athleteId, key, entry, code, storage)
       notify()
       return { phase: parked ? 'parked' : 'queued' }

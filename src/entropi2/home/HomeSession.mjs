@@ -23,6 +23,7 @@ import EnkelRekord from '../enkel/EnkelRekord.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
+import { removedExerciseNotice } from '../session/removedExerciseNotice.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -212,7 +213,10 @@ export default function HomeSession(props) {
   if (props.enabled !== true) return null
   const ready = typeof props.onLogSet === 'function' && typeof props.setLogInputs === 'function' &&
     typeof props.parsePlannedRpe === 'function'
+  const fjernet = athleteId && props.readOnly !== true ? removedExerciseNotice(props.parkedSets) : null
   return h('div', { 'data-entropi2-home-session': '' },
+    // Ordre 3709: sæt fra offlinekøen for en øvelse, coachen har slettet (23503), står med tallene øverst på Hjem (kun atleten selv).
+    fjernet && h('p', { key: `fjernet-oevelse-${athleteId}`, role: 'status', 'data-fjernet-oevelse-saet': '' }, fjernet),
     // Ordre 2367v: en videoupload, der blev afbrudt af at appen lukkede, står øverst på Hjem, til klippet er sendt
     // igen eller atleten lukker kortet. Også coachens egen træning (samme markør); ikke coachens forhåndsvisning.
     athleteId && props.readOnly !== true &&
