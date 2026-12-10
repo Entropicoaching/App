@@ -13,6 +13,8 @@ export function ProfileGoals(props = {}) {
 
 function ActiveProfileGoals(props) {
   const live = useRef(props); live.current = props
+  // Ny objektidentitet med samme id og data maa ikke nulstille kladden (3680).
+  const athleteSignature = JSON.stringify([props.athlete?.id, props.athlete?.user_id, props.athlete?.goal, athleteGoals(props.athlete)])
   const controller = useRef(null)
   const [state, setState] = useState(() => {
     const values = athleteGoals(props.athlete)
@@ -33,7 +35,7 @@ function ActiveProfileGoals(props) {
     const unsubscribe = instance?.subscribe(() => setState(instance.snapshot()))
     instance?.refresh()
     return () => { unsubscribe?.(); instance?.dispose(); controller.current = null }
-  }, [props.ownerId, props.athlete, props.storage])
+  }, [props.ownerId, athleteSignature, props.storage])
   return h(ProfileGoalsView, { state,
     onChange: (key, value) => controller.current?.change(key, value),
     onSave: () => controller.current?.save(), onReset: () => controller.current?.reset(),
