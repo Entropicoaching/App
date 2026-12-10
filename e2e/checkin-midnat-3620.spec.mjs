@@ -52,10 +52,12 @@ async function main() {
       // Uret går i takt med væggen, men starter 23:58 søndag og kan spoles over midnat.
       await page.clock.install({ time: SOENDAG_2358 })
       await page.goto(APP_URL)
+      mock.setClock(await page.evaluate(() => new Date().toISOString()))
       await page.locator('#athlete-auth-email').fill(ATHLETE_USER.email)
       await page.locator('#athlete-auth-password').fill(ATHLETE_USER.password)
       await page.getByRole('button', { name: 'Log ind' }).click()
 
+      let nu2
       const foer = rows(mock).length
       const card = await openCheckIn(page)
       await card.getByLabel('Søvn (timer pr. nat)').fill('7')
@@ -81,6 +83,7 @@ async function main() {
       assert.equal(rows(mock).length, foer, 'intet sendt over midnat uden at atleten trykker Send')
       if (first) await page.screenshot({ path: join(OUT_DIR, 'checkin-midnat-3620-02-efter-midnat.png'), fullPage: true })
 
+      mock.setClock(nu2 = await page.evaluate(() => new Date().toISOString()))
       const kort = page.locator('[data-home-checkin]')
       await kort.getByRole('button', { name: 'Send til coach', exact: true }).click()
       await until(() => rows(mock).length === foer + 1)
@@ -88,6 +91,11 @@ async function main() {
       console.log(`${scheme}: række week_start=${ny.week_start} sent_at=${ny.sent_at} energi=${ny.energy}`)
       assert.equal(new Date(`${ny.week_start}T00:00:00Z`).getUTCDay(), 1, 'week_start er en mandag')
       assert.equal(ny.week_start, '2026-12-07', 'efter midnat hører rækken til den nye uge')
+      assert.ok(ny.sent_at >= '2026-12-06T23:00:00' && ny.sent_at < '2026-12-07T00:30:00', `mockens sent_at følger sidens ur (${ny.sent_at})`)
+      assert.ok(Math.abs(Date.parse(ny.sent_at) - Date.parse(nu2)) < 20000, 'sent_at ligger tæt på sidens ur')
+      const sendt = await page.locator('[data-home-checkin]').getByText(/Sendt til din coach/).first().innerText()
+      console.log(`${scheme}: ${sendt}`)
+      assert.match(sendt, /7\.? dec|7\/12|7\. december|mandag|man/i, `Sendt-teksten viser mandag 7. dec. (${sendt})`)
       assert.equal(ny.energy, 4, 'atletens svar fra før midnat er med')
       assert.equal(rows(mock).filter(r => r.week_start === ny.week_start).length, 1, 'én række pr. uge')
       await page.waitForTimeout(800)
