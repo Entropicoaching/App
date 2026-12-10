@@ -55,7 +55,7 @@ export async function startVite() {
   child.stdout.on('data', d => { out += d })
   child.stderr.on('data', d => { out += d })
   try {
-    await waitForHttp(APP_URL, 30000)
+    await waitForHttp(APP_URL, Number(process.env.E2E_VITE_START_MS || 30000))
   } catch (err) {
     child.kill()
     throw new Error(`vite dev-server startede ikke: ${err.message}\n${out}`)

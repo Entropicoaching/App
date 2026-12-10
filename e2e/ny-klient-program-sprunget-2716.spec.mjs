@@ -6,6 +6,7 @@ import { createMockSupabase } from './mock-supabase.mjs'
 import { COACH_USER, buildSeed } from './fixtures.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
 
+const TX = n => n * Number(process.env.E2E_TIMEOUT_X || 1)
 const MOBILE = { width: 390, height: 844 }
 const MAIL = 'klient@e2e.test'
 const KODE = 'e2e-pass-klient-1'
@@ -23,41 +24,46 @@ async function main() {
   const brud = []
   try {
     const cctx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
-    const coach = await cctx.newPage(); coach.setDefaultTimeout(9000); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
+    const coach = await cctx.newPage(); coach.setDefaultTimeout(Number(process.env.E2E_GOTO_MS || 9000)); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
     await coach.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ } })
     await coach.goto(APP_URL)
     await coach.locator('#athlete-auth-email').fill(COACH_USER.email)
     await coach.locator('#athlete-auth-password').fill(COACH_USER.password)
     await coach.getByRole('button', { name: 'Log ind' }).click()
-    await coach.getByRole('button', { name: /Ny atlet/i }).first().click({ timeout: 15000 })
+    await coach.getByRole('button', { name: /Ny atlet/i }).first().click({ timeout: TX(15000) })
     await coach.getByPlaceholder('For- og efternavn').fill('Testklient')
     await coach.getByPlaceholder('email@eksempel.dk').fill(MAIL)
     await coach.getByRole('button', { name: 'Opret nu', exact: true }).click()
-    await coach.getByRole('button', { name: 'Kopiér invitation' }).waitFor({ timeout: 10000 })
+    await coach.getByRole('button', { name: 'Kopiér invitation' }).waitFor({ timeout: TX(10000) })
     const klient = mock.table('athletes').find(a => a.email === MAIL)
     if (!klient) throw new Error('klienten blev ikke oprettet')
     await coach.goto(APP_URL)
 
     // Fra forsiden til første uge, pas og øvelse: kun tryk og tekst.
     tryk = 0
-    await klik(coach.getByRole('button', { name: /Åbn programmet for Testklient/ }).first(), { timeout: 20000 })
+    await klik(coach.getByRole('button', { name: /Åbn programmet for Testklient/ }).first(), { timeout: TX(20000) })
     await coach.waitForTimeout(1200)
     await klik(coach.getByRole('button', { name: '+ Ny uge' }).first())
     await klik(coach.getByRole('button', { name: 'Tilføj uge', exact: true }))
-    await coach.getByText(/Uge 1/i).first().waitFor({ timeout: 10000 })
-    await klik(coach.getByRole('button', { name: /^UGE 1/i }).first())
+    await coach.getByText(/Uge 1/i).first().waitFor({ timeout: TX(10000) })
+    // Ugen kan allerede vaere aaben (auto-aabning i ProgramTab, ordre 3005); klik kun hvis lukket, ellers lukker et blindt klik den igen.
+    await coach.waitForTimeout(1500)
+    const ugeKnap = coach.locator('[aria-expanded]').filter({ hasText: /^Uge 1/i }).first()
+    if ((await ugeKnap.getAttribute('aria-expanded')) !== 'true') await klik(coach.getByRole('button', { name: /^UGE 1/i }).first())
     await klik(coach.getByRole('button', { name: '+ Tilføj træning' }).first())
     await coach.getByLabel('Titel').fill('Dag 1 Squat')
     await klik(coach.getByRole('button', { name: 'Tilføj', exact: true }))
-    await coach.getByText('Dag 1 Squat').first().waitFor({ timeout: 10000 })
-    await klik(coach.getByRole('button', { name: /^Dag 1 Squat/ }).first())
+    await coach.getByText('Dag 1 Squat').first().waitFor({ timeout: TX(10000) })
+    // Samme som ugen: passet kan allerede vaere aabent, saa klik kun hvis der ikke er en Tilfoej oevelse-knap.
+    await coach.waitForTimeout(1500)
+    if (!(await coach.getByRole('button', { name: '+ Tilføj øvelse' }).first().isVisible())) await klik(coach.getByRole('button', { name: /^Dag 1 Squat/ }).first())
     await klik(coach.getByRole('button', { name: '+ Tilføj øvelse' }).first())
     await coach.getByLabel('Navn', { exact: true }).fill('Squat')
     await coach.getByLabel('Sæt', { exact: true }).fill('3')
     await coach.getByLabel('Reps', { exact: true }).fill('5')
     await coach.getByLabel('Intensitet', { exact: true }).fill('8')
     await klik(coach.getByRole('button', { name: 'Tilføj', exact: true }))
-    await coach.getByText('Squat', { exact: true }).first().waitFor({ timeout: 10000 })
+    await coach.getByText('Squat', { exact: true }).first().waitFor({ timeout: TX(10000) })
     console.log(`TRYK coach (uge, pas, oevelse fra atletsiden): ${tryk}`)
     await coach.screenshot({ path: join(OUT_DIR, '2716-efter-oevelse.png') })
 
@@ -69,14 +75,14 @@ async function main() {
     }
     for (const w of mock.table('weeks')) w.start_date = new Date().toISOString().slice(0, 10)
     const actx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
-    const atlet = await actx.newPage(); atlet.setDefaultTimeout(9000); atlet.on('pageerror', e => fejl.push('atlet: ' + e.message))
+    const atlet = await actx.newPage(); atlet.setDefaultTimeout(Number(process.env.E2E_GOTO_MS || 9000)); atlet.on('pageerror', e => fejl.push('atlet: ' + e.message))
     await atlet.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ } })
     await atlet.goto(APP_URL)
-    await atlet.getByText('Opret her').click({ timeout: 15000 })
+    await atlet.getByText('Opret her').click({ timeout: TX(15000) })
     await atlet.locator('#athlete-auth-email').fill(MAIL)
     await atlet.locator('#athlete-auth-password').fill(KODE)
     await atlet.getByRole('button', { name: /Opret konto/ }).click()
-    await atlet.getByRole('button', { name: /Videre/i }).first().waitFor({ timeout: 15000 })
+    await atlet.getByRole('button', { name: /Videre/i }).first().waitFor({ timeout: TX(15000) })
     for (let i = 0; i < 8; i++) {
       const v = atlet.getByRole('button', { name: /Videre|Se dit program|Gå til forsiden/i })
       if (!(await v.count())) break
@@ -85,9 +91,9 @@ async function main() {
     await atlet.waitForTimeout(1500)
     const spring = atlet.getByRole('button', { name: /Spring guiden over/ }); if (await spring.count()) await spring.first().click()
     const txt = async p => (await p.locator('body').innerText()).replace(/\s+/g, ' ')
-    await atlet.getByRole('button', { name: /Start (dagens|næste) pas/ }).first().click({ timeout: 15000 })
+    await atlet.getByRole('button', { name: /Start (dagens|næste) pas/ }).first().click({ timeout: TX(15000) })
     for (let i = 1; i <= 3; i++) {
-      await atlet.getByText('Sæt ' + i + ' af 3', { exact: true }).waitFor({ timeout: 10000 })
+      await atlet.getByText('Sæt ' + i + ' af 3', { exact: true }).waitFor({ timeout: TX(10000) })
       await atlet.locator('[data-field="weight"]').fill('60')
       await atlet.locator('[data-field="reps"]').fill('5')
       const rpe = atlet.getByRole('button', { name: 'RPE 8', exact: true }); if (await rpe.count()) await rpe.first().click()
@@ -97,8 +103,8 @@ async function main() {
     const hjemEtPas = await txt(atlet)
     if (!/Ugen: 1 af 3 pas/.test(hjemEtPas)) brud.push('Hjem viser ikke "Ugen: 1 af 3 pas" efter pas 1')
     await atlet.getByRole('button', { name: 'Luk pas', exact: true }).first().click(); await atlet.waitForTimeout(800)
-    await atlet.getByRole('button', { name: /Start (dagens|næste) pas/ }).first().click({ timeout: 15000 })
-    await atlet.getByText('Sæt 1 af 3', { exact: true }).waitFor({ timeout: 10000 })
+    await atlet.getByRole('button', { name: /Start (dagens|næste) pas/ }).first().click({ timeout: TX(15000) })
+    await atlet.getByText('Sæt 1 af 3', { exact: true }).waitFor({ timeout: TX(10000) })
     await atlet.getByRole('button', { name: 'Spring øvelsen over', exact: true }).first().click(); await atlet.waitForTimeout(1500)
     await atlet.getByRole('button', { name: 'Ja, spring resten af øvelsen over', exact: true }).click(); await atlet.waitForTimeout(1500)
     await atlet.waitForTimeout(1000)
@@ -109,7 +115,7 @@ async function main() {
     const hjemSprunget = await txt(atlet)
     if (!/Dag 3 Dødløft/.test(hjemSprunget)) brud.push('Hjem går ikke videre til pas 3 efter det sprungne pas')
     // Program: pas 2 maa ikke se klaret ud; Fremgang: pas 2 maa ikke tælle som træning.
-    await atlet.getByRole('button', { name: /^Program$/ }).first().click({ timeout: 10000 }); await atlet.waitForTimeout(2000)
+    await atlet.getByRole('button', { name: /^Program$/ }).first().click({ timeout: TX(10000) }); await atlet.waitForTimeout(2000)
     const programTekst = await txt(atlet)
     const toner = await atlet.evaluate(() => [...document.querySelectorAll('[data-program-session-tone]')].map(e => e.getAttribute('data-program-session-tone') + ': ' + (e.innerText || '').replace(/\s+/g, ' ').slice(0, 140)))
     console.log('PROGRAM toner: ' + JSON.stringify(toner))
@@ -130,7 +136,7 @@ async function main() {
     if ((fremgangTekst.match(/Pas gennemført: \d af 3/g) || []).some(m => m !== 'Pas gennemført: 1 af 3')) brud.push('Fremgang taeller sprunget pas som gennemfoert')
     if (/\b0 kg\b/i.test(fremgangTekst)) brud.push('Fremgang viser "0 kg"')
     if (/\b[2-9] pas\b/.test(fremgangTekst)) brud.push('Fremgang taeller mere end 1 pas')
-    await coach.goto(APP_URL); await coach.waitForTimeout(2500); await coach.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true })); await coach.waitForTimeout(1200)
+    await coach.goto(APP_URL); await coach.getByText(/Pas påbegyndt/).first().waitFor({ state: 'attached', timeout: TX(15000) }).catch(() => {}); await coach.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true })); await coach.waitForTimeout(1200)
     const coachTekst = await txt(coach)
     if (!/Pas påbegyndt: 1 af 3 planlagte/.test(coachTekst)) brud.push('coachens forside viser ikke "Pas påbegyndt: 1 af 3 planlagte"')
     if (/NaN|undefined|null|\[object|0 af 0/.test(hjemEtPas + hjemSprunget + coachTekst)) brud.push('brud i teksten')
