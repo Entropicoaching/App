@@ -72,15 +72,15 @@ test('2812 kopier pas: fejl paa selve passet vises, dialogen bliver aaben, intet
   assert.equal(f.calls.some(c => c.op === 'delete'), false)
 })
 
-test('2812 kopier pas: fejl paa oevelserne siger pas oprettet, oevelser mangler, sletter intet', async () => {
+test('2812 kopier pas: fejl paa oevelserne sletter det nye pas igen (3592) og siger proev igen', async () => {
   const f = setup(['exercises'])
   await f.h.copySessionToWeek(pas, 'u2')
   assert.equal(f.flashes.length, 1)
   assert.equal(f.flashes[0].type, 'error')
-  assert.match(f.flashes[0].msg, /Passet er oprettet, men øvelserne mangler/)
+  assert.equal(f.flashes[0].msg, 'Passet blev ikke kopieret. Prøv igen.')
   assert.equal(f.state.CopyingSession, undefined, 'dialogen lukkes ikke som ved succes')
-  assert.deepEqual(f.refresh, ['a'], 'ugen hentes, saa det oprettede pas ses')
-  assert.equal(f.calls.some(c => c.op === 'delete'), false)
+  assert.deepEqual(f.refresh, ['a'], 'ugen hentes igen')
+  assert.deepEqual(f.calls.filter(c => c.op === 'delete').map(c => c.table), ['sessions'])
 })
 
 test('2812 kopier oevelse: succes lukker dialogen, fejl vises og dialogen bliver aaben', async () => {
