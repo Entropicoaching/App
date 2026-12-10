@@ -28,14 +28,14 @@ test('visning: Pas lavet ✓ og kort linje om AMRAP efter at tallene er gemt', (
   const logs = [log('e1', 1), log('e1', 2), log('e1', 3)]
   const html = renderToStaticMarkup(h(EnkelUge, { week: { sessions: [session] }, exerciseLogs: logs, parsePlannedRpe: rpe, gem: () => true, onRet: () => {} }))
   assert.match(html, /Pas lavet ✓/)
-  assert.match(html, /1 sæt \(AMRAP\) skal du skrive selv under Ret/)
+  assert.match(html, /1 sæt uden fast antal gentagelser skal du selv skrive\. Tryk Ret\./)
   assert.match(html, /data-enkel-ret/)
 })
 test('et pas med kun AMRAP viser linjen og ingen knap', () => {
   const kun = { id: 's2', title: 'Pas 2', exercises: [amrap] }
   const html = renderToStaticMarkup(h(EnkelUge, { week: { sessions: [kun] }, exerciseLogs: [], parsePlannedRpe: rpe, gem: () => true, onRet: () => {} }))
   assert.doesNotMatch(html, /data-enkel-pas-lavet/)
-  assert.match(html, /skal du skrive selv under Ret/)
+  assert.match(html, /skal du selv skrive. Tryk Ret./)
 })
 test('lavPasLavet gemmer 3 sæt uden fejl', async () => {
   const gemt = []
