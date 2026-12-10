@@ -351,6 +351,11 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'submit', style: control, disabled: savingWeight === true }, vaegt?.phase === 'spoerg' ? VAEGT_SPOERG_TEKST : 'Gem vægt'),
       vaegtTekst && h('span', { role: ['error', 'invalid', 'tjek', 'spoerg'].includes(vaegt?.phase) ? 'alert' : 'status' }, vaegtTekst)))
 
+  // 3783: fejler første læsning (ingen tidligere log for dagen), siges det her; fejlen i "Uge og indkøb" ligger i et lukket lag.
+  if (!log.loaded && nu.phase === 'load-error') return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-fejl': '', style: card },
+    h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
+    h('p', { role: 'alert', style: { margin: 0, fontWeight: 600 } }, 'Kostloggen kunne ikke hentes.'),
+    typeof tracker?.load === 'function' && h('button', { type: 'button', style: { ...control, minHeight: 44, marginTop: 8 }, onClick: () => tracker.load() }, 'Hent igen'))
   // 2461: mens dagen og planen hentes, vises en rolig pladsholder i stedet for "0 af ... kcal" og en tom liste.
   const henter = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
   if (henter) return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-henter': '', style: card },
