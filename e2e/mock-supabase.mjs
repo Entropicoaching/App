@@ -240,6 +240,8 @@ function videoRegelFejl(res, sendJson) {
 // ORDRE 456: maxRows efterligner Supabase' "Max rows" (PostgREST db-max-rows):
 // et GET giver hoejst saa mange raekker, uanset limit.
 export function createMockSupabase({ users, tables }, { maxRows = null, videoRegel = process.env.E2E_VIDEO_REGEL || null } = {}) {
+  let clockOffsetMs = 0
+  const clockNow = () => new Date(Date.now() + clockOffsetMs).toISOString()
   const db = {}
   for (const [table, rows] of Object.entries(tables || {})) {
     db[table] = rows.map(r => ({ ...r }))
@@ -494,11 +496,11 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
             continue
           }
         }
-        const row = { id: randomUUID(), created_at: new Date().toISOString(), ...item }
+        const row = { id: randomUUID(), created_at: clockNow(), ...item }
         // 2059: user_id er null i Postgres, til atleten opretter sig med invitationens mail.
         if (table === 'athletes' && row.user_id === undefined) row.user_id = null
         for (const col of TIMESTAMP_DEFAULTS[table] || []) {
-          if (row[col] == null) row[col] = new Date().toISOString()
+          if (row[col] == null) row[col] = clockNow()
         }
         // 2512: kostplanens triggere (udkast 20261104211000): plan-status default 'forslag'; en godkendelse faar plan, atlet og tid fra versionen og goer planen 'godkendt'.
         if (table === 'kostplan_v1_plans' && row.status == null) row.status = 'forslag'
@@ -757,6 +759,9 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
 
   return {
     server,
+    // 3662: serverens tid kan følge sidens falske ur (Playwright page.clock). Specen sender sidens nu og
+    // mocken husker forskellen til det rigtige ur; uden kald er mocken uændret.
+    setClock(pageNowIso) { clockOffsetMs = Date.parse(pageNowIso) - Date.now() },
     listen(port) {
       return new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
     },
