@@ -15,7 +15,9 @@ const pas1 = { id: 's1', title: 'Pas 1', weekday: 0, exercises: [squat, amrap] }
 const pas2 = { id: 's2', title: 'Pas 2', weekday: 3, exercises: [{ id: 'e3', name: 'Bænk', sets: 2, reps: '8', intensity: 'RPE 7' }] }
 const rpe = s => { const m = /RPE\s*(\d+)/.exec(s || ''); return m ? Number(m[1]) : null }
 // Skærmteksten "Pas ikke lavet" efter trykket dækkes af e2e/enkel-ikke-lavet-3350.spec.mjs.
-const timers = { setTimeout: fn => { setImmediate(fn); return 1 }, clearTimeout() {} }
+// Ordre 3689: falsk ur uden rigtig tid; prøven udløser selv ventetiden og venter på status i stedet for et fast tidsrum.
+const falskUr = () => { const k = []; return { timers: { setTimeout: fn => { k.push(fn); return k.length }, clearTimeout() {} }, udloes: () => k.splice(0).forEach(fn => fn()) } }
+const venterPaa = async (ok) => { for (let i = 0; i < 1000 && !ok(); i++) await new Promise(r => setImmediate(r)) }
 
 test('ikke lavet markerer alle sæt uden række, også AMRAP', () => {
   const saet = ikkeLavetSaet(pas1, [{ exercise_id: 'e1', set_number: 1 }], rpe)
@@ -45,7 +47,8 @@ test('ventetiden og fortryd: intet skrives, når der fortrydes', async () => {
 
 test('ikke lavet skriver alle sæt, når ventetiden er gået', async () => {
   const kald = []
-  const ctl = lavPasLavet({ gem: gemEllerSpring(() => true, (id, n) => { kald.push(`${id}:${n}`) }), timers })
+  const ur = falskUr()
+  const ctl = lavPasLavet({ gem: gemEllerSpring(() => true, (id, n) => { kald.push(`${id}:${n}`) }), timers: ur.timers })
   ctl.tryk('s1', ikkeLavetSaet(pas1, [], rpe))
   await ctl.flush()
   assert.deepEqual(kald, ['e1:1', 'e1:2', 'e1:3', 'e2:1'])
