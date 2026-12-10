@@ -1,4 +1,5 @@
 import { planKg } from '../../planKg.mjs'
+import { intensityLine } from './planIntensity.mjs'
 import { standardPauseSeconds } from './standardPause.mjs'
 import { sessionPrescription } from './sessionPrescription.mjs'
 import { parsePlannedRest, parseTempo } from './tempo/tempoParser.mjs'
@@ -54,7 +55,7 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
     fold.append(summary)
     if (group) fold.append(el('p', group.label))
     if (given(ex.recommended_weight)) fold.append(el('p', `Planlagt vægt: ${planKg(ex.recommended_weight)} kg`))
-    if (given(ex.intensity)) fold.append(el('p', `Intensitet: ${ex.intensity}`))
+    if (given(ex.intensity)) fold.append(el('p', intensityLine(ex.intensity)))
     const prescription = sessionPrescription(ex), rest = parsePlannedRest(prescription.restSeconds), tempo = parseTempo(prescription.tempo)
     if (rest.status === 'valid') fold.append(el('p', `Pause: ${rest.label}`))
     else if (rest.status === 'invalid') fold.append(el('p', 'Planlagt pause kan ikke læses'))

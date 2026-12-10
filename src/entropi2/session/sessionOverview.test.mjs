@@ -91,7 +91,7 @@ test('actual overview: ordered unequal supersets, exact prescriptions and one co
   assert.match(fold(f.root, 'overview-0').textContent, /3 sæt · 5 gentagelser/)
   assert.match(fold(f.root, 'overview-0').textContent, /Supersæt A/)
   assert.match(fold(f.root, 'overview-0').textContent, /Planlagt vægt: 0 kg/)
-  assert.match(fold(f.root, 'overview-0').textContent, /Intensitet: RPE 7,5/)
+  assert.match(fold(f.root, 'overview-0').textContent, /Planlagt RPE 7,5 \(hvor hårdt sættet skal føles, 10 = maks\)/)
   assert.match(fold(f.root, 'overview-0').textContent, /Tempo: 3-0-X-0/)
   assert.match(fold(f.root, 'overview-0').textContent, /Pause: 1 min. 30 sek./)
   assert.match(fold(f.root, 'overview-1').textContent, /2 sæt · 8-10 gentagelser/)
