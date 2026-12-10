@@ -205,6 +205,19 @@ test('read loading/error never looks like an empty log, and weight reuses parent
 })
 
 
+test('weight panel read error names weight, readiness panel names Dagsform (3492)', t => {
+  const twice = { athlete_id: athlete.id, logged_at: '2026-11-03', weight: 80 }
+  const e = fixture(t, { weightLogs: [twice, { ...twice, weight: 81 }] })
+  e.click('Vægt i dag')
+  assert.match(e.view.text(), /Vægten kunne ikke hentes sikkert/)
+  assert.doesNotMatch(e.view.text(), /Dagsformen/)
+  assert.equal(e.view.nodes(n => n.type === 'form').length, 0)
+  const r = fixture(t, { trackingData: { status: 'error', athleteId: athlete.id, today } })
+  r.click('Dagsform')
+  assert.match(r.view.text(), /Dagsformen kunne ikke hentes sikkert/)
+  assert.doesNotMatch(r.view.text(), /Vægten/)
+})
+
 test('a server-confirmed today record from history blocks a duplicate readiness insert', t => {
   const f = fixture(t, { trackingData: { status: 'ready', complete: true, athleteId: athlete.id, today,
     readinessRows: [{ athlete_id: athlete.id, logged_date: today, ...scores }] } })

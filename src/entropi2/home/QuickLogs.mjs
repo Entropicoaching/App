@@ -256,7 +256,7 @@ export default function QuickLogs(props) {
     h('h2', { id: `${id}-heading`, ref: heading, tabIndex: -1, style: s.heading }, open === 'readiness' ? 'Dagsform' : 'Vægt i dag'),
     done || saved ? h('div', null, h('p', { role: 'status', style: s.text }, open === 'readiness' ? readinessReceipt : 'Logget i dag'), open === 'readiness' && gemtRaekke) : !draft ? h('div', null,
       h('p', { role: state?.phase === 'error' ? 'alert' : 'status', style: s.text }, state?.phase === 'error'
-        ? 'Dagsformen kunne ikke hentes sikkert. Prøv igen.' : 'Henter dine registreringer…'),
+        ? `${open === 'weight' ? 'Vægten' : 'Dagsformen'} kunne ikke hentes sikkert. Prøv igen.` :'Henter dine registreringer…'),
       state?.phase === 'error' && h('button', { type: 'button', style: s.secondary,
         onClick: () => { close(); props.onRetry?.() } }, 'Prøv igen')) :
       h('form', { onSubmit: event => { event.preventDefault(); if (current() && available(open) &&
