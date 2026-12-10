@@ -222,6 +222,17 @@ function ExtendedReferencePlanEditor(props) {
     reference?.catalog && h(PlanEditor, { ...props, catalog: reference.catalog, extendedReferenceReady: true }))
 }
 
+// 3718: first activation and retry report a change only when the controller
+// confirms a newly published version (a receipt or a matching server read).
+// A rejected guard or an unconfirmed write leaves publishedVersion unchanged.
+export async function confirmedActivation(controller, action, onActivated) {
+  const previous = controller.snapshot().publishedVersion
+  const activated = await controller[action]()
+  const after = controller.snapshot()
+  if (after.publishedVersion !== null && after.publishedVersion !== previous && !after.activationPending) onActivated?.()
+  return activated
+}
+
 function PlanEditor(props) {
   const [opened, setOpened] = React.useState(() => openPortalPlan({ enabled: true, ...props }))
   const [rows, setRows] = React.useState(() => props.prefillRows ?? meals.map(() => [{ foodId: '', grams: '' }]))
@@ -281,17 +292,8 @@ function PlanEditor(props) {
     coachPlanView(h, snapshot, { ...opened.controller,
       generate: () => opened.controller.generate(snapshot.manualImport && gramGenerator
         ? meals.map((name, i) => ({ id: `meal-${i}`, name, items: [] })) : undefined),
-      activate: async () => {
-      const previous = opened.controller.snapshot().publishedVersion
-      const activated = await opened.controller.activate()
-      if (activated && opened.controller.snapshot().publishedVersion !== previous) props.onActivated()
-      return activated
-    },
-      retryActivation: async () => {
-        const activated = await opened.controller.retryActivation()
-        if (activated) props.onActivated()
-        return activated
-      } }),
+      activate: () => confirmedActivation(opened.controller, 'activate', props.onActivated),
+      retryActivation: () => confirmedActivation(opened.controller, 'retryActivation', props.onActivated) }),
     props.referenceReady && h('p', { 'data-frida-reference': true },
       'I måltidsformularen kan du vælge 40 generiske referencefødevarer fra ',
       h('a', { href: 'https://doi.org/10.11583/DTU.29500682.v8', target: '_blank', rel: 'noreferrer' }, 'DTU Frida5.5'),

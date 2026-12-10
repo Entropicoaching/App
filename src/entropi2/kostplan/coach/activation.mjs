@@ -64,6 +64,8 @@ export default function PlanActivation({ controller, athleteId, date, client, lo
   const snapshot = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot)
   useEffect(() => startPlanActivation({ controller, athleteId, date, client, loadClient, onConfirmed: onActivated }),
     [controller, athleteId, date, client, loadClient, attempt])
-  return snapshot.activationError || snapshot.activationPending ? h('button', { type: 'button', disabled: Boolean(snapshot.busy), style: { minHeight: 44 },
+  // 3718: one retry button at a time. A retryable reservation shows Aktivér igen
+  // (or Aktivér for atleten), and that retry rechecks the server before any write.
+  return (snapshot.activationError || snapshot.activationPending) && !snapshot.canRetryActivation ? h('button', { type: 'button', disabled: Boolean(snapshot.busy), style: { minHeight: 44 },
     onClick: () => setAttempt(value => value + 1) }, 'Kontrollér aktivering igen') : null
 }

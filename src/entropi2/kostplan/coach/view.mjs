@@ -42,12 +42,14 @@ export function coachPlanView(h, snapshot, actions) {
   s.localDraftOnly && h('p', { role: 'status', 'aria-live': 'polite' },
     s.activationState === 'checking' ? 'Kontrollerer atletens aktive plan…'
     : s.activationState === 'error' ? 'Atletens aktive plan er ukendt, fordi kontrollen fejlede.'
+    : s.activationState === 'unconfirmed' ? 'Kontrollen virkede, men godkendelsen blev ikke bekræftet.'
     : s.activationState === 'unavailable' ? 'Aktivering er ikke tilgængelig. Kladden er kun lokal.'
     : s.publishedVersion === s.version ? 'Den gemte kladde svarer til atletens bekræftede aktive plan.'
     : s.activePlan ? 'Atleten har en aktiv plan. Denne kladde er ikke bekræftet som den aktive version.'
     : 'Ingen aktiv plan blev fundet for atleten og datoen.'),
   s.localDraftOnly && s.activationPending && h('p', { role: 'alert' },
-    'En aktivering er uafklaret. Rettelser er låst, indtil status er bekræftet. Kontrollér aktivering igen før en eventuel genprøvning.'),
+    s.canRetryActivation ? 'En aktivering er uafklaret. Rettelser er låst, indtil status er bekræftet.'
+      : 'En aktivering er uafklaret. Rettelser er låst, indtil status er bekræftet. Kontrollér aktivering igen før en eventuel genprøvning.'),
   // 3657: a failed approval in this session can be resent with the same reserved draft.
   // After a recheck the existing activate button resends the same operation instead.
   s.canRetryActivation && h('div', { 'data-aktiver-igen': true },
