@@ -5,8 +5,10 @@ import * as React from 'react'
 import { formatHistoryKg } from './fourWeekHistory.mjs'
 import { developmentDate } from './developmentModel.mjs'
 
-export const MEET_FIELDS = 'meet_date, meet_name, squat, bench, deadlift, total'
+export const MEET_FIELDS = 'meet_date, meet_name, squat, bench, deadlift, total, meet_type, entered_by'
 export const MEET_LIMIT = 5
+// Ordre 3799: en dag kan have både atletens og coachens række; hent nok til, at fem dage står tilbage efter onePerDay.
+const MEET_READ_LIMIT = MEET_LIMIT * 2
 const LIFTS = [['squat', 'Squat'], ['bench', 'Bænkpres'], ['deadlift', 'Dødløft']]
 // PostgREST kan sende numeric som tekst; tomme og ikke konkurrerede løft er null og vises ikke.
 const kg = value => {
@@ -17,7 +19,7 @@ const kg = value => {
 // Kun læsning med atletens egen klient og eget id. Fejl giver null, og så vises intet.
 export async function readMeetResults({ client, athleteId }) {
   const result = await client.from('meet_results').select(MEET_FIELDS)
-    .eq('athlete_id', athleteId).order('meet_date', { ascending: false }).limit(MEET_LIMIT)
+    .eq('athlete_id', athleteId).order('meet_date', { ascending: false }).limit(MEET_READ_LIMIT)
   if (!result || result.error || !Array.isArray(result.data)) return null
   return result.data
 }
@@ -38,7 +40,7 @@ const onePerDay = rows => {
 export function meetRows(rows) {
   return onePerDay((Array.isArray(rows) ? rows : [])
     .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(String(row?.meet_date ?? '').slice(0, 10))))
-    .map(row => ({ day: row.meet_date.slice(0, 10), name: String(row.meet_name ?? '').trim() || 'Stævne',
+    .map(row => ({ day: row.meet_date.slice(0, 10), type: row.meet_type === 'bench' ? 'bench' : 'sbd', name: String(row.meet_name ?? '').trim() || 'Stævne',
       total: kg(row.total), lifts: LIFTS.filter(([key]) => kg(row[key]) !== null).map(([key, label]) => [label, kg(row[key])]) }))
     .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
     .slice(0, MEET_LIMIT)
@@ -52,13 +54,21 @@ export function useMeetResults({ client, athleteId, rows: known }) {
   clientRef.current = client
   const given = Array.isArray(known)
   const live = !given && athleteId != null && typeof client?.from === 'function'
+  // Ordre 3799: kommer atleten tilbage til skærmen, læses listen igen, så et nyt resultat ses uden genindlæsning.
+  const [reads, setReads] = React.useState(0)
+  React.useEffect(() => {
+    if (!live || typeof window?.addEventListener !== 'function') return undefined
+    const again = () => { if (window.document?.visibilityState !== 'hidden') setReads(n => n + 1) }
+    window.addEventListener('focus', again); window.addEventListener('visibilitychange', again)
+    return () => { window.removeEventListener('focus', again); window.removeEventListener('visibilitychange', again) }
+  }, [live])
   React.useEffect(() => {
     if (!live) return undefined
     let current = true
     readMeetResults({ client: clientRef.current, athleteId })
-      .then(rows => { if (current) setState({ athleteId, rows }) }, () => { if (current) setState(null) })
+      .then(rows => { if (current) setState(prev => (rows === null && prev?.athleteId === athleteId ? prev : { athleteId, rows })) }, () => { if (current) setState(prev => (prev?.athleteId === athleteId ? prev : null)) })
     return () => { current = false }
-  }, [live, athleteId])
+  }, [live, athleteId, reads])
   if (given) return meetRows(known)
   return live && state?.athleteId === athleteId ? meetRows(state.rows) : []
 }
@@ -70,7 +80,7 @@ const signed = delta => {
   return d === 0 ? '0' : `${d > 0 ? '+' : '-'}${formatHistoryKg(Math.abs(d))}`
 }
 export function meetChange(row, older) {
-  if (!older || row.total === null || older.total === null) return null
+  if (!older || row.type !== older.type || row.total === null || older.total === null) return null
   const total = Math.round((row.total - older.total) * 100) / 100
   const head = total === 0 ? 'Total uændret' : `Total ${signed(total)} kg`
   const value = (r, label) => r.lifts.find(([name]) => name === label)?.[1]
@@ -90,6 +100,9 @@ const totalText = row => {
   return row.lifts.length > 0 ? 'Total ikke registreret' : null
 }
 
+// Ordre 3799: ændringen måles mod det forrige stævne af samme type (bænk mod bænk, SBD mod SBD).
+const changeText = (rows, i) => meetChange(rows[i], rows.slice(i + 1).find(older => older.type === rows[i].type))
+
 export function MeetList({ rows }) {
   if (!rows.length) return null
   const h = React.createElement
@@ -101,7 +114,7 @@ export function MeetList({ rows }) {
           h('strong', null, developmentDate(row.day)), ` · ${row.name}`),
         row.lifts.length > 0 || row.total !== null ? h('p', { style: { margin: '4px 0 0', lineHeight: 1.5 } },
           [totalText(row), ...row.lifts.map(([label, value]) => `${label} ${formatHistoryKg(value)} kg`)].filter(Boolean).join(' · ')) : null,
-        meetChange(row, rows[i + 1]) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, meetChange(row, rows[i + 1]))))))
+        changeText(rows, i) && h('p', { 'data-meet-change': true, style: { margin: '4px 0 0', lineHeight: 1.5 } }, changeText(rows, i))))))
 }
 
 export default function StaevnerView({ client, athleteId, rows }) {

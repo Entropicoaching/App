@@ -95,9 +95,9 @@ test('Atlet S med 2 stævner ser "Stævner" med dato, navn, total og tre løft, 
     assert.equal(reads.length, 1)
     assert.deepEqual(reads[0].eq, [['athlete_id', 'synthetic-s']])
     assert.deepEqual(reads[0].select.split(',').map(s => s.trim()).sort(),
-      ['bench', 'deadlift', 'meet_date', 'meet_name', 'squat', 'total'])
+      ['bench', 'deadlift', 'entered_by', 'meet_date', 'meet_name', 'meet_type', 'squat', 'total'])
     assert.deepEqual(reads[0].order, ['meet_date', { ascending: false }])
-    assert.equal(reads[0].limit, 5)
+    assert.equal(reads[0].limit, 10) // 3799: to rækker pr. dag højst, så fem dage står tilbage
     assert.deepEqual(calls.flatMap(call => call.writes), [])
   } finally { await done() }
 })

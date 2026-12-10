@@ -434,6 +434,8 @@ export function lavLaesninger({
   }
 
   async function fetchMeetResults(athleteId) {
+    // Ordre 3799: en anden atlets sidst hentede liste vises aldrig; samme atlets sidst kendte liste bevares ved fejl.
+    setMeetResults(prev => (Array.isArray(prev) && prev.some(row => row?.athlete_id !== athleteId) ? [] : prev))
     const { data, ok } = await runGuardedRead(
       () => supabase
         .from('meet_results')
