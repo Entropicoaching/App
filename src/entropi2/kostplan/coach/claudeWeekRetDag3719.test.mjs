@@ -43,3 +43,25 @@ test('en usendt rettelse (ingen godkendelse) ændrer ikke ugen', () => {
   const m = weekModel({ plans: [...plans, rettelsePlan], versions: [...uge, rettelseVersion], approvals: [], athlete, today })
   assert.equal(dag(m, 2), 'Gammelt')
 })
+
+test('et nyt usendt udkast til ugen (grundlagsdato efter rettelsen) vinder over en ældre rettelse', () => {
+  const nyt = uge.map(v => ({ ...v, basis_as_of: '2026-11-20' }))
+  const approvals = [approval(uuid(301), uuid(300), '2026-11-17T10:00:00Z')]
+  const m = weekModel({ plans: [...plans, rettelsePlan], versions: [...nyt, rettelseVersion], approvals, athlete, today })
+  assert.equal(dag(m, 2), 'Gammelt')
+  assert.equal(m.days[2].state, 'udkast')
+})
+
+test('to rettelser samme dag: den nyeste godkendte vises', () => {
+  const plan2 = { ...rettelsePlan, id: uuid(310) }
+  const v2 = { ...version(uuid(311), uuid(310), dage[2], gammelt.map(m => ({ ...m, name: 'Nyeste' })), 'Coachen har gennemgået og aktiveret den lokale dagsplan.', dage[2]) }
+  const approvals = [approval(uuid(301), uuid(300), '2026-11-17T10:00:00Z'), approval(uuid(311), uuid(310), '2026-11-17T12:00:00Z')]
+  const m = weekModel({ plans: [...plans, rettelsePlan, plan2], versions: [...uge, rettelseVersion, v2], approvals, athlete, today })
+  assert.equal(dag(m, 2), 'Nyeste')
+})
+
+test('en rettelse på en anden dato rører ikke de øvrige dage', () => {
+  const approvals = [approval(uuid(301), uuid(300), '2026-11-17T10:00:00Z')]
+  const m = weekModel({ plans: [...plans, rettelsePlan], versions: [...uge, rettelseVersion], approvals, athlete, today })
+  assert.deepEqual(m.days.map(d => d.meals[0].name), ['Gammelt', 'Gammelt', 'Rettet', 'Gammelt', 'Gammelt', 'Gammelt', 'Gammelt'])
+})
