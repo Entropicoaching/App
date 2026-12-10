@@ -26,6 +26,10 @@ export function homeWeekOverview(props = {}) {
   const week = weekContainingToday(props.allWeeks, props.now)
   if (!week) return null
   if (week.id == null || props.allWeeks.filter(other => other?.id === week.id).length !== 1) return null
+  // Ordre 3687: fetchProgram låser næste uge op tidligt og henter så kun dens sæt; kalenderugen talt mod
+  // dem ville vise klarede pas som ikke lavet. En ældre currentWeek ved midnat (3370a) vises stadig.
+  const valgt = props.currentWeek?.id == null ? -1 : props.allWeeks.findIndex(other => other?.id === props.currentWeek.id)
+  if (valgt > props.allWeeks.indexOf(week)) return null
   const plan = { enabled: true, week, athleteId: props.athlete?.id, now: props.now,
     exerciseLogs: props.exerciseLogs, pendingSyncKeys: props.pendingSyncKeys, parkedSets: props.parkedSets }
   const result = weekSessions(plan)
