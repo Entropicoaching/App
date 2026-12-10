@@ -39,13 +39,24 @@ export function mealValues(foods) {
 
 // 1924: et spist planmåltid til en ny samlet mængde. Hver fødevare skaleres med
 // samme faktor (0,1 g), og tallene regnes fra de skalerede gram som ved Spist.
+// 3734 (3705 F5): totalen rundes til 0,1 g, og resten fra afrundingen fordeles til de varer
+// med størst rest, så varerne summer til præcis den gemte total (3 x 33,3 g er ikke 100 g).
 export function scaledMeal(foods, grams) {
   const total = parseInputNumber(grams)
   const before = foods.reduce((sum, food) => sum + (parseInputNumber(food.grams) ?? NaN), 0)
   if (!(total > 0) || !(before > 0) || !Number.isFinite(total)) return null
-  const scaled = foods.map(food => ({ ...food, grams: Math.round(parseInputNumber(food.grams) * total / before * 10) / 10 }))
+  const tiendedele = Math.round(total * 10)
+  if (!(tiendedele > 0)) return null
+  const raw = foods.map(food => parseInputNumber(food.grams) * tiendedele / before)
+  const units = raw.map(Math.floor)
+  let rest = tiendedele - units.reduce((sum, n) => sum + n, 0)
+  for (const i of raw.map((value, i) => i).sort((a, b) => (raw[b] - units[b]) - (raw[a] - units[a]) || a - b)) {
+    if (rest <= 0) break
+    units[i] += 1; rest -= 1
+  }
+  const scaled = foods.map((food, i) => ({ ...food, grams: units[i] / 10 }))
   const values = mealValues(scaled)
-  return values && { grams: total, foods: scaled, values }
+  return values && { grams: tiendedele / 10, foods: scaled, values }
 }
 
 export function readAthletePlan(value, athleteId, date) {

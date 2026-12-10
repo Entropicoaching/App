@@ -25,13 +25,16 @@ export function loggetIDag(snapshot, skip = () => false) {
 // ukendt lister dem, og så kan rettelsen ikke gemmes.
 const MAKRO = ['kcal', 'protein', 'carb', 'fat']
 const navn = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('da')
+// 3734 (3705 F4): mængden gemmes i navnet som hele gram, og makroerne regnes på samme tal,
+// så 60,6 g står og regnes som 61 g; en mængde der rundes til 0 g gemmes ikke.
 export function nyMaengde(snapshot, item, amount) {
-  const grams = parseInputNumber(amount)
+  const input = parseInputNumber(amount)
+  const grams = input === null ? null : Math.round(input)
   if (!item || !(grams > 0) || !(item.grams > 0)) return null
   const key = navn(item.name)
   const food = (snapshot?.foods ?? []).find(f => f?.name === item.name)
     ?? (snapshot?.foods ?? []).find(f => typeof f?.name === 'string' && navn(f.name) === key)
-  const result = { meal: `${item.name} · ${Math.round(grams)} g` }, ukendt = []
+  const result = { meal: `${item.name} · ${grams} g` }, ukendt = []
   for (const k of MAKRO) {
     const per100 = food ? parseInputNumber(food[k + '100']) : null
     const gemt = parseInputNumber(item.row?.[k])
