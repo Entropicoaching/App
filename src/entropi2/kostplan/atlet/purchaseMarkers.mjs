@@ -202,7 +202,16 @@ function sameOverlap(before, scope, result, today) {
   return overlap.every(d => prior.get(d[0]) === resolveDay(d, keys[1])) && (overlap.length > 0 || plans(before[3]) === plans(after[3]))
 }
 
-export function openPurchaseMarkers({ athleteId, today, result, evidence, storage = browserStorage }) {
+// 3764: købt søndag til den sendte kostuge, der starter mandag, hører til samme liste. weekEnd er den sendte uges
+// sidste dag (approvedShoppingModel.weekEnd); ligger i dag og de fælles dage i den uge, er det samme uges liste.
+const iSendtUge = (date, weekEnd) => day(weekEnd) && day(date) && date <= weekEnd
+  && Date.parse(`${weekEnd}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`) < 7 * 86400000
+const sammeSendteUge = (before, result, today, weekEnd) => {
+  const shared = before[2].filter(d => result.dates.includes(d))
+  return iSendtUge(today, weekEnd) && shared.length > 0 && shared.every(d => iSendtUge(d, weekEnd))
+}
+
+export function openPurchaseMarkers({ athleteId, today, result, evidence, weekEnd = null, storage = browserStorage }) {
   const scope = purchaseScope({ athleteId, today, result, evidence })
   const key = `${purchaseNamespace}:${encodeURIComponent(athleteId)}`
   let bought = new Set(), persistent = false
@@ -226,7 +235,8 @@ export function openPurchaseMarkers({ athleteId, today, result, evidence, storag
       if (value.scope === scope) {
         if (value.bought.some(i => i >= result.items.length)) throw Error('Foreign ingredient')
         bought = new Set(value.bought)
-      } else if (weekStart(checkedScope[1]) === weekStart(today) && sameOverlap(checkedScope, scope, result, today)) {
+      } else if ((weekStart(checkedScope[1]) === weekStart(today) || sammeSendteUge(checkedScope, result, today, weekEnd))
+        && sameOverlap(checkedScope, scope, result, today)) {
         // Behold afkrydsningen på de ingredienser, der stadig er på listen.
         const now = new Map(result.items.map((item, index) => [item.key, index]))
         bought = new Set(value.bought.map(i => now.get(checkedScope[4][i][0])).filter(i => i !== undefined))

@@ -47,14 +47,14 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
-      let gone = [], known = false
+      let gone = [], known = false, sentEnd = null
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
           .order('valid_from', { ascending: false }).limit(7)
         if (!alive() || token !== attempt) return false
         if (!response?.error && Array.isArray(response?.data) && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
-          gone = datesAfterWeek(shoppingWindow(today), froms); known = weekEnd(froms) !== null
+          gone = datesAfterWeek(shoppingWindow(today), froms); sentEnd = weekEnd(froms); known = sentEnd !== null
         }
       } catch { if (!alive() || token !== attempt) return false }
       if (defaulted && !known) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
@@ -122,7 +122,7 @@ export function createApprovedShopping(options = {}) {
         // A refresh with identical evidence retains session-only marks even if
         // storage failed. Nothing is restored or exposed before approval checks.
         const markerOptions = { athleteId, today, result, evidence, storage: options.storage }
-        if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers(markerOptions)
+        if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers({ ...markerOptions, weekEnd: sentEnd })
         publish({ phase: 'ready', dates, outside, complete: true, result, affected: [], copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: markers.snapshot() }); return true
       } catch {
         reset('incomplete', selected.map(date => ({ date, reason: reasons.error }))); return false
