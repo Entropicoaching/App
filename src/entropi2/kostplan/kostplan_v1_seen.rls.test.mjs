@@ -36,15 +36,16 @@ test('contract: only kostplan_v1_seen, RLS on, narrow grants, begin/commit, no l
   assert.ok(!names.some(n => /seen/i.test(n)), 'udkastet må ikke ligge som rigtig migration')
 })
 
-test('REQUIRED PGlite: athlete writes own seen row once, coach reads own athletes only, up/down/up', { timeout: 60000 }, async t => {
+// 3744: fire friske PGlite-instanser (15 til 35 s hver paa ENTROPI, meget mere med BelowNormal) naaede ikke 60 s.
+// Nu seedes een skabelon, og hver delprove faar sin egen clone() af den; rammen er som athleteMeetSend.rls.
+test('REQUIRED PGlite: athlete writes own seen row once, coach reads own athletes only, up/down/up', { timeout: 600000 }, async t => {
   let PGlite
   try { ({ PGlite } = await import('@electric-sql/pglite')) }
   catch (error) {
     if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error
     assert.fail('REQUIRED GATE NOT RUN: @electric-sql/pglite unavailable')
   }
-  async function fixture(run) {
-    const db = new PGlite()
+  const tools = db => {
     const query = (sql, args = []) => db.query(sql, args)
     const as = async (uid, role = 'authenticated') => {
       await db.exec('reset role')
@@ -55,6 +56,22 @@ test('REQUIRED PGlite: athlete writes own seen row once, coach reads own athlete
       query('insert into public.kostplan_v1_seen(athlete_id,plan_id,version_id) values ($1,$2,$3) on conflict (athlete_id, version_id) do nothing',
         [athlete, plan, version])
     const count = async () => Number((await query('select count(*) n from public.kostplan_v1_seen')).rows[0].n)
+    // Coach (a1) sends p1 and leaves pDraft as an unsent draft. otherCoach sends p2 for a2.
+    const version = (id, plan, n = 1, date = '2026-11-23') => {
+      const data = { id, plan_id: plan, version_no: n, effective_from: date, basis_as_of: '2026-11-19',
+        calculation_basis: basis, rationale: 'Synthetic', ...createPlanSnapshot({ goal: 'bulk', intensity: 0.5, meals: [
+          { name: 'Synthetic meal', portions: [{ grams: 150, food: { name: 'Synthetic food',
+            nutrientsPer100g: { energyKcal: 200, proteinG: 10, carbohydrateG: 25, fatG: 6 },
+            source: { citation: 'synthetic fixture', verification: 'synthetic' } } }] }] }) }
+      const keys = Object.keys(data)
+      return query(`insert into public.kostplan_v1_versions(${keys.join(',')}) values (${keys.map((_, i) => '$' + (i + 1)).join(',')})`,
+        keys.map(k => ['calculation_basis', 'meals'].includes(k) ? JSON.stringify(data[k]) : data[k]))
+    }
+    return { db, query, as, seen, count, version }
+  }
+  async function seed() {
+    const db = new PGlite()
+    const { query, as, version } = tools(db)
     try {
       await db.exec(`create role authenticated nologin; create role anon nologin;
         create schema auth;
@@ -72,17 +89,6 @@ test('REQUIRED PGlite: athlete writes own seen row once, coach reads own athlete
       await query('insert into public.athletes values ($1,$2,$3),($4,$5,$6)', [a1, owner, coach, a2, otherOwner, otherCoach])
       await db.exec(baseUp)
       await db.exec(up)
-      // Coach (a1) sends p1 and leaves pDraft as an unsent draft. otherCoach sends p2 for a2.
-      const version = (id, plan, n = 1, date = '2026-11-23') => {
-        const data = { id, plan_id: plan, version_no: n, effective_from: date, basis_as_of: '2026-11-19',
-          calculation_basis: basis, rationale: 'Synthetic', ...createPlanSnapshot({ goal: 'bulk', intensity: 0.5, meals: [
-            { name: 'Synthetic meal', portions: [{ grams: 150, food: { name: 'Synthetic food',
-              nutrientsPer100g: { energyKcal: 200, proteinG: 10, carbohydrateG: 25, fatG: 6 },
-              source: { citation: 'synthetic fixture', verification: 'synthetic' } } }] }] }) }
-        const keys = Object.keys(data)
-        return query(`insert into public.kostplan_v1_versions(${keys.join(',')}) values (${keys.map((_, i) => '$' + (i + 1)).join(',')})`,
-          keys.map(k => ['calculation_basis', 'meals'].includes(k) ? JSON.stringify(data[k]) : data[k]))
-      }
       await as(coach)
       await query("insert into public.kostplan_v1_plans(id,athlete_id,valid_from) values ($1,$2,'2026-11-23'),($3,$2,'2026-11-24')", [p1, a1, pDraft])
       await version(v1, p1); await version(vDraft, pDraft, 1, '2026-11-24')
@@ -91,8 +97,16 @@ test('REQUIRED PGlite: athlete writes own seen row once, coach reads own athlete
       await query("insert into public.kostplan_v1_plans(id,athlete_id,valid_from) values ($1,$2,'2026-11-23')", [p2, a2])
       await version(v2, p2)
       await query("insert into public.kostplan_v1_approvals(version_id,approval_kind) values ($1,'coach')", [v2])
-      await run({ db, query, as, seen, count, version })
-    } finally { await db.close() }
+      await db.exec('reset role')
+      return db
+    } catch (error) { await db.close(); throw error }
+  }
+  let template
+  t.after(() => template?.close())
+  async function fixture(run) {
+    template ??= await seed()
+    const db = await template.clone()
+    try { await run(tools(db)) } finally { await db.close() }
   }
 
   await t.test('athlete writes one row for a sent version; repeat is no duplicate; seen_at is server time', () => fixture(async f => {
