@@ -89,6 +89,7 @@ async function main() {
     }
     const coachRaekker = raekker(mock, 'coach', BESKED)
     assert.equal(coachRaekker.length, 1, `coachens besked er én række efter to afsendelser, fandt ${coachRaekker.length}: ${JSON.stringify(coachRaekker.map(r => r.id))}`)
+    await fetch(`${MOCK_URL}/__e2e/fault`, { method: 'DELETE' }) // en ubrugt fejl må ikke ramme atletens afsendelse
     await ingenVandret(coach, 'coachen')
     await coach.screenshot({ path: join(UD, `coach-besked-3642-${LYS ? 'lys' : 'moerk'}.png`) })
 
