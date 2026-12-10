@@ -4,6 +4,9 @@ import { fixedRepsEntry } from '../../fixedRepsEntry.js'
 import { parseRepsPrescription } from '../../repsPrescription.js'
 import { noteValue, withSetNote } from './noter/noteModel.mjs'
 import { calcWarmupSets } from '../../warmup.js'
+import { plannedWeight } from '../u6/planWeight.mjs'
+import { lastWeightByName } from './sessionHistory.mjs'
+import { sessionForslag } from './sessionForslag.mjs'
 
 // Existing weeks are the program: fetchProgram reads weeks/sessions/exercises.
 // Include prescriptions, order and comments so a retained click cannot write an old plan.
@@ -43,7 +46,10 @@ export function setSuggestion(p, n, logs = p.exerciseLogs || []) {
   // U11: et interval som "4-6" udfylder det laveste tal, som det gamle dagens-pas-kort gjorde.
   // Ellers gav første tryk på Godkendt en fejl i hvert første sæt. Tekst som AMRAP kræver stadig indtastning.
   const range = parseRepsPrescription(n.exercise.reps)
-  return previous ? { weight: previous.weight, reps: previous.reps, label: 'Som sidste sæt' }
+  if (previous) return { weight: previous.weight, reps: previous.reps, label: 'Som sidste sæt' }
+  // Ordre 3839: uden planvægt og uden appens forslag får første sæt sidste gangs vægt; reps følger kun planen.
+  const last = plannedWeight(n.exercise) == null && !sessionForslag(p, n.exercise) ? lastWeightByName(p, n.exercise.name) : null
+  return last != null ? { weight: last, reps: fixedRepsEntry(n.exercise.reps) ?? (range.type === 'range' && range.min > 0 ? String(range.min) : ''), label: 'Som sidst' }
     : { weight: n.exercise.recommended_weight ?? '', reps: fixedRepsEntry(n.exercise.reps) ?? (range.type === 'range' && range.min > 0 ? String(range.min) : ''), label: 'Som planlagt' }
 }
 export function quickSetLabel(input, suggestion) {
@@ -253,7 +259,7 @@ export function createSessionController(latest, changed = () => {}) {
       saving: ahead.map(row => `${row.exercise_id}_${row.set_number}`),
       feeling: scope ? { scope, draft: scope === feelingScope ? { ...feelingDraft } : {} } : null,
       summary: !!session && (finished || (!next && sessionSetTotal(session) > 0)),
-      canStart: !!session || !!day?.next, day, input, approveLabel: quickSetLabel(input, suggestion),
+      canStart: !!session || !!day?.next, day, input, approveLabel: quickSetLabel(input, suggestion), asLast: suggestion.label === 'Som sidst' && String(parseInputNumber(input.weight)) === String(parseInputNumber(suggestion.weight)),
       note: noteValue(notes.get(`${selection?.stamp}:${key}`) ?? { text: input.note }),
       done: sessionLoggedCount(session, (logs || []).filter(row => !row.skipped)), total: sessionSetTotal(session), logs }
   }
