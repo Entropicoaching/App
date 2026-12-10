@@ -174,6 +174,8 @@ export function useEntropi2CoachNutrition({ enabled, client, readContext }) {
     if (!cancel) setReloading(false)
     return cancel
   }, [enabled, client, readContext, scope, attempt])
+  // Ordre 3541: skift af scope (atlet, dag, coach, slaaet fra) nulstiller henter-tilstand og tidsgraense.
+  useEffect(() => { setReloading(false); setTimedOut(false) }, [scope])
   useEffect(() => {
     if (!reloading) return undefined
     const timer = setTimeout(() => { setReloading(false); setTimedOut(true) }, COACH_NUTRITION_RELOAD_MS)
