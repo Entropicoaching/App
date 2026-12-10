@@ -35,12 +35,13 @@ async function readSetup(client) {
   } catch { return { status: 'error' } }
 }
 
-// Ét tryk: tilladelse, abonnement, række og tidspunkt. Svarer 'on', 'denied' eller 'error'.
+// Ét tryk: tilladelse, abonnement, række og tidspunkt. Svarer 'on', 'denied', 'dismissed' eller 'error'.
+// 'dismissed': spørgsmålet blev lukket uden svar ('default'); telefonen har ikke sagt nej (3637).
 export async function enablePush({ client, registration, notification, publicKey, time = DEFAULT_TIME, userAgent } = {}) {
   if (!validTime(time) || !validPublicKey(publicKey) || !registration?.pushManager || !notification) return 'error'
   try {
     const permission = notification.permission === 'granted' ? 'granted' : await notification.requestPermission()
-    if (permission !== 'granted') return 'denied'
+    if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'dismissed'
     let subscription = await registration.pushManager.getSubscription()
     // En gammel adresse med en anden nøgle kan ikke bruges; den erstattes.
     if (subscription && !sameKey(subscription.options?.applicationServerKey, publicKey)) {
@@ -85,13 +86,14 @@ export async function saveTime({ client, time } = {}) {
 }
 
 // Slå fra: rækken slettes først, så funktionen ikke sender mere, og derefter afmeldes telefonen.
+// Er rækken slettet, er påmindelser slået fra, også hvis telefonens afmelding fejler (3637).
 export async function disablePush({ client, registration } = {}) {
   try {
     const subscription = await registration?.pushManager?.getSubscription()
     if (!subscription) return 'off'
     const removed = await client.from(SUBSCRIPTIONS).delete().eq('endpoint', subscription.endpoint)
     if (removed?.error) return 'error'
-    await subscription.unsubscribe()
+    try { await subscription.unsubscribe() } catch { /* serveren sender ikke mere */ }
     return 'off'
   } catch { return 'error' }
 }

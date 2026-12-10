@@ -79,7 +79,8 @@ export default function PushCard({ athleteId, client, storage: givenStorage, set
   const run = async work => {
     if (busy) return
     setBusy(true)
-    try { await work() } finally { setBusy(false) }
+    // Kaster telefonen undervejs (fx getSubscription), får atleten besked i stedet for et kort, der står stille (3637).
+    try { await work() } catch { setMessage('Det lykkedes ikke. Prøv igen.') } finally { setBusy(false) }
   }
   const turnOn = () => run(async () => {
     const registration = await registrationOf(env.current)
@@ -95,7 +96,8 @@ export default function PushCard({ athleteId, client, storage: givenStorage, set
       setMessage(`Påmindelser er slået til. Du hører fra os kl. ${danishTime(chosen)}, hvis noget mangler.`)
     } else setMessage(result === 'denied'
       ? 'Telefonen sagde nej til påmindelser. Du kan slå dem til for Entropi i telefonens indstillinger.'
-      : 'Det lykkedes ikke. Prøv igen.')
+      : result === 'dismissed' ? 'Påmindelser blev ikke slået til. Tryk igen, og vælg Tillad, når telefonen spørger.'
+        : 'Det lykkedes ikke. Prøv igen.')
   })
   const store = () => run(async () => {
     const result = await saveTime({ client: resolved, time: chosen })
@@ -111,7 +113,7 @@ export default function PushCard({ athleteId, client, storage: givenStorage, set
   const picker = h('label', { style: { ...s.text, display: 'block', marginTop: 12, color: '#edeae2' } }, 'Tidspunkt',
     h('select', { value: chosen, disabled: busy, onChange: event => setTime(event.target.value), style: field,
       'aria-label': 'Tidspunkt for påmindelsen' }, ...TIMES.map(t => h('option', { key: t, value: t }, danishTime(t)))))
-  const status = message && h('p', { role: /lykkedes ikke|ikke gemt|sagde nej/.test(message) ? 'alert' : 'status', style: hint }, message)
+  const status = message && h('p', { role: /lykkedes ikke|ikke gemt|sagde nej|ikke slået til/.test(message) ? 'alert' : 'status', style: hint }, message)
   const text = (...lines) => lines.map((line, i) => h('p', { key: i, style: { ...s.text, margin: '6px 0 0' } }, line))
   const later_ = h('button', { type: 'button', style: s.secondary, onClick: notNow }, 'Ikke nu')
 
