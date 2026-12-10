@@ -65,20 +65,24 @@ async function koerTema(browser, mock, tema, fejl, skaermbillede, tilstand) {
   const felt = atlet.locator('textarea[aria-label="Din besked"]')
   await felt.fill(SVAR)
   const send = atlet.getByRole('button', { name: 'Send', exact: true })
-  await send.click()
+  // Dobbelttryk i samme øjeblik (andet tryk rammer, før appen har låst) og Enter bagefter.
+  await send.dblclick()
   if (tilstand === 'langsom') {
-    // Under svaret: Send og Enter igen (Send er låst, og kladden er tom).
-    await send.click({ force: true, timeout: 3000 }).catch(() => {})
-    await felt.press('Enter', { timeout: 3000 }).catch(() => {})
+    // Under svaret: Send trykkes igen med tvang; Send er låst.
+    assert.equal(await send.isDisabled(), true, `${tema}: Send er låst under svaret`)
+    await send.dispatchEvent('click')
+    await felt.press('Enter')
     await atlet.waitForTimeout(500)
     assert.equal(atletRaekker(mock).length, 0, `${tema}: serveren har ikke gemt endnu under langsomt svar`)
   }
   for (let i = 0; i < 60 && atletRaekker(mock).length === 0; i++) await atlet.waitForTimeout(250)
   assert.equal(atletRaekker(mock).length, 1, `${tema} ${tilstand}: rækken er gemt`)
-  // Lige efter gemt: tryk igen, også med samme tekst skrevet på ny og låst knap.
-  await send.click({ force: true, timeout: 3000 }).catch(() => {})
-  await felt.press('Enter', { timeout: 3000 }).catch(() => {})
+  // Lige efter gemt: tryk igen på en Send uden kladde (ingen stille fejl).
   await atlet.getByText(SVAR, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 15000 })
+  for (let i = 0; i < 40 && (await felt.inputValue()) !== ''; i++) await atlet.waitForTimeout(250)
+  assert.equal(await felt.inputValue(), '', `${tema}: kladden er tom efter gemt`)
+  await send.dispatchEvent('click')
+  await felt.press('Enter')
   await atlet.waitForTimeout(2000)
   assert.equal(poster, 1, `${tema} ${tilstand}: kun én POST til messages, fik ${poster}`)
   assert.equal(atletRaekker(mock).length, 1, `${tema} ${tilstand}: præcis én række i messages`)
@@ -109,6 +113,7 @@ async function koerTema(browser, mock, tema, fejl, skaermbillede, tilstand) {
 }
 
 async function main() {
+  assert.match(process.env.VITE_SUPABASE_URL || '', /^http:\/\/127\.0\.0\.1:/, 'VITE_SUPABASE_URL skal pege på lokal mock')
   const vite = await startVite(), browser = await launchBrowser()
   const fejl = []
   try {
