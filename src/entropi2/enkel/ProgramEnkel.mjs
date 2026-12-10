@@ -21,7 +21,7 @@ export function checkinLinjeVises(props, storage) {
     if (!kanGaaTilHjem()) return false
     const athleteId = props.athlete?.id
     const now = typeof props.getNow === 'function' ? props.getNow() : props.now ?? new Date()
-    const scope = homeCheckInScope({ enabled: true, athleteId, now, onHoliday: props.onHoliday })
+    const scope = homeCheckInScope({ enabled: true, athleteId, now, onHoliday: props.onHoliday, allWeeks: props.allWeeks })
     if (!scope || loadSendStatus(athleteId, scope.weekStart, storage)?.state === 'sent') return false
     return programUge({ ...props, enabled: true, athleteId, now })?.allDone === true
   } catch { return false }

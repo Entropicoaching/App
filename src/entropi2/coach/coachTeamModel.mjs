@@ -32,7 +32,9 @@ export function coachTeamModel(options = {}) {
     // 2686: dage før klientens start (første planlagte uge eller første log) tæller ikke med i N.
     const loggedDays = rows.map(row => activityDay(row.logged_at)).filter(date => date && date <= day)
     const planned = context.calendarReady ? (context.plans?.[athlete.id] ?? []).map(w => w?.start_date).filter(isDay) : []
-    const starts = planned.length ? [...planned, ...loggedDays].sort() : []
+    // Ordre 3856 (Marc 10. dec., dom 3666 fund 2): en ny klient uden plan starter ved første log, så linjen vises som
+    // for klienter med plan. Kun når planerne er læst, så en klient med plan ikke kortvarigt måles fra første log.
+    const starts = context.calendarReady ? [...planned, ...loggedDays].sort() : []
     const begin = starts[0] && starts[0] > from && starts[0] <= day ? starts[0] : null
     const trainingDays = context.logs.complete ? new Set(loggedDays.filter(date => date >= from)).size : null
     const reportRow = report.rows.find(row => row.athlete.id === athlete.id)

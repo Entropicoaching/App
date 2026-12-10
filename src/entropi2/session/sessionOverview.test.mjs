@@ -111,8 +111,10 @@ test('strict projection ignores foreign/old-week/future/other-session logs and e
     row('ob', 1, { logged_at: '2026-10-27T10:00:00Z' }), row('ob', 2, { session_id: 'old-session' }),
     row('oc', 1, { logged_at: '2026-11-04T12:00:00Z' }), row('oa', 99)] })
   toggle(fold(f.root))
-  assert.deepEqual(statuses(fold(f.root)), ['remaining', 'remaining', 'remaining', 'remaining', 'remaining', 'remaining'])
-  assert.match(fold(f.root).textContent, /0 registreret · 6 tilbage/)
+  // Ordre 3856 (Marc 10. dec., dom 3687/3710): et sæt på ugens egen øvelse tæller som lavet, også når det er logget
+  // før ugens startdato (coachen har flyttet starten). Fremmede, fremtidige og andre øvelsers sæt tæller stadig ikke.
+  assert.deepEqual(statuses(fold(f.root)), ['remaining', 'remaining', 'remaining', 'completed', 'remaining', 'remaining'])
+  assert.match(fold(f.root).textContent, /1 registreret · 5 tilbage/)
   f.p.exerciseLogs = [row('oa', 1), row('oa', 1, { skipped: true })]; f.view.update()
   assert.equal(statuses(fold(f.root))[0], 'unknown')
   f.p.exerciseLogsLoading = true; f.view.update()
@@ -311,7 +313,7 @@ test('review vectors: strict week boundaries, exact IDs, duplicate conflicts, fa
   const vectors = [
     { rows: [], expected: 'remaining' },
     { rows: [{ logged_at: '2026-11-01T23:00:00Z' }], expected: 'completed' }, // Copenhagen Monday.
-    { rows: [{ logged_at: '2026-11-01T22:59:59Z' }], expected: 'remaining' },
+    { rows: [{ logged_at: '2026-11-01T22:59:59Z' }], expected: 'completed' }, // Ordre 3856: før ugens start, samme øvelse.
     { rows: [{ logged_at: '2026-11-09T00:00:00+01:00' }], expected: 'remaining' },
     { rows: [{ athlete_id: 'different-owner' }], expected: 'remaining' },
     { rows: [{ exercise_id: 'old-program-exercise' }], expected: 'remaining' },
