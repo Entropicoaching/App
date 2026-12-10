@@ -47,17 +47,15 @@ test('pending, parked, optimistic and foreign athlete records are excluded', () 
   assert.equal(project({ athleteId: undefined }).sessions[0].done, null)
 })
 
-// Ordre 3710: ugens exercise_id afgør ugen; datoen uden for start_date til +6 kasserer ikke sættet.
-test('week exercises keep their sets across a moved start date; future instants are excluded', () => {
+test('week boundaries use Danish dates; previous/next week and future instants are excluded', () => {
   const logs = [log('ex-a', 1, { logged_at: '2026-11-01T22:59:59Z' }),
-    log('ex-a', 2, { logged_at: '2026-11-03T12:00:00Z' }),
-    log('ex-b', 1, { logged_at: '2026-11-03T12:00:01Z' })]
-  assert.equal(project({ exerciseLogs: logs }).sessions[0].done, 2)
+    log('ex-a', 2, { logged_at: '2026-11-08T23:00:00Z' }),
+    log('ex-b', 1, { logged_at: '2026-11-03T12:00:01Z' }),
+    log('ex-a', 1, { logged_at: '2026-11-01T23:00:00Z' })]
+  assert.equal(project({ exerciseLogs: logs }).sessions[0].done, 1)
   assert.equal(project({ exerciseLogs: logs }).sessions[1].done, 0)
   const next = week(); next.start_date = '2026-11-09'
-  const moved = project({ week: next, exerciseLogs: logs }).sessions
-  assert.equal(moved[0].done, 2)
-  assert.ok(moved.slice(1).every(s => s.done === 0 && s.status === 'fremtid'))
+  assert.ok(project({ week: next, exerciseLogs: logs }).sessions.every(s => s.done === 0 && s.status === 'fremtid'))
 })
 
 test('year and DST transitions retain seven calendar days and weekday offsets', () => {

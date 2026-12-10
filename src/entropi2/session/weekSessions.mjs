@@ -39,9 +39,8 @@ export function weekSessions({ week, exerciseLogs, athleteId, now,
     if (!row || !id(row.exercise_id) || !Number.isSafeInteger(row.set_number) || row.set_number < 1 ||
         row._optimistic || (row.athlete_id != null && row.athlete_id !== athleteId) ||
         (row.skipped != null && typeof row.skipped !== 'boolean')) continue
-    // Ordre 3710: ugens exercise_id afgør ugen, ikke datoen; flytter coachen start_date, bliver sættene.
-    const time = timestamp(row.logged_at)
-    if (time === null || time > at ||
+    const time = timestamp(row.logged_at), day = time === null ? null : calendarDay(new Date(time))
+    if (!day || time > at || day < start || day > end ||
         pending.has(`${row.exercise_id}_${row.set_number}`) ||
         parked.some(s => s?.exerciseId === row.exercise_id && s.setNumber === row.set_number)) continue
     if (!rows.has(row.exercise_id)) rows.set(row.exercise_id, new Map())

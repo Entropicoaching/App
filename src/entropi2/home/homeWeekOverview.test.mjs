@@ -49,9 +49,7 @@ test('empty loaded week is distinct from missing data', () => {
 })
 
 test('Copenhagen midnight selects next week rather than the stale currentWeek', () => {
-  // Ordre 3710: hver uge har egne øvelses-id'er som i produktion; ugen afgøres af exercise_id.
-  const next = { ...week, id: 'next', start_date: '2026-11-09',
-    sessions: week.sessions.map(s => ({ ...s, id: `n${s.id}`, exercises: s.exercises.map(e => ({ ...e, id: `n${e.id}` })) })) }
+  const next = { ...week, id: 'next', start_date: '2026-11-09' }
   const input = props({ allWeeks: [week, next], now: new Date('2026-11-08T22:59:59Z') })
   assert.equal(homeWeekOverview(input).plan.week, week)
   input.now = new Date('2026-11-08T23:00:00Z')
