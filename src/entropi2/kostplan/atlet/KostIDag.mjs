@@ -339,10 +339,16 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
 
   // 3150 (Marc 7. dec.): vægten kan skrives og ses i Kost; samme ejer (logWeight) som Hjem, intet nyt lager.
   const vaegtOpsummering = kanVeje ? weightSummary(weight.weightStatus?.state === 'ready' ? weight.weightLogs : [], athleteId, date) : null
-  const vaegtLinje = !kanVeje ? '' : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg` : 'Skriv dagens vægt'
+  // 3726: en fejlet eller igangværende læsning er ikke "ingen vægt"; uden status (ældre kaldere) er det som før.
+  const vaegtLaesning = weight.weightStatus?.state
+  const vaegtLinje = !kanVeje ? '' : vaegtLaesning === 'error' ? 'Vægten kunne ikke hentes.'
+    : vaegtLaesning === 'loading' ? 'Henter vægt…'
+      : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg` : 'Skriv dagens vægt'
   const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2 ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg` : ''
   const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
     h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
+    vaegtLaesning === 'error' && typeof weight.retryWeight === 'function'
+      && h('button', { type: 'button', style: { ...control, marginTop: 8 }, onClick: () => weight.retryWeight() }, 'Hent vægt igen'),
     h('form', { onSubmit: saveWeight, style: { ...row, alignItems: 'center', marginTop: 12 } },
       h('label', { style: { fontWeight: 600 }, htmlFor: `kost-i-dag-vaegt-${athleteId}` }, 'Vægt'),
       h('input', { id: `kost-i-dag-vaegt-${athleteId}`, type: 'text', inputMode: 'decimal', value: weightInput, placeholder: 'kg',
