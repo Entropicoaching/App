@@ -5,7 +5,7 @@ import { openPurchaseMarkers, purchaseScope } from './purchaseMarkers.mjs'
 
 const current = () => true
 const reasons = { empty: 'Ingen godkendt plan', unavailable: 'Kostplanens tabeller er ikke tilgængelige',
-  error: 'Læsning eller portionsgrundlag kunne ikke bekræftes', pending: 'Afventer læsning' }
+  error: 'Læsning eller portionsgrundlag kunne ikke bekræftes', planList: 'Planlisten kunne ikke læses. Prøv igen', pending: 'Afventer læsning' }
 
 // Read-only transport per mounted client/athlete/today. Purchase markers use
 // only their own local boundary, never diary, coach, auth/session or plan writes.
@@ -47,7 +47,7 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
-      let gone = [], known = false
+      let gone = [], known = false, listFailed = false
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
           .order('valid_from', { ascending: false }).limit(7)
@@ -55,8 +55,10 @@ export function createApprovedShopping(options = {}) {
         if (!response?.error && Array.isArray(response?.data) && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
           gone = datesAfterWeek(shoppingWindow(today), froms); known = weekEnd(froms) !== null
-        }
-      } catch { if (!alive() || token !== attempt) return false }
+        } else if (response?.error || !Array.isArray(response?.data)) listFailed = true
+      } catch { if (!alive() || token !== attempt) return false; listFailed = true }
+      // 3715: kan planlisten ikke læses, gætter standardvalget ikke tre dage; atleten får en fejl og kan prøve igen.
+      if (defaulted && listFailed) { reset('incomplete', selected.map(date => ({ date, reason: reasons.planList }))); return false }
       if (defaulted && !known) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
       defaulted = false
       outside = gone
