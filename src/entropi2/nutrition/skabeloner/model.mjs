@@ -173,7 +173,7 @@ export function createMealTemplates({ enabled = false, athleteId, date, rows = [
       if (!reread() || !templates.some(item => item.id === id)) return false
       let ingredients
       try { ingredients = readIngredients(value) }
-      catch { error = 'Ingredienser blev ikke gemt. Tjek navn, positiv mængde, enhed og kilde.'; return false }
+      catch (cause) { error = 'Ingredienser blev ikke gemt. ' + (cause instanceof TypeError && /^Ingrediens /.test(cause.message) ? cause.message + '.' : 'Tjek navn, positiv mængde, enhed og kilde.'); return false }
       return commit(templates.map(item => item.id === id ? { ...item, ingredients } : item))
     },
     rename(id, value) {
