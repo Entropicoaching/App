@@ -90,7 +90,10 @@ test('text reply handler persists via existing message sender, double click lock
   const sending = click(panel(f.controller), 'Send')
   assert.equal(await f.controller.send(), false)
   await Promise.resolve(); finish(); assert.equal(await sending, true)
-  assert.deepEqual(f.calls.find(c => c[0] === 'insert')[2], {
+  // Ordre 3642: rækken får klientens id (3593); resten er uændret.
+  const { id: sendtId, ...sendtRaekke } = f.calls.find(c => c[0] === 'insert')[2]
+  assert.match(sendtId, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(sendtRaekke, {
     athlete_id: 'a', sender_role: 'coach', content: 'Hej atlet', category: 'besked',
   })
   assert.equal(f.controller.state.drafts.a, '')

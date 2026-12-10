@@ -91,7 +91,10 @@ test('ON actual thread handlers load scoped template, allow editing, send once a
   assert.equal(f.calls.some(c => c.operation === 'insert'), false)
   draft(f, '<b>Redigeret svar</b>')
   await click(f, 'Send')
-  assert.deepEqual(f.calls.find(c => c.operation === 'insert').payload, {
+  // Ordre 3642: rækken får klientens id (3593); resten er uændret.
+  const { id: sendtId, ...sendtRaekke } = f.calls.find(c => c.operation === 'insert').payload
+  assert.match(sendtId, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(sendtRaekke, {
     athlete_id: 'a', sender_role: 'coach', content: '<b>Redigeret svar</b>', category: 'besked',
   })
   assert.equal(f.rows[0].read_by_coach, false, 'send does not implicitly mark seen')

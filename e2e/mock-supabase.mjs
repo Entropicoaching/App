@@ -704,12 +704,15 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       const fault = takeFault(req.method, url.pathname)
       if (fault) {
         if (fault.mode === 'timeout') { req.socket.destroy(); return }
+        // ORDRE 3642: skrivningen gennemføres i mocken, men svaret når aldrig klienten (netfejl efter skrivning).
+        // Falder videre til den almindelige håndtering nedenfor med et res.end, der kun afbryder forbindelsen.
         // ORDRE 301: PostgREST's svar naar en RPC ikke er koert i databasen
         // endnu (SQL-filen ligger kun under supabase/sql/).
         if (fault.mode === 'missing-function') {
           return sendJson(res, 404, { code: 'PGRST202', message: `Could not find the function public.${url.pathname.split('/').pop()} in the schema cache`, details: null, hint: null })
         }
-        return sendJson(res, 500, { message: 'Synthetic e2e-fejl (injiceret)', code: 'E2E_FAULT' })
+        if (fault.mode !== 'drop-after-write') return sendJson(res, 500, { message: 'Synthetic e2e-fejl (injiceret)', code: 'E2E_FAULT' })
+        res.end = () => { req.socket.destroy() }
       }
       if (url.pathname.startsWith('/auth/v1/')) return await handleAuth(req, res, url)
       if (url.pathname.startsWith('/rest/v1/rpc/')) return await handleRpc(req, res, url)
