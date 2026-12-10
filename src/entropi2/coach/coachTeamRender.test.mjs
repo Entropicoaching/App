@@ -47,7 +47,10 @@ test('real React: only available domains render; sparse records never claim zero
   assert.match(section, /1\/2 dage registreret/)
   assert.doesNotMatch(section, /Kost [0-9]{2}[.][0-9]{2}|0 flag|0 registreringssignal|ukendt/i)
   p.coachActionsStatus.activity.state = 'partial'
-  assert.equal(hold(render(p)), '')
+  // Ordre 3742: ufuldstændig kilde giver en dansk linje, ikke tom plads.
+  const delvis = raekker(render(p))
+  assert.match(delvis, /Træningslog: kunne ikke opgøres fuldt/)
+  assert.doesNotMatch(delvis, /1\/2 dage registreret/)
 })
 
 test('real React: escaped visible names, no hidden athlete, no analysis or cycle access', () => {

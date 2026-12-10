@@ -38,7 +38,8 @@ export function coachTeamModel(options = {}) {
     const reportRow = report.rows.find(row => row.athlete.id === athlete.id)
     const nutritionDays = reportRow?.nutrition?.logged ?? null
     // A successful empty read is still no reason to add an empty team section.
-    if (!(trainingDays > 0 || nutritionDays > 0)) return []
+    // Ordre 3742: en delvis aktivitetskilde (over loftet) skjuler ikke atleten; trainingDays er null og vises som ukendt.
+    if (!(trainingDays > 0 || nutritionDays > 0 || (trainingDays === null && context.logs.usable))) return []
     const derived = coachTrackingModel(props, context, athlete, reportRow)
     return [{ athleteId: athlete.id, name: athlete.name,
       signalCount: derived.signals.length, trainingDays, nutritionDays,

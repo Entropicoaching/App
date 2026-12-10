@@ -67,7 +67,10 @@ test('missing, failed, partial, stale, foreign and capped activity leave no fabr
     const p = productionFixture(); change(p)
     assert.equal(model(p).athletes[0].trainingDays, null)
     assert.equal(model(p).athletes[0].nutritionDays, 7)
-    delete p.coachNutrition; assert.equal(model(p), null)
+    // Ordre 3742: en brugbar men ufuldstændig kilde skjuler ikke atleten; en manglende kilde gør.
+    delete p.coachNutrition
+    const m = model(p), brugbar = coachHomeModel(p, p.today).logs.usable
+    if (brugbar) assert.equal(m.athletes[0].trainingDays, null); else assert.equal(m, null)
   }
 })
 
