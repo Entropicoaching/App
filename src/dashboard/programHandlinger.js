@@ -570,13 +570,19 @@ export function lavProgramHandlinger({
     const session = week?.sessions?.find(s => s.id === sessionId)
     const nextOrder = (session?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
     if (tilfoejerOevelse.has(sessionId)) return false
+    // 3754: samme regel som updateExercise (3731); "abc" og "0" gemmes ikke som tom.
+    const saet = saetantal(exerciseForm.sets)
+    if (saet === undefined) {
+      showFlash('Sæt skal være et helt tal over 0. Intet er gemt.', 'error')
+      return false
+    }
     tilfoejerOevelse.add(sessionId)
     let error
     try {
       ;({ error } = await supabase.from('exercises').insert({
         session_id: sessionId,
         name: canonicalName(exerciseForm.name) || 'Øvelse',
-        sets: parseInt(exerciseForm.sets) || null,
+        sets: saet,
         reps: exerciseForm.reps || null,
         intensity: buildIntensity(),
         note: exerciseForm.note || null,
