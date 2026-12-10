@@ -59,3 +59,15 @@ test('u8c: vægten fra passet står med dansk komma i skiveberegneren og regnes 
   assert.match(root.querySelector('section').textContent, /87,5 kg/)
   cleanup()
 })
+
+test('3868: ugyldig vægt får en fejltekst i almindelige ord', () => {
+  const { root } = syntheticDom()
+  const cleanup = mountPlateCalculator(root)
+  const input = root.querySelector('input'), status = root.querySelector('[role="status"]')
+  for (const value of ['', '-5']) {
+    input.value = value; input.fire('input')
+    assert.equal(status.textContent, 'Skriv hvor mange kg der skal på stangen i alt, for eksempel 100. Vælg også en stang på 20 eller 15 kg.')
+    assert.doesNotMatch(status.textContent, /ikke-negativ|gyldig/)
+  }
+  cleanup()
+})
