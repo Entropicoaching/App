@@ -28,15 +28,26 @@ export function meetResultRow(plans, results) {
   if (!picked.length || picked.every(lift => best[lift] == null)) return null
   const values = Object.fromEntries(Object.keys(LIFTS).map(lift => [lift, picked.includes(lift) ? best[lift] ?? null : null]))
   const total = picked.every(lift => values[lift] != null) ? picked.reduce((sum, lift) => sum + values[lift], 0) : null
-  return { meet_type: picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom', ...values, total }
+  return { meet_type: meetType(picked), ...values, total }
+}
+const meetType = picked => picked.length === 3 ? 'sbd' : picked.length === 1 ? picked[0] : 'custom'
+
+// Ordre 3566 (3462 fund 5): alle markerede forsøg ugyldige. Rækken uden tal retter kun en allerede sendt række;
+// en urørt kladde (intet markeret) rører aldrig de sendte tal.
+function clearedRow(plans, results) {
+  const picked = Object.keys(LIFTS).filter(lift => plans?.[lift]?.status === 'ready')
+  return validResults(results) && picked.some(lift => results[lift].includes('miss')) &&
+    !picked.some(lift => results[lift].includes('good')) ? { meet_type: meetType(picked), squat: null, bench: null, deadlift: null, total: null } : null
 }
 
+// Ordre 3566 (3462 fund 7): kun en manglende kolonne er "ikke klar endnu"; check-, not null- og RLS-fejl er fejl.
 const missingColumn = error => error?.code === '42703' || error?.code === 'PGRST204' ||
-  /entered_by/i.test(String(error?.message ?? ''))
+  /column\b.*entered_by.*does not exist|find the 'entered_by' column/i.test(String(error?.message ?? ''))
 
 // Svar: sent, empty (intet godkendt forsøg), coach (coachen har registreret dagen), unavailable (kolonnen mangler) eller error.
 export async function sendMeetResults({ client, athleteId, meetDate, plans, results } = {}) {
-  const row = meetResultRow(plans, results)
+  const filled = meetResultRow(plans, results)
+  const row = filled ?? clearedRow(plans, results)
   if (!row) return { status: 'empty' }
   if (typeof athleteId !== 'string' || !athleteId || typeof meetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(meetDate))
     return { status: 'error' }
@@ -50,6 +61,7 @@ export async function sendMeetResults({ client, athleteId, meetDate, plans, resu
       const rows = Array.isArray(read.data) ? read.data : []
       if (rows.some(r => r?.entered_by !== 'athlete')) return { status: 'coach' }
       const own = rows.find(r => r?.entered_by === 'athlete' && r.id != null)
+      if (!filled && !own) return { status: 'empty' }
       const write = own
         ? await database.from('meet_results').update(row).eq('id', own.id).eq('athlete_id', athleteId).eq('entered_by', 'athlete').select('id')
         : await database.from('meet_results').insert({ athlete_id: athleteId, meet_date: meetDate, ...row, entered_by: 'athlete' }).select('id')
