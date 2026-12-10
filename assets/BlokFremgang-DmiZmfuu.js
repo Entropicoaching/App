@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-hePW80VL.js";import{i as t}from"./react-BNmTiJ-I.js";import{Wt as n}from"./delt-coach-DXcWINNC.js";var r=e(t(),1);function i(e){return n(r.createElement,e)}export{i as t};
