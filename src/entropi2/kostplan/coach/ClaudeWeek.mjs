@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
+import { copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
 import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
@@ -32,9 +32,28 @@ export function seenText(week) {
 export const missedText = week => week.missed ? `Ugen ${kortDato(week.missed.start)} til ${kortDato(week.missed.end)} blev ikke sendt.` : null
 const missedLine = week => week.missed && h('p', { 'data-missed': week.missed.start, style: { margin: '0 0 8px' } }, missedText(week))
 
-export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, sending = false, error = '' } = {}) {
+// 3834: "Start fra sidste uge" fylder næste uge med sidste uges godkendte dage som usendt udkast. Vises kun, når der
+// er en sendt uge at starte fra, og ikke når den viste uge allerede er kopien. Har ugen et udkast, spørges der først.
+export const visKopi = week => Boolean(week.copy) && !(week.start === week.copy.start && week.rationale === kopiBegrundelse(week.copy))
+export function kopiView(week, { onKopi, kopiSpoerg = false, onKopiNej, sending = false } = {}) {
+  if (!onKopi || !visKopi(week)) return null
+  const { copy } = week
+  const uge = `${kortDato(copy.start)} til ${kortDato(copy.end)}`
+  if (kopiSpoerg) return h('div', { 'data-kopi-spoerg': copy.start, role: 'group', 'aria-label': 'Erstat udkast', style: { marginTop: 12 } },
+    h('p', { style: { margin: '0 0 8px' } }, `Ugen ${uge} har allerede et udkast (${copy.drafts} af 7 dage). Erstat det med sidste uge?`),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
+      h('button', { type: 'button', style: primaryButton, disabled: sending, 'data-kopi-ja': true, onClick: () => onKopi(true) }, 'Ja, erstat udkastet'),
+      h('button', { type: 'button', style: button, disabled: sending, onClick: onKopiNej }, 'Nej')))
+  return h('div', { 'data-kopi': copy.start, style: { marginTop: 12 } },
+    h('button', { type: 'button', style: { ...button, width: '100%', minHeight: 44 }, disabled: sending, onClick: () => onKopi(false) }, 'Start fra sidste uge'),
+    h('p', { style: { margin: '6px 0 0', fontSize: 14 } }, `Ugen ${uge} som usendt udkast. Intet sendes til atleten.`))
+}
+
+export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
+  const kopi = kopiView(week, { onKopi, kopiSpoerg, onKopiNej, sending })
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
-    h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'))
+    h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'), kopi,
+    error && h('p', { role: 'alert' }, error))
   const { kcal, protein } = week.targets
   return h('section', { 'data-claude-week': week.status, style: { textAlign: 'left', overflowWrap: 'anywhere' } },
     h('h3', { style: { marginBottom: 8 } }, 'Forslag fra Claude'),
@@ -67,13 +86,14 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, sendin
       week.lock && h('p', { 'data-lock': true, style: { margin: '0 0 8px' } }, week.lock),
       h('button', { type: 'button', style: { ...primaryButton, width: '100%' }, disabled: Boolean(week.lock) || sending,
         onClick: onSend }, sending ? 'Sender…' : 'Send uge til atleten')),
+    kopi,
     error && h('p', { role: 'alert' }, error, onReload && ' ',
       onReload && h('button', { type: 'button', style: button, onClick: onReload }, 'Hent ugen igen')))
 }
 
 // Monteres kun med en eksplicit klient fra værten (coachens egen session).
 export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
-  const [state, setState] = React.useState({ week: null, error: '', sending: false })
+  const [state, setState] = React.useState({ week: null, error: '', sending: false, kopiSpoerg: false })
   const [attempt, setAttempt] = React.useState(0)
   React.useEffect(() => {
     let current = true
@@ -88,8 +108,20 @@ export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
       h('button', { type: 'button', style: button, onClick: () => setAttempt(n => n + 1) }, 'Prøv igen'))
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
-  if (state.week.state === 'empty' && !state.week.missed) return null
+  if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return null
   return claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+    kopiSpoerg: state.kopiSpoerg, onKopiNej: () => setState(s => ({ ...s, kopiSpoerg: false })),
+    onKopi: async ja => {
+      if (state.sending) return
+      if (state.week.copy.drafts && !ja) return setState(s => ({ ...s, kopiSpoerg: true, error: '' }))
+      setState(s => ({ ...s, sending: true, error: '' }))
+      try {
+        const { week } = await copyLastWeek({ client, athlete, today, shown: state.week.copy, overwrite: ja === true })
+        setState({ week, error: '', sending: false, kopiSpoerg: false })
+      } catch (error) {
+        setState(s => ({ ...s, sending: false, kopiSpoerg: false, error: error?.message || 'Ugen kunne ikke kopieres. Prøv igen.' }))
+      }
+    },
     onFri: async pct => {
       if (state.sending || state.week.friPct === pct) return
       setState(s => ({ ...s, sending: true, error: '' }))
