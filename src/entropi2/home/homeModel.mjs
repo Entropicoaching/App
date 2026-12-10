@@ -1,4 +1,4 @@
-import { nextTrainingHome } from '../../athlete/nextTrainingHome.mjs'
+import { nextTrainingHome, sessionCalendarDay } from '../../athlete/nextTrainingHome.mjs'
 import { findDagensPas, sessionLoggedCount, sessionSetTotal } from '../../nextSet.js'
 import { calendarDay, addCalendarDays } from '../../calendarDate.js'
 import { calendarTime } from '../../athlete/kostNumbers.mjs'
@@ -20,9 +20,12 @@ export function startOfWeek(weeks, active, week, today) {
 const validId = id => (typeof id === 'string' && id.length > 0 && id.length <= 200 && !/[\s\x00-\x1f\x7f]/.test(id)) ||
   (Number.isSafeInteger(id) && id > 0)
 
+// Ordre 3706: coachen kan gemme en øvelse uden sæt (sets null); den tæller 0 som i sessionSetTotal.
+const validSets = sets => sets == null || (Number.isSafeInteger(sets) && sets >= 0)
+
 function validSession(session) {
-  return validId(session?.id) && Array.isArray(session.exercises) && session.exercises.length > 0 &&
-    session.exercises.every(e => validId(e?.id) && Number.isSafeInteger(e.sets) && e.sets > 0) &&
+  return validId(session?.id) && Array.isArray(session.exercises) && session.exercises.some(e => e?.sets > 0) &&
+    session.exercises.every(e => validId(e?.id) && validSets(e.sets)) &&
     new Set(session.exercises.map(e => e.id)).size === session.exercises.length
 }
 
@@ -76,7 +79,7 @@ export function homeModel({ allWeeks = [], currentWeek, exerciseLogs, now = new 
     const start = startOfWeek(allWeeks, active, active, today)
     if (!start || start > today || addCalendarDays(start, 6) < today) return unavailable('missing')
     const sessions = active.sessions.filter(s => s.weekday == null ||
-      (Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 && addCalendarDays(start, s.weekday) === today))
+      (Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 && sessionCalendarDay(start, s.weekday) === today))
     // Ordre 2837: samme dagsvælger som Dagens pas (vaelgDagensPas i nextSet.js): er dagens pas klaret, vises intet ugedagsløst pas i stedet.
     const pas = findDagensPas(allWeeks, { ...active, sessions }, logs, new Date(`${today}T12:00:00Z`))
     if (pas?.status !== 'open' || !pas.next) return unavailable(pas?.status === 'done' ? 'done' : 'no-next')
