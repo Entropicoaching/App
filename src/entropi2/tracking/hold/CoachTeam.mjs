@@ -57,6 +57,8 @@ export default function CoachTeam(options = {}) {
 // windows. The standalone snapshot view above keeps its explicit contract.
 // Ordre 1692: atletens egne linjer uden navn, til rækken i Dine atleter.
 // Ordre 3067: datoer på dansk; en klient oprettet inde i ugen tælles kun fra sin første dag (ikke "1/7 dage" på dag ét).
+// Ordre 3742: ufuldstændig aktivitetsloggen (over loftet) må ikke give tom plads.
+const TRAINING_UNKNOWN = 'Træningslog: kunne ikke opgøres fuldt (for mange registreringer til én læsning).'
 const danskDato = iso => typeof iso === 'string' ? iso.split('-').reverse().join('.') : iso
 export function kostDageLinje(model, nutritionDays, startDay) {
   const inde = typeof startDay === 'string' && startDay > model.nutritionFrom && startDay <= model.asOf
@@ -70,8 +72,9 @@ export function teamAthleteLines(model, athleteId, startDay) {
   return [
     athlete.signalCount > 0 && h('p', { key: 'sig' },
       `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
-    athlete.trainingDays !== null && h('p', { key: 'tr' },
-      `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
+    athlete.trainingDays !== null ? h('p', { key: 'tr' },
+      `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`)
+      : h('p', { key: 'tr' }, TRAINING_UNKNOWN),
     athlete.nutritionDays !== null && h('p', { key: 'ko' },
       kostDageLinje(model, athlete.nutritionDays, startDay)),
   ].filter(Boolean)
@@ -96,8 +99,9 @@ export function CoachTeamRegistrations(options = {}) {
           h('h3', null, athlete.name),
           athlete.signalCount > 0 && h('p', null,
             `${athlete.signalCount} ${antalOrd(athlete.signalCount, 'registreringssignal', 'registreringssignaler')}`),
-          athlete.trainingDays !== null && h('p', null,
-            `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`),
+          athlete.trainingDays !== null ? h('p', null,
+            `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`)
+            : h('p', null, TRAINING_UNKNOWN),
           athlete.nutritionDays !== null && h('p', null,
             kostDageLinje(model, athlete.nutritionDays, typeof athlete.createdAt === 'string' ? athlete.createdAt.slice(0, 10) : undefined)))))))
 }
