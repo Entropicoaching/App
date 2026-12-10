@@ -58,9 +58,24 @@ function KostShoppingFrame(props) {
       today: props.date, client: props.client, currentDay: props.currentDay }) }))
 }
 
+// 3677: et nyt foods-array med samme indhold må ikke genmontere trackeren (en halvskrevet registrering tabes).
+// Samme reference giver samme svar; ny reference sammenlignes på indholdet og beholder den gamle liste, hvis intet er ændret.
+export function useStabilFoods(foods) {
+  const kept = useRef({ foods, noegle: undefined })
+  if (kept.current.foods !== foods) {
+    let noegle
+    try { noegle = JSON.stringify(foods) } catch { noegle = undefined }
+    if (noegle === undefined || noegle !== kept.current.noegle) kept.current = { foods, noegle }
+  } else if (kept.current.noegle === undefined) {
+    try { kept.current.noegle = JSON.stringify(foods) } catch { /* ikke serialiserbar: reference gælder */ }
+  }
+  return kept.current.foods
+}
+
 // React-ramme om én atlet/dag. Vægtopdateringer erstatter ikke dagssessionen.
-export default function Entropi2Kost({ enabled = false, athlete, date, client, foods, onNavigate, onCoach,
+export default function Entropi2Kost({ enabled = false, athlete, date, client, foods: foodsProp, onNavigate, onCoach,
   weightLogs, weightInput, onWeightInput, logWeight, savingWeight, weightStatus, retryWeight, currentDay, onDayChanged }) {
+  const foods = useStabilFoods(foodsProp)
   const planClient = enabled === true && athlete?.id ? sharePlanCapabilityProbes(client) : client
   const screen = useRef(null)
   const [session, setSession] = useState(null)
