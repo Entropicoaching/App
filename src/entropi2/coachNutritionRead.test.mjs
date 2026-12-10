@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readCoachNutrition, COACH_NUTRITION_CAP, startCoachNutritionRead,
   selectCoachNutrition } from './coachNutritionRead.mjs'
+import { nutritionBasis, nutritionLastLog } from './kostMaal/nutritionWeek.mjs'
 import { nutritionDatabase as database } from './coachNutritionPagination.fixture.mjs'
 import { kostMaalNutritionRead } from './kostMaalKobling.mjs'
 import { startActiveReport } from './kostplan/coach/activeReport.mjs'
@@ -172,4 +173,27 @@ test('OFF performs no reads and cancellation suppresses a late projected result'
   const stop = startCoachNutritionRead({ enabled: true, client: delayed.client, readContext }, value => results.push(value))
   stop(); release(); await flush()
   assert.deepEqual(results, [])
+})
+
+// Ordre 3739: fejl i det ekstra seneste-log-kald maa ikke se ud som en atlet uden kostlog.
+test('failed last-log lookup is an error with a Danish retry line; an empty lookup still says no log yet', async () => {
+  const lookup = call => call.table === 'meal_logs' && call.filters.some(f => f[1] === 'lt')
+  for (const failure of ['throw', 'error', 'malformed']) {
+    const readContext = context(), db = database([meal()], { before: call => {
+      if (lookup(call) && failure === 'throw') throw Error('Synthetic transport failure') },
+      response: (call, data) => !lookup(call) ? { error: null, data }
+        : failure === 'error' ? { error: { code: '42501' }, data: null }
+        : failure === 'malformed' ? { error: null, data: null } : { error: null, data } })
+    const batch = await readCoachNutrition(db.client, readContext)
+    assert.equal(batch.state, 'error'); assert.equal(batch.complete, false)
+    const props = { ...hostProps(readContext, batch), athlete: { id: otherId } }
+    const basis = nutritionBasis(props)
+    assert.equal(basis.state, 'error'); assert.match(basis.text, /Prøv igen/)
+    assert.equal(nutritionLastLog(props, basis), null)
+  }
+  const readContext = context(), db = database([meal()])
+  const batch = await readCoachNutrition(db.client, readContext)
+  assert.equal(batch.state, 'ready')
+  const props = { ...hostProps(readContext, batch), athlete: { id: otherId } }
+  assert.equal(nutritionLastLog(props).text, 'Ingen kostlog endnu')
 })

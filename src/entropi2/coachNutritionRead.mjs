@@ -76,6 +76,7 @@ async function readNutrition(client, context, current) {
     if (!current()) return incomplete('partial')
     const lastBefore = await readLastBefore(client, current, athleteIds, meals.rows, base.from)
     if (!current()) return incomplete('partial')
+    if (lastBefore === 'error') return incomplete('error')
     return { ...base, state: 'ready', complete: true, ...(lastBefore ? { lastBefore } : {}),
       rows: meals.rows.map(row => ({ ...row, id: typeof row.id === 'number' ? String(row.id) : row.id })),
       targets: goals.rows.map(row => ({ athlete_id: row.id, kcal_target: row.kcal_target, protein_target: row.protein_target })) }
@@ -83,7 +84,8 @@ async function readNutrition(client, context, current) {
 }
 
 // Ordre 2695: kun for en atlet uden rækker i 7-dagesvinduet ét ekstra kald efter seneste log-dato før vinduet,
-// så coachen kan se "sidst d/m" i stedet for "endnu". Har vinduet rækker, sker intet kald. Fejl giver intet svar.
+// så coachen kan se "sidst d/m" i stedet for "endnu". Har vinduet rækker, sker intet kald.
+// Ordre 3739: fejl i kaldet giver 'error' (fejllinje og Prøv igen), aldrig "Ingen kostlog endnu".
 async function readLastBefore(client, current, athleteIds, rows, from) {
   const logged = new Set(rows.map(row => row.athlete_id)), found = {}
   for (const athleteId of athleteIds) {
@@ -92,9 +94,10 @@ async function readLastBefore(client, current, athleteIds, rows, from) {
       const result = await client.from('meal_logs').select('date').eq('athlete_id', athleteId)
         .lt('date', from).order('date', { ascending: false }).limit(1)
       if (!current()) return null
-      const date = Array.isArray(result?.data) && !result.error ? result.data[0]?.date : undefined
+      if (result?.error || !Array.isArray(result?.data)) return 'error'
+      const date = result.data[0]?.date
       if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < from) found[athleteId] = date
-    } catch { if (!current()) return null }
+    } catch { return current() ? 'error' : null }
   }
   return Object.keys(found).length ? found : null
 }

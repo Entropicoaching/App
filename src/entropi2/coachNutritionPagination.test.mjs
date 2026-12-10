@@ -28,7 +28,7 @@ function everyFilter(db, scope) {
       ? [['athlete_id', 'in', scope.athleteIds], ['date', 'gte', '2026-10-30'], ['date', 'lte', day]]
       : [['id', 'in', scope.athleteIds]])
     assert.deepEqual(call.orders, call.table === 'meal_logs' ? [['date', true], ['id', true]] : [['id', true]])
-    assert.ok(call.range[1] - call.range[0] < 1000)
+    assert.ok(call.range[1] - call.range?.[0] < 1000)
   }
 }
 
@@ -65,7 +65,7 @@ test('1001+ rows under server cap37 exhaust both tables, retaining every macro a
     const calls = pages(db, table)
     assert.equal(calls.length, Math.ceil(count / 37) + 1)
     assert.equal(calls.at(-1).range[0], count)
-    assert.deepEqual(calls.slice(0, -1).map(call => call.range[0]), Array.from({ length: Math.ceil(count / 37) }, (_, i) => i * 37))
+    assert.deepEqual(calls.slice(0, -1).map(call => call.range?.[0]), Array.from({ length: Math.ceil(count / 37) }, (_, i) => i * 37))
   }
   everyFilter(db, scope); assert.deepEqual({ rows, goals }, before)
 })
@@ -120,7 +120,7 @@ for (const table of ['meal_logs', 'athletes']) {
       const scope = context(), rows = [meal(0), meal(1), meal(2)]
       let previous
       const db = database(rows, { serverCap: 1, response(call, data) {
-        if (call.table === table && call.range[0] === 1) {
+        if (call.table === table && call.range?.[0] === 1) {
           if (failure === 'error') return { error: { code: 'synthetic' }, data: null }
           if (failure === 'throw') throw Error('synthetic')
           if (failure === 'malformed') return { data: null }
@@ -143,9 +143,9 @@ test('duplicate within a page, ignored ranges and decreasing unique order are am
   for (const mode of ['duplicate', 'ignore', 'backwards']) {
     const db = database([meal(0), meal(1), meal(2)], { serverCap: 2, response(call, data) {
       if (call.table === 'meal_logs') {
-        if (mode === 'duplicate' && !call.range[0]) data = [data[0], data[0]]
-        if (mode === 'ignore' && call.range[0]) data = [meal(0), meal(1)]
-        if (mode === 'backwards' && !call.range[0]) data = data.reverse()
+        if (mode === 'duplicate' && !call.range?.[0]) data = [data[0], data[0]]
+        if (mode === 'ignore' && call.range?.[0]) data = [meal(0), meal(1)]
+        if (mode === 'backwards' && !call.range?.[0]) data = data.reverse()
       }
       return { data, error: null }
     } })
@@ -158,7 +158,7 @@ test('duplicate within a page, ignored ranges and decreasing unique order are am
 test('date/id total order rejects backward date and duplicate ids across dates; wrong-date response is error', async () => {
   for (const change of [{ date: '2026-11-04' }, { id: 1, date: day }, { date: '2026-10-29' }]) {
     const db = database([meal(0), meal(1)], { serverCap: 1, response(call, data) {
-      return { error: null, data: call.table === 'meal_logs' && call.range[0] === 1 ? [{ ...data[0], ...change }] : data }
+      return { error: null, data: call.table === 'meal_logs' && call.range?.[0] === 1 ? [{ ...data[0], ...change }] : data }
     } })
     guards(await readCoachNutrition(db.client, context()))
   }
@@ -167,7 +167,7 @@ test('date/id total order rejects backward date and duplicate ids across dates; 
 test('direct read snapshots a mutable roster/owner/day; every later page keeps original filters', async () => {
   const scope = context(), original = structuredClone(scope)
   const db = database(Array.from({ length: 80 }, (_, i) => meal(i)), { serverCap: 37, before(call) {
-    if (call.table === 'meal_logs' && call.range[0] === 0) {
+    if (call.table === 'meal_logs' && call.range?.[0] === 0) {
       scope.athleteIds.push('outside'); scope.coachId = 'another-owner'; scope.day = '2026-11-06'
     }
   } })
@@ -184,7 +184,7 @@ for (const table of ['meal_logs', 'athletes']) for (const mode of ['dispose', 'r
     const held = new Promise(resolve => { release = resolve }), waiting = new Promise(resolve => { reached = resolve })
     const scope = context(), results = []
     const db = database(Array.from({ length: 80 }, (_, i) => meal(i)), { serverCap: 1, before(call) {
-      if (call.table === table && call.range[0] === 1) { reached(); return held }
+      if (call.table === table && call.range?.[0] === 1) { reached(); return held }
     } })
     const stop = startCoachNutritionRead({ enabled: true, client: db.client, readContext: scope }, result => results.push(result))
     try {
