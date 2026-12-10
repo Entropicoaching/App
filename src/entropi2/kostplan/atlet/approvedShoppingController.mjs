@@ -24,15 +24,17 @@ export function createApprovedShopping(options = {}) {
   let defaulted = options.dates === undefined, wholeWeek = defaulted
   // 2123: dage uden godkendt plan (efter den sendte uges slut) er ikke en del af listen og vises ikke.
   let outside = []
+  // 3797: ugens planliste kunne ikke læses; listen kan så tage dage efter ugens slut med, og skærmen siger det.
+  let weekUnread = false
   let markers = null
   const listeners = new Set()
-  let state = freezeShopping({ phase: 'idle', dates, outside, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
+  let state = freezeShopping({ phase: 'idle', dates, outside, weekUnread, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
   const alive = () => { try { return !disposed && isCurrent() === true } catch { return false } }
   const publish = changes => {
     state = freezeShopping({ ...state, copyPending: pendingCopy, ...changes })
     for (const fn of listeners) fn()
   }
-  const reset = (phase, affected = []) => publish({ phase, dates, outside, affected, complete: false, result: null, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
+  const reset = (phase, affected = []) => publish({ phase, dates, outside, weekUnread, affected, complete: false, result: null, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
   const api = {
     snapshot: () => state,
     subscribe(fn) { if (!alive()) return () => {}; listeners.add(fn); return () => listeners.delete(fn) },
@@ -64,7 +66,7 @@ export function createApprovedShopping(options = {}) {
       // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
       if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
       if (!failed) defaulted = false
-      outside = gone
+      outside = gone; weekUnread = failed
       if (gone.length) {
         const kept = selected.filter(d => !gone.includes(d))
         if (!kept.length) {
@@ -128,7 +130,7 @@ export function createApprovedShopping(options = {}) {
         // storage failed. Nothing is restored or exposed before approval checks.
         const markerOptions = { athleteId, today, result, evidence, storage: options.storage }
         if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers({ ...markerOptions, weekEnd: sentEnd })
-        publish({ phase: 'ready', dates, outside, complete: true, result, affected: [], copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: markers.snapshot() }); return true
+        publish({ phase: 'ready', dates, outside, weekUnread, complete: true, result, affected: [], copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: markers.snapshot() }); return true
       } catch {
         reset('incomplete', selected.map(date => ({ date, reason: reasons.error }))); return false
       }

@@ -59,6 +59,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
       h('p', null, `Valgte dage: ${s.dates.map(danskDato).join(', ') || 'ingen'}.`),
       s.phase === 'loading' && h('p', { role: 'status' }, 'Henter godkendte planer… Listen er ufuldstændig.'),
       s.phase === 'empty-selection' && h('p', null, 'Vælg mindst én dag.'),
+      // 3797: en læsefejl på ugens planer er ikke tavs; uden ugens slut kan dage efter ugen stå på listen.
+      s.weekUnread && h('p', { role: 'status' }, 'Ugens plan kunne ikke læses, så ugens sidste dag kendes ikke. Listen kan tage dage efter ugen med. Tryk Hent indkøbsgrundlag igen.'),
       s.phase === 'no-plan' && h('p', { role: 'status' }, 'Indkøbslisten laves ud fra planen, når din coach har aktiveret den.'),
       s.affected.length > 0 && h('div', { role: s.phase === 'loading' ? 'status' : 'alert' },
         h('p', null, 'Listen er ufuldstændig. Berørte datoer:'),
