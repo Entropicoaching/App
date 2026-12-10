@@ -45,12 +45,13 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
 }
 
 // Ordre 3013: har coachen allerede svaret på ugens check-in? Fejl eller manglende opslag tæller som usvaret, så svarfeltet aldrig skjules.
+// Ordre 3401: svaret kendes kun på ugenummeret, så kun svar fra ugens start og frem tæller (ikke samme uge sidste år).
 export async function readReplied({ client, athleteId, row }) {
   const week = typeof row?.week_start === 'string' ? isoWeek(row.week_start) : null
   if (!client || typeof client.from !== 'function' || !athleteId || !week) return false
   try {
     const result = await client.from('messages').select('id').eq('athlete_id', athleteId).eq('sender_role', 'coach')
-      .like('content', `${REPLY_PREFIX}${week}:%`).limit(1)
+      .like('content', `${REPLY_PREFIX}${week}:%`).gte('created_at', row.week_start).limit(1)
     return !result?.error && Array.isArray(result?.data) && result.data.length > 0
   } catch { return false }
 }
