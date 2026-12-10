@@ -75,6 +75,17 @@ test('U7 4/5: ugens kost sammenlignes med athletes-målet, som Uge for uge og Mi
   assert.equal(weekTargetLine({ goal, meals: [], day }), null)
 })
 
+test('3800: en delvist logget dag i dag tæller ikke med i ugelinjen, en nået dag gør', () => {
+  const goal = { kcal_target: 2800, protein_target: 180 }
+  const base = [meal(d(-2), 2700, 175), meal(d(-1), 2900, 205)]
+  const delvis = weekTargetLine({ goal, meals: [...base, meal(d(0), 600, 30)], day })
+  assert.match(delvis.text, /protein 190 g mod mål 180 g, 2\.800 kcal mod 2\.800 i snit pr\. logget dag \(2 af 7 dage\)/)
+  const naaet = weekTargetLine({ goal, meals: [...base, meal(d(0), 2800, 180)], day })
+  assert.match(naaet.text, /\(3 af 7 dage\)/)
+  // Kun en delvis dag i dag og intet sidste uge: intet vises.
+  assert.equal(weekTargetLine({ goal, meals: [meal(d(0), 600, 30)], day }), null)
+})
+
 test('U7 4/5 (u8c): forsiden viser samme proteinmål som Uge for uge, også når et ældre dateret mål findes', async () => {
   const f = fakeBackend({ tables: {
     athletes: [{ id: A, kcal_target: 2800, protein_target: 180 }],

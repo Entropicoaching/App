@@ -1,6 +1,7 @@
 import { addCalendarDays, calendarDay } from '../../calendarDate.js'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
 import { formatNumber, mondayOf, shortDate } from '../u3/format.mjs'
+import { kcalIndenForMaal, iDagIkkeVurderet, PROTEIN_MIN_SHARE } from '../analysis/kostDageModPlan.mjs'
 import { DAILY_DAYS, within, waterKostParts } from './dayWaterKost.mjs'
 import { DAILY, TARGETS, tableState, readTargets, targetOn, appendTarget } from './dayData.mjs'
 
@@ -103,7 +104,9 @@ export function weekTargetLine({ goal, meals, day }) {
   }
   const monday = mondayOf(today)
   for (const [start, end, label] of [[addCalendarDays(monday, -7), addCalendarDays(monday, -1), 'sidste uge'], [monday, today, 'denne uge']]) {
-    const days = [...totals.keys()].filter(d => d >= start && d <= end)
+    // 3800: dagen i dag er ikke slut; en delvist logget dag tæller ikke med, før den har nået målet (som 3758).
+    const days = [...totals.keys()].filter(d => d >= start && d <= end && !iDagIkkeVurderet(d, today,
+      (kcalGoal === null || kcalIndenForMaal(totals.get(d).kcal, kcalGoal)) && (proteinGoal === null || totals.get(d).protein >= proteinGoal * PROTEIN_MIN_SHARE)))
     if (!days.length) continue
     const avg = field => days.reduce((n, d) => n + totals.get(d)[field], 0) / days.length
     const parts = []
