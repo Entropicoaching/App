@@ -80,22 +80,26 @@ export async function readWeekNutrition({ client, athleteId, day }) {
     if (athlete?.error || !Array.isArray(athlete?.data) || !athlete.data[0]) return null
     const result = await client.from('meal_logs').select('date, meal, kcal, protein').eq('athlete_id', athleteId)
       .gte('date', from).lte('date', day).limit(MEAL_CAP + 1)
-    if (result?.error || !Array.isArray(result?.data) || result.data.length > MEAL_CAP) return null
+    if (result?.error || !Array.isArray(result?.data)) return null
+    // Ordre 3741: over loftet er snittet ikke sikkert; coachen får en linje i stedet for tavst tab.
+    if (result.data.length > MEAL_CAP) return { goal: athlete.data[0], meals: null, overCap: true }
     return { goal: athlete.data[0], meals: result.data }
   } catch { return null }
 }
 
-// Forrige hele uge, hvis den har loggede dage; ellers ugen indtil nu.
-export function weekTargetLine({ goal, meals, day }) {
+// Forrige hele uge, hvis den har loggede dage; ellers ugen indtil nu. Dagen i dag tæller aldrig
+// (ordre 3741, samme regel som u3/nutritionWeek.mjs): en halvt logget dag trækker snittet ned.
+export function weekTargetLine({ goal, meals, day, overCap = false }) {
   const today = calendarDay(day)
-  if (!today || !Array.isArray(meals)) return null
+  if (!today || (!overCap && !Array.isArray(meals))) return null
   const goalOf = value => { const n = parseInputNumber(value); return n !== null && n > 0 ? n : null }
   const proteinGoal = goalOf(goal?.protein_target), kcalGoal = goalOf(goal?.kcal_target)
   if (proteinGoal === null && kcalGoal === null) return null
+  if (overCap) return { period: null, text: `Kost: over ${MEAL_CAP} måltidsrækker de sidste to uger, så ugens snit vises ikke. Tjek atletens kostlog.` }
   const totals = new Map()
   for (const row of meals) {
     const d = calendarDay(row?.date)
-    if (!d || typeof row.meal !== 'string' || !row.meal.trim() || row.meal.trimStart().startsWith('[appData2-day-v1]')) continue
+    if (!d || d >= today || typeof row.meal !== 'string' || !row.meal.trim() || row.meal.trimStart().startsWith('[appData2-day-v1]')) continue
     const kcal = parseInputNumber(row.kcal), protein = parseInputNumber(row.protein)
     if (kcal === null || protein === null) continue
     const sum = totals.get(d) ?? { kcal: 0, protein: 0 }
