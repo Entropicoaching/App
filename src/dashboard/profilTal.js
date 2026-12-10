@@ -1,7 +1,6 @@
 import { dataEnoughEnabled, weightWindows } from '../dataEnough.mjs'
 import { parseInputNumber, finiteMean } from '../inputValues.js'
 import { erAntagetSaet } from '../exerciseProgress.js'
-import { calendarDay, calendarDaysBetween } from '../calendarDate.js'
 
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // Tal til profilen, regnet i hvert render ud fra hentede data: aktuel
@@ -32,12 +31,11 @@ export function lavProfilTal({
   const weightTrend = (() => {
     if (dataEnoughEnabled()) return weightWindows(athleteWeightLogs, new Date().toLocaleDateString('en-CA')).diff
     if (athleteWeightLogs.length < 2) return null
-    // Ordre 3460: logged_at er en dansk kalenderdato; new Date('YYYY-MM-DD') er UTC midnat og flyttede
-    // vejningen for 7 dage siden mellem ugerne omkring midnat. Nu tæller dagenes alder: 0 til 6 og 7 til 13.
-    const today = calendarDay()
-    const age = l => calendarDaysBetween(calendarDay(String(l.logged_at ?? '').slice(0, 10)), today)
-    const thisWeek = athleteWeightLogs.filter(l => { const d = age(l); return d !== null && d >= 0 && d <= 6 }).map(l => l.weight)
-    const prevWeek = athleteWeightLogs.filter(l => { const d = age(l); return d !== null && d >= 7 && d <= 13 }).map(l => l.weight)
+    const now = new Date()
+    const d7 = new Date(now); d7.setDate(now.getDate() - 7)
+    const d14 = new Date(now); d14.setDate(now.getDate() - 14)
+    const thisWeek = athleteWeightLogs.filter(l => new Date(l.logged_at) >= d7).map(l => l.weight)
+    const prevWeek = athleteWeightLogs.filter(l => { const d = new Date(l.logged_at); return d >= d14 && d < d7 }).map(l => l.weight)
     if (!thisWeek.length || !prevWeek.length) return null
     const thisAvg = finiteMean(thisWeek)
     const prevAvg = finiteMean(prevWeek)
