@@ -21,8 +21,9 @@ test('independent 216-case oracle: occupied slots and current-set selection boun
         onSkipSet(id, n, planned) { writes++; assert.equal(id, ex.id); assert.equal(n, current + 1); assert.equal(planned, 7) },
         onSkipExercise(value) { writes++; assert.equal(value, ex) } }
       const current = slots.findIndex(kind => !['done', 'skipped'].includes(kind))
-      const permitted = current >= 0 && slots[current] === 'empty' &&
-        (!exercise || !slots.some(kind => ['queued', 'parked'].includes(kind)))
+      // Ordre 3814: et parkeret sæt er en skrivefejl og kan springes over som et tomt.
+      const permitted = current >= 0 && ['empty', 'parked'].includes(slots[current]) &&
+        (!exercise || !slots.includes('queued'))
       const ctl = createSessionController(() => props)
       ctl.start()
       const s = ctl.state()

@@ -11,10 +11,10 @@ function setup(changed) {
   const c = createSessionController(() => f.p, changed); c.start()
   return { ...f, c, calls }
 }
-for (const mode of ['queued', 'parked', 'optimistic', 'confirmed', 'saving']) test(`current ${mode} is never overwritten by skip`, async () => {
+// Ordre 3814: et parkeret sæt kan springes over som en skrivefejl (sessionParkeret3814.test.mjs).
+for (const mode of ['queued', 'optimistic', 'confirmed', 'saving']) test(`current ${mode} is never overwritten by skip`, async () => {
   const f = setup(), s = f.c.state(), key = s.key
   if (mode === 'queued') f.p.pendingSyncKeys = [key]
-  if (mode === 'parked') f.p.parkedSets = [{ exerciseId: f.exercise.id, setNumber: 1 }]
   if (mode === 'optimistic' || mode === 'confirmed') f.p.exerciseLogs = [{ exercise_id: f.exercise.id, set_number: 1, _optimistic: mode === 'optimistic' }]
   let release
   if (mode === 'saving') {
@@ -26,10 +26,9 @@ for (const mode of ['queued', 'parked', 'optimistic', 'confirmed', 'saving']) te
   if (release) release(false)
   f.c.dispose()
 })
-for (const mode of ['queued', 'parked']) test(`exercise skip excludes rowless future ${mode} slot`, async () => {
+for (const mode of ['queued']) test(`exercise skip excludes rowless future ${mode} slot`, async () => {
   const f = setup(), s = f.c.state()
-  if (mode === 'queued') f.p.pendingSyncKeys = [`${f.exercise.id}_3`]
-  else f.p.parkedSets = [{ exerciseId: f.exercise.id, setNumber: 3 }]
+  f.p.pendingSyncKeys = [`${f.exercise.id}_3`]
   assert.equal(f.c.requestSkip(s.key, s.selection.stamp), false)
   assert.equal(await f.c.skipExercise(s.key, s.selection.stamp), false)
   assert.equal(f.calls.length, 0); f.c.dispose()

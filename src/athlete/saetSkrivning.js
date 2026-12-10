@@ -811,7 +811,8 @@ export function lavSaetSkrivning({
         : supabase.from('exercise_logs').insert({ exercise_id: exerciseId, athlete_id: athlete.id, set_number: setNumber, ...payload }),
       () => showFlash('Sættet kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    // Ordre 3814: false som unskipSet (3456), så Entropi 2-passet ender i fejl, ikke i ventetilstand.
+    if (!ok) return false
     noterBekraeftet(athlete.id, exerciseId, setNumber)
     if (pasFaerdigtEfter(exerciseId, setNumber)) { clearRestPause(athlete.id); setRestPause(null) }
     fetchExerciseLogs(athlete.id, currentWeek)
@@ -838,7 +839,7 @@ export function lavSaetSkrivning({
       ),
       () => showFlash('Øvelsen kunne ikke springes over. Tjek din forbindelse og prøv igen.', 'error'),
     )
-    if (!ok) return
+    if (!ok) return false
     fetchExerciseLogs(athlete.id, currentWeek)
   }
 

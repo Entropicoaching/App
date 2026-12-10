@@ -71,6 +71,7 @@ export function saveOfflineSet(athleteId, key, entry, storage = globalThis.local
       ...(sameSet ? { failures: prev.failures, lastErrorCode: prev.lastErrorCode } : {}),
     }
     storage.setItem(offlineSetQueueKey(athleteId), JSON.stringify(queue))
+    releaseParkedSet(athleteId, key, storage)
     return true
   } catch {
     return false
@@ -205,6 +206,17 @@ export function parkOfflineSet(athleteId, key, entry, reason, storage = globalTh
   } catch {
     return false
   }
+}
+
+// Ordre 3814: en ny godkendelse, et spring eller en fortrydelse på samme plads afløser
+// den parkerede post; den nye post ligger nu i køen. Fejler oprydningen, står køposten stadig.
+function releaseParkedSet(athleteId, key, storage) {
+  try {
+    const parked = loadParkedSets(athleteId, storage)
+    if (!Object.hasOwn(parked, key)) return
+    delete parked[key]
+    storage.setItem(`${PARKED_PREFIX}:${athleteId}`, JSON.stringify(parked))
+  } catch { /* Køposten er gemt; den parkerede bliver stående. */ }
 }
 
 export function loadParkedSets(athleteId, storage = globalThis.localStorage) {

@@ -28,7 +28,8 @@ test('offline/reload retains athlete namespace, original time, values and id; on
   assert.equal(f.sent[0][3].logged_at, first.payload.logged_at)
   assert.equal(f.confirmed[0]._optimistic, false)
   assert.deepEqual(loadOfflineSets('synthetic-a', f.storage), {})
-  assert.ok([...f.reads, ...f.writes].every(k => k === 'entropi_offline_sets:synthetic-a'))
+  // Ordre 3814: gem læser også samme atlets parkerede poster for at frigive pladsen.
+  assert.ok([...f.reads, ...f.writes].every(k => ['entropi_offline_sets:synthetic-a', 'entropi_offline_sets_parkeret:synthetic-a'].includes(k)))
 })
 
 test('pending request, dropped reply and retry produce no optimistic saved row or duplicate id', async () => {

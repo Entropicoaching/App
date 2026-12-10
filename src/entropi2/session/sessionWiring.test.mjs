@@ -173,15 +173,15 @@ test('real form submit merges current numbers and draft; calculator Enter cannot
   } finally { t.view.dispose() }
 })
 
-test('queued, parked and waiting sets lock notes, and close/reopen retains the same scoped draft', () => {
-  for (const phase of ['queued', 'parked', 'waiting']) {
+// Ordre 3814: et parkeret sæt er en skrivefejl, og noten kan rettes før "Prøv igen".
+test('queued and waiting sets lock notes, and close/reopen retains the same scoped draft', () => {
+  for (const phase of ['queued', 'waiting']) {
     const t = setup()
     try {
       button(t.root, 'Let').click(); t.view.controller.close(); t.view.controller.start()
       assert.equal(button(t.root, 'Let').getAttribute('aria-pressed'), 'true')
       const stale = button(t.root, 'Tungt')
       if (phase === 'queued') t.p.pendingSyncKeys = ['lift_1']
-      if (phase === 'parked') t.p.parkedSets = [{ exerciseId: 'lift', setNumber: 1 }]
       if (phase === 'waiting') t.p.exerciseLogs = [{ exercise_id: 'lift', set_number: 1, _optimistic: true }]
       t.view.update(); assert.equal(t.root.querySelector('textarea').disabled, true)
       stale.click(); assert.equal(t.view.controller.state().note.choice, 'Let'); assert.equal(t.calls, 0)

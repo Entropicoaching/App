@@ -105,6 +105,7 @@ test('saving and waiting lock controls, error preserves RPE and restores availab
 })
 
 test('offline, parked and optimistic sets preserve entered RPE and locks; OFF and read-only remove controls', t => {
+  // Ordre 3814: et parkeret sæt er en skrivefejl; tallene bevares, og felterne er åbne til "Prøv igen".
   for (const phase of ['queued', 'parked', 'waiting']) {
     const f = setup(t, { logInputs: { 'quick-a_1': { rpe: '7.5' } } })
     if (phase === 'queued') f.p.pendingSyncKeys = ['quick-a_1']
@@ -112,7 +113,7 @@ test('offline, parked and optimistic sets preserve entered RPE and locks; OFF an
     if (phase === 'waiting') f.p.exerciseLogs = [{ exercise_id: 'quick-a', set_number: 1, _optimistic: true }]
     f.view.update()
     assert.equal(fold(f).open, true); assert.equal(input(f, 'rpe').value, '7,5')
-    assert.equal(input(f, 'rpe').disabled, true); assert.equal(step(f, 'rpe-8').disabled, true)
+    assert.equal(input(f, 'rpe').disabled, phase !== 'parked'); assert.equal(step(f, 'rpe-8').disabled, phase !== 'parked')
     assert.equal(f.calls.length, 0)
     f.p.readOnly = true; f.view.update(); assert.equal(fold(f), null)
     f.p.enabled = false; f.view.update(); assert.equal(f.root.querySelector('dialog'), null)
