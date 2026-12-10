@@ -27,11 +27,11 @@ test('ingen log giver intet', () => {
   assert.equal(senesteKg(historik, undefined), null)
 })
 test('planLinje viser "Sidst løftet: X kg" uden anbefalet vægt', () => {
-  assert.equal(planLinje(uden, rpe, historik), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8 · Sidst løftet: 82,5 kg')
-  assert.equal(planLinje(uden, rpe), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8')
+  assert.equal(planLinje(uden, rpe, historik), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8 (stop med 2 gentagelser tilbage) · Sidst løftet: 82,5 kg')
+  assert.equal(planLinje(uden, rpe), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8 (stop med 2 gentagelser tilbage)')
 })
 test('planLinje viser intet ekstra med anbefalet vægt', () => {
-  assert.equal(planLinje(med, rpe, { 'bænkpres': historik['bænkpres'] }), '3 sæt × 5 gentagelser · 90 kg · RPE 8')
+  assert.equal(planLinje(med, rpe, { 'bænkpres': historik['bænkpres'] }), '3 sæt × 5 gentagelser · 90 kg · RPE 8 (stop med 2 gentagelser tilbage)')
 })
 test('enkel visning viser Sidst-linjen kun uden anbefalet vægt', () => {
   assert.match(vis(uden, historik), /Sidst løftet: 82,5 kg/)

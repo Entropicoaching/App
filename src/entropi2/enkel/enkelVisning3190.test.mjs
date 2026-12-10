@@ -78,14 +78,14 @@ test('3190: til og fra under Mig, slået fra som standard og husket pr. atlet', 
 })
 
 test('3190: listen viser ugens pas med planens tal og én "Pas lavet" pr. pas, uden sætfelter', () => {
-  assert.equal(planLinje(squat, parsePlannedRpe), '2 sæt × 5 gentagelser · 80 kg · RPE 8')
-  assert.equal(planLinje(baenk, parsePlannedRpe), '3 sæt × 6-8 gentagelser · vælg selv vægten · RPE 7')
+  assert.equal(planLinje(squat, parsePlannedRpe), '2 sæt × 5 gentagelser · 80 kg · RPE 8 (stop med 2 gentagelser tilbage)')
+  assert.equal(planLinje(baenk, parsePlannedRpe), '3 sæt × 6-8 gentagelser · vælg selv vægten · RPE 7 (stop med 3 gentagelser tilbage)')
   assert.equal(planLinje({ sets: 3, reps: '10', intensity: '70 %' }, parsePlannedRpe), '3 sæt × 10 gentagelser · vælg selv vægten · 70 %')
   assert.equal(planReps('6-8'), 6)
   const html = renderToStaticMarkup(h(EnkelUge, { week: uge, exerciseLogs: [], parsePlannedRpe, gem: () => {} }))
   assert.match(html, /Ugens program/)
   assert.match(html, /Mandag · Pas 1/); assert.match(html, /Torsdag · Pas 2/)
-  assert.match(html, /2 sæt × 5 gentagelser · 80 kg · RPE 8/)
+  assert.match(html, /2 sæt × 5 gentagelser · 80 kg · RPE 8 \(stop med 2 gentagelser tilbage\)/)
   assert.equal(html.match(/data-enkel-pas-lavet/g).length, 2)
   assert.doesNotMatch(html, /<input|Pause|Godkendt|RPE-vælger/)
   const lavet = renderToStaticMarkup(h(EnkelUge, { week: uge, parsePlannedRpe, gem: () => {},
