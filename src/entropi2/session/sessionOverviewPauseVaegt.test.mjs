@@ -4,7 +4,7 @@ import { mountSession } from './sessionView.mjs'
 import { dom, button } from './a11y-dom.mjs'
 
 const PAUSE = 'Pausen i planen kan ikke vises. Hold den pause, du plejer, eller spørg din coach.'
-const VAEGT = 'Ingen vægt i planen. Vælg selv vægten.'
+const VAEGT = 'Din coach har ikke sat en vægt. Vælg en vægt, du kan løfte med de gentagelser.'
 function overview(exercises) {
   const session = { id: 's', title: 'Pas', exercises }
   const week = { id: 'w', sessions: [session] }

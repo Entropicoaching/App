@@ -4,7 +4,7 @@ import { mountSession } from './sessionView.mjs'
 import { dom } from './a11y-dom.mjs'
 import { quickSetFixture } from './sessionQuickSetFixture.mjs'
 
-const TEKST = 'Ingen vægt i planen. Vælg selv vægten.'
+const TEKST = 'Din coach har ikke sat en vægt. Vælg en vægt, du kan løfte med de gentagelser.'
 
 function setup(t, exercise) {
   const f = quickSetFixture(), root = dom(), timers = new Set()

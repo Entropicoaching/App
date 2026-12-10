@@ -313,7 +313,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         given(ex.recommended_weight) ? `${planKg(ex.recommended_weight)} kg` : null,
         given(ex.intensity) ? intensityLine(ex.intensity) : null].filter(Boolean)
       if (prescription.length) plan.append(el('p', prescription.join(' · '), { class: 'plan' }))
-      if (plannedWeight(ex) == null) plan.append(el('p', 'Ingen vægt i planen. Vælg selv vægten.', { class: 'muted' }))
+      if (plannedWeight(ex) == null) plan.append(el('p', NO_WEIGHT_LINE, { class: 'muted' }))
       body.append(plan)
       const tempo = mountTempoView(plan, { enabled: true, ...sessionPrescription(ex), compact: true })
       cleanBlocks.push(() => tempo.dispose())
