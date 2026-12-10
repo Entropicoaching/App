@@ -100,6 +100,9 @@ export default function HomeSession(hostProps) {
   const root = useRef(null), latest = useRef(props), bridge = useRef(null)
   const records = useRef(null)
   if (!records.current) records.current = createSessionRecordReceipts()
+  // Ordre 3563: ugen, hvis sæt er hentet mindst én gang. Genhentningen efter hvert gemt sæt skjuler ikke Enkels knapper.
+  const logsHentetUge = useRef(null)
+  if (props.exerciseLogsLoading !== true && props.exerciseLogsError !== true && props.currentWeek?.id != null) logsHentetUge.current = props.currentWeek.id
   const [loading, setLoading] = useState(false)
   const sessionRecordReceipts = records.current.read(props)
   const athleteId = props.enabled === true ? props.athlete?.id : undefined
@@ -267,6 +270,9 @@ export default function HomeSession(hostProps) {
           : offline ? 'Opdatér programmet, når du har net, før du registrerer et pas.' : undefined,
           hentIgen: !indlaeser && (fejl || offline) && typeof props.onRetryProgram === 'function' ? () => hentIgen(false) : undefined }
       })(),
+      // Ordre 3563: "Pas lavet" venter, til ugens sæt er hentet (ellers skrives planens tal oven i loggede sæt).
+      logsHentes: props.exerciseLogsLoading === true && logsHentetUge.current !== props.currentWeek?.id, logsFejl: props.exerciseLogsError === true,
+      hentLogsIgen: typeof props.onRetryExerciseLogs === 'function' ? () => latest.current.onRetryExerciseLogs?.() : undefined,
       gem: saet => homeGem(latest.current.onLogSet)(saet),
       skipSet: typeof props.onSkipSet === 'function' ? (...a) => latest.current.onSkipSet?.(...a) : undefined,
       // Ordre 3327: vurderingen efter "Pas lavet" bruger Hjems egen skriver (rateSession ovenfor, homeSessionRating.mjs).
