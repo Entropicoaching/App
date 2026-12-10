@@ -314,6 +314,9 @@ export default function TodayCard(props) {
   const naesteKnap = () => naestePlan && typeof props.setTab === 'function' ? h('button', { type: 'button', style: primary, 'data-hjem-et-tryk-plan': '',
     'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
+  // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
+  const partialLine = () => copy && !copy.undoResult && !copy.running && copy.saved < copy.total
+    ? h('p', { key: 'meal-partial', role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`) : null
   const mealRow = () => mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
     naesteKnap(),
@@ -324,8 +327,7 @@ export default function TodayCard(props) {
       : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
     copy?.undoResult ? undoResultLine()
-      : copy && !copy.running && copy.saved < copy.total
-          ? h('p', { role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`)
+      : partialLine() ? partialLine()
           : (planText || copyList.length) ? h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
             || 'Spiste du andet? Ret det under Kost.') : null)
 
@@ -343,6 +345,7 @@ export default function TodayCard(props) {
     !model.missing.includes('meal') && model.free > 0 && h('p', { style: { ...hint, margin: '4px 0 0' }, 'data-u5-meal-free': '' }, `+ ${model.free}${plan?.friPct > 0 ? ' fri' : ' uden for planen'}`),
     // 2353: lukkede kopien Mad-rækken, står Fortryd lige under overskriften, så den ses over folden på 390 px.
     !model.missing.includes('meal') && undoRow(),
+    !model.missing.includes('meal') && partialLine(),
     ...shownOrder(model.missing).map(key => rows[key]?.()),
     feeling())
 }
