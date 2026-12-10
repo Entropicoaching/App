@@ -10,10 +10,10 @@ export function readIngredients(value) {
   if (value == null) return undefined // Legacy templates remain valid, incomplete.
   if (!Array.isArray(value) || value.length > 100) throw new TypeError('Højst 100 ingredienser')
   return value.map((row, index) => {
-    const name = ingredientText(row?.name), unit = ingredientText(row?.unit).toLocaleLowerCase('da-DK')
+    const name = ingredientText(row?.name), unit = ingredientText(row?.unit).toLocaleLowerCase('da-DK').replace(/\.+$/, '').trim()
     const quantity = quantityNumber(row?.quantity)
     if (!name || name.length > 200 || !unit || unit.length > 40 || !Number.isFinite(quantity) || quantity <= 0) {
-      throw new TypeError(`Ingrediens ${name ? `"${name.slice(0, 40)}" ` : ''}(række ${index + 1}) kræver navn, positiv mængde og enhed`)
+      throw new TypeError(`Ingrediens ${name ? `"${name.slice(0, 40)}" (række ${index + 1})` : `i række ${index + 1}`} kræver navn, positiv mængde og enhed`)
     }
     const item = { name, quantity, unit }
     for (const field of ['foodId', 'preparation']) {
@@ -58,5 +58,5 @@ export function massIngredient(item) {
 export function ingredientKey(item) {
   return JSON.stringify([item.foodId ?? null,
     item.foodId ? null : ingredientText(item.name).toLocaleLowerCase('da-DK'),
-    item.source ?? null, item.preparation ?? null, item.unit])
+    item.source ?? null, item.preparation?.toLocaleLowerCase('da-DK') ?? null, item.unit])
 }
