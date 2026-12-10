@@ -43,6 +43,12 @@ export async function sendNaesteUge({ client, athleteId, weeks, kilde }) {
   return created[0]
 }
 
+// 3750 (3725 fund 4): fejler både kopien og oprydningen (programCopy.js), kan en halv uge være gemt. Genlæst ser den
+// planlagt ud og ville stå som sendt, så fejlen huskes og vises i stedet. Intet slettes her; coachen retter i Program.
+export function kopiFejlState(error) {
+  return { kind: 'copyError', delvis: /delvis kopi/i.test(error?.message ?? '') }
+}
+
 function readState(weeks, athleteId) {
   const read = weeks?.coachRead
   if (!read) return 'ready'
@@ -53,6 +59,8 @@ function readState(weeks, athleteId) {
 export function NaesteUgeVisning({ status, state, onSend, onRetryRead, onOpenProgram }) {
   if (state.kind === 'readError') return h('div', { role: 'alert', 'data-naeste-uge': 'fejl', style: { ...line, color: '#e0a555' } },
     'Næste uge kunne ikke læses.', h('button', { type: 'button', style: button, onClick: onRetryRead }, 'Prøv igen'))
+  if (state.kind === 'copyError' && state.delvis) return h('div', { role: 'alert', 'data-naeste-uge': 'delvis', style: { ...line, color: '#e0a555' } },
+    'Ugen blev kun delvist sendt. Kontrollér ugen i Program, før du prøver igen.', h('button', { type: 'button', style: link, onClick: onOpenProgram }, 'Ret i Program'))
   if (state.kind === 'sent') return h('div', { role: 'status', 'data-naeste-uge': 'sendt-nu', style: { ...line, color: '#6cba6c' } },
     sendtTekst(state.week), h('button', { type: 'button', style: link, onClick: onOpenProgram }, 'Ret i Program'))
   if (!status) return null
@@ -79,14 +87,14 @@ export default function NaesteUgeLinje({ athleteId, weeks, setActiveTab, day, cl
       const week = await sendNaesteUge({ client: await Promise.resolve(client ?? appClient()), athleteId, weeks, kilde: status.kilde })
       setState({ kind: 'sent', week })
       weeks?.coachRead?.retry?.()
-    } catch {
-      // Fejlede oprydningen også, viser den genlæste uge en delvis kopi, og knappen forsvinder i stedet for at kopiere igen.
-      setState({ kind: 'copyError' })
+    } catch (error) {
+      // Fejlede oprydningen også, viser den genlæste uge en delvis kopi; kopiFejlState holder den fra at stå som sendt.
+      setState(kopiFejlState(error))
       weeks?.coachRead?.retry?.()
     }
   }
   return h(NaesteUgeVisning, {
-    status, state: readFailed && state.kind !== 'sent' ? { kind: 'readError' } : state, onSend,
+    status, state: readFailed && state.kind !== 'sent' && !state.delvis ? { kind: 'readError' } : state, onSend,
     onRetryRead: () => weeks?.coachRead?.retry?.(), onOpenProgram: () => setActiveTab?.('program'),
   })
 }
