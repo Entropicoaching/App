@@ -38,7 +38,8 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     const first = own.at(-1)
     return { plan: p, latest, batch: JSON.stringify([first.rationale ?? null, first.basis_as_of ?? null]),
       sent: Boolean(latestApproval), everSent: ownApprovals.length > 0,
-      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null }
+      sentOn: latestApproval ? sendtDag(latestApproval.approved_at) : null,
+      sentAt: latestApproval ? Date.parse(latestApproval.approved_at) : NaN, createdAt: Date.parse(latest.created_at) }
   }).filter(Boolean)
   // Ugerne er 7 dage i træk fra samme forslag. Enkeltdagsplaner (fx en manuel aktivering) er ingen uge.
   // 3434: starter et løb ved læsevinduets første dag (from), kan forslagets første dage være skåret
@@ -74,7 +75,13 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     // Én plan pr. dato i ugen. Står der flere, vinder et usendt forslag, ellers den nyest sendte.
     const candidates = inWeek(chosenWeek, date)
       .sort((a, b) => Number(a.sent) - Number(b.sent) || String(b.sentOn).localeCompare(String(a.sentOn)))
-    const chosen = candidates[0]
+    // 3442: en dag, coachen har rettet og aktiveret i hånden ("Ret denne dag"), efter at forslaget blev skrevet,
+    // er hos atleten. Forslaget samme dato må ikke godkendes oven i den, for den seneste godkendelse vinder.
+    // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
+    const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
+    const manual = draft ? perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent
+      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
+    const chosen = manual ?? candidates[0]
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
     let meals = [], summary = null, unreadable = false
     try {
@@ -84,7 +91,7 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       if (meals.length) summary = summarizePlanSnapshot(snapshot).nutrients
     } catch { meals = []; summary = null; unreadable = true }
     return { date, label: dagNavn(date), planId: chosen.plan.id, versionId: chosen.latest.id,
-      versionNo: chosen.latest.version_no, rationale: chosen.latest.rationale ?? null,
+      versionNo: chosen.latest.version_no, rationale: manual ? null : chosen.latest.rationale ?? null, manual: Boolean(manual),
       state: chosen.sent ? 'sendt' : unreadable ? 'ulaeselig' : chosen.everSent ? 'aendret' : 'udkast', sentOn: chosen.sentOn, unreadable,
       meals, mealCount: meals.length,
       seenOn: chosen.sent && Array.isArray(seen) ? seen.filter(r => r.version_id === chosen.latest.id).map(r => sendtDag(r.seen_at)).filter(Boolean).sort().at(-1) ?? null : null,
@@ -106,14 +113,16 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const seenState = status !== 'sendt' || !Array.isArray(seen) ? null : seenDays === 7 ? 'set' : seenDays ? 'delvist' : 'ikke'
   const seenOn = seenState && seenDays ? days.map(d => d.seenOn).filter(Boolean).sort().at(-1) : null
   // 2137: ugens niveau; null når dagene er blandede (fx en afbrudt ændring).
-  const planDays = days.filter(d => d.state !== 'mangler')
+  const planDays = days.filter(d => d.state !== 'mangler' && !d.manual)
   const friPct = planDays.length && planDays.every(d => d.friPct === planDays[0].friPct) ? planDays[0].friPct : null
   return { state: 'ready', status, sentOn, friPct, missed, seen: seenState, seenDays, seenOn, start, end: dates[6], days, targets, rationale,
     lock: status === 'sendt' ? null : lockReason(days, targets) }
 }
 
 // Én linje, der siger hvorfor knappen er låst. Null betyder, at ugen kan sendes.
-export function lockReason(days, targets) {
+export function lockReason(allDays, targets) {
+  // 3442: en rettet dag er allerede hos atleten og sendes ikke; den låser ikke resten af ugen.
+  const days = allDays.filter(d => !d.manual)
   const missing = days.find(d => d.state === 'mangler')
   if (missing) return `${missing.label} mangler en plan.`
   const unreadable = days.find(d => d.state === 'ulaeselig')
@@ -134,7 +143,7 @@ async function readRows(client, athleteId, today) {
   if (!plans.length) return { plans, versions: [], approvals: [], seen: null, from }
   const ids = plans.map(p => p.id)
   const versions = rows(await client.from(VERSIONS)
-    .select('id,plan_id,version_no,effective_from,basis_as_of,rationale,goal,intensity,meals,calculation_basis,portion_guidance').in('plan_id', ids).limit(501))
+    .select('id,plan_id,version_no,effective_from,basis_as_of,rationale,goal,intensity,meals,calculation_basis,portion_guidance,created_at').in('plan_id', ids).limit(501))
   const approvals = rows(await client.from(APPROVALS)
     .select('version_id,plan_id,athlete_id,approved_at,approval_kind').in('plan_id', ids).eq('athlete_id', athleteId).limit(501))
   // Set-tabellen er ny (U10f). Mangler den eller svarer den med fejl, vises intet Set-mærke, og ugen læses som før.
@@ -180,7 +189,7 @@ export async function setClaudeWeekFri({ client, athlete, today, shown, pct }) {
   const data = await readRows(client, athlete.id, today)
   const fresh = weekModel({ ...data, athlete, today, start: shown.start })
   if (fresh.state !== 'ready' || fresh.days.some((d, i) => d.versionId !== shown.days[i]?.versionId)) throw Error('Ugen er ændret. Se den igen, før du ændrer niveauet.')
-  for (const d of fresh.days.filter(d => d.versionId && d.friPct !== fri)) {
+  for (const d of fresh.days.filter(d => d.versionId && !d.manual && d.friPct !== fri)) {
     const latest = data.versions.find(v => v.id === d.versionId)
     const result = await client.from(VERSIONS).insert({ plan_id: latest.plan_id, version_no: latest.version_no + 1,
       effective_from: latest.effective_from, basis_as_of: latest.basis_as_of, calculation_basis: medFriPct(latest.calculation_basis, fri),
