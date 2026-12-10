@@ -51,6 +51,8 @@ export function createCoachPlan(options = {}) {
     canSaveAdapter: typeof saveDraft === 'function', canActivateAdapter: typeof activatePlan === 'function' }
   let activationAdapter = null
   let pendingAdapter = null
+  // 3657: the exact payload of this session's reserved activation; a retry resends only this.
+  let pendingPlan = null
   let checkSequence = 0
   let draftBase = null
   if (restoredPlan) {
@@ -63,13 +65,16 @@ export function createCoachPlan(options = {}) {
   }
   const listeners = new Set()
   let snapshot
+  const retryable = () => Boolean(localDraftOnly && state.activationPending && pendingPlan
+    && activationAdapter && pendingAdapter === activationAdapter && state.activationState !== 'unavailable')
   const publish = patch => {
     state = { ...state, ...patch }
     snapshot = freeze(copy({ ...state, suggestion: targets(state.form, calculation),
       proposal: calculation === undefined ? null : nutritionProposal(state.form, calculation), totals: totals(state.meals),
       gramFeedback: gramGenerator ? gramFeedback(totals(state.meals), state.planTargets, state.generation) : null,
       proteinDistribution: proteinDistribution(state.meals, state.planTargets, weightKg),
-      dirty: state.meals.length > 0 && state.saved?.clientVersion !== state.version }))
+      dirty: state.meals.length > 0 && state.saved?.clientVersion !== state.version,
+      canRetryActivation: retryable() }))
     for (const listener of listeners) listener()
   }
   publish({})
@@ -108,6 +113,7 @@ export function createCoachPlan(options = {}) {
   const clearPending = async () => {
     pendingAdapter?.confirmed?.()
     pendingAdapter = null
+    pendingPlan = null
     // A failed local update cannot negate server confirmation. A stale marker
     // remains fail-closed on reopen until another successful server read.
     if (state.activationPending) {
@@ -281,76 +287,86 @@ export function createCoachPlan(options = {}) {
       if (localDraftOnly && activationAdapter) {
         if (!state.canPublish || state.busy || !state.saved || state.saved.clientVersion !== state.version
           || state.publishedVersion === state.version || !validCurrent()) return false
-        const version = state.version
-        const plan = activationPlan(), adapter = activationAdapter
-        ++checkSequence
-        publish({ busy: 'activate', error: null, message: null })
-        try {
-          if (typeof adapter.check === 'function') {
-            const result = await adapter.check()
-            if (adapter !== activationAdapter) throw Error('Activation scope changed')
-            if (matchesActive(result)) {
-              await clearPending()
-              publish({ busy: null, activationPending: false, activePlan: result.active, activationState: 'ready',
-                publishedVersion: version, message: 'Den gemte kladde svarer allerede til atletens aktive plan.' })
-              return false
-            }
-            if (result.state !== 'ready') {
-              publish({ busy: null, canPublish: false, activationState: 'unavailable',
-                activationError: 'Aktivering er ikke tilgængelig: kostplanens tabeller mangler. Den lokale kladde er bevaret.' })
-              return false
-            }
-          }
-          if (state.activationPending && pendingAdapter !== adapter) throw Error('Unresolved activation from another session')
-          // Reserve the saved local draft before any remote write. On reopen,
-          // this marker only blocks writes; it never proves approval.
-          await options.markActivationPending?.(true)
-          if (adapter !== activationAdapter) throw Error('Activation scope changed')
-          pendingAdapter = adapter
-          publish({ activationPending: true })
-          const receipt = await adapter.activate(plan)
-          if (receipt?.ok !== true || receipt.athleteId !== athleteId || receipt.date !== date
-            || !identifier(receipt.planId) || !identifier(receipt.versionId)) throw Error('Invalid activation')
-          if (adapter !== activationAdapter) throw Error('Activation scope changed')
+        return runActivation(state.version, activationPlan(), activationAdapter)
+      }
+      if (localDraftOnly) return controller.save()
+      return activateSaved()
+    },
+    // 3657: after a failed approval this session resends the same reserved draft,
+    // so the adapter reuses its operation IDs (one version, one approval).
+    async retryActivation() {
+      if (state.busy || !retryable()) return false
+      return runActivation(state.version, pendingPlan, activationAdapter)
+    },
+  })
+  async function runActivation(version, plan, adapter) {
+    ++checkSequence
+    publish({ busy: 'activate', error: null, message: null })
+    try {
+      if (typeof adapter.check === 'function') {
+        const result = await adapter.check()
+        if (adapter !== activationAdapter) throw Error('Activation scope changed')
+        if (matchesActive(result)) {
           await clearPending()
-          publish({ busy: null, activationPending: false, publishedVersion: version,
-            activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true,
-              portionGuidance: portionGuidance(plan.portionGuidance) ?? null },
-            message: 'Planen er aktiveret for atleten.' })
-          return true
-        } catch {
-          publish({ busy: null, canPublish: false, activationState: 'error',
-            activationError: 'Aktivering kunne ikke kontrolleres. Kontrollér aktivering igen før en eventuel genprøvning.', error: state.activationPending
-            ? 'Aktivering blev ikke bekræftet. Kontrollér status igen. Kun samme uafklarede handling kan genprøves; genåbning giver ikke tilladelse til en ny aktivering.'
-            : 'Aktivering kunne ikke bekræftes. Den lokale kladde er bevaret. Kontrollér aktivering igen.' })
+          publish({ busy: null, activationPending: false, activePlan: result.active, activationState: 'ready',
+            publishedVersion: version, message: 'Den gemte kladde svarer allerede til atletens aktive plan.' })
+          return false
+        }
+        if (result.state !== 'ready') {
+          publish({ busy: null, canPublish: false, activationState: 'unavailable',
+            activationError: 'Aktivering er ikke tilgængelig: kostplanens tabeller mangler. Den lokale kladde er bevaret.' })
           return false
         }
       }
-      if (localDraftOnly) return controller.save()
-      if (state.busy) return false
-      const saved = state.saved
-      if (!saved || saved.status !== 'draft' || saved.clientVersion !== state.version || !validCurrent()) {
-        publish({ error: 'Gem de aktuelle rettelser som kladde før aktivering.' }); return false
-      }
-      if (typeof activatePlan !== 'function') { publish({ error: 'Aktivering er ikke tilgængelig. Planen er stadig en kladde.' }); return false }
-      const request = { namespace: NAMESPACE, athleteId, date, planId: saved.planId,
-        revision: saved.revision, clientVersion: saved.clientVersion }
-      publish({ busy: 'activate', error: null, message: null })
-      try {
-        const receipt = await activatePlan(copy(request))
-        if (!receiptMatches(receipt, request, 'active') || receipt.planId !== saved.planId
-          || receipt.revision === saved.revision) throw Error('Invalid receipt')
-        const plans = state.history.plans.map(plan => plan.id === saved.planId
-          ? { ...plan, status: 'active', revision: receipt.revision }
-          : plan.date === date && plan.status === 'active' ? { ...plan, status: 'archived' } : plan)
-        publish({ busy: null, saved: { ...saved, status: 'active', revision: receipt.revision },
-          history: { ...state.history, plans }, message: 'Planen er aktiveret for atleten.' })
-        return true
-      } catch {
-        publish({ busy: null, error: 'Aktivering blev ikke bekræftet. Kladden er bevaret. Prøv igen.' })
-        return false
-      }
-    },
-  })
+      if (state.activationPending && pendingAdapter !== adapter) throw Error('Unresolved activation from another session')
+      // Reserve the saved local draft before any remote write. On reopen,
+      // this marker only blocks writes; it never proves approval.
+      await options.markActivationPending?.(true)
+      if (adapter !== activationAdapter) throw Error('Activation scope changed')
+      pendingAdapter = adapter; pendingPlan = plan
+      publish({ activationPending: true })
+      const receipt = await adapter.activate(plan)
+      if (receipt?.ok !== true || receipt.athleteId !== athleteId || receipt.date !== date
+        || !identifier(receipt.planId) || !identifier(receipt.versionId)) throw Error('Invalid activation')
+      if (adapter !== activationAdapter) throw Error('Activation scope changed')
+      await clearPending()
+      publish({ busy: null, activationPending: false, publishedVersion: version,
+        activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true,
+          portionGuidance: portionGuidance(plan.portionGuidance) ?? null },
+        message: 'Planen er aktiveret for atleten.' })
+      return true
+    } catch {
+      publish({ busy: null, canPublish: false, activationState: 'error',
+        activationError: 'Aktivering kunne ikke kontrolleres. Kontrollér aktivering igen før en eventuel genprøvning.', error: state.activationPending
+        ? 'Aktivering blev ikke bekræftet. Kontrollér status igen. Kun samme uafklarede handling kan genprøves; genåbning giver ikke tilladelse til en ny aktivering.'
+        : 'Aktivering kunne ikke bekræftes. Den lokale kladde er bevaret. Kontrollér aktivering igen.' })
+      return false
+    }
+  }
+  async function activateSaved() {
+    if (state.busy) return false
+    const saved = state.saved
+    if (!saved || saved.status !== 'draft' || saved.clientVersion !== state.version || !validCurrent()) {
+      publish({ error: 'Gem de aktuelle rettelser som kladde før aktivering.' }); return false
+    }
+    if (typeof activatePlan !== 'function') { publish({ error: 'Aktivering er ikke tilgængelig. Planen er stadig en kladde.' }); return false }
+    const request = { namespace: NAMESPACE, athleteId, date, planId: saved.planId,
+      revision: saved.revision, clientVersion: saved.clientVersion }
+    publish({ busy: 'activate', error: null, message: null })
+    try {
+      const receipt = await activatePlan(copy(request))
+      if (!receiptMatches(receipt, request, 'active') || receipt.planId !== saved.planId
+        || receipt.revision === saved.revision) throw Error('Invalid receipt')
+      const plans = state.history.plans.map(plan => plan.id === saved.planId
+        ? { ...plan, status: 'active', revision: receipt.revision }
+        : plan.date === date && plan.status === 'active' ? { ...plan, status: 'archived' } : plan)
+      publish({ busy: null, saved: { ...saved, status: 'active', revision: receipt.revision },
+        history: { ...state.history, plans }, message: 'Planen er aktiveret for atleten.' })
+      return true
+    } catch {
+      publish({ busy: null, error: 'Aktivering blev ikke bekræftet. Kladden er bevaret. Prøv igen.' })
+      return false
+    }
+  }
   return controller
 }

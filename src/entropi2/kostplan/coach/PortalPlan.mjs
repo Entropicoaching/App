@@ -286,7 +286,12 @@ function PlanEditor(props) {
       const activated = await opened.controller.activate()
       if (activated && opened.controller.snapshot().publishedVersion !== previous) props.onActivated()
       return activated
-    } }),
+    },
+      retryActivation: async () => {
+        const activated = await opened.controller.retryActivation()
+        if (activated) props.onActivated()
+        return activated
+      } }),
     props.referenceReady && h('p', { 'data-frida-reference': true },
       'I måltidsformularen kan du vælge 40 generiske referencefødevarer fra ',
       h('a', { href: 'https://doi.org/10.11583/DTU.29500682.v8', target: '_blank', rel: 'noreferrer' }, 'DTU Frida5.5'),

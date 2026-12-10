@@ -48,6 +48,11 @@ export function coachPlanView(h, snapshot, actions) {
     : 'Ingen aktiv plan blev fundet for atleten og datoen.'),
   s.localDraftOnly && s.activationPending && h('p', { role: 'alert' },
     'En aktivering er uafklaret. Rettelser er låst, indtil status er bekræftet. Kontrollér aktivering igen før en eventuel genprøvning.'),
+  // 3657: a failed approval in this session can be resent with the same reserved draft.
+  // After a recheck the existing activate button resends the same operation instead.
+  s.canRetryActivation && h('div', { 'data-aktiver-igen': true },
+    h('p', null, 'Aktiveringen fejlede, og atleten har ikke fået planen. Kladden er bevaret. Et nyt forsøg sender den samme kladde; der oprettes ingen ekstra version.'),
+    !s.canPublish && h('button', { type: 'button', style: button, disabled: busy, onClick: () => actions.retryActivation?.() }, 'Aktivér igen')),
   !(s.localDraftOnly && s.publishedVersion === s.version) && h('p', null, s.localDraftOnly ? s.canPublish || s.activationError ? 'Lokal kladde' : 'Lokal kladde · ikke delt med atleten' : active ? 'Atleten har en aktiv dagsplan. Dine rettelser bliver først synlige efter ny aktivering.'
     : s.history.state === 'ready' ? 'Ingen aktiv dagsplan for denne dato. Atleten kan bruge kcal-trackeren.'
       : 'Status for atletens aktive dagsplan er endnu ikke tilgængelig.'),
