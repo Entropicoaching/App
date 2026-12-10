@@ -405,6 +405,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         })
         form.append(createSetNote(doc, { value: s.note, disabled: busy,
           onChange: action(value => controller.editNote(key, value, s.selection.stamp)) }), approve)
+        if (s.phase === 'queued') form.append(el('p', 'Sættet er gemt på telefonen og sendes, når der er net igen.', { class: 'hint', role: 'status' }))
         // U11: film sættet direkte fra passet. Passet er en modal dialog i browserens øverste lag, så
         // intet kan ligge over den; passet lukkes først (sættene er gemt) og åbnes igen med ét tryk.
         // Ordre 1610v (Marc 17. nov.: "mangler en tydeligere måde"): knappen står ved øvelsen, lige
