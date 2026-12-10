@@ -57,9 +57,19 @@ test('actual model keeps adult, health, past-date and 2h/24h safety gates throug
   assert.equal(model({ weightKg: '78' }).weeklyLossPct, 0)
 })
 
-test('local date uses calendar fields on both sides of a UTC midnight', () => {
-  const date = { getFullYear: () => 2027, getMonth: () => 0, getDate: () => 1,
-    toISOString() { assert.fail('UTC date used') } }
-  assert.equal(localPlanDay(date), '2027-01-01')
-  assert.equal(localPlanDay(new Date(2026, 10, 5, 23, 55)), '2026-11-05')
+test('plan day is Danish whatever zone the device is in', () => {
+  const before = process.env.TZ
+  try {
+    for (const tz of ['Asia/Tokyo', 'America/Los_Angeles', 'Pacific/Auckland', 'Europe/Copenhagen']) {
+      process.env.TZ = tz
+      // 23:30 and 00:30 Danish time, winter (UTC+1) and summer (UTC+2)
+      assert.equal(localPlanDay(new Date('2026-12-09T22:30:00Z')), '2026-12-09', tz)
+      assert.equal(localPlanDay(new Date('2026-12-09T23:30:00Z')), '2026-12-10', tz)
+      assert.equal(localPlanDay(new Date('2026-07-09T21:30:00Z')), '2026-07-09', tz)
+      assert.equal(localPlanDay(new Date('2026-07-09T22:30:00Z')), '2026-07-10', tz)
+    }
+  } finally {
+    if (before === undefined) delete process.env.TZ
+    else process.env.TZ = before
+  }
 })

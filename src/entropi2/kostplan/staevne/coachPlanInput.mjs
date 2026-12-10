@@ -17,9 +17,10 @@ export function competitionBasis(props = {}) {
   return weightClassKg === null ? null : { competitionDate: date, weightClassKg }
 }
 
-// The model receives an explicit local calendar day; it has no implicit clock.
+// The model receives an explicit Danish calendar day (Europe/Copenhagen, as the rest of the app); it has no implicit clock.
+const danskDag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' })
 export function localPlanDay(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  return danskDag.format(date)
 }
 
 export const emptyPlanDraft = () => ({ weightKg: '', weighInHours: '', adult: false, healthReviewed: false })
