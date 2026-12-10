@@ -32,11 +32,16 @@ export function vaegtMaalLinje({ rows, date, version }) {
   const maal = planMaal(version)
   const trend = maal && trendFor(rows, date)
   if (!trend) return null
-  const latest = rows.filter(r => trend.dates.includes(r.date)).sort((a, b) => b.date.localeCompare(a.date))[0]
+  // 3726: én vejning pr. dag, dagens laveste, som trenden selv vælger (beregning.mjs dailyRows); ellers tæller en dublet dobbelt.
+  const perDag = new Map()
+  for (const r of rows) {
+    if (trend.dates.includes(r.date) && r.kg >= 25 && r.kg <= 350 && (!perDag.has(r.date) || r.kg < perDag.get(r.date).kg)) perDag.set(r.date, r)
+  }
+  const latest = [...perDag.values()].sort((a, b) => b.date.localeCompare(a.date))[0]
   if (!latest) return null
   // Nævneren er ugens snit (de seneste 7 dage i trendens egne målinger); en enkeltvejning vejer kun, hvis ugen ikke har flere.
   const weekStart = new Date(Date.parse(`${date}T00:00:00Z`) - 6 * 864e5).toISOString().slice(0, 10)
-  const week = rows.filter(r => trend.dates.includes(r.date) && r.date >= weekStart && r.date <= date)
+  const week = [...perDag.values()].filter(r => r.date >= weekStart && r.date <= date)
   const nevner = week.length ? week.reduce((n, r) => n + r.kg, 0) / week.length : latest.kg
   const observedPct = trend.weeklyKg / nevner * 100
   const error = maal.targetPct - observedPct
