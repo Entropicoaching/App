@@ -23,6 +23,7 @@ import EnkelRekord from '../enkel/EnkelRekord.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
+import { maaLaeseProgram } from './programLive.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -175,6 +176,21 @@ export default function HomeSession(hostProps) {
   }, [kostLive, athleteId])
   const weekId = props.enabled === true ? props.currentWeek?.id : undefined
   const { retryState: hentState, retry: hentIgen } = useProgramRetry(latest, athleteId)
+  // Ordre 3783: coachen tildeler første program, mens atleten er inde. Et bekræftet tomt program læses igen ved
+  // skift til Hjem og i forgrunden (højst én læsning pr. 60 s) med værtens egen læser. Kun atleten selv, ikke offline.
+  const programLive = props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true &&
+    typeof props.onRetryProgram === 'function' && props.programLoading !== true && !props.programError &&
+    props.offlineSnapshotAt == null && Array.isArray(props.allWeeks) && props.allWeeks.length === 0
+  useEffect(() => {
+    if (!programLive || !athleteId) return undefined
+    let active = true
+    const opdater = () => {
+      if (active && latest.current.athlete?.id === athleteId && maaLaeseProgram(athleteId)) hentIgen(false).catch(() => {})
+    }
+    opdater()
+    const afmeld = lytTilForgrund(opdater)
+    return () => { active = false; afmeld() }
+  }, [programLive, athleteId])
   // Ordre 3190: enkel visning (atletens valg under Mig): ugens pas som en ren liste med "Pas lavet" i stedet for Hjems kort.
   // Kun atleten selv med en skriver; coachens forhåndsvisning og egen træning er uændret.
   const enkel = props.enabled === true && !!athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&

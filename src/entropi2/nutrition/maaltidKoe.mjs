@@ -172,6 +172,8 @@ export function flushMealQueue(athleteId, client = clients.get(athleteId)) {
         if (state === 'saved' || state === 'missing') dropDayDone(athleteId, row.date)
         continue
       }
+      // 3817: fjernet, mens sendingen kørte; må ikke indsættes igen.
+      if (!readAll(athleteId).some(item => item.id === row.id)) continue
       let lastError = null, status = 0
       const ok = await runGuardedWrite(async () => {
         const res = await client.from('meal_logs').insert(row)

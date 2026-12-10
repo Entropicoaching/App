@@ -93,6 +93,9 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
   const finish = () => {
     saveDone(device, athleteId, date); doneCache.set(athleteId + '|' + date, true); setDone(true)
   }
+  if (v.phase === 'load-error') return h('section', { 'aria-label': 'Dagens kostvane', 'data-kostvane-fejl': '', style: card },
+    h('h2', { style: { margin: 0, color: '#edeae2' } }, 'Dagens kostvane'), h('p', { role: 'alert', style: { fontWeight: 600 } }, 'Kostloggen kunne ikke hentes.'),
+    typeof tracker?.load === 'function' && h('button', { type: 'button', style: primary, onClick: () => tracker.load() }, 'Hent igen'))
   if (v.phase !== 'ready') return h('section', { 'aria-label': 'Dagens kostvane', style: card },
     h('h2', { style: { margin: 0, color: '#edeae2' } }, 'Dagens kostvane'), h('p', { role: 'status' }, 'Henter din kostlog…'))
   const stepText = ['Log dagens mad', 'Tjek dagens tal', 'Færdig for i dag']

@@ -13,10 +13,9 @@ export function nutritionContracts({ client, onReadError = () => {}, onWriteErro
     // Select the affected identity: a zero-row write must not look successful.
     async remove(row) {
       if (!writableRow(row)) return false
-      const ok = await affected(() => client.from('meal_logs').delete()
+      dropQueuedMeal(row.athlete_id, row.id)
+      return affected(() => client.from('meal_logs').delete()
         .eq('id', row.id).eq('athlete_id', row.athlete_id).eq('date', row.date).select('id'), row.id)
-      if (ok) dropQueuedMeal(row.athlete_id, row.id)
-      return ok
     },
     async update(row) {
       const items = mealTemplateItems([row])
