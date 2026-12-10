@@ -13,7 +13,7 @@ const render = extra => renderToStaticMarkup(h(ExerciseHistoryView, props(extra)
 test('actual React renders set, date, estimate and collapsed explanation', () => {
   const html = render({ logs: [row(), row({ id: 'set-b', logged_at: '2026-11-03T10:00:00Z', weight: 85 })] })
   assert.match(html, /Seneste tunge sæt/)
-  assert.match(html, /80 kg × 5 @ RPE 8/)
+  assert.match(html, /80 kg × 5 · RPE 8 \(stop med 2 gentagelser tilbage\)/)
   assert.match(html, /28\. okt\. 2026/)
   assert.match(html, /Cirka hvor meget du kunne løfte én gang/)
   assert.match(html, /role="img"/)

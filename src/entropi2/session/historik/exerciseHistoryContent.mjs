@@ -45,10 +45,10 @@ export function exerciseHistoryContent(h, props = {}) {
         h('ol', { style: { margin: 0, paddingLeft: 24 } }, ...model.sets.map((s, i) =>
           h('li', { key: i, style: { paddingBlock: 6, lineHeight: 1.5 } },
             h('time', { dateTime: s.day }, s.date), ' · ',
-            `${n(s.weight)} kg × ${s.reps}${s.rpe == null ? '' : ` @ RPE ${n(s.rpe)}`}${s.antaget ? ' (antaget)' : ''}`)))),
+            `${n(s.weight)} kg × ${s.reps}${s.rpe == null ? '' : ` · RPE ${n(s.rpe)}${Number.isInteger(s.rpe) && s.rpe >= 6 && s.rpe <= 10 ? ` (stop med ${10 - s.rpe} gentagelser tilbage)` : ''}`}${s.antaget ? ' (gemt med Pas lavet, som planlagt)' : ''}`)))),
       model.curve.length ? Curve(h, { points: model.curve }) : null,
       h('details', null, h('summary', { style: { minHeight: 44, paddingBlock: 10, boxSizing: 'border-box', cursor: 'pointer' } }, 'Om historikken'),
-        h('p', null, 'Op til otte seneste bekræftede sæt, nyeste først. Tunge sæt har 1–8 gentagelser; lette sæt og deload er udeladt. Kun denne øvelses id vises.'),
-        h('p', null, 'Estimeret 1RM beregnes med Epley: kg × (1 + gentagelser / 30). Det er et skøn, ikke et testet maksimum. Afstanden mellem datoer følger kalenderen.'))),
+        h('p', null, 'Her ser du dine sidste otte sæt i denne øvelse, nyeste først. Kun tunge sæt med 1 til 8 gentagelser er med. Lette sæt og lette uger er ikke med.'),
+        h('p', null, 'Kurven er et skøn over, hvor meget du kunne løfte én gang, regnet ud fra vægt og gentagelser. Den er ikke et testet maksimum. Afstanden mellem datoerne passer med kalenderen.'))),
     model.omitted > 0 ? h('p', null, 'Sæt med ugyldige eller fremtidige værdier er udeladt.') : null)
 }
