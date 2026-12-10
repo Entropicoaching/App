@@ -43,13 +43,24 @@ export async function readAnalyseWeek(client, scope) {
   return { coachId, athleteId, asOf, sources }
 }
 
+// Ordre 3699: a weigh-in that landed twice (timeout plus retry) is one day, not a
+// conflicting day. Different weights on the same day stay duplicates, so the evaluator
+// still refuses them rather than guessing which one is right.
+function weightDays(rows) {
+  const seen = new Set()
+  return rows.filter(row => {
+    const key = JSON.stringify([row.logged_at, row.weight])
+    return !seen.has(key) && seen.add(key)
+  }).map(row => ({ day: row.logged_at, kg: row.weight }))
+}
+
 export function analyseWeekSnapshot(batch) {
   if (!batch) return { state: 'loading' }
   if (Object.values(batch.sources).some(source => source.state !== 'ready' || source.complete !== true)) return { state: 'error' }
   return { state: 'ready', complete: true, athleteId: batch.athleteId, asOf: batch.asOf,
     daily: batch.sources.readiness.rows.map(row => ({ day: row.logged_date, source: 'athlete_manual',
       sleepHours: row.sleep_hours, energy: row.energy, stress: row.stress })),
-    weightDays: batch.sources.weight.rows.map(row => ({ day: row.logged_at, kg: row.weight })),
+    weightDays: weightDays(batch.sources.weight.rows),
     // Missing evidence stays unknown, not empty: no confirmed rest days,
     // 84-day variant history, dated nutrition targets or completed-set proof.
   }
