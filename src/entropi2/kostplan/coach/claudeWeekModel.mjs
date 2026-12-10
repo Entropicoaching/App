@@ -57,20 +57,7 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   }
   const inWeek = (w, date) => perPlan.filter(x => x.batch === w.batch && x.plan.valid_from === date)
   const weekDates = w => Array.from({ length: 7 }, (_, i) => plusDage(w.start, i))
-  const pick = (w, date) => {
-    // Én plan pr. dato i ugen. Står der flere, vinder et usendt forslag, ellers den nyest sendte.
-    const candidates = inWeek(w, date)
-      .sort((a, b) => Number(a.sent) - Number(b.sent) || String(b.sentOn).localeCompare(String(a.sentOn)))
-    // 3442: en dag, coachen har rettet og aktiveret i hånden ("Ret denne dag"), efter at forslaget blev skrevet,
-    // er hos atleten. Forslaget samme dato må ikke godkendes oven i den, for den seneste godkendelse vinder.
-    // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
-    const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
-    const manual = draft ? perPlan.filter(x => x.batch !== w.batch && x.plan.valid_from === date && x.sent
-      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
-    return { draft, manual, chosen: manual ?? candidates[0] }
-  }
-  // 3474: en rettet dag er hos atleten og gør ikke ugen usendt.
-  const unsentWeek = w => weekDates(w).some(d => { const { draft, manual } = pick(w, d); return draft && !manual })
+  const unsentWeek = w => weekDates(w).some(d => inWeek(w, d).some(x => !x.sent))
   weeks.sort((a, b) => a.start.localeCompare(b.start))
   // Den tidligste uge med noget at sende, som ikke er helt forbi; ellers den nyeste sendte uge.
   const current = w => plusDage(w.start, 6) >= today
@@ -85,7 +72,16 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const start = chosenWeek.start
   const dates = Array.from({ length: 7 }, (_, i) => plusDage(start, i))
   const days = dates.map(date => {
-    const { manual, chosen } = pick(chosenWeek, date)
+    // Én plan pr. dato i ugen. Står der flere, vinder et usendt forslag, ellers den nyest sendte.
+    const candidates = inWeek(chosenWeek, date)
+      .sort((a, b) => Number(a.sent) - Number(b.sent) || String(b.sentOn).localeCompare(String(a.sentOn)))
+    // 3442: en dag, coachen har rettet og aktiveret i hånden ("Ret denne dag"), efter at forslaget blev skrevet,
+    // er hos atleten. Forslaget samme dato må ikke godkendes oven i den, for den seneste godkendelse vinder.
+    // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
+    const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
+    const manual = draft ? perPlan.filter(x => x.batch !== chosenWeek.batch && x.plan.valid_from === date && x.sent
+      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
+    const chosen = manual ?? candidates[0]
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
     let meals = [], summary = null, unreadable = false
     try {
