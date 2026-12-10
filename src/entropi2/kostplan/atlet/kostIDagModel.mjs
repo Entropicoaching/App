@@ -8,23 +8,32 @@ const fmt = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
 // Én linje: dagens tal mod mål. Ventende måltider tælles med og markeres.
-export function statusLinje(snapshot, pending = []) {
+// 3818: rækker i telefonens kø (sendes, når der er net) er allerede spist og tæller med; en række, kostloggen allerede har, tælles ikke to gange.
+export function koeTael(snapshot, koeRows = [], date = snapshot?.date) {
+  const kendte = new Set((snapshot?.logs ?? []).map(row => row?.id).filter(Boolean))
+  return (Array.isArray(koeRows) ? koeRows : []).filter(row => row?.kind === undefined && row?.date === date && !kendte.has(row.id))
+    .map(row => ({ id: row.id, values: { kcal: row.kcal, protein: row.protein } }))
+}
+
+export function statusLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
   if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne under Uge og indkøb.'
   // 2392: ventende planmåltider (kunGemte) tælles ikke med, så summen aldrig går over målet, mens rækkerne gemmes.
-  const extra = key => pending.filter(item => !item.kunGemte).reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
+  const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')
   // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
   const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
   const tekst = `I dag ${fmt(kcal)}${kcalMaal ? ` af ${fmt(kcalMaal)}` : ''} kcal · ${fmt(protein)}${proteinMaal ? ` af ${fmt(proteinMaal)}` : ''} g protein`
-  return pending.length ? `${tekst} (gemmer)` : tekst
+  // 3818: en mislykket genhentning viser sidste gode tal; det står der, så summen ikke ligner et friskt tal.
+  const slut = pending.length ? ' (gemmer)' : koe.length ? ' (på telefonen)' : ''
+  return `${tekst}${slut}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
 }
 
 // 2942 (Marc 4. dec., fund 1 ja): hvad der mangler i dag mod samme mål som statuslinjen, fx "5 g protein mangler.".
 // Kun mål, der findes; uden mål ingen linje. Ventende måltider tælles med som i statuslinjen.
-export function manglerLinje(snapshot, pending = []) {
+export function manglerLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded || !snapshot.totals) return null
-  const extra = key => pending.filter(item => !item.kunGemte).reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
+  const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
   const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
     .filter(([maal]) => maal)

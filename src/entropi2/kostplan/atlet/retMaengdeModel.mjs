@@ -31,7 +31,9 @@ export function nyMaengde(snapshot, item, amount) {
   const key = navn(item.name)
   const food = (snapshot?.foods ?? []).find(f => f?.name === item.name)
     ?? (snapshot?.foods ?? []).find(f => typeof f?.name === 'string' && navn(f.name) === key)
-  const result = { meal: `${item.name} · ${Math.round(grams)} g` }, ukendt = []
+  // 3818 (F4 i 3705): teksten viser mængden med op til én decimal, så næste rettelse tager samme gram som makroerne er regnet på (60,6 g blev 61 g).
+  const gramTekst = String(Math.round(grams * 10) / 10).replace('.', ',')
+  const result = { meal: `${item.name} · ${gramTekst} g` }, ukendt = []
   for (const k of MAKRO) {
     const per100 = food ? parseInputNumber(food[k + '100']) : null
     const gemt = parseInputNumber(item.row?.[k])
