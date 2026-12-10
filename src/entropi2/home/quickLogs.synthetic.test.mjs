@@ -205,6 +205,14 @@ test('read loading/error never looks like an empty log, and weight reuses parent
 })
 
 
+// 3828: vaegtpanelets fejltekst kan ikke naas paa main: to raekker for i dag giver 'Logget i dag', to for i gaar er tilladt (3410).
+test('readiness panel read error names Dagsform (3492)', t => {
+  const r = fixture(t, { trackingData: { status: 'error', athleteId: athlete.id, today } })
+  r.click('Dagsform')
+  assert.match(r.view.text(), /Dagsformen kunne ikke hentes sikkert/)
+  assert.doesNotMatch(r.view.text(), /Vægten/)
+})
+
 test('a server-confirmed today record from history blocks a duplicate readiness insert', t => {
   const f = fixture(t, { trackingData: { status: 'ready', complete: true, athleteId: athlete.id, today,
     readinessRows: [{ athlete_id: athlete.id, logged_date: today, ...scores }] } })

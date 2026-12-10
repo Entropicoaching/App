@@ -65,6 +65,7 @@ test('importMealDraft med gammel version afvises uden at parse eller aendre noge
   assert.equal(c.snapshot().error, null)
 })
 
+// 3828: efter 3718 er der kun én genforsøgsknap, Aktivér igen, som tjekker serveren før skrivning.
 test('mounted PortalPlan: kontroller igen, der bekraefter tabt aktivering, genlaeser aktivrapporten', async () => {
   const storage = memoryStorage(), c = editor(storage), f = syntheticTables({ lost: tableNames[2] })
   await saved(c)
@@ -94,11 +95,11 @@ test('mounted PortalPlan: kontroller igen, der bekraefter tabt aktivering, genla
     const details = host.querySelectorAll('details').find(n => n.querySelector('summary')?.textContent === 'Kostplan')
     await act(async () => { details.open = true; details.dispatch('toggle', { target: details }); await settle() })
     await act(async () => { click(button('Aktivér for atleten')); await settle() })
-    assert.ok(button('Kontrollér aktivering igen'))
+    assert.ok(button('Aktivér igen'))
     assert.ok(/afventer|uafklaret/.test(host.textContent))
     assert.ok(!/bekræftet aktiv kostplan/.test(host.textContent))
     const before = f.calls.length
-    await act(async () => { click(button('Kontrollér aktivering igen')); await settle() })
+    await act(async () => { click(button('Aktivér igen')); await settle() })
     assert.ok(/bekræftet aktiv kostplan/.test(host.textContent))
     assert.ok(!/afventer|uafklaret/.test(host.textContent))
     assert.ok(f.calls.length > before)
