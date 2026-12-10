@@ -33,6 +33,11 @@ function createExportLifetime(scope, isCurrent = alwaysCurrent) {
   })
 }
 
+// 3820: printet nævner tilberedning, så rå og kogt af samme vare ikke ligner hinanden.
+export const shoppingPrintItems = shopping => shopping.items.filter(item => item.netPurchase > 0)
+  .map(item => ({ name: item.name,
+    text: `${item.name}: ${number(item.netPurchase)} ${item.unit}${item.preparation ? `, ${item.preparation}` : ''}` }))
+
 function ShoppingExport({ snapshot, context, clipboard, isCurrent }) {
   const text = formatShoppingSnapshot(snapshot)
   const lifetime = useMemo(() => createExportLifetime({ context, text, clipboard }, isCurrent), [context, text, clipboard, isCurrent])
@@ -62,8 +67,7 @@ function ShoppingExport({ snapshot, context, clipboard, isCurrent }) {
     const { shopping, week } = snapshot
     const ok = !shopping.error && printShoppingList({ title: 'Ugens indkøbsliste',
       subtitle: [`Ugen fra ${week}.`, shoppingIncompleteWarning(shopping)].filter(Boolean).join(' '),
-      items: shopping.items.filter(item => item.netPurchase > 0)
-        .map(item => ({ name: item.name, text: `${item.name}: ${number(item.netPurchase)} ${item.unit}` })) })
+      items: shoppingPrintItems(shopping) })
     setResult({ lifetime, status: ok ? 'printed' : 'print-failed' })
   }
   return h('div', null,

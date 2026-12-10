@@ -53,10 +53,14 @@ export function KostTrackerHost({ session, screen, weight }) {
 
 // Independent read-only shopping state; the normal tracker remains mounted.
 // 1899: indkøb ligger i laget "Vis detaljer" sammen med resten af detaljerne.
+// 3820: indkøbsvinduet starter i dag (appens currentDay), ikke på den viste kostdato.
+export function indkoebIdag({ currentDay, date }) {
+  try { return (typeof currentDay === 'function' && currentDay()) || date } catch { return date }
+}
 function KostShoppingFrame(props) {
   return createElement('div', null,
     createElement(KostDayFrame, { ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
-      today: props.date, client: props.client, currentDay: props.currentDay }) }))
+      today: indkoebIdag(props), client: props.client, currentDay: props.currentDay }) }))
 }
 
 // React-ramme om én atlet/dag. Vægtopdateringer erstatter ikke dagssessionen.
