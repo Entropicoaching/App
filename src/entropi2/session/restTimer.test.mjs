@@ -64,7 +64,7 @@ for (const [prescription, expected] of [
       assert.equal(f.rest().querySelector('[role="status"]').getAttribute('aria-live'), 'polite')
       if (prescription.restSeconds === 'bad' || prescription.restSeconds === -1)
         assert.match(f.rest().textContent, /kan ikke læses.*standardpause/)
-      for (const label of ['Pause', 'Start pausen forfra', '+30 s']) {
+      for (const label of ['Stop uret', 'Start pausen forfra', '+30 sekunder']) {
         const control = button(f.rest(), label)
         assert.equal(control.tagName, 'button'); assert.equal(control.getAttribute('type'), 'button')
       }
@@ -78,21 +78,21 @@ test('pause/resume, repeated extension, reset and next confirmation preserve fra
   try {
     f.view.controller.start(); await f.save()
     f.advance(10500)
-    const pause = button(f.rest(), 'Pause'); pause.focus(); pause.click()
+    const pause = button(f.rest(), 'Stop uret'); pause.focus(); pause.click()
     assert.match(f.rest().textContent, /0:50/); assert.equal(f.timers.size, 0)
     f.advance(90000); f.view.update()
     assert.equal(f.root.ownerDocument.activeElement, pause)
     assert.match(f.rest().textContent, /0:50/)
-    button(f.rest(), '+30 s').click(); button(f.rest(), '+30 s').click()
+    button(f.rest(), '+30 sekunder').click(); button(f.rest(), '+30 sekunder').click()
     assert.match(f.rest().textContent, /1:50/); assert.equal(f.timers.size, 0)
-    button(f.rest(), 'Fortsæt').click(); f.advance(109499)
+    button(f.rest(), 'Start uret igen').click(); f.advance(109499)
     assert.match(f.rest().textContent, /0:01/)
     f.advance(1); assert.match(f.rest().textContent, /0:00/); assert.equal(f.timers.size, 0)
-    button(f.rest(), '+30 s').click(); assert.match(f.rest().textContent, /0:30/)
+    button(f.rest(), '+30 sekunder').click(); assert.match(f.rest().textContent, /0:30/)
     f.advance(5000); button(f.rest(), 'Start pausen forfra').click()
     assert.match(f.rest().textContent, /1:00/)
-    button(f.rest(), 'Pause').click(); await f.save()
-    assert.match(f.rest().textContent, /1:00/); assert.ok(button(f.rest(), 'Pause'))
+    button(f.rest(), 'Stop uret').click(); await f.save()
+    assert.match(f.rest().textContent, /1:00/); assert.ok(button(f.rest(), 'Stop uret'))
     assert.equal(f.timers.size, 1)
   } finally { f.view.dispose() }
 })
@@ -199,7 +199,7 @@ test('390px structural CSS contract, reduced motion, keyboard trap and stable ti
     assert.match(css, /prefers-reduced-motion:reduce/); assert.match(css, /animation:none;transition:none/)
     // 390px viewport minus existing frame padding leaves 350px; each target can wrap.
     assert.ok(390 - 2 * 20 >= 44)
-    const choice = button(f.rest(), '+30 s'); choice.focus(); f.view.update(); f.advance(1000)
+    const choice = button(f.rest(), '+30 sekunder'); choice.focus(); f.view.update(); f.advance(1000)
     assert.equal(f.root.ownerDocument.activeElement, choice)
     const dialog = f.root.querySelector('dialog'), close = button(f.root, 'Luk pas')
     const last = f.root.querySelector('[data-detail="history"]').querySelector('summary')

@@ -49,14 +49,14 @@ export function createRestTimer(doc, clock = globalThis) {
     b.addEventListener('click', () => { if (active()) { run(); refresh() } })
     controls.append(b); return b
   }
-  const pause = action('Pause', () => {
+  const pause = action('Stop uret', () => {
     if (paused == null) paused = left()
     else { deadline = now() + paused; paused = null }
   })
   const reset = action('Start pausen forfra', () => {
     deadline = now() + duration * 1000; paused = null; signalled = false
   })
-  const extend = action('+30 s', () => {
+  const extend = action('+30 sekunder', () => {
     if (paused != null) paused += 30000
     else deadline = now() + left() + 30000
     signalled = false
@@ -74,10 +74,10 @@ export function createRestTimer(doc, clock = globalThis) {
     if (!active()) { stop(); return }
     const seconds = Math.ceil(left() / 1000)
     timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-    pause.textContent = paused == null ? 'Pause' : 'Fortsæt'
+    pause.textContent = paused == null ? 'Stop uret' : 'Start uret igen'
     pause.disabled = seconds === 0
     const message = seconds === 0 ? 'Pausen er slut. Fortsæt, når du er klar.'
-      : paused != null ? 'Pause-uret er sat på pause.' : ''
+      : paused != null ? 'Uret står stille. Tryk Start uret igen, når du er klar.' : ''
     if (status.textContent !== message) status.textContent = message
     if (!seconds) {
       stop()
