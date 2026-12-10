@@ -20,6 +20,21 @@ import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressi
 let kopiererUge = false
 // 3592: pas fra en fejlet "Kopiér pas", som ikke kunne slettes igen; nøgle kildepas>måluge.
 const halvtKopieretPas = new Map()
+// 3700/3729: én fælles spærre for tilføj og kopiér i programeditoren. Nøglen er
+// målets id (atlet for uger, uge for pas, pas for øvelser; uuid'er falder ikke
+// sammen på tværs af tabeller); to tryk før svaret gav dobbelte rækker.
+// Spærren slippes først efter genindlæsningen, så næste tryk regner ugenummer og
+// orden ud fra de rækker, der faktisk står.
+const igangvaerende = new Set()
+async function enGangAdGangen(noegle, handling) {
+  if (igangvaerende.has(noegle)) return false
+  igangvaerende.add(noegle)
+  try {
+    return await handling()
+  } finally {
+    igangvaerende.delete(noegle)
+  }
+}
 
 export function lavProgramHandlinger({
   coachTabCleanup = false, askConfirm, athleteLogs, athletes, blockPlan, calendarWeeks, exerciseForm,
@@ -249,7 +264,11 @@ export function lavProgramHandlinger({
     return null
   }
 
-  async function addWeek() {
+  function addWeek() {
+    return enGangAdGangen(selectedAthlete.id, addWeekEnGang)
+  }
+
+  async function addWeekEnGang() {
     const nextNum = weeks.length > 0 ? Math.max(...weeks.map(w => w.week_number)) + 1 : 1
     const weekNumber = String(weekForm.week_number ?? '').trim() ? gyldigtUgenummer(weekForm.week_number) : nextNum
     if (weekNumber == null) return false
@@ -266,7 +285,7 @@ export function lavProgramHandlinger({
     // 3097: den nye uge åbner selv, så coachen kan tilføje træning uden et ekstra tryk.
     if (ny?.id) setOpenWeekId(ny.id)
     setWeekForm({ week_number: '', block_name: '', coach_note: '', block_description: '', start_date: '' })
-    fetchWeeks(selectedAthlete.id)
+    await fetchWeeks(selectedAthlete.id)
   }
 
   async function updateWeek(weekId) {
@@ -286,8 +305,12 @@ export function lavProgramHandlinger({
 
   // Genererer tomme uger ud fra blockPlan for en atlet. Default = den valgte atlet
   // (Program-fanen), men kan kaldes med en athleteId fra kalenderen.
-  async function generateWeeksFromPlan(athleteId = selectedAthlete?.id) {
+  function generateWeeksFromPlan(athleteId = selectedAthlete?.id) {
     if (!athleteId || !planStartDate || !blockPlan.length) return
+    return enGangAdGangen(athleteId, () => generateWeeksFromPlanEnGang(athleteId))
+  }
+
+  async function generateWeeksFromPlanEnGang(athleteId) {
     // Find atletens eksisterende uger fra den rigtige kilde (Program-fane vs kalender).
     const existing = athleteId === selectedAthlete?.id ? weeks : (calendarWeeks[athleteId] || [])
     const nextNum = existing.length > 0 ? Math.max(...existing.map(w => w.week_number)) + 1 : 1
@@ -316,7 +339,7 @@ export function lavProgramHandlinger({
     await supabase.from('weeks').insert(rows)
     setShowBlockPlanner(false)
     setCalBlockAthlete(null)
-    if (athleteId === selectedAthlete?.id) fetchWeeks(athleteId)
+    if (athleteId === selectedAthlete?.id) await fetchWeeks(athleteId)
     await fetchCalendarWeeks(athletes.map(a => a.id))
     fetchAthleteWeekSummaries(athletes.map(a => a.id))
   }
@@ -392,7 +415,11 @@ export function lavProgramHandlinger({
     })
   }
 
-  async function addSession(weekId) {
+  function addSession(weekId) {
+    return enGangAdGangen(weekId, () => addSessionEnGang(weekId))
+  }
+
+  async function addSessionEnGang(weekId) {
     const week = weeks.find(w => w.id === weekId)
     const nextOrder = (week?.sessions || []).reduce((max, s) => Math.max(max, s.session_order ?? -1), -1) + 1
     const { data: ny, error } = await supabase.from('sessions').insert({
@@ -406,7 +433,7 @@ export function lavProgramHandlinger({
     // 3101: den nye træning åbner selv, så coachen kan tilføje øvelse uden et ekstra tryk.
     if (ny?.id) setOpenSessionId?.(ny.id)
     setSessionForm({ title: '', weekday: null })
-    fetchWeeks(selectedAthlete.id)
+    await fetchWeeks(selectedAthlete.id)
   }
 
   async function updateSession(sessionId) {
@@ -460,7 +487,11 @@ export function lavProgramHandlinger({
     fetchWeeks(selectedAthlete.id)
   }
 
-  async function copySessionToWeek(session, targetWeekId) {
+  function copySessionToWeek(session, targetWeekId) {
+    return enGangAdGangen(targetWeekId, () => copySessionToWeekEnGang(session, targetWeekId))
+  }
+
+  async function copySessionToWeekEnGang(session, targetWeekId) {
     // 3592: øvelserne skrives i én indsættelse (alt eller intet). Fejler den, slettes det nye pas igen.
     // Kan det ikke slettes, huskes det, og næste forsøg genbruger det i stedet for at lave et pas mere.
     const targetWeek = weeks.find(w => w.id === targetWeekId)
@@ -504,10 +535,14 @@ export function lavProgramHandlinger({
       return
     }
     setCopyingSession(null)
-    fetchWeeks(selectedAthlete.id)
+    await fetchWeeks(selectedAthlete.id)
   }
 
-  async function copyExerciseToSession(ex, targetSessionId) {
+  function copyExerciseToSession(ex, targetSessionId) {
+    return enGangAdGangen(targetSessionId, () => copyExerciseToSessionEnGang(ex, targetSessionId))
+  }
+
+  async function copyExerciseToSessionEnGang(ex, targetSessionId) {
     const targetSession = weeks.flatMap(w => w.sessions || []).find(s => s.id === targetSessionId)
     const nextOrder = targetSession?.exercises?.length || 0
     const { error } = await supabase.from('exercises').insert({
@@ -522,7 +557,7 @@ export function lavProgramHandlinger({
     })
     if (error) { visSkrivefejl('Øvelsen', error); return }
     setCopyingExercise(null)
-    fetchWeeks(selectedAthlete.id)
+    await fetchWeeks(selectedAthlete.id)
   }
 
 
@@ -603,7 +638,11 @@ export function lavProgramHandlinger({
     return { intensityPrefix: 'Fri tekst', intensity: stored }
   }
 
-  async function addExercise(sessionId, { next = false } = {}) {
+  function addExercise(sessionId, { next = false } = {}) {
+    return enGangAdGangen(sessionId, () => addExerciseEnGang(sessionId, next))
+  }
+
+  async function addExerciseEnGang(sessionId, next) {
     const week = weeks.find(w => w.sessions?.some(s => s.id === sessionId))
     const session = week?.sessions?.find(s => s.id === sessionId)
     const nextOrder = (session?.exercises || []).reduce((max, e) => Math.max(max, e.exercise_order ?? -1), -1) + 1
@@ -620,7 +659,7 @@ export function lavProgramHandlinger({
     // "Tilføj og næste" lader formularen stå åben i samme pas, tom.
     if (!next) setAddingExercise(null)
     setExerciseForm({ name: '', sets: '', reps: '', intensity: '', intensityPrefix: 'RPE', note: '' })
-    fetchWeeks(selectedAthlete.id)
+    await fetchWeeks(selectedAthlete.id)
     return true
   }
 
@@ -811,11 +850,14 @@ export function lavProgramHandlinger({
   async function applyWeekDateFill() {
     if (!weekDateFill?.rows?.length) { setWeekDateFill(null); return }
     setWeekDateFill(current => ({ ...current, saving: true }))
-    await Promise.all(weekDateFill.rows.map(row =>
+    const svar = await Promise.all(weekDateFill.rows.map(row =>
       supabase.from('weeks').update({ start_date: row.start_date }).eq('id', row.id)
     ))
     setWeekDateFill(null)
     fetchWeeks(selectedAthlete.id)
+    // 3700: en afvist skrivning hed før "N uger fik en dato"; genindlæsningen viser, hvad der står.
+    const fejl = svar.find(r => r?.error)?.error
+    if (fejl) { visSkrivefejl('Datoerne', fejl); return }
     showFlash(`${weekDateFill.rows.length} uge${weekDateFill.rows.length !== 1 ? 'r' : ''} fik en dato`, 'success')
   }
 
