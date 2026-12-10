@@ -37,7 +37,7 @@ test('skjult: uret og pauselinjen er skjult, men pausen koerer og saettet er reg
   f.p.restTimerHidden = false; f.view.update()
   assert.equal(f.root.querySelector('.e2-rest').hidden, false)
   assert.ok(f.timers.size >= 1, 'pausen blev registreret, mens uret var skjult, og taeller nu')
-  assert.match(f.root.querySelector('.e2-rest').textContent, /Efter Løft A/)
+  assert.match(f.root.querySelector('.e2-rest').textContent, /Standardpause 1:30 .din coach har ikke sat en pause/)
   assert.match(f.root.querySelector('.e2-rest [role="timer"]').textContent, /^\d+:\d\d$/)
   assert.equal(f.calls.length, 1)
 })
