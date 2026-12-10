@@ -54,13 +54,13 @@ test('deling: atletens prik får samtalens tal og læste videoer straks, også f
   assert.deepEqual(h.calls, [0])
 })
 
-test('deling: coachens indbakke får kun besked, når tallet ændrer sig efter åbning', () => {
+test('deling: coachens indbakke får besked ved åbning og ved hver ændring (ordre 3679)', () => {
   const h = host()
   const first = { role: 'coach', athleteId: 'atlet-1', messages: 2, videos: 0, readVideoIds: [] }
   shareUnread({}, first, null, h.target)
-  assert.deepEqual(h.events, [])
+  assert.deepEqual(h.events, [[CONVERSATION_UNREAD_EVENT, first]])
   const next = { ...first, messages: 1 }
   shareUnread({}, next, first, h.target)
-  assert.deepEqual(h.events, [[CONVERSATION_UNREAD_EVENT, next]])
+  assert.deepEqual(h.events, [[CONVERSATION_UNREAD_EVENT, first], [CONVERSATION_UNREAD_EVENT, next]])
   assert.deepEqual(h.calls, [])
 })

@@ -36,7 +36,9 @@ export function seenSharedVideos(analyses, summary, now = new Date().toISOString
 }
 
 // Atlet: værtens egne setters (fanens prik). Coach: en begivenhed, som coachens
-// indbakke lytter efter; den første opgørelse ved åbning sendes ikke, kun ændringer.
+// indbakke lytter efter. Ordre 3679: også den første opgørelse ved åbning sendes,
+// ellers står Hjems tal gammelt til næste hentning (60 s eller fokus).
+// previous bruges ikke længere, men parameteren bliver for kalderne.
 export function shareUnread(entry, summary, previous, target = globalThis.window) {
   if (!summary) return
   if (summary.role === 'athlete' && entry?.athlete?.id === summary.athleteId) {
@@ -46,6 +48,6 @@ export function shareUnread(entry, summary, previous, target = globalThis.window
     noteReadVideos(summary.athleteId, summary.readVideoIds)
     entry.setSharedVideoAnalyses?.(prev => seenSharedVideos(prev, summary))
   }
-  if (summary.role === 'coach' && previous && typeof target?.dispatchEvent === 'function')
+  if (summary.role === 'coach' && typeof target?.dispatchEvent === 'function')
     target.dispatchEvent(new CustomEvent(CONVERSATION_UNREAD_EVENT, { detail: summary }))
 }
