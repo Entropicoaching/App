@@ -88,6 +88,8 @@ test('closed summary follows actual controller/projection for unavailable, faile
   const unavailable = '0 registreret · 0 tilbage · 6 ikke bekræftet'
   const cases = [
     ['empty', {}, remaining],
+    // 3710: ugens exercise_id afgør ugen, ikke datoen, så et sæt før startdatoen tæller.
+    ['before start date', { exerciseLogs: [row('visible-a', 1, { logged_at: '2026-10-27T10:00:00Z' })] }, '1 registreret · 5 tilbage'],
     ['duplicate confirmed', { exerciseLogs: [row('visible-a', 1), row('visible-a', 1)] }, '1 registreret · 5 tilbage'],
     ['saved skip', { exerciseLogs: [row('visible-a', 1, { skipped: true })] }, '0 registreret · 1 sprunget over · 5 tilbage'],
     ['conflicting duplicates', { exerciseLogs: [row('visible-a', 1), row('visible-a', 1, { skipped: true })] }, uncertain],
@@ -102,7 +104,7 @@ test('closed summary follows actual controller/projection for unavailable, faile
     ['undated', { exerciseLogs: [row('visible-a', 1, { logged_at: undefined })] }, remaining],
     ...[{ athlete_id: 'foreign' }, { session_id: 'foreign' }, { week_id: 'foreign' }, { program_id: 'foreign' },
       { exercises: { session_id: 'foreign' } }, { exercise_id: 'foreign' }, { set_number: 99 },
-      { logged_at: '2026-10-27T10:00:00Z' }, { logged_at: '2026-11-04T10:00:00Z' }]
+      { logged_at: '2026-11-04T10:00:00Z' }]
       .map(extra => [JSON.stringify(extra), { exerciseLogs: [row('visible-a', 1, extra)] }, remaining]),
   ]
   for (const [label, extras, expected] of cases) {

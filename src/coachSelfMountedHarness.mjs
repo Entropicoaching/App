@@ -20,7 +20,8 @@ export async function setup(t, App,{legacy=null,strict=true,cached=false,pauseRo
  Object.assign(fixture,{captured:{},calls:[],rows:[{...dual,onboarding_completed_at:'2026-01-01'},foreign],authSession:session,role:'coach',pauseRole,roleError,queue:null,cleanNav:true,pendingSession,athleteRead:null})
  const root=createRoot(host)
  t.after(async()=>{try{await act(async()=>root.unmount())}finally{for(const[k,d]of originals){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}t.mock.timers.reset()}})
- const settle=async()=>act(async()=>{for(let i=0;i<8;i++){for(const[k,v]of [...timers])if(v.ms===0){timers.delete(k);v.fn()}await tick()}})
+ // 3885: 25 ms er ventetiden i laesninger.js (3106) på værtens atlet; uden den står sætloggen i 'Henter dine sæt' og Start er låst (3596).
+ const settle=async()=>act(async()=>{for(let i=0;i<8;i++){for(const[k,v]of [...timers])if(v.ms===0||v.ms===25){timers.delete(k);v.fn()}await tick()}})
  const click=async n=>{assert.ok(n,'Expected mounted action: '+host.textContent);await act(async()=>{host.dispatch('click',{type:'click',target:n,button:0,bubbles:true,stopPropagation(){}});await tick()});await settle()}
  const button=label=>host.querySelectorAll('button').find(n=>n.textContent.trim().endsWith(label))
  const choose=()=>[...host.querySelectorAll('button'),...host.querySelectorAll('div')].find(n=>n.textContent===dual.name)

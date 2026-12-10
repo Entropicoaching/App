@@ -46,7 +46,10 @@ export function markOncePerVersion(write) {
     const key = typeof revision === 'string' && revision ? revision : ''
     if (done.has(key)) return false
     done.add(key)
-    void write()
+    // 3497: ved fejl eller written 0 låses op, så næste visning prøver igen.
+    const unlock = () => { done.delete(key) }
+    const result = write()
+    if (typeof result?.then === 'function') result.then(r => { if (!(r?.written > 0)) unlock() }, unlock)
     return true
   }
 }
