@@ -539,3 +539,19 @@ test('Kost i dag: rolig pladsholder, mens dagen og planen hentes, og tallet før
   assert.match(klar, /I dag 0 af 2.600 kcal/)
   assert.match(vis(log, { phase: 'load-error', message: 'x' }), /I dag 0 af 2.600 kcal/)
 })
+
+// 3552 (3520 TJEK fund 5): et dobbelt tryk på Fortryd efter Fjern kaster ikke og sætter kun rækken tilbage én gang.
+test('Kost i dag: Fortryd efter Fjern uden gemt række gør intet og kaster ikke', async t => {
+  const r = await mount(t, { extraRows: [{ ...meal(date, 'Syntetisk snack', 300, 12), id: 'i-dag-1' }] })
+  await r.press(r.labelled('Fjern måltid: Syntetisk snack'))
+  const onClick = propsOf(button(r.card(), 'Fortryd')).onClick
+  let andet
+  await act(async () => {
+    const foerste = onClick()
+    andet = onClick()
+    await Promise.all([foerste, andet])
+    for (let i = 0; i < 12; i++) await tick()
+  })
+  assert.equal(await andet, undefined)
+  assert.deepEqual(r.f.rows.filter(row => row.date === date).map(row => row.meal), ['Syntetisk snack'], 'kun én række sat tilbage')
+})
