@@ -4,7 +4,7 @@
 import { createElement as h, useState } from 'react'
 import { isEgetEnkelValg, setEnkelVisning, coachensEnkelValg } from '../../enkelVisning.js'
 
-export function EnkelVisningValg({ athleteId, athlete, storage, style } = {}) {
+export function EnkelVisningValg({ athleteId, athlete, storage, style, onChange } = {}) {
   const id = athlete?.id ?? athleteId
   const coach = coachensEnkelValg(athlete)
   const [eget, setEget] = useState(() => isEgetEnkelValg(id, storage))
@@ -16,7 +16,7 @@ export function EnkelVisningValg({ athleteId, athlete, storage, style } = {}) {
     const next = !eget
     const gemt = setEnkelVisning(id, next, storage)
     setFejl(!gemt)
-    if (gemt) setEget(next)
+    if (gemt) { setEget(next); onChange?.(next) }
   }
   return h('div', { role: 'group', 'aria-label': 'Enkel visning', 'data-enkel-visning-valg': '', style: { marginTop: 12, ...style } },
     h('p', { style: { margin: '0 0 6px', fontSize: 13, color: 'var(--e-tekst2)' } }, 'Enkel visning'),
