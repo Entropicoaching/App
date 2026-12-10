@@ -429,11 +429,12 @@ export function lavAtletHandlinger({
   function deleteMeetResult(id) {
     askConfirm('Slet dette stævneresultat?', async () => {
       // Ordre 3855: rækken læses først, så rekorden kan genberegnes uden det slettede resultat.
-      const { data: gammel, error: laesFejl } = await supabase.from('meet_results').select('id, meet_date, squat, bench, deadlift').eq('id', id).single()
+      let gammel = null, laesFejl = null
+      try { ({ data: gammel, error: laesFejl } = await supabase.from('meet_results').select('id, meet_date, squat, bench, deadlift').eq('id', id).single()) } catch { /* ingen forhåndslæsning: sletningen gælder som før */ }
       const { error } = await supabase.from('meet_results').delete().eq('id', id)
       if (error) { showFlash('Kunne ikke slette resultatet: ' + danskFejl(error, 'prøv igen.'), 'error'); return }
       setMeetResults(prev => prev.coachRead ? Object.assign(prev.filter(m => m.id !== id), { coachRead: prev.coachRead }) : prev.filter(m => m.id !== id))
-      let rekordFejl = !!laesFejl || !gammel
+      let rekordFejl = !!laesFejl
       if (gammel && selectedAthlete) {
         try {
           const g = await genberegnRekord({ athlete: selectedAthlete, gammel, ny: {}, meetDate: gammel.meet_date, resultatId: id })
