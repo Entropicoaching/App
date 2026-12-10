@@ -321,6 +321,11 @@ export function lavProgramHandlinger({
     // Find atletens eksisterende uger fra den rigtige kilde (Program-fane vs kalender).
     const existing = athleteId === selectedAthlete?.id ? weeks : (calendarWeeks[athleteId] || [])
     const nextNum = existing.length > 0 ? Math.max(...existing.map(w => w.week_number)) + 1 : 1
+    const antalUger = blockPlan.reduce((sum, block) => sum + (Number(block.weeks) || 1), 0)
+    if (!Number.isSafeInteger(nextNum) || !Number.isSafeInteger(antalUger) || nextNum + antalUger - 1 > 2147483647) {
+      showFlash('Ugenummeret skal være et helt tal fra 1 til 2147483647. Der blev ikke oprettet uger.', 'error')
+      return
+    }
     const rows = []
     let weekNum = nextNum
     let currentDate = addCalendarDays(planStartDate, 0)
