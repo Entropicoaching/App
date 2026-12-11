@@ -18,9 +18,9 @@ const appClient = async () => (await import('../../supabase.js')).supabase
 // Varigt signal på Hjem (ingen toast); intet nyt vises, før serveren har sagt, at ugen ikke er sendt.
 export default function HomeCheckinAabner(props = {}) {
   const now = typeof props.getNow === 'function' ? props.getNow() : props.now ?? new Date()
-  const scope = homeCheckInScope({ enabled: true, athleteId: props.athlete?.id, now, onHoliday: props.onHoliday })
+  const scope = homeCheckInScope({ enabled: true, athleteId: props.athlete?.id, now, onHoliday: props.onHoliday, allWeeks: props.allWeeks })
   if (!scope) return null
-  // Ny kalenderuge giver nyt kort uden gammel tilstand.
+  // Ny programuge (ordre 3856; uden programuge kalenderuge) giver nyt kort uden gammel tilstand.
   return h(UgensCheckin, { key: scope.key, ...props, now, today: scope.today, weekStart: scope.weekStart })
 }
 
