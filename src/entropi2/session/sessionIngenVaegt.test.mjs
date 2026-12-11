@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mountSession } from './sessionView.mjs'
 import { dom } from './a11y-dom.mjs'
+import { NO_WEIGHT_LINE } from './planIntensity.mjs'
 import { quickSetFixture } from './sessionQuickSetFixture.mjs'
 
 const TEKST = 'Ingen vægt i planen. Vælg selv vægten.'
@@ -20,14 +21,14 @@ function setup(t, exercise) {
 
 const planIn = root => root.querySelectorAll('section').find(n => n.getAttribute('aria-label') === 'Planlagt belastning')
 
-test('øvelse uden planlagt vægt eller med 0 kg siger "Vælg selv vægten" uden for planlinjen', t => {
+test('øvelse uden planlagt vægt eller med 0 kg viser kun én tekst om det, ikke i planlinjen (3850s tekst vinder)', t => {
   for (const w of [null, undefined, '', 0, '0']) {
     const f = setup(t, { recommended_weight: w })
     const plan = planIn(f.root)
-    const linjer = plan.querySelectorAll('p').filter(n => n.textContent === TEKST)
-    assert.equal(linjer.length, 1, `vægt ${String(w)}`)
-    assert.ok(linjer[0].matches('.muted'))
-    assert.ok(!linjer[0].matches('.plan'))
+    assert.ok(!plan.textContent.includes(TEKST), 'vægt ' + String(w))
+    assert.ok(!f.root.textContent.includes(TEKST))
+    assert.equal(f.root.querySelectorAll('[data-no-plan-weight]').length, 1)
+    assert.ok(f.root.textContent.includes(NO_WEIGHT_LINE))
   }
 })
 

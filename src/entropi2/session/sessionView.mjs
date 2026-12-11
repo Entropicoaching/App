@@ -10,7 +10,6 @@ import { bindDialog, watchRest } from './sessionDom.mjs'
 import { sessionStyle } from './sessionStyle.mjs'
 import { lastSetLine, lastWeightByName } from './sessionHistory.mjs'
 import { intensityLine, NO_WEIGHT_LINE } from './planIntensity.mjs'
-import { plannedWeight } from '../u6/planWeight.mjs'
 import { sessionForslag } from './sessionForslag.mjs'
 import { sessionSummary } from './sessionSummary.mjs'
 import { sessionComparisons } from './sessionComparison.mjs'
@@ -314,7 +313,6 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         given(ex.recommended_weight) ? `${planKg(ex.recommended_weight)} kg` : null,
         given(ex.intensity) ? intensityLine(ex.intensity) : null].filter(Boolean)
       if (prescription.length) plan.append(el('p', prescription.join(' · '), { class: 'plan' }))
-      if (plannedWeight(ex) == null) plan.append(el('p', 'Ingen vægt i planen. Vælg selv vægten.', { class: 'muted' }))
       body.append(plan)
       const tempo = mountTempoView(plan, { enabled: true, ...sessionPrescription(ex), compact: true })
       cleanBlocks.push(() => tempo.dispose())
