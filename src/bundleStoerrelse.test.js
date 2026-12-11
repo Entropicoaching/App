@@ -51,6 +51,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3892p: samlet-3892p (3885 og 3887, 3857 til 3868 oven paa 3852p) maaltes til 1050977; tallet haeves 1000000 -> 1001000 (maalt/1,05 rundet op).
 // ORDRE 3874: RPE og RIR i ord i den enkle uges planlinje (ca. 0,6 kB kode); samlet gzip maaltes til 1044801, tallet haeves 995000 -> 996000 (+0,1 %).
 // ORDRE 3854: tre kostdomme (startdato-afvisning, Købt nulstilles, plan mod mål) maaltes til 1044820; tallet haeves 995000 -> 995500 (+0,05 %).
+// ORDRE 3855: rekordgenberegning og Hent igen-status; samlet maalt 1045611; tallet haeves 995000 -> 996000 (maalt/1,05 rundet op).
 const TAL = { samletGzipJs: 1001000, dashboardGzip: 157000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
