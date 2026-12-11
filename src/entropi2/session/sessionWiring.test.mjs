@@ -125,9 +125,9 @@ test('missing and malformed prescriptions, zero work weight and calculator error
         assert.match(plan.textContent, /Planlagt pause kan ikke vises/)
       } else assert.equal(plan === null, true)
       openPlates(t.root)
-      assert.match(detail(t.root, 'plates').textContent, props.tempo ? /Angiv en gyldig/ : /under stangens/)
+      assert.match(detail(t.root, 'plates').textContent, props.tempo ? /Skriv hvor mange kg/ : /under stangens/)
       const input = detail(t.root, 'plates').querySelector('input'); input.value = ''; input.dispatch('input')
-      assert.match(detail(t.root, 'plates').textContent, /Angiv en gyldig/)
+      assert.match(detail(t.root, 'plates').textContent, /Skriv hvor mange kg/)
       assert.equal(t.calls, 0)
     } finally { t.view.dispose() }
   }

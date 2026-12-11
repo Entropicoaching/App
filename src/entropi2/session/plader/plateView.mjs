@@ -32,7 +32,7 @@ export function mountPlateCalculator(root, { weight = '', barWeightKg = 20 } = {
     list.replaceChildren()
     input.setAttribute('aria-invalid', String(result.status === 'invalid'))
     if (result.status === 'invalid') {
-      status.textContent = 'Angiv en gyldig, ikke-negativ vægt og vælg en stang på 20 eller 15 kg.'
+      status.textContent = 'Skriv hvor mange kg der skal på stangen i alt, for eksempel 100. Vælg også en stang på 20 eller 15 kg.'
       return
     }
     status.textContent = result.status === 'below-bar'
