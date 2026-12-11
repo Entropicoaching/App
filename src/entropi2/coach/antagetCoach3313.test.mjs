@@ -99,7 +99,7 @@ test('historik: passet vises som antaget uden e1RM og uden for kurven', () => {
   assert.equal(antaget.antaget, true); assert.equal(antaget.e1rm, null)
   assert.ok(!rigtigt.antaget); close(rigtigt.e1rm, e1(100, 5))
   assert.deepEqual(m.curve.map(c => c.day), ['2026-10-28'])
-  assert.match(text(exerciseHistoryContent(h, historyInput())), /140 kg × 5.*antaget/)
+  assert.match(text(exerciseHistoryContent(h, historyInput())), /140 kg × 5.*gemt med Pas lavet/)
 })
 
 test('historik: kun antagne sæt giver ingen kurve og ingen fejl', () => {
