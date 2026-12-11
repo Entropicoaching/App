@@ -14,10 +14,10 @@ export function createSessionFeeling(doc, options = {}) {
   let draft = { ...value }
   const box = el('fieldset', null, { class: 'card', 'data-e2-session-feeling': '' })
   box.append(el('legend', 'Hvordan var passet? (valgfrit)'), el('p',
-    'Lokal kladde. Vurderingen kan ikke gemmes sammen med sættene og sendes ikke til din coach.', { class: 'hint' }))
+    'Kun til dig selv. Svaret bliver på telefonen og sendes ikke til din coach.', { class: 'hint' }))
   const fields = el('div', null, { class: 'fields' })
   for (const [name, title, choices] of [
-    ['rpe', 'Samlet RPE (0 = ingen anstrengelse, 10 = maksimal)',
+    ['rpe', 'Hvor hårdt var hele passet? (RPE 0 til 10, hvor 10 er det hårdeste, du kan)',
       Array.from({ length: 21 }, (_, i) => [i / 2, String(i / 2).replace('.', ',')])],
     ['energy', 'Energi efter passet', ENERGY_LEVELS.map((text, i) => [i + 1, `${i + 1} – ${text}`])],
   ]) {

@@ -16,9 +16,9 @@ export function sessionFeeling(input) {
   const draft = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
   const errors = {}, value = { rpe: null, energy: null, note: '' }
   const rpe = number(draft.rpe), energy = number(draft.energy)
-  if (missing(draft.rpe)) errors.rpe = 'Vælg samlet RPE for passet.'
+  if (missing(draft.rpe)) errors.rpe = 'Vælg hvor hårdt hele passet var.'
   else if (!Number.isFinite(rpe) || rpe < 0 || rpe > 10 || !Number.isInteger(rpe * 2)) {
-    errors.rpe = 'Brug RPE fra 0 til 10 i halve trin.'
+    errors.rpe = 'Vælg et tal fra 0 til 10 (halve tal er tilladt).'
   } else value.rpe = rpe
   if (missing(draft.energy)) errors.energy = 'Vælg din energi efter passet.'
   else if (!Number.isInteger(energy) || energy < 1 || energy > 5) {
