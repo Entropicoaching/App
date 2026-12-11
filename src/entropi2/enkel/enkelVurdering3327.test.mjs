@@ -121,3 +121,14 @@ test('3327: Hjem og Program bruger den eksisterende skriver, ingen ny skrivning'
   const linje = readFileSync(new URL('./enkelVurdering.mjs', import.meta.url), 'utf8')
   assert.doesNotMatch(linje, /supabase|\.from\(|\.update\(/)
 })
+
+test('3882: skalaen 1 til 5 forklares i ord ved knapperne', () => {
+  glemVurderinger()
+  const ctl = lavVurdering({ vurder: () => true })
+  const html = renderToStaticMarkup(h(VurderingLinje, { ctl, session: uge.sessions[0] }))
+  assert.match(html, /meget tungt/)
+  assert.match(html, /rigtig godt/)
+  assert.match(html, /aria-label="1 af 5, meget tungt"/)
+  assert.match(html, /aria-label="5 af 5, rigtig godt"/)
+  assert.match(html, /aria-label="3 af 5"/)
+})

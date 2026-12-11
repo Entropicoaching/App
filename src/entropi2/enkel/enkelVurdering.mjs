@@ -57,9 +57,10 @@ export function VurderingLinje({ ctl, session }) {
   const gemmer = t.status === 'gemmer'
   return h('div', { 'data-enkel-vurdering': session.id, style: { marginTop: 12 } },
     h('p', { id: `enkel-vurdering-${session.id}`, style: { ...s.text, margin: '0 0 8px', color: '#edeae2' } }, 'Hvordan gik det?'),
+    h('p', { style: { ...s.text, margin: '0 0 8px' } }, '1 = meget tungt, 5 = rigtig godt'),
     h('div', { role: 'group', 'aria-labelledby': `enkel-vurdering-${session.id}`, style: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 } },
       ...[1, 2, 3, 4, 5].map(v => h('button', { key: v, type: 'button', 'data-enkel-vurdering-tal': v, disabled: gemmer,
-        'aria-pressed': t.rating === v ? 'true' : 'false', 'aria-label': `${v} af 5`,
+        'aria-pressed': t.rating === v ? 'true' : 'false', 'aria-label': v === 1 ? '1 af 5, meget tungt' : v === 5 ? '5 af 5, rigtig godt' : `${v} af 5`,
         style: { ...s.secondary, marginTop: 0, minHeight: 48, padding: 0, textAlign: 'center',
           ...(t.rating === v ? { borderColor: '#c8923a', color: '#c8923a', fontWeight: 600 } : {}) },
         onClick: () => ctl.giv(session, v) }, String(v)))),
