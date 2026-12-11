@@ -25,6 +25,6 @@ test('3857: efter Pas lavet står bekræftelsen og vejen til Ret', () => {
 test('3857: Ret-knappen hedder Ret kg og gentagelser, og AMRAP står ikke i teksten', () => {
   const html = vis([log('e1', 1), log('e1', 2), log('e1', 3)])
   assert.match(html, />Ret kg og gentagelser</)
-  assert.match(html, /1 sæt uden fast antal gentagelser skal du selv skrive\. Tryk Ret\./)
+  assert.match(html, /1 sæt har ikke et fast antal gentagelser\. Tag så mange du kan, og skriv tallet under Ret/)
   assert.doesNotMatch(html, /\(AMRAP\) skal du/)
 })

@@ -117,7 +117,7 @@ test('tempo i ord: den udfoldede øvelse forklarer faserne med sænk og eksplosi
 
 test('strict projection ignores foreign/old-week/future/other-session logs and exposes uncertainty', t => {
   const f = setup(t, { exerciseLogs: [row('other-exercise', 1), row('oa', 1, { athlete_id: 'foreign' }),
-    row('ob', 2, { session_id: 'old-session' }),
+    row('ob', 1, { logged_at: '2026-10-27T10:00:00Z' }), row('ob', 2, { session_id: 'old-session' }),
     row('oc', 1, { logged_at: '2026-11-04T12:00:00Z' }), row('oa', 99)] })
   toggle(fold(f.root))
   // Ordre 3856 (Marc 10. dec., dom 3687/3710): et sæt på ugens egen øvelse tæller som lavet, også når det er logget
