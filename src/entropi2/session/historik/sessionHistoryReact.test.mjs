@@ -13,8 +13,8 @@ const render = extra => renderToStaticMarkup(h(ExerciseHistoryView,
   sessionHistoryProps({ athleteId: 'synthetic-a', exerciseLogs: [], ...extra }, ex, now)))
 
 test('session adapter renders actual React history, empty, error and loading', () => {
-  assert.match(render({ exerciseLogs: [row] }), /80 kg × 5 @ RPE 8/)
-  assert.match(render({ exerciseLogs: [row] }), /Estimeret 1RM/)
+  assert.match(render({ exerciseLogs: [row] }), /80 kg × 5 · RPE 8 \(stop med 2 gentagelser tilbage\)/)
+  assert.match(render({ exerciseLogs: [row] }), /Cirka hvor meget du kunne løfte én gang/)
   assert.equal(render(), '')
   const error = render({ exerciseLogs: [row], exerciseLogsError: Error('RAW ERROR') })
   assert.match(error, /role="alert"/); assert.doesNotMatch(error, /80 kg|RAW ERROR|<svg/)
