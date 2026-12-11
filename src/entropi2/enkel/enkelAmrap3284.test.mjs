@@ -28,20 +28,18 @@ test('visning: Pas lavet ✓ og kort linje om AMRAP efter at tallene er gemt', (
   const logs = [log('e1', 1), log('e1', 2), log('e1', 3)]
   const html = renderToStaticMarkup(h(EnkelUge, { week: { sessions: [session] }, exerciseLogs: logs, parsePlannedRpe: rpe, gem: () => true, onRet: () => {} }))
   assert.match(html, /Pas lavet ✓/)
-  assert.match(html, /1 sæt uden fast antal gentagelser skal du selv skrive\. Tryk Ret\./)
+  assert.match(html, /1 sæt har ikke et fast antal gentagelser. Tag så mange du kan, og skriv tallet under Ret/)
   assert.match(html, /data-enkel-ret/)
 })
 test('et pas med kun AMRAP viser linjen og ingen knap', () => {
   const kun = { id: 's2', title: 'Pas 2', exercises: [amrap] }
   const html = renderToStaticMarkup(h(EnkelUge, { week: { sessions: [kun] }, exerciseLogs: [], parsePlannedRpe: rpe, gem: () => true, onRet: () => {} }))
   assert.doesNotMatch(html, /data-enkel-pas-lavet/)
-  assert.match(html, /skal du selv skrive. Tryk Ret./)
+  assert.match(html, /Tag så mange du kan, og skriv tallet under Ret/)
 })
 test('lavPasLavet gemmer 3 sæt uden fejl', async () => {
   const gemt = []
-  // Ordre 3689: falsk ur uden rigtig tid; ventetiden udløses af prøven, som så venter på status.
-  const udloes = []
-  const timers = { setTimeout: fn => { udloes.push(fn); return udloes.length }, clearTimeout() {} }
+  const timers = { setTimeout: fn => { setImmediate(fn); return 1 }, clearTimeout() {} }
   const ctl = lavPasLavet({ gem: s => { gemt.push(s); return true }, timers })
   ctl.tryk('s1', planlagteSaet(session, [], rpe))
   await ctl.flush()

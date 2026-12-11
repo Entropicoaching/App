@@ -5,7 +5,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { senesteBeskedLinjer } from './senesteBesked.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
-import { lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planLinje, planlagteSaet } from './enkelPas.mjs'
+import { lavPasLavet, pasDag, pasStatus, pasTitel, planLinje, planlagteSaet } from './enkelPas.mjs'
 import { ikkeLavetSaet, gemEllerSpring } from './ikkeLavet.mjs'
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 
@@ -46,8 +46,8 @@ export default function EnkelUge(props) {
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
     const status = ctl.current.status(session.id)
     const { lavet, skrivSelv, udenAntal, sprunget } = pasStatus(session, logs)
-    const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt uden fast antal gentagelser skal du selv skrive. Tryk Ret.`,
-      udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse mangler' : 'øvelser mangler'} antal sæt. Dem skriver du selv. Tryk Ret.`].filter(Boolean)
+    const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt har ikke et fast antal gentagelser. Tag så mange du kan, og skriv tallet under Ret`,
+      udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse' : 'øvelser'} uden antal sæt skal du skrive selv under Ret`].filter(Boolean)
     const kanSpring = kanGemme && typeof props.skipSet === 'function'
     const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)
     const ikkeKnap = kanSpring && ikkeSaet().length > 0 && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ikke-lavet': '',
@@ -61,7 +61,6 @@ export default function EnkelUge(props) {
         h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
           h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
           h('br'), planLinje(ex, parsePlannedRpe, props.exerciseHistory),
-          h('div', { 'data-enkel-pause': '' }, pauseLinje(ex)),
           ex.note && h('div', { 'data-enkel-note': '', style: { fontStyle: 'italic', marginTop: 2 } }, ex.note)))),
       status === 'venter' ? h('div', { 'data-enkel-venter': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
@@ -75,7 +74,7 @@ export default function EnkelUge(props) {
             onClick: () => { ikkeRef.current.delete(session.id); ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) } },
             'Pas lavet'), ikkeKnap)
         : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
-          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, alleSprunget ? 'Pas ikke lavet' : sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓ Sættene er gemt, som de stod i programmet.'), !alleSprunget && sprunget === 0 && h('p', { 'data-enkel-har-du-loeftet': '', style: { ...s.text, margin: '8px 0 0' } }, 'Har du løftet noget andet? Tryk Ret.'), skrivLinje,
+          h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, alleSprunget ? 'Pas ikke lavet' : sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓'), skrivLinje,
           kanGemme && typeof props.vurder === 'function' && session.id != null && h(VurderingLinje, { ctl: vurdering, session }))
         : kanGemme && planlagteSaet(session, ret ? logs : [], parsePlannedRpe).length === 0 ? h('div', null, skrivLinje, ikkeKnap)
         : kanGemme && dag === 'kommer' && bekraeft === session.id ? h('div', { 'data-enkel-bekraeft': '' },
@@ -83,7 +82,7 @@ export default function EnkelUge(props) {
           h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-bekraeft-ja': '',
             onClick: () => { setBekraeft(null); ctl.current.tryk(session.id, planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe)) } }, 'Ja, pas lavet'),
           h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-bekraeft-nej': '', onClick: () => setBekraeft(null) }, 'Nej'))
-        : kanGemme && h('div', null, h('p', { 'data-enkel-pas-forklaring': '', style: { ...s.text, margin: '16px 0 8px' } }, 'Tryk Pas lavet, når du har lavet passet som skrevet. Så gemmer vi sættene, som de står her.'), h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
+        : kanGemme && h('div', null, h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
           onClick: () => { ikkeRef.current.delete(session.id); if (dag === 'kommer') setBekraeft(session.id)
             else ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) } },
           'Pas lavet'), ikkeKnap),
@@ -92,7 +91,7 @@ export default function EnkelUge(props) {
         onClick: () => latest.current.onFilmSet?.(session.id) }, 'Film et sæt'),
       ret && typeof props.onRet === 'function' && status !== 'venter' && status !== 'gemmer' &&
         h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ret': '',
-          onClick: () => props.onRet(session.id) }, 'Ret kg og gentagelser'))
+          onClick: () => props.onRet(session.id) }, 'Ret'))
   }
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
