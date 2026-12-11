@@ -23,10 +23,13 @@ export function statusLinje(snapshot, pending = [], koe = []) {
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')
   // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
   const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
+  // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; vis målet ved siden af, når de er forskellige.
+  const profilProtein = positive(snapshot.targets?.protein) ? positive(snapshot.profileTargets?.protein) : null
+  const maalNote = proteinMaal && profilProtein && Math.round(profilProtein) !== Math.round(proteinMaal) ? ` (mål ${fmt(profilProtein)} g)` : ''
   const tekst = `I dag ${fmt(kcal)}${kcalMaal ? ` af ${fmt(kcalMaal)}` : ''} kcal · ${fmt(protein)}${proteinMaal ? ` af ${fmt(proteinMaal)}` : ''} g protein`
   // 3818: en mislykket genhentning viser sidste gode tal; det står der, så summen ikke ligner et friskt tal.
   const slut = pending.length ? ' (gemmer)' : koe.length ? ' (på telefonen)' : ''
-  return `${tekst}${slut}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
+  return `${tekst}${slut}${maalNote}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
 }
 
 // 2942 (Marc 4. dec., fund 1 ja): hvad der mangler i dag mod samme mål som statuslinjen, fx "5 g protein mangler.".
