@@ -40,12 +40,12 @@ test('independent accumulated-active-time oracle: 12,000 deterministic timer act
           if (!suspended) consumed = Math.min(allowance, consumed + elapsed)
           f.advance(elapsed)
         } else if (operation === 1 && consumed < allowance) {
-          button(f.view.node, suspended ? 'Fortsæt' : 'Pause').click()
+          button(f.view.node, suspended ? 'Start uret igen' : 'Stop uret').click()
           suspended = !suspended
         } else if (operation === 2) {
-          button(f.view.node, '+30 s').click(); allowance += 30000
+          button(f.view.node, '+30 sekunder').click(); allowance += 30000
         } else if (operation === 3) {
-          button(f.view.node, 'Nulstil').click(); allowance = seconds * 1000; consumed = 0; suspended = false
+          button(f.view.node, 'Start pausen forfra').click(); allowance = seconds * 1000; consumed = 0; suspended = false
         } else f.update()
         const expected = Math.ceil((allowance - consumed) / 1000)
         assert.equal(f.text(), `${Math.floor(expected / 60)}:${String(expected % 60).padStart(2, '0')}`, `run ${run}, step ${step}`)
@@ -74,7 +74,7 @@ test('latest confirmed timestamp wins independently of input ordering; edits can
 test('hidden timer cannot vibrate or respond to retained controls; dispose is terminal', () => {
   const f = fixture(1)
   f.state.logs = [f.confirm()]; f.update()
-  const reset = button(f.view.node, 'Nulstil')
+  const reset = button(f.view.node, 'Start pausen forfra')
   f.state.open = false; f.update(); f.advance(5000)
   reset.click(); assert.equal(f.signals.length, 0); assert.equal(f.callbacks.size, 0)
   f.state.open = true; f.update()
@@ -88,7 +88,7 @@ test('instances have separate controls, deadlines, signals and disposal', () => 
   const a = fixture(10), b = fixture(20)
   try {
     for (const f of [a, b]) { f.state.logs = [f.confirm()]; f.update() }
-    button(a.view.node, '+30 s').click(); a.advance(5000); b.advance(5000)
+    button(a.view.node, '+30 sekunder').click(); a.advance(5000); b.advance(5000)
     assert.equal(a.text(), '0:35'); assert.equal(b.text(), '0:15')
     a.view.dispose(); b.advance(15000)
     assert.equal(a.signals.length, 0); assert.deepEqual(b.signals, [150])
