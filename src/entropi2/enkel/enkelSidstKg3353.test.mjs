@@ -1,4 +1,4 @@
-// Ordre 3353: en øvelse uden anbefalet vægt viser "Sidst: X kg" fra seneste log; intet forslag og intet gemt som planlagt.
+// Ordre 3353: en øvelse uden anbefalet vægt viser "Sidst løftet: X kg" fra seneste log; intet forslag og intet gemt som planlagt.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
@@ -26,17 +26,17 @@ test('ingen log giver intet', () => {
   assert.equal(senesteKg({ 'bænkpres': [{ date: 'x', sets: [] }] }, 'Bænkpres'), null)
   assert.equal(senesteKg(historik, undefined), null)
 })
-test('planLinje viser "Sidst: X kg" uden anbefalet vægt', () => {
-  assert.equal(planLinje(uden, rpe, historik), '3 × 5 @ RPE 8 · Sidst: 82,5 kg')
-  assert.equal(planLinje(uden, rpe), '3 × 5 @ RPE 8')
+test('planLinje viser "Sidst løftet: X kg" uden anbefalet vægt', () => {
+  assert.equal(planLinje(uden, rpe, historik), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8 (stop med 2 gentagelser tilbage) · Sidst løftet: 82,5 kg')
+  assert.equal(planLinje(uden, rpe), '3 sæt × 5 gentagelser · vælg selv vægten · RPE 8 (stop med 2 gentagelser tilbage)')
 })
 test('planLinje viser intet ekstra med anbefalet vægt', () => {
-  assert.equal(planLinje(med, rpe, { 'bænkpres': historik['bænkpres'] }), '3 × 5 @ 90 kg · RPE 8')
+  assert.equal(planLinje(med, rpe, { 'bænkpres': historik['bænkpres'] }), '3 sæt × 5 gentagelser · 90 kg · RPE 8 (stop med 2 gentagelser tilbage)')
 })
 test('enkel visning viser Sidst-linjen kun uden anbefalet vægt', () => {
-  assert.match(vis(uden, historik), /Sidst: 82,5 kg/)
-  assert.doesNotMatch(vis(uden, {}), /Sidst:/)
-  assert.doesNotMatch(vis({ ...med, name: 'Bænkpres' }, historik), /Sidst:/)
+  assert.match(vis(uden, historik), /Sidst løftet: 82,5 kg/)
+  assert.doesNotMatch(vis(uden, {}), /Sidst løftet:/)
+  assert.doesNotMatch(vis({ ...med, name: 'Bænkpres' }, historik), /Sidst løftet:/)
 })
 test('planlagteSaet gemmer stadig tom vægt uden anbefalet vægt', () => {
   const saet = planlagteSaet({ exercises: [uden] }, [], rpe)
