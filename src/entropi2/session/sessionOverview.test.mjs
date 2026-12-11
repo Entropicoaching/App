@@ -93,7 +93,7 @@ test('actual overview: ordered unequal supersets, exact prescriptions and one co
   assert.match(fold(f.root, 'overview-0').textContent, /Din coach har ikke sat en vægt\. Vælg en vægt, du kan løfte med de gentagelser\./)
   assert.doesNotMatch(fold(f.root, 'overview-0').textContent, /Planlagt vægt:/)
   assert.match(fold(f.root, 'overview-0').textContent, /Planlagt RPE 7,5 \(hvor hårdt sættet skal føles, 10 = maks\)/)
-  assert.match(fold(f.root, 'overview-0').textContent, /Tempo: 3-0-X-0/)
+  assert.match(fold(f.root, 'overview-0').textContent, /Tempo 3-0-X-0: sænk 3 sek\., pause 0 sek\., løft eksplosivt, pause 0 sek\./)
   assert.match(fold(f.root, 'overview-0').textContent, /Pause: 1 min. 30 sek./)
   assert.match(fold(f.root, 'overview-1').textContent, /2 sæt · 8-10 gentagelser/)
   assert.doesNotMatch(fold(f.root, 'overview-1').textContent, /Planlagt vægt:|Intensitet:/)
@@ -106,6 +106,13 @@ test('actual overview: ordered unequal supersets, exact prescriptions and one co
   assert.match(overview.querySelector('[aria-current="step"]').textContent, /Nu: sæt 3 af 3/)
   assert.equal(overview.querySelector('[data-overview-current]').textContent, 'Sæt 3: Tilbage · Nu')
   assert.deepEqual(f.writes, []); assert.deepEqual(f.edits, [])
+})
+
+test('tempo i ord: den udfoldede øvelse forklarer faserne med sænk og eksplosivt', t => {
+  const f = setup(t, {})
+  toggle(fold(f.root)); toggle(fold(f.root, 'overview-0'))
+  const text = fold(f.root, 'overview-0').textContent
+  assert.match(text, /sænk/); assert.match(text, /eksplosivt/)
 })
 
 test('strict projection ignores foreign/old-week/future/other-session logs and exposes uncertainty', t => {

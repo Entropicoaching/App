@@ -65,7 +65,8 @@ export function createSessionOverview(doc, { p, s, now, active, returnToLog }) {
     else if (p.restTimerHidden !== true) {
       fold.append(el('p', `Pause: ${parsePlannedRest(`${standardPauseSeconds(ex)} sek`).label} (standard)`))
     }
-    if (tempo.status === 'valid') fold.append(el('p', `Tempo: ${tempo.notation}`))
+    if (tempo.status === 'valid') fold.append(el('p', `Tempo ${tempo.notation}: ${tempo.phases.map((phase, i) =>
+      `${['sænk', 'pause', 'løft', 'pause'][i]} ${phase.explosive ? 'eksplosivt' : `${phase.seconds} sek.`}`).join(', ')}`))
     if (ex.note) fold.append(el('p', `Fra din coach: ${ex.note}`))
     const slots = el('ol', null, { class: 'overview-sets', 'aria-label': `Sæt i ${ex.name || 'øvelsen'}` })
     const exerciseCounts = { completed: 0, skipped: 0, remaining: 0, unconfirmed: 0 }
