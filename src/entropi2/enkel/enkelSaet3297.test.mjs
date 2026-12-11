@@ -21,13 +21,13 @@ test('pasStatus tæller øvelser med tomt, 0 eller ulæseligt sætantal', () => 
 test('et pas med kun øvelser uden antal viser linjen og ingen knap', () => {
   const html = vis({ id: 's1', title: 'Pas 1', exercises: [uden('u1', ''), uden('u2', '3-4')] }, [])
   assert.doesNotMatch(html, /data-enkel-pas-lavet/)
-  assert.match(html, /2 øvelser uden antal sæt skal du skrive selv under Ret/)
+  assert.match(html, /2 øvelser mangler antal sæt. Dem skriver du selv. Tryk Ret./)
 })
 test('blandet pas: Pas lavet ✓ og linje om øvelsen uden antal', () => {
   const session = { id: 's2', title: 'Pas 2', exercises: [squat, uden('u1', '3x')] }
   const html = vis(session, [log('e1', 1), log('e1', 2)])
   assert.match(html, /Pas lavet ✓/)
-  assert.match(html, /1 øvelse uden antal sæt skal du skrive selv under Ret/)
+  assert.match(html, /1 øvelse mangler antal sæt. Dem skriver du selv. Tryk Ret./)
 })
 test('pasStatus tæller sprungne sæt, og visningen siger det', () => {
   const session = { id: 's3', title: 'Pas 3', exercises: [squat] }
