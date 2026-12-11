@@ -114,7 +114,7 @@ test('actual mounted future approval loss locks date and advice until original S
     assert.equal(props(t.named('plan-date')).disabled, true); assert.equal(props(t.named('portionGuidance')).disabled, true)
     await act(async () => { staleDate({ currentTarget: { value: nextDay(2) } }); staleAdvice({ currentTarget: { value: 'forbidden edit' } }) })
     assert.equal(t.named('plan-date').value, nextDay(1)); assert.equal(t.named('portionGuidance').value, 'Immutable future advice')
-    const retry = ui.host.querySelectorAll('button').filter(n => n.textContent === 'Kontrollér aktivering igen').at(-1)
+    const retry = ui.host.querySelectorAll('button').filter(n => n.textContent === 'Aktivér igen').at(-1)
     await act(async () => props(retry).onClick()); await ui.wait(() => ui.host.textContent.includes('bekræftede aktive plan'))
     assert.equal((await f.db.query('select * from public.kostplan_v1_approvals')).rows.length, 1)
     assert.equal((await f.db.query('select * from public.kostplan_v1_versions')).rows[0].portion_guidance, 'Immutable future advice')

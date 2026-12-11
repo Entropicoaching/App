@@ -109,7 +109,7 @@ test('actual overview: ordered unequal supersets, exact prescriptions and one co
 
 test('strict projection ignores foreign/old-week/future/other-session logs and exposes uncertainty', t => {
   const f = setup(t, { exerciseLogs: [row('other-exercise', 1), row('oa', 1, { athlete_id: 'foreign' }),
-    row('ob', 1, { logged_at: '2026-10-27T10:00:00Z' }), row('ob', 2, { session_id: 'old-session' }),
+    row('ob', 2, { session_id: 'old-session' }),
     row('oc', 1, { logged_at: '2026-11-04T12:00:00Z' }), row('oa', 99)] })
   toggle(fold(f.root))
   assert.deepEqual(statuses(fold(f.root)), ['remaining', 'remaining', 'remaining', 'remaining', 'remaining', 'remaining'])
@@ -312,7 +312,8 @@ test('review vectors: strict week boundaries, exact IDs, duplicate conflicts, fa
   const vectors = [
     { rows: [], expected: 'remaining' },
     { rows: [{ logged_at: '2026-11-01T23:00:00Z' }], expected: 'completed' }, // Copenhagen Monday.
-    { rows: [{ logged_at: '2026-11-01T22:59:59Z' }], expected: 'remaining' },
+    // 3710: ugens exercise_id afgør ugen, ikke datoen, så et sæt før startdatoen tæller.
+    { rows: [{ logged_at: '2026-11-01T22:59:59Z' }], expected: 'completed' },
     { rows: [{ logged_at: '2026-11-09T00:00:00+01:00' }], expected: 'remaining' },
     { rows: [{ athlete_id: 'different-owner' }], expected: 'remaining' },
     { rows: [{ exercise_id: 'old-program-exercise' }], expected: 'remaining' },

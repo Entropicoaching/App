@@ -304,11 +304,14 @@ test('normal route: throwing day provider blocks entry without replacing the wat
   assert.equal(waterInput.value, ''); assert.equal(waterInput.isConnected, true)
   assert.deepEqual(r.count(), before)
   throwing = false; await r.show()
+  // 3654: genvisningen må læse igen (3471 læser afviste måltider ved montering, 3497 prøver "ugen set" igen, når
+  // serveren ikke har gemt), men må ikke skrive; derefter står tællerne stille.
+  const recovered = r.count(); assert.equal(recovered[2], 0); assert.equal(recovered[4], before[4])
   assert.equal(buttons(host).length, 1); assert.notEqual(buttons(host)[0], retained)
   await r.press(retained); assert.equal(manual.open, false); assert.equal(doc.activeElement, foreign)
   await r.press()
   assert.equal(manual.open, true); assert.equal(fold.open, true); assert.equal(doc.activeElement, search)
   assert.equal(key(host, 'log-form'), manual); assert.deepEqual(draft(host), saved)
   assert.equal(waterInput.value, ''); assert.equal(waterInput.isConnected, true)
-  assert.deepEqual(r.count(), before)
+  assert.deepEqual(r.count(), recovered)
 })
