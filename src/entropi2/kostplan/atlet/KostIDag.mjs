@@ -9,6 +9,7 @@ import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
 import { scaledMeal } from './dayModel.mjs'
+import MealRecipe from './MealRecipe.mjs'
 import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
@@ -438,7 +439,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         disabled: busy(meal.name) || meal.canSave === false, 'data-spist-opskrift': meal.opskriftId,
         'aria-label': `${meal.name}: spist som opskriften`, onClick: () => spisPlan(meal, true) }, 'Spist som opskriften'),
       // 2369: hvad der skal spises, uden at åbne Vis detaljer.
-      planVarerLinje(meal) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, planVarerLinje(meal)))),
+      planVarerLinje(meal) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, planVarerLinje(meal)),
+      // 3955 (fund 5): "Se opskrift" ved måltidet, når planen har opskrift_id; ukendt id viser ingenting.
+      meal.opskriftId && h(MealRecipe, { meal }))),
       // 2156: ét tryk for resten af dagens åbne planmåltider; samme markEaten pr. måltid, ét Fortryd for gruppen.
       // Ordre 2370 (fund 4): Alt som planlagt er den ene primære knap og står øverst; de enkelte måltider er sekundære.
       open.length > 1 && h('button', { type: 'button', style: { ...primary, order: -1, width: '100%' }, disabled: pending.length > 0 || open.some(meal => meal.canSave === false),
@@ -489,7 +492,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('span', null, 'g'),
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
         planNy ? `Gem · ${fmt(planNy.values.kcal)} kcal` : 'Gem'),
-      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Fortryd')),
+      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
     blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Uge og indkøb.`),
 
     // 2137: fast base plus fri kcal-pulje. Kun når coachen har sat et niveau over 0 %; ellers vises intet nyt.
@@ -567,7 +570,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('span', null, 'g'),
       h('button', { type: 'button', style: primary, disabled: !retNy || !!retUkendt || pending.length > 0, 'aria-label': `Gem ${retItem.name}`, onClick: gemRet },
         retUkendt ? `Ukendt ${retUkendt}: ret med egne tal` : retNy ? `Gem · ${fmt(retNy.kcal)} kcal` : 'Gem'),
-      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Fortryd')),
+      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
 
     water,
 

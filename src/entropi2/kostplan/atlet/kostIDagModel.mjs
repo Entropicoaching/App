@@ -5,6 +5,7 @@ import { foodChoices } from '../../nutrition/foodSearch.mjs'
 // for kortet "Kost i dag". Ingen ny tabel eller læsning; kun kostloggens og
 // dagsplanens egne snapshots.
 const fmt = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(value)
+const hele = value => fmt(Math.round(value))
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
 // Én linje: dagens tal mod mål. Ventende måltider tælles med og markeres.
@@ -25,8 +26,9 @@ export function statusLinje(snapshot, pending = [], koe = []) {
   const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
   // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; vis målet ved siden af, når de er forskellige.
   const profilProtein = positive(snapshot.targets?.protein) ? positive(snapshot.profileTargets?.protein) : null
-  const maalNote = proteinMaal && profilProtein && Math.round(profilProtein) !== Math.round(proteinMaal) ? ` (mål ${fmt(profilProtein)} g)` : ''
-  const tekst = `I dag ${fmt(kcal)}${kcalMaal ? ` af ${fmt(kcalMaal)}` : ''} kcal · ${fmt(protein)}${proteinMaal ? ` af ${fmt(proteinMaal)}` : ''} g protein`
+  // 3955 (fund 11): hovedlinjen viser hele tal, og "(mål ...)" afgøres på de uafrundede tal, så den vises ens alle dage.
+  const maalNote = proteinMaal && profilProtein && Math.abs(profilProtein - proteinMaal) > 0.01 ? ` (mål ${hele(profilProtein)} g)` : ''
+  const tekst = `I dag ${hele(kcal)}${kcalMaal ? ` af ${hele(kcalMaal)}` : ''} kcal · ${hele(protein)}${proteinMaal ? ` af ${hele(proteinMaal)}` : ''} g protein`
   // 3818: en mislykket genhentning viser sidste gode tal; det står der, så summen ikke ligner et friskt tal.
   const slut = pending.length ? ' (gemmer)' : koe.length ? ' (på telefonen)' : ''
   return `${tekst}${slut}${maalNote}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
