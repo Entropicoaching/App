@@ -1,4 +1,5 @@
 import { antalOrd } from '../antalOrd.mjs'
+import { ulaesteTalTraad } from '../coach/ulaesteTal.mjs'
 import { feedbackText, videoLabel, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
@@ -236,7 +237,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     title.textContent = state.role === 'coach' ? 'Samtale med atleten' : 'Din coach'
     // Ordre 3934: coachens ulæste tæller kun det, der ikke har fået et senere coachsvar i tråden; tælleren følger Send.
     const lastCoachIndex = state.role === 'coach' ? state.thread.findLastIndex(item => item.kind === 'message' && item.value.sender_role === 'coach') : -1
-    const unread = state.thread.filter((item, index) => state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && index > lastCoachIndex).length
+    const unread = state.role === 'athlete' ? state.thread.filter(item => item.unreadAthlete).length : ulaesteTalTraad(state.thread).ialt
     // Marc 3. nov. (keep it simple): antallet ulaeste staar paa spring-knappen; statuslinjen siger kun det, der mangler.
     status.textContent = state.error || (state.loading || !state.loaded ? 'Henter samtalen…' : state.thread.length ? '' : 'Ingen beskeder endnu.')
     reload.textContent = state.loading ? 'Henter…' : 'Hent igen'

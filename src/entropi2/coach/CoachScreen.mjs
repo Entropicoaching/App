@@ -25,6 +25,8 @@ import { idagVisible, IDAG_MAX } from './coachIDag.mjs'
 import { hentCheckinSignaler, gemCheckinSet, checkinVigtigt, checkinLogTal, checkinTekst } from './checkinSignal.mjs'
 import { fletKvitteringer, gemKvitteringDb, gemKvitteringer, hentKvitteringerDb, indlaesKvitteringer, medKvittering } from './smerteKvittering.mjs'
 import { adaptCoachState } from './coachModel.mjs'
+import { antalOrd } from '../antalOrd.mjs'
+import { ulaesteTalPrAtlet } from './ulaesteTal.mjs'
 import TeamPatternsView from './TeamPatternsView.mjs'
 import { teamAthletes } from './teamPatterns.mjs'
 import { attentionFor } from './coachAttentionRead.mjs'
@@ -312,7 +314,21 @@ export function CoachView(input = {}) {
         onClick: available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))))
   }
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
-  const rows = udenFjernede(inbox ? model.inbox : model.waiting, fjernet)
+  // Ordre 3949: beskedrækkernes tal følger samme regel som tråden; en besked med coachsvar efter sig tæller ikke, og rækken forsvinder, når intet er ubesvaret.
+  const ubesvaretData = adaptCoachState(props, today)
+  const ubesvarede = ubesvaretData.noteSignalEnabled === true || !ubesvaretData.messages.usable ? null
+    : ulaesteTalPrAtlet({ messages: ubesvaretData.messages.rows, videos: ubesvaretData.videos.rows })
+  const harSvar = new Set((ubesvarede ? ubesvaretData.messages.rows : []).filter(m => m?.sender_role === 'coach').map(m => m.athlete_id))
+  const medTal = row => {
+    if (!ubesvarede || row.item?.kind !== 'message') return row
+    const tal = ubesvarede.perAtlet.get(row.athlete?.id)
+    if (!tal && !harSvar.has(row.athlete?.id)) return row
+    const n = Math.min(tal?.spor[row.item.track] ?? 0, row.item.count)
+    if (n === row.item.count) return row
+    return n === 0 ? null : { ...row, item: { ...row.item, count: n },
+      reason: `${n} ${antalOrd(n, 'ulæst', 'ulæste')} ${row.item.track === 'teknik' ? antalOrd(n, 'teknikbesked', 'teknikbeskeder') : antalOrd(n, 'besked', 'beskeder')}` }
+  }
+  const rows = udenFjernede(inbox ? model.inbox : model.waiting, fjernet).map(medTal).filter(Boolean)
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
   // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
