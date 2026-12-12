@@ -186,8 +186,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     if (busy(plannavn)) return
     run(plannavn, post, intent => tracker.log(post, intent), { gemt: `Gemt som ${plannavn}` })
   }
-  const spisPlan = meal => run(meal.name, meal.values, async () => {
-    if (await controller.markEaten(meal.id) === true) return true
+  // 3946: "Spist som opskriften" går samme vej som "som planlagt", men gemmer altid planens gram (markEatenAsRecipe).
+  const spisPlan = (meal, somOpskrift = false) => run(meal.name, meal.values, async () => {
+    if (await (somOpskrift ? controller.markEatenAsRecipe(meal.id) : controller.markEaten(meal.id)) === true) return true
     // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
     const now = controller.snapshot()
     return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
@@ -432,6 +433,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         'aria-label': `${meal.name}: spist som planlagt`,
         onClick: () => spisPlan(meal) },
       busy(meal.name) ? `Gemmer ${meal.name}…` : `${meal.name} som planlagt`),
+      // 3946: måltid med opskrift logges med ét tryk mod opskriften (planens gram og makroer, samme række).
+      meal.opskriftId && typeof controller?.markEatenAsRecipe === 'function' && h('button', { type: 'button', style: control,
+        disabled: busy(meal.name) || meal.canSave === false, 'data-spist-opskrift': meal.opskriftId,
+        'aria-label': `${meal.name}: spist som opskriften`, onClick: () => spisPlan(meal, true) }, 'Spist som opskriften'),
       // 2369: hvad der skal spises, uden at åbne Vis detaljer.
       planVarerLinje(meal) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, planVarerLinje(meal)))),
       // 2156: ét tryk for resten af dagens åbne planmåltider; samme markEaten pr. måltid, ét Fortryd for gruppen.

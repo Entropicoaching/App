@@ -284,6 +284,13 @@ export function createAthleteDay(options = {}) {
         return false
       } finally { pending = null; emit() }
     },
+    // 3946: "Spist som opskriften" gemmer samme række og kvittering som markEaten, altid med
+    // planens gram og makroer for opskriften; et udkast med rettede gram for måltidet droppes.
+    async markEatenAsRecipe(mealId) {
+      if (!mutable(mealId) || !data.plan.meals.find(meal => meal.id === mealId).opskriftId) return false
+      if (drafts.delete(mealId)) { editing.delete(mealId); cached = undefined }
+      return api.markEaten(mealId)
+    },
     // 1924: ny mængde på et spist planmåltid. writeRow er kostloggens egen update
     // af samme række; adapteren holder kvitteringen i trit med rækken.
     async adjustEaten(mealId, grams, writeRow) {
