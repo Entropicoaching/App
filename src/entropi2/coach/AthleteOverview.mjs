@@ -4,6 +4,7 @@ import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
 import { hasUndatedPlannedWeek } from './coachModel.mjs'
 import { erKostKlient } from './kostKlienter.mjs'
+import { laestNote } from './laestStatus.mjs'
 import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 
@@ -136,8 +137,9 @@ export const flereToggle = (id, navn, children, attr = 'data-u11-flere') => h('d
   h('div', { style: { margin: '0 0 8px', paddingInline: 8 } }, ...children))
 
 // Ordre 2566m: søgefeltet er altid synligt (Marc 29. nov.: "nemt have overblik og klikke ind på de forskellige atleter").
-export default function AthleteOverview({ context, openProfile, details, query = '', onQueryChange }) {
-  const all = athleteOverviewModel(context)
+export default function AthleteOverview({ context, openProfile, details, laest, query = '', onQueryChange }) {
+  // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
+  const all = athleteOverviewModel(context).map(row => row.note || !laest ? row : { ...row, note: laestNote(laest[row.athlete.id]) })
   if (!all.length) return null
   const needle = query.trim().toLocaleLowerCase('da')
   const rows = all.filter(row => row.athlete.name.toLocaleLowerCase('da').includes(needle))

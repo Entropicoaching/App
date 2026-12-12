@@ -8,6 +8,7 @@ import CoachSessionNotes from './SessionNotesView.mjs'
 import { programEndingModel, programEndingLines } from './ProgramEndingView.mjs'
 import { programLinesFor } from './CoachProgramsView.mjs'
 import AthleteOverview, { flereToggle } from './AthleteOverview.mjs'
+import { useLaestStatus, checkinSetTekst, kostSetTekst } from './laestStatus.mjs'
 import { CoachTeamRegistrations, teamAthleteLines } from '../tracking/hold/CoachTeam.mjs'
 import { coachTeamModel } from './coachTeamModel.mjs'
 import { coachHomeModel, openCoachRow } from './coachModel.mjs'
@@ -114,13 +115,15 @@ function ClockedCoach(props) {
   // Ordre 2103: kostklienter (kostpakke, intet program) læses én gang pr. dag for de atleter, forsiden viser.
   const kostDay = activityDay(props.today ?? now)
   const kostKlienter = useKostKlienter({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
+  // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
+  const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   const roster = u3 ? adaptCoachState(props, props.today ?? now) : null
   const attention = useCoachAttention({ enabled: u3 && roster.rosterReady && roster.athletes.length > 0,
     client: props.notesClient, athleteIds: roster ? roster.athletes.map(a => a.id) : [], day: roster?.day })
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
   const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
+  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? checkinSet,
@@ -340,6 +343,8 @@ export function CoachView(input = {}) {
     const lines = [
       ...(team ? teamAthleteLines(team, athlete.id, startDay) : []), ...reportLines,
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
+      ...[checkinSetTekst(props.laestStatus?.[athlete.id]), kostSetTekst(props.laestStatus?.[athlete.id])].filter(Boolean)
+        .map((text, i) => h('p', { key: `laest${i}`, 'data-coach-laest': athlete.id }, text)),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
     const workspace = summary && h(CoachAthleteWorkspace, { key: `${props.readContext?.coachId}:${athlete.id}:${model.day}`,
@@ -436,7 +441,7 @@ export function CoachView(input = {}) {
         // Mangler ny uge og Sendt er foldet ind længere nede i Ugen.
         !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter', style: { marginTop: 8 } },
           model.athletes.length > 0 && h('h2', { style: { fontSize: 20, margin: '16px 0 8px' } }, `Dine atleter (${model.athletes.length})`),
-          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, laest: props.laestStatus, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
             style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),
