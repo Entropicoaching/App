@@ -2,6 +2,7 @@ export function createElement(type, props, ...children) { return { type, props: 
 export function h(type, props, unused, ...children) { return createElement(type, props, ...children) }
 export const useMemo = fn => fn()
 export const useState = value => [typeof value === 'function' ? value() : value, () => {}]
+export const useEffect = () => {}
 export const s = new Proxy({}, { get: () => ({}) })
 export const readinessSignal = () => ({})
 export default function LazyBoundary() { return null }
