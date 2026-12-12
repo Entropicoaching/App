@@ -324,9 +324,8 @@ export function CoachView(input = {}) {
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet)
   const idagRows = idagVisible(idagAlle)
-  // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag, også når atleten ikke står i Kræver dig i forvejen.
-  const idagIds = new Set(idagAlle.map(row => row.athlete?.id))
-  const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !idagIds.has(row.athlete.id) && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
+  // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag. Ordre 3936: også når atleten allerede har en anden række.
+  const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
     .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = idagAlle.slice(IDAG_MAX)

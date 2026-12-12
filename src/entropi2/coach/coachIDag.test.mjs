@@ -119,3 +119,12 @@ test('3067: et ventende check-in står i Kræver dig i dag og fjerner "Ingen kr�
   assert.match(uden, /Ingen kræver dig i dag/)
   assert.doesNotMatch(uden, /data-coach-checkin-idag/)
 })
+
+// Ordre 3936: et ventende check-in står som egen række, også når atleten allerede har en anden række i Kræver dig i dag.
+test('3936: check-in står som række, selvom atleten allerede står i Kræver dig i dag', () => {
+  const p = { ...build([{ id: 'a', note: true }]), checkinSignaler: { a: { week_start: '2026-11-30', sent_at: '2026-12-04T10:00:00Z' } } }
+  assert.deepEqual(names(p), ['a'])
+  const html = render(h(CoachView, p))
+  assert.match(html, /data-coach-checkin-idag/)
+  assert.match(html, /Check-in uge 49/)
+})
