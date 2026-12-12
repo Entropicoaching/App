@@ -72,7 +72,7 @@ test('kilden: coach har felt og knap, atleten har kort og svar fra coach', () =>
   const modal = readFileSync(new URL('./VideoReviewModal.jsx', import.meta.url), 'utf8')
   assert.doesNotMatch(modal, /VideoSvarSkrift/)
   const felt = modal
-  assert.match(felt, /Svar til atleten/); assert.match(felt, /Send svar/)
+  assert.match(felt, /Svar til atleten/); assert.match(felt, /Send til atleten/)
   const atlet = readFileSync(new URL('../athlete/beskederOgVaegt.jsx', import.meta.url), 'utf8')
   assert.match(atlet, /Svar fra din coach/)
 })

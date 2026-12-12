@@ -51,6 +51,8 @@ export function lavVideoReviewHandlinger({
 
   async function saveVideoAnalysisFeedback(analysis, options) {
     const confirmed = options?.confirmed === true
+    // Ordre 3922: Send til atleten og næste. Den bekræftede vej (Gem og næste fra 3918) gemmer, godkender og deler i ét kald; fejler det, er intet delt.
+    if (confirmed) return saveApproveShareVideoAnalysis(analysis)
     if (!selectedAthlete?.id || !analysis?.id || videoAnalysisUpdatingId) return
     if (!['draft', 'coach_approved'].includes(analysis.status)) return
     if (confirmed && analysis.athlete_id && analysis.athlete_id !== selectedAthlete.id) return

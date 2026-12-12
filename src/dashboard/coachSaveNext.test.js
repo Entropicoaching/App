@@ -82,7 +82,7 @@ test('legacy message send keeps insert contract with flag OFF',async()=>{
  const db=backend({error:null}),{handler,state}=await messageHandler(db)
  await handler();assert.equal(state.input,'');assert.ok(!db.calls.some(c=>c[0]==='select'))
 })
-async function videoHandler(db,draft={focus:'Hold trykket',works:'',next_set:''}) {
+async function videoHandler(db,draft={focus:'Hold trykket',works:'',next_set:'Skub gulvet væk'}) {
  const load=await app(db.api),{lavVideoReviewHandlinger}=await load('src/dashboard/videoReviewHandlinger.js')
  const state={dirty:true,error:null,updates:0}
  const options={selectedAthlete:{id:'a'},videoAnalysisFeedbackDraft:draft,videoBaselines:[],setVideoAnalysisUpdatingId:noop,setVideoAnalysisReviewError:x=>state.error=x,setVideoAnalyses:()=>state.updates++,setVideoAnalysisReview:noop,setVideoAnalysisFeedbackDraft:noop,setVideoAnalysisBaselineFindingId:noop,setVideoAnalysisFeedbackDirty:x=>state.dirty=x,setVideoAnalysisCloseWarning:noop,showFlash:noop}
@@ -99,7 +99,7 @@ test('actual video feedback handler confirms content and scoped conditional upda
  assert.ok(db.calls.some(c=>c[0]==='eq'&&c[1]==='athlete_id'&&c[2]==='a'))
  assert.ok(db.calls.some(c=>c[0]==='eq'&&c[1]==='status'&&c[2]==='draft'))
  assert.ok(db.calls.some(c=>c[0]==='is'&&c[1]==='athlete_feedback'))
- assert.ok(!Object.hasOwn(db.api.payload,'status'))
+ assert.equal(db.api.payload.status,'shared') // 3922: den bekræftede vej deler i samme opdatering
  const empty=backend({});const e=await videoHandler(empty,{focus:' ',works:'',next_set:''})
  await e.handler(analysis,{confirmed:true});assert.equal(empty.calls.length,0)
 })
@@ -117,8 +117,8 @@ test('actual video DOM gates button and passes action with synthetic data only',
  const load=await app({}),{default:View}=await load('src/dashboard/VideoReviewModal.jsx')
  let clicked=0
  const props={selectedAthlete:{id:'a',name:'Test'},videoAnalysisReview:analysis,videoAnalysisFeedbackDraft:{works:'',focus:'cue',next_set:''},videoBaselines:[],videoAnalyses:[],saveVideoAndNext:()=>clicked++}
- const button=t=>nodes(t).find(n=>n.type==='button'&&text(n)==='Gem og næste')
- assert.equal(button(View(props)),undefined)
+ const button=t=>nodes(t).find(n=>n.type==='button'&&text(n)==='Send til atleten')
+ assert.equal(nodes(View(props)).some(n=>n.type==='button'&&text(n)==='Gem og næste'),false)
  const b=button(View({...props,saveNextAvailable:true}));assert.ok(b);b.props.onClick();assert.equal(clicked,1)
  assert.equal(button(View({...props,saveNextAvailable:true,videoAnalysisFeedbackDraft:{}})).props.disabled,true)
 })

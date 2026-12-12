@@ -105,6 +105,6 @@ test('feedback editor and close/save/discard preserve handlers',async()=>{
   const Review=await load('VideoReviewModal.jsx'),calls=[]
   const tree=Review({...review(),coachRyd:true,videoAnalysisFeedbackDirty:true,setVideoAnalysisFeedbackDraft:fn=>calls.push(fn(draft)),setVideoAnalysisFeedbackDirty:x=>calls.push(x),setVideoAnalysisCloseWarning:x=>calls.push(x),saveVideoAnalysisFeedback:a=>calls.push(a.id),discardVideoAnalysisFeedback:a=>calls.push(a.id),closeVideoAnalysisReview:()=>calls.push('close')})
   nodes(tree).find(x=>x.type==='textarea').props.onChange({target:{value:'Ny observation'}})
-  button(tree,'Gem feedback').props.onClick();button(tree,'Fortryd ændringer').props.onClick();button(tree,'Luk').props.onClick()
+  button(tree,'Gem som kladde').props.onClick();button(tree,'Fortryd ændringer').props.onClick();button(tree,'Luk').props.onClick()
   assert.deepEqual(calls,[{...draft,works:'Ny observation'},true,false,'synthetic-video','synthetic-video','close'])
 })
