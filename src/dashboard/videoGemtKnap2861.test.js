@@ -10,12 +10,14 @@ async function visning(draft, coachRyd) {
   return text(mount(C,{coachRyd,coachId:'c',selectedAthlete:{id:'a',name:'A'},videoAnalysisReview:{id:'r',athlete_id:'a',status:'draft'},
     videoAnalysisFeedbackDraft:draft,videoAnalysisFeedbackDirty:false,videoBaselines:[],videoAnalyses:[]}).render())
 }
-test('2861: coachRyd, tom feedback ser ikke gemt ud', async () => {
-  const tom = await visning({works:'',focus:'',next_set:''}, true)
-  assert.match(tom, /Ingen feedback gemt/); assert.doesNotMatch(tom, /Feedback gemt ✓/)
-  assert.match(await visning({works:'Lodret bane.',focus:'',next_set:''}, true), /Gemt, mangler retning/)
-  assert.match(await visning({works:'',focus:'Brystet frem.',next_set:'Spænd overkroppen.'}, true), /Feedback gemt ✓/)
+// Ordre 3942p: 3922 erstattede Feedback gemt-knappen med Send til atleten. Intentionen fra 2861 består: tom feedback må aldrig se gemt ud.
+test('2861: tom feedback ser ikke gemt ud, og Send til atleten er knappen', async () => {
+  for (const coachRyd of [true, false]) {
+    const tom = await visning({works:'',focus:'',next_set:''}, coachRyd)
+    assert.match(tom, /Send til atleten/); assert.doesNotMatch(tom, /Feedback gemt ✓/)
+    assert.doesNotMatch(await visning({works:'Lodret bane.',focus:'',next_set:''}, coachRyd), /Feedback gemt ✓/)
+  }
 })
-test('2861: uden coachRyd er knappen uændret', async () => {
-  assert.match(await visning({works:'',focus:'',next_set:''}, false), /Feedback gemt ✓/)
+test('2861: med fokus og cue står Send til atleten', async () => {
+  assert.match(await visning({works:'',focus:'Brystet frem.',next_set:'Spænd overkroppen.'}, true), /Send til atleten/)
 })

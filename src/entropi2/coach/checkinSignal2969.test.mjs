@@ -83,7 +83,10 @@ test('Indbakkens række får én kort linje, som åbner Oversigt, uden ny række
 
 test('uden Indbakke og uden signal står linjen ikke', () => {
   const signal = { [athleteId]: { week_start: '2026-11-30', sent_at: '2026-12-04T10:00:00Z' } }
-  assert.doesNotMatch(render(h(CoachView, { ...fixture(), checkinSignaler: signal })), /Check-in uge/)
+  // Ordre 3942p: siden 3917/3919 viser forsiden check-in i dag som egen liste (data-coach-checkin-idag), ikke som Indbakkens række.
+  const forside = render(h(CoachView, { ...fixture(), checkinSignaler: signal }))
+  assert.match(forside, /data-coach-checkin-idag/)
+  assert.doesNotMatch(forside, /data-coach-checkin-raekke/)
   assert.doesNotMatch(render(h(CoachView, { ...fixture(), tab: 'inbox', checkinSignaler: {} })), /Check-in uge/)
 })
 

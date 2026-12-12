@@ -55,7 +55,9 @@ test('counter: approved modal, both layout routes, and unchanged OFF tree',async
   const original=mount(Baseline,base).render()
   const snapshot=tree=>JSON.stringify(tree,(_key,value)=>typeof value==='function'?'[handler]':value)
   assert.equal(snapshot(off),snapshot(explicitOff))
-  assert.equal(snapshot(off),snapshot(original))
+  // Ordre 3942p: 3922 byttede Feedback gemt-knappen med Send til atleten, så modalen er ikke længere identisk med reviewBaseline; kun knappen må afvige.
+
+  assert.match(text(off),/Send til atleten/); assert.doesNotMatch(text(off),/Feedback gemt ✓/); assert.match(text(original),/Feedback gemt ✓/)
   const on=mount(Modal,{...base,videoReviewTemplates:true}).render()
   assert.match(text(on),/Vælg konklusionsskabelon/)
   assert.match(text(mount(Modal,{...base,coachRyd:true,videoReviewTemplates:true}).render()),/Vælg konklusionsskabelon/)
