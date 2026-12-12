@@ -4,6 +4,7 @@ import { markerReplyPreview } from '../videoMarkerReplies.mjs'
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
 import { s } from '../dashboardShared'
 import { useState, useEffect } from 'react'
+import { threadOf, trackOf, sendKeyAction } from './coachEnTraad.mjs'
 
 export default function BeskederTab({
   a, coachMsgTrack, fetchMessages, formatMsgTime, messageInput, messages,
@@ -13,9 +14,9 @@ export default function BeskederTab({
   // Ordre 3920: favoritsvar hentes først, når fanen vises (egen bid i bundlen).
   const [QuickReplies, setQuickReplies] = useState(null)
   useEffect(() => { import('./CoachQuickReplies.mjs').then(m => setQuickReplies(() => m.default), () => {}) }, [])
-              const trackOf = m => (m.category || 'besked') === 'teknik' ? 'teknik' : 'besked'
-              const shownMsgs = messages.filter(m => trackOf(m) === coachMsgTrack)
-              const pinnedMsgs = messages.filter(m => m.pinned && trackOf(m) === coachMsgTrack)
+              // Ordre 3923: én tråd pr. atlet; den valgte fane og indlæggenes mærke bestemmer kun, i hvilket spor svaret sendes.
+              const thread = threadOf(messages)
+              const pinnedMsgs = messages.filter(m => m.pinned)
               const beskedUnread = messages.filter(m => trackOf(m) === 'besked' && m.sender_role === 'athlete' && !m.read_by_coach).length
               const teknikUnread = messages.filter(m => trackOf(m) === 'teknik' && m.sender_role === 'athlete' && !m.read_by_coach).length
               const trackTab = (id, label, count) => {
@@ -31,9 +32,10 @@ export default function BeskederTab({
               <div style={s.card}>
                 <div style={s.cardLabel}>Beskeder med {a.name}</div>
 
-                <div style={{ display: 'flex', gap: '0.4rem', margin: '0.6rem 0 1rem' }}>
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#7a7770', letterSpacing: '0.05em', margin: '0.6rem 0 0.4rem' }}>Svar sendes som:</div>
+                <div style={{ display: 'flex', gap: '0.4rem', margin: '0 0 1rem' }}>
+                  {trackTab('besked', 'Besked', beskedUnread)}
                   {trackTab('teknik', 'Teknik & løft', teknikUnread)}
-                  {trackTab('besked', 'Beskeder', beskedUnread)}
                 </div>
                 {coachMsgTrack === 'teknik' && (
                   <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', color: '#7a7770', letterSpacing: '0.05em', marginBottom: '0.9rem', lineHeight: 1.5 }}>
@@ -77,17 +79,19 @@ export default function BeskederTab({
 
                 {/* Message thread */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem', maxHeight: '420px', overflowY: 'auto', paddingRight: '0.25rem' }}>
-                  {!messageThreadError && shownMsgs.length === 0 ? (
-                    <div style={{ fontSize: '0.85rem', color: '#4a4844', fontStyle: 'italic' }}>{coachMsgTrack === 'teknik' ? 'Ingen teknik-beskeder endnu.' : 'Ingen beskeder endnu.'}</div>
-                  ) : shownMsgs.map(msg => {
+                  {!messageThreadError && thread.length === 0 ? (
+                    <div style={{ fontSize: '0.85rem', color: '#4a4844', fontStyle: 'italic' }}>Ingen beskeder endnu.</div>
+                  ) : thread.map(({ msg, track }) => {
                     const isCoach = msg.sender_role === 'coach'
                     return (
                       <div key={msg.id} style={{ display: 'flex', flexDirection: isCoach ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: '0.4rem' }}>
                         <div style={{ maxWidth: '72%' }}>
                           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.2rem', textAlign: isCoach ? 'right' : 'left' }}>
+                            <button type="button" data-spor-maerke={track} disabled={sendingMessage} title="Svar i dette spor" onClick={() => { setCoachMsgTrack(track); setMessageSendError(null) }} style={{ background: 'none', border: `1px solid ${track === 'teknik' ? 'rgba(200,146,58,0.4)' : 'rgba(237,234,226,0.14)'}`, color: track === 'teknik' ? '#c8923a' : '#7a7770', fontFamily: 'inherit', fontSize: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', padding: '0 0.3rem', marginRight: '0.4rem', cursor: sendingMessage ? 'default' : 'pointer' }}>{track === 'teknik' ? 'Teknik' : 'Besked'}</button>
                             {formatMsgTime(msg.created_at)}
                           </div>
                           <div style={{
+                            whiteSpace: 'pre-wrap',
                             background: isCoach ? 'rgba(200,146,58,0.11)' : '#1c1c18',
                             border: isCoach ? '1px solid rgba(200,146,58,0.22)' : '1px solid rgba(237,234,226,0.07)',
                             padding: '0.6rem 0.8rem',
@@ -120,16 +124,17 @@ export default function BeskederTab({
                 {/* Send input */}
                 {QuickReplies && <QuickReplies athleteName={a.name} current={messageInput} separator=" " disabled={sendingMessage} onPick={text => { setMessageInput(text); if (messageSendError) setMessageSendError(null) }} />}
                 <div style={{ display: 'flex', gap: '0.5rem', borderTop: '1px solid rgba(237,234,226,0.07)', paddingTop: '1rem' }}>
-                  <input
-                    style={{ ...s.fieldInput, flex: 1, minWidth: 0 }}
-                    type="text"
-                    placeholder={coachMsgTrack === 'teknik' ? 'Teknik-cue eller formsnak…' : 'Skriv en besked...'}
+                  <textarea
+                    style={{ ...s.fieldInput, flex: 1, minWidth: 0, resize: 'vertical', fontFamily: 'inherit' }}
+                    rows={2}
+                    aria-label={coachMsgTrack === 'teknik' ? 'Svar som teknik' : 'Svar som besked'}
+                    placeholder={coachMsgTrack === 'teknik' ? 'Teknik-cue eller formsnak… (Enter = ny linje, Ctrl+Enter sender)' : 'Skriv en besked… (Enter = ny linje, Ctrl+Enter sender)'}
                     value={messageInput}
                     disabled={sendingMessage}
                     onChange={e => { setMessageInput(e.target.value); if (messageSendError) setMessageSendError(null) }}
-                    onKeyDown={e => e.key === 'Enter' && sendCoachMessage()}
+                    onKeyDown={e => { if (sendKeyAction(e) === 'send') { e.preventDefault(); sendCoachMessage() } }}
                   />
-                  <button style={{ ...s.btnPrimary, opacity: sendingMessage ? 0.6 : 1 }} disabled={sendingMessage} onClick={sendCoachMessage}>{sendingMessage ? 'Sender…' : 'Send'}</button>
+                  <button style={{ ...s.btnPrimary, opacity: sendingMessage ? 0.6 : 1, alignSelf: 'flex-end' }} disabled={sendingMessage} onClick={sendCoachMessage}>{sendingMessage ? 'Sender…' : 'Send'}</button>
                 </div>
                 {messageSendError && <div style={{ color: '#d79a83', fontSize: '0.64rem', lineHeight: 1.45, marginTop: '0.55rem' }}>{messageSendError}</div>}
               </div>
