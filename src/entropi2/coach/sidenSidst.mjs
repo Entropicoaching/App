@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react'
+
+// Ordre 3921 (Marc 12. dec.: "vi skal udvikle på coach og feedback siden"): én kort linje pr. atlet med det, der er nyt siden
+// coachens sidste åbning. coach_briefing_seen findes ikke i produktion, så tidspunktet gemmes i browseren pr. coach.
+// Kun læsning af tabeller og kolonner, coachen allerede læser. Fejl, manglende tabel eller for mange rækker giver intet
+// for den del (ingen rød fejl). Åbnes siden igen inden for GENOPEN_MIN, bliver det gamle tidspunkt stående.
+export const SIDST_MAX_DAGE = 14
+export const GENOPEN_MIN = 30
+const PREFIX = 'entropi2:coach-sidst:'
+const MAX_RAEKKER = 1000
+const lager = storage => storage ?? (typeof window !== 'undefined' ? window.localStorage : null)
+const raekker = result => !result || result.error || !Array.isArray(result.data) || result.data.length > MAX_RAEKKER ? null : result.data
+const stamp = value => typeof value === 'string' ? Date.parse(value) : NaN
+
+// { since, seenAt } (ISO). since er tidspunktet, der tælles fra; seenAt er sidste åbning.
+export function indlaesSidst(coachId, storage) {
+  if (typeof coachId !== 'string' || !coachId) return null
+  try {
+    const data = JSON.parse(lager(storage)?.getItem(PREFIX + coachId) ?? 'null')
+    return Number.isFinite(stamp(data?.since)) && Number.isFinite(stamp(data?.seenAt)) ? { since: data.since, seenAt: data.seenAt } : null
+  } catch { return null }
+}
+export function gemSidst(coachId, value, storage) {
+  if (typeof coachId !== 'string' || !coachId) return false
+  try { lager(storage)?.setItem(PREFIX + coachId, JSON.stringify(value)); return true } catch { return false }
+}
+// Første åbning: intet at sammenligne med, så ingen linje. Ellers tælles fra forrige åbning (højst SIDST_MAX_DAGE tilbage).
+export function nextSidst(old, nowIso) {
+  const now = Date.parse(nowIso)
+  if (!old) return { since: null, store: { since: nowIso, seenAt: nowIso } }
+  const hold = now - Date.parse(old.seenAt) < GENOPEN_MIN * 60000
+  const since = hold ? old.since : old.seenAt
+  const floor = new Date(now - SIDST_MAX_DAGE * 86400000).toISOString()
+  return { since: since < floor ? floor : since, store: { since, seenAt: nowIso } }
+}
+
+const TAELLERE = [
+  { key: 'video', table: 'video_analyses', cols: 'athlete_id,created_at', time: 'created_at' },
+  { key: 'kost', table: 'meal_logs', cols: 'athlete_id,date', time: 'date' },
+  { key: 'traening', table: 'exercise_logs', cols: 'athlete_id,logged_at', time: 'logged_at' },
+  { key: 'checkin', table: 'weekly_checkin_v1', cols: 'athlete_id,sent_at', time: 'sent_at' },
+]
+
+// { [athleteId]: { video?, kost?, traening?, checkin? } } med antal rækker siden since. Ét opslag pr. tabel.
+export async function laesSidst(client, athleteIds, since) {
+  const ids = Array.isArray(athleteIds) ? athleteIds.filter(id => typeof id === 'string' && id) : []
+  if (!client || typeof client.from !== 'function' || !ids.length || !Number.isFinite(stamp(since))) return {}
+  const out = {}
+  await Promise.all(TAELLERE.map(async ({ key, table, cols, time }) => {
+    try {
+      const data = raekker(await client.from(table).select(cols).in('athlete_id', ids)
+        .gte(time, time === 'date' ? since.slice(0, 10) : since).limit(MAX_RAEKKER + 1))
+      for (const row of data ?? []) {
+        // Kostlog har kun dato: tæl kun dage efter den dag, coachen sidst så.
+        if (time === 'date' && String(row.date) <= since.slice(0, 10)) continue
+        ;(out[row.athlete_id] ??= {})[key] = (out[row.athlete_id][key] ?? 0) + 1
+      }
+    } catch { /* en del, der ikke kan læses, vises ikke */ }
+  }))
+  return out
+}
+
+const antal = (n, en, flere) => `${n} ${n === 1 ? en : flere}`
+export function sidstNote(tal) {
+  if (!tal) return null
+  const dele = [tal.video && antal(tal.video, 'video', 'videoer'), tal.kost && antal(tal.kost, 'kostlog', 'kostlog'),
+    tal.traening && 'træning', tal.checkin && 'check-in'].filter(Boolean)
+  return dele.length ? `Nyt: ${dele.join(', ')}` : null
+}
+
+export function useSidenSidst({ client, coachId, athleteIds }) {
+  const [result, setResult] = useState(null)
+  const ids = Array.isArray(athleteIds) ? [...athleteIds].sort() : []
+  const key = client && coachId && ids.length ? JSON.stringify([coachId, ids]) : null
+  useEffect(() => {
+    setResult(null)
+    if (!key) return undefined
+    let active = true
+    const [id, keyIds] = JSON.parse(key)
+    const { since, store } = nextSidst(indlaesSidst(id), new Date().toISOString())
+    gemSidst(id, store)
+    if (!since) return undefined
+    laesSidst(client, keyIds, since).then(set => { if (active) setResult({ key, set }) }, () => {})
+    return () => { active = false }
+  }, [key, client])
+  return result?.key === key ? result.set : null
+}

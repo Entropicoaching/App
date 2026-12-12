@@ -57,6 +57,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3918: Gem og næste, ventetidskø og videofilter tændt (coachSaveNext, videoQueueWait, videoQueueFilter og fjernet-filter i Dashboard) maaltes til 1054966 (+1370); tallet haeves 1004000 -> 1005000 (maalt/1,05 rundet op).
 // ORDRE 3919: Set af atleten paa check-in-svar og kostuge (laestStatus.mjs i CoachScreen) maaltes til 1054913 (+1317); sammen med 3918 samlet i 3927 ca. 1056283, tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
 // ORDRE 3920: favoritsvar i beskedsvaret og check-in-svaret (CoachQuickReplies.mjs) maaltes til 1056008 (+ca. 1000); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
+// ORDRE 3921: Nyt siden sidst pr. atlet (sidenSidst.mjs i CoachScreen) maaltes til 1055682 (+769 over 3919); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
 const TAL = { samletGzipJs: 1006000, dashboardGzip: 158000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
