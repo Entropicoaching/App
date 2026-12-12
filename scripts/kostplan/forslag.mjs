@@ -163,8 +163,19 @@ export function friProcent(value) {
 // fri: niveauet skrives som calculation_basis.fri_pct i alle 7 versioner (ordre 2375).
 // Kompakt (ordre 2375): fælles calculation_basis og hver forskellig dags måltider står én gang
 // i en DO-blok; de 7 dage peger på dem med et nummer. Samme tabeller, kolonner og værdier som før.
+// Ordre 3940: opskrift_id pr. måltid. kostplan_v1_valid_meals tillader kun name og portions på et
+// måltid, så id'erne gemmes i dagens calculation_basis.opskrift_ids (samme rækkefølge som meals).
+function opskriftIds(input) {
+  const lister = input.days.map(d => d.meals.map(m => m?.opskrift_id ?? null))
+  if (lister.every(l => l.every(x => x === null))) return null
+  lister.forEach((l, i) => l.forEach(x => {
+    if (x !== null && (typeof x !== 'string' || !/^[a-z0-9-]{1,80}$/.test(x))) stop(`Dag ${i + 1}: opskrift_id skal være et id fra opskrifterne (små bogstaver, tal og bindestreg).`)
+  }))
+  return lister
+}
 export function lavForslagSql(input, { uuid = () => globalThis.crypto.randomUUID(), send = false, fri } = {}) {
   const plan = tjekUgeplan(input)
+  const opskrifter = opskriftIds(input)
   if (fri !== undefined) plan.calculationBasis = { fri_pct: friProcent(fri), ...plan.calculationBasis }
   // Teksten står i en dollar-citeret blok; $uge$ i en tekst ville lukke den for tidligt.
   if (/\$(uge|guard)\$/.test(JSON.stringify(plan))) stop('Teksterne i ugen må ikke indeholde $uge$ eller $guard$.')
@@ -209,11 +220,11 @@ begin
       from jsonb_array_elements(x.v->'portions') with ordinality p(v, n))) order by x.n) from jsonb_array_elements(c) with ordinality x(v, n)));
   end loop;
   for d in select * from (values
-${plan.days.map((day, i) => `    (${lit(ids[i].plan)}, ${lit(ids[i].version)}, ${lit(day.date)}, ${nummer[i]})`).join(',\n')}
-  ) as t(plan_id, version_id, dag, k) loop
+${plan.days.map((day, i) => `    (${lit(ids[i].plan)}, ${lit(ids[i].version)}, ${lit(day.date)}, ${nummer[i]}, ${opskrifter ? lit(JSON.stringify(opskrifter[i])) : 'null'})`).join(',\n')}
+  ) as t(plan_id, version_id, dag, k, o) loop
     insert into public.kostplan_v1_plans (id, athlete_id, valid_from) values (d.plan_id::uuid, ${lit(plan.athleteId)}::uuid, d.dag::date);
     insert into public.kostplan_v1_versions (id, plan_id, version_no, effective_from, basis_as_of, calculation_basis, rationale, goal, intensity, meals)
-      values (d.version_id::uuid, d.plan_id::uuid, 1, d.dag::date, ${lit(plan.basisAsOf)}::date, cb, ${lit(plan.rationale)}, ${lit(plan.goal)}, ${Number(plan.intensity)}, m[d.k]);
+      values (d.version_id::uuid, d.plan_id::uuid, 1, d.dag::date, ${lit(plan.basisAsOf)}::date, case when d.o is null then cb else cb || jsonb_build_object('opskrift_ids', d.o::jsonb) end, ${lit(plan.rationale)}, ${lit(plan.goal)}, ${Number(plan.intensity)}, m[d.k]);
   end loop;
 end $uge$;`,
   ]
