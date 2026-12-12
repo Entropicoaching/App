@@ -6,6 +6,8 @@ import { hasUndatedPlannedWeek } from './coachModel.mjs'
 import { erKostKlient } from './kostKlienter.mjs'
 import { laestNote } from './laestStatus.mjs'
 import { sidstNote } from './sidenSidst.mjs'
+import { foelgOpNote } from './foelgOp.mjs'
+import { FollowUpControl, sortFollowUps } from '../../dashboard/coachFollowUp.mjs'
 import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 
@@ -138,9 +140,12 @@ export const flereToggle = (id, navn, children, attr = 'data-u11-flere') => h('d
   h('div', { style: { margin: '0 0 8px', paddingInline: 8 } }, ...children))
 
 // Ordre 2566m: søgefeltet er altid synligt (Marc 29. nov.: "nemt have overblik og klikke ind på de forskellige atleter").
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, query = '', onQueryChange }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, foelgOp = null, query = '', onQueryChange }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
-  const all = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
+  // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
+  const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
+  const byId = new Map(model.map(row => [row.athlete.id, row]))
+  const all = foelgOp ? sortFollowUps(model.map(row => row.athlete), foelgOp.marks).map(a => { const note = foelgOpNote(foelgOp, a.id); return note ? { ...byId.get(a.id), note } : byId.get(a.id) }) : model
   if (!all.length) return null
   const needle = query.trim().toLocaleLowerCase('da')
   const rows = all.filter(row => row.athlete.name.toLocaleLowerCase('da').includes(needle))
@@ -150,13 +155,14 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
   const flere = row => {
     const facts = [row.program, row.lastSession, row.competition].filter(Boolean)
     const extra = typeof details === 'function' ? details(row.athlete)?.filter(Boolean) ?? [] : []
-    if (!row.marks.length && !row.badge && !facts.length && !extra.length) return null
+    if (!row.marks.length && !row.badge && !facts.length && !extra.length && !foelgOp) return null
     return flereToggle(row.athlete.id, row.athlete.name, [
       (row.marks.length > 0 || row.badge) && h('div', { key: 'maerker', style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '0 0 6px' } },
         ...row.marks.map(mark => h('span', { key: mark.text, 'data-u11-status': mark.text, style: { ...tones[mark.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, mark.text)),
         row.badge && h('span', { key: 'badge', 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, row.badge.text)),
       facts.length > 0 && h('p', { key: 'fakta', style: { margin: '0 0 6px', color: '#b9b4a8' } }, facts.join(' · ')),
-      ...extra])
+      ...extra,
+      foelgOp && h(FollowUpControl, { key: 'foelg-op', athlete: row.athlete, athletes: all.map(r => r.athlete), followUp: foelgOp })])
   }
   const list = h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...rows.map(row => {
     const more = flere(row)
