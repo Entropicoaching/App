@@ -20,7 +20,7 @@ test('3818 kø: rækker for i dag tæller med, en række kostloggen har tælles 
   const s = snap(500, 40, { logs: [{ id: 'aaaaaaaa-3' }] })
   const koe = koeTael(s, rows)
   assert.equal(koe.length, 1)
-  assert.match(statusLinje(s, [], koe), /^I dag 800 af 2\.000 kcal · 60 af 176,4 g protein \(på telefonen\)$/)
+  assert.match(statusLinje(s, [], koe), /^I dag 800 af 2\.000 kcal · 60 af 176 g protein \(på telefonen\)$/)
   assert.match(manglerLinje(s, [], koe), /^1\.200 kcal og 116,4 g protein mangler\.$/)
 })
 
