@@ -58,9 +58,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3919: Set af atleten paa check-in-svar og kostuge (laestStatus.mjs i CoachScreen) maaltes til 1054913 (+1317); sammen med 3918 samlet i 3927 ca. 1056283, tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
 // ORDRE 3920: favoritsvar i beskedsvaret og check-in-svaret (CoachQuickReplies.mjs) maaltes til 1056008 (+ca. 1000); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
 // ORDRE 3921: Nyt siden sidst pr. atlet (sidenSidst.mjs i CoachScreen) maaltes til 1055682 (+769 over 3919); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1006000, dashboardGzip: 158000, athleteViewGzip: 99446 }
 // ORDRE 3923: en tråd pr. atlet i coachens Beskeder (coachEnTraad.mjs og sporsmaerker) maaltes til 1056373 (+365); tallet haeves 1006000 -> 1007000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1007000, dashboardGzip: 158000, athleteViewGzip: 99446 }
+// ORDRE 3927: samlet-gren coach-samlet-20261212 (3914, 3917 til 3923, 3926 oven paa ffb4880e) maaltes til 1058896; tallet haeves 1007000 -> 1009000 (maalt/1,05 rundet op); dashboardGzip maalt 166524, 158000 -> 159000.
+const TAL = { samletGzipJs: 1009000, dashboardGzip: 159000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
