@@ -81,7 +81,7 @@ export default function BeskederTab({
                       <div key={msg.id} style={{ display: 'flex', flexDirection: isCoach ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: '0.4rem' }}>
                         <div style={{ maxWidth: '72%' }}>
                           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.2rem', textAlign: isCoach ? 'right' : 'left' }}>
-                            {formatMsgTime(msg.created_at)}
+                            {formatMsgTime(msg.created_at)}{isCoach && msg.read_at ? ' · Læst' : ''}
                           </div>
                           <div style={{
                             background: isCoach ? 'rgba(200,146,58,0.11)' : '#1c1c18',

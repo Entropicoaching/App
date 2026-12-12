@@ -23,21 +23,22 @@ async function labels(role, messages, analyses = []) {
 const count = (list, word) => list.filter(t => t.split(' · ').includes(word)).length
 const T = '2026-11-03T08:00:00Z'
 
-test('coach: nyeste coachbesked læst af atleten viser Læst én gang', async () => {
+test('coach: alle coachbeskeder læst af atleten viser Læst (ordre 3917)', async () => {
   const list = await labels('coach', [cmsg('c1', '2026-11-01T08:00:00Z', T), cmsg('c2', '2026-11-02T08:00:00Z', T)])
-  assert.equal(count(list, 'Læst'), 1)
-  assert.ok(list[1].includes('Læst') && !list[0].includes('Læst'))
+  assert.equal(count(list, 'Læst'), 2)
 })
 test('coach: nyeste coachbesked ikke læst viser intet', async () => {
   assert.equal(count(await labels('coach', [cmsg('c1', '2026-11-01T08:00:00Z')]), 'Læst'), 0)
 })
-test('coach: ældre læst men nyeste ikke læst viser intet', async () => {
-  assert.equal(count(await labels('coach', [cmsg('c1', '2026-11-01T08:00:00Z', T), cmsg('c2', '2026-11-02T08:00:00Z')]), 'Læst'), 0)
+test('coach: ældre læst men nyeste ikke læst viser Læst kun på den ældre (ordre 3917)', async () => {
+  const list = await labels('coach', [cmsg('c1', '2026-11-01T08:00:00Z', T), cmsg('c2', '2026-11-02T08:00:00Z')])
+  assert.equal(count(list, 'Læst'), 1)
+  assert.ok(list[0].includes('Læst') && !list[1].includes('Læst'))
 })
-test('coach: nyeste delte videosvar set viser Set én gang', async () => {
-  const list = await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z', T), video('v2', '2026-11-02T08:00:00Z', T)])
-  assert.equal(count(list, 'Set'), 1)
-  assert.ok(list[1].includes('Set') && !list[0].includes('Set'))
+test('coach: alle delte videosvar set viser Set (ordre 3917)', async () => {
+  const list = await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z', T), video('v2', '2026-11-02T08:00:00Z', T), video('v3', '2026-11-03T08:00:00Z')])
+  assert.equal(count(list, 'Set'), 2)
+  assert.ok(!list[2].includes('Set'))
 })
 test('coach: videosvar ikke set viser intet', async () => {
   assert.equal(count(await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z')]), 'Set'), 0)
