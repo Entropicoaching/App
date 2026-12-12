@@ -39,7 +39,7 @@ try {
     try {
       await login(page)
       await knap(page, 'Åbn kost').waitFor({ timeout: 20000 }); await knap(page, 'Åbn kost').click()
-      await knap(page, 'Vis detaljer').waitFor({ timeout: 20000 }); await knap(page, 'Vis detaljer').click()
+      await knap(page, 'Uge og indkøb').waitFor({ timeout: 20000 }); await knap(page, 'Uge og indkøb').click()
       await page.getByText('Indkøb fra kostplanen').first().waitFor({ timeout: 20000 })
       // Ordre 1546: uden aktiv kostplan (dagen efter ugens slut) er indkøb foldet ind i en lukket details, så elementet er i DOM, men ikke synligt.
       await page.locator('section[aria-label="Indkøb fra kostplanen"] [data-shopping-complete]').waitFor({ state: 'attached', timeout: 20000 })

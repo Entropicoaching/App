@@ -65,6 +65,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3931: sikker haandtering af manglende athletes.notes (coachNotes.mjs, CoachNotesPage.mjs); dashboardGzip maalt 167001; tallet haeves 159000 -> 159500 (maalt/1,05 rundet op).
 // ORDRE 3935: Siden sidst tæller beskeder og forklarer sig, Også-linjen samles; dashboardGzip maalt 167503; tallet haeves 159500 -> 160000 (maalt/1,05 rundet op).
 // ORDRE 3938: runde 2 (3933 til 3937) flettet i samlegrenen; samlet maalt 1061287; tallet haeves 1010000 -> 1011000 (maalt/1,05 rundet op); dashboardGzip 160000 er nok.
+// ORDRE 3941: opskrifterne (trin og ingredienser, ca. 8 kB gzip) kommer med i atletens kostvisning; maalt 1060583, tallet haeves 1003000 -> 1011000 (maalt/1,05 rundet op).
 const TAL = { samletGzipJs: 1011000, dashboardGzip: 160000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

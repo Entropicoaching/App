@@ -41,7 +41,7 @@ async function main() {
         const kost = page.getByRole('region', { name: 'Kost i dag' })
         await kost.waitFor({ state: 'visible', timeout: 20000 })
         await page.evaluate(v => (v === 'lys' ? document.documentElement.setAttribute('data-tema', 'lys') : document.documentElement.removeAttribute('data-tema')), tema)
-        await page.getByRole('button', { name: 'Vis detaljer' }).click({ timeout: 20000 })
+        await page.getByRole('button', { name: 'Uge og indkøb' }).click({ timeout: 20000 })
         await page.getByText('Din uge').waitFor({ timeout: 30000 })
         await page.getByRole('button', { name: 'Se historik' }).click()
         await page.getByText('Historik · seneste 30 dage').waitFor({ timeout: 15000 })

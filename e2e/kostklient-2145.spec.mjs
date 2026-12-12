@@ -88,7 +88,7 @@ const trin = [
     krav(!(await sidetekst(page)).includes(NY_UGE), 'teksten må ikke stå, mens en plan gælder i dag')
   }],
   ['c: indkøb over Kostlog, kostklient', { forskydning: 6, traening: false }, async page => {
-    await knap(page, 'Åbn kost').click(); await knap(page, 'Vis detaljer').click()
+    await knap(page, 'Åbn kost').click(); await knap(page, 'Uge og indkøb').click()
     await indkoebOgLog(page)
     // Kostklient-afgørelsen læses asynkront; placeringen skifter, når den er svaret.
     await page.waitForFunction(() => document.querySelector('section[aria-label="Indkøb fra kostplanen"]').getBoundingClientRect().top <
@@ -103,7 +103,7 @@ const trin = [
     for (const felt of ['Energi 3', 'Stress 3', 'Ømhed 3']) krav(await page.getByLabel(felt, { exact: true }).count() > 0, `fuld Dagsform mangler ${felt}`)
     krav(await page.getByLabel('Sult 3', { exact: true }).count() === 0, 'fuld Dagsform må ikke have sult')
     krav(!(await sidetekst(page)).includes(NY_UGE), 'træningsatlet må ikke se "ny kostuge"')
-    await page.getByRole('button', { name: 'Kost', exact: true }).first().click(); await knap(page, 'Vis detaljer').click()
+    await page.getByRole('button', { name: 'Kost', exact: true }).first().click(); await knap(page, 'Uge og indkøb').click()
     const [indkoeb, log] = await indkoebOgLog(page)
     krav(indkoeb > log, `for en atlet med træning skal indkøb stå efter Kostlog (${indkoeb} mod ${log})`)
   }],

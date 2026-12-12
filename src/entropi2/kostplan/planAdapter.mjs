@@ -4,6 +4,12 @@ import { retainedNutrition } from './atlet/plannedMicronutrients.mjs'
 import { catalogFoods, day, identifier, totals, portionGuidance } from './coach/model.mjs'
 import { friFraBasis, skalerMaaltider } from './friPulje.mjs'
 
+// 3941: opskriftens id for måltid nr. mi ligger i versionens calculation_basis.opskrift_ids (samme rækkefølge som meals), ikke på måltidet.
+export const opskriftIdFraBasis = (basis, mi) => {
+  const value = Array.isArray(basis?.opskrift_ids) ? basis.opskrift_ids[mi] : null
+  return typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value) ? value : null
+}
+
 // 2392: dagsreferencens basemåltider med navn og kcal og protein, som atleten ser dem (skaleret til basen som i dayModel).
 // "Fulgt" i friUge sammenligner det loggede med disse tal. Ukendt tal giver null.
 function maaltidFelter(snapshot, friPct) {
@@ -341,6 +347,7 @@ export function createPlanAdapter(options = {}) {
         targets: Object.fromEntries([['kcal', 'energyKcal'], ['protein', 'proteinG'], ['carb', 'carbohydrateG'], ['fat', 'fatG']]
           .map(([key, nutrient]) => [key, summary.nutrients[nutrient].value])),
         meals: snapshot.meals.map((meal, mi) => ({ id: `${v.id}:meal:${mi}`, name: meal.name,
+          ...(opskriftIdFraBasis(v.calculation_basis, mi) ? { opskrift_id: opskriftIdFraBasis(v.calculation_basis, mi) } : {}),
           foods: meal.portions.map((portion, fi) => ({ id: `${v.id}:meal:${mi}:food:${fi}`,
             name: portion.food.name, grams: portion.grams,
             ...retainedNutrition(v.meals[mi].portions[fi].food),

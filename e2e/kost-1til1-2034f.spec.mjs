@@ -77,7 +77,7 @@ export async function runMedPakke(page, outDir, rapport) {
   // Indkøbslisten ligger i laget bag "Vis detaljer" (KostIDag.mjs), ét tryk fra dagens kort.
   const indkoeb = page.getByRole('region', { name: 'Indkøb fra kostplanen' })
   await handling(page, rapport, 'B: åbn Vis detaljer og find indkøbslisten (udskriv og kopiér)', async () => {
-    await page.getByRole('button', { name: 'Vis detaljer', exact: true }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Uge og indkøb', exact: true }).click({ timeout: 15000 })
     await indkoeb.waitFor({ state: 'visible', timeout: 15000 })
     await indkoeb.getByRole('button', { name: 'Kopiér indkøbsliste' }).waitFor({ timeout: 15000 })
   })

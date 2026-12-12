@@ -121,7 +121,7 @@ async function main() {
       await atlet.waitForTimeout(1500)
       console.log('DAG8-KOST:', (await tekst(atlet)).replace(/\s+/g, ' ').slice(0, 900))
       await atlet.screenshot({ path: join(OUT_DIR, '2660-atlet-dag8-kost.png') })
-      const vis = atlet.getByRole('button', { name: 'Vis detaljer', exact: true }).first()
+      const vis = atlet.getByRole('button', { name: 'Uge og indkøb', exact: true }).first()
       if (await vis.count()) await vis.click()
       await atlet.waitForTimeout(800)
       const d = (await tekst(atlet)).replace(/\s+/g, ' ')

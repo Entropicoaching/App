@@ -45,7 +45,7 @@ try {
   await page.getByRole('button', { name: 'Kost', exact: true }).first().click().catch(() => {})
   await page.waitForTimeout(1500)
   const kost = page.getByLabel('Vægt (kg)', { exact: true })
-  await page.getByText('Vis detaljer', { exact: true }).first().click().catch(() => {}); await page.waitForTimeout(800)
+  await page.getByText('Uge og indkøb', { exact: true }).first().click().catch(() => {}); await page.waitForTimeout(800)
   await kost.first().evaluate(el => { for (let n = el; n; n = n.parentElement) { if (n.tagName === 'DETAILS') n.open = true; if (n.hidden) n.hidden = false } }).catch(() => {}); await page.waitForTimeout(300)
   if (await kost.count()) {
     await kost.first().fill('850')

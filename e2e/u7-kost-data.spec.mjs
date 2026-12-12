@@ -124,7 +124,7 @@ async function athlete(page, vp, outDir, mode, mock) {
   // Kost: vand og væskemål.
   await page.getByRole('button', { name: 'Kost', exact: true }).first().click({ timeout: 20000 })
   // 1899: væskemålet ligger i laget Vis detaljer under Kost i dag.
-  await page.getByRole('button', { name: 'Vis detaljer' }).click({ timeout: 20000 })
+  await page.getByRole('button', { name: 'Uge og indkøb' }).click({ timeout: 20000 })
   const goal = page.getByRole('region', { name: 'Væskemål' })
   await goal.waitFor({ state: 'visible', timeout: 20000 })
   await page.waitForTimeout(1200)

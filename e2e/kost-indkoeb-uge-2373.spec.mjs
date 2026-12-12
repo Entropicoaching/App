@@ -34,7 +34,7 @@ try {
   // Dagens varelinjer (2369): gram efter skalering, som dagen viser dem.
   const dagLinjer = (await kost.locator('small').allTextContents()).filter(t => / \d+(,\d)? g/.test(t))
   krav(dagLinjer.length > 0, 'ingen varelinjer i dag')
-  await page.getByRole('button', { name: 'Vis detaljer', exact: true }).first().click({ timeout: 20000 })
+  await page.getByRole('button', { name: 'Uge og indkøb', exact: true }).first().click({ timeout: 20000 })
   const indkoeb = page.getByRole('region', { name: 'Indkøb fra kostplanen' })
   await indkoeb.waitFor({ state: 'visible', timeout: 20000 })
   await indkoeb.getByRole('button', { name: 'Hele ugen', exact: true }).click({ timeout: 20000 })

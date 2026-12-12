@@ -162,7 +162,7 @@ async function main() {
     })
     await atlet.screenshot({ path: join(OUT_DIR, '2651-atlet-kost.png') })
     await trin(atlet, 'atlet-indkoebsliste', 1, async () => {
-      const vis = atlet.getByRole('button', { name: 'Vis detaljer', exact: true }).first()
+      const vis = atlet.getByRole('button', { name: 'Uge og indkøb', exact: true }).first()
       if (await vis.count()) await vis.click()
       await atlet.getByText('Indkøb fra kostplanen').first().waitFor({ timeout: 15000 })
     })

@@ -42,7 +42,7 @@ try {
       await login(page)
       let tryk = 0
       await knap(page, 'Åbn kost').waitFor({ timeout: 20000 }); await knap(page, 'Åbn kost').click(); tryk++
-      await knap(page, 'Vis detaljer').waitFor({ timeout: 20000 }); await knap(page, 'Vis detaljer').click(); tryk++
+      await knap(page, 'Uge og indkøb').waitFor({ timeout: 20000 }); await knap(page, 'Uge og indkøb').click(); tryk++
       await page.getByText('Indkøb fra kostplanen').first().waitFor({ timeout: 20000 })
       await page.locator('section[aria-label="Indkøb fra kostplanen"] [data-shopping-complete="true"]').waitFor({ timeout: 20000 })
       await page.locator('ul[aria-label="Samlet bruttobehov"] li').first().waitFor({ timeout: 20000 })

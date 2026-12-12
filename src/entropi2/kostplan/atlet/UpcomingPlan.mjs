@@ -3,6 +3,7 @@ import { createUpcomingPlan } from './upcomingPlanModel.mjs'
 import { PlanAdvice } from './KostplanAtlet.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import MealFoodData from './MealFoodData.mjs'
+import MealRecipe from './MealRecipe.mjs'
 import MealDayOverview from './MealDayOverview.mjs'
 
 function Preview({ controller }) {
@@ -27,6 +28,7 @@ function Preview({ controller }) {
         h('h2', null, meal.name),
         h('ul', null, ...meal.foods.map(food => h('li', { key: food.id },
           `${food.name} · ${new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(food.grams)} g`))),
+        h(MealRecipe, { key: 'opskrift-' + meal.id, meal }),
         h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.plan.id, s.plan.revision, meal.id]), meal }))),
       plannedMicronutrientsView(h, s.plan.plannedMicronutrients),
       h(PlanAdvice, { text: s.plan.portionGuidance })))
