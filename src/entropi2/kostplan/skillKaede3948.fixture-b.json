@@ -1,0 +1,745 @@
+{
+ "athleteId": "00000000-0000-4000-8000-0000000000b2",
+ "goal": "bulk",
+ "intensity": 0.5,
+ "rationale": "Opdigtet testperson B: opskriftsuge med fiskeallergi.",
+ "basisAsOf": "2026-12-12",
+ "targets": {
+  "kcal": 3100,
+  "protein": 165,
+  "as_of": "2026-12-12"
+ },
+ "days": [
+  {
+   "date": "2026-12-14",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-havre-banan",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 185
+      },
+      {
+       "foodId": "local:Havregryn",
+       "grams": 120
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-kartoffelsalat-skinke",
+     "portions": [
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 70
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 55
+      },
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 100
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 55
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 11
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-hakkeboef",
+     "portions": [
+      {
+       "foodId": "local:Hakket%20oksek%C3%B8d%208%25",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 60
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 15
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-kvark-blaabaer-graeskarkerner",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 185
+      },
+      {
+       "foodId": "local:Bl%C3%A5b%C3%A6r",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-aeggepande-kartofler",
+     "portions": [
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 510
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 170
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 45
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 45
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 6
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-rugbroed-kylling-aeg",
+     "portions": [
+      {
+       "foodId": "local:Rugbr%C3%B8d",
+       "grams": 200
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 90
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 55
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Sm%C3%B8r",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-hakkeboef",
+     "portions": [
+      {
+       "foodId": "local:Hakket%20oksek%C3%B8d%208%25",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 65
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 80
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 16
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 25
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-aeg-knaekbroed",
+     "portions": [
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 200
+      },
+      {
+       "foodId": "local:Kn%C3%A6kbr%C3%B8d",
+       "grams": 55
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 135
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-havre-banan",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 160
+      },
+      {
+       "foodId": "local:Havregryn",
+       "grams": 115
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 80
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 30
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-kartoffelsalat-skinke",
+     "portions": [
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 65
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 100
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 13
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-moerbrad",
+     "portions": [
+      {
+       "foodId": "local:Svinek%C3%B8d%20m%C3%B8rbrad",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:Champignon",
+       "grams": 75
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-kvark-blaabaer-graeskarkerner",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 150
+      },
+      {
+       "foodId": "local:Bl%C3%A5b%C3%A6r",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 40
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-aeggepande-kartofler",
+     "portions": [
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 530
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 40
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 8
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-rugbroed-kylling-aeg",
+     "portions": [
+      {
+       "foodId": "local:Rugbr%C3%B8d",
+       "grams": 200
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 90
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 55
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 70
+      },
+      {
+       "foodId": "local:Sm%C3%B8r",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-moerbrad",
+     "portions": [
+      {
+       "foodId": "local:Svinek%C3%B8d%20m%C3%B8rbrad",
+       "grams": 165
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:Champignon",
+       "grams": 85
+      },
+      {
+       "foodId": "local:%C3%86rter%20frosne",
+       "grams": 85
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 35
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-aeg-knaekbroed",
+     "portions": [
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Kn%C3%A6kbr%C3%B8d",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 105
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-aeble-mandler",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 190
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-pasta-kalkun-tomat",
+     "portions": [
+      {
+       "foodId": "local:Pasta%20kogt",
+       "grams": 550
+      },
+      {
+       "foodId": "local:Kalkun",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Spinat",
+       "grams": 65
+      },
+      {
+       "foodId": "local:Olivenolie",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-svinekam-roedkaal",
+     "portions": [
+      {
+       "foodId": "local:Svinekam",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:R%C3%B8dk%C3%A5l",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Rosenk%C3%A5l",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 25
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 20
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-riskager-skinke-agurk",
+     "portions": [
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 155
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-19",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-havregroed-aeble-aeg",
+     "portions": [
+      {
+       "foodId": "local:Havregryn",
+       "grams": 90
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 200
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 200
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 17
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-ris-kalkun-broccoli",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 460
+      },
+      {
+       "foodId": "local:Kalkun",
+       "grams": 125
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 115
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 6
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-svinekam-roedkaal",
+     "portions": [
+      {
+       "foodId": "local:Svinekam",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Kartofler%20kogte",
+       "grams": 600
+      },
+      {
+       "foodId": "local:R%C3%B8dk%C3%A5l",
+       "grams": 65
+      },
+      {
+       "foodId": "local:Rosenk%C3%A5l",
+       "grams": 95
+      },
+      {
+       "foodId": "local:Cremefraiche%209%25",
+       "grams": 25
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 15
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-hytteost-aeble-mandler",
+     "portions": [
+      {
+       "foodId": "local:Hytteost",
+       "grams": 280
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 245
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 11
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-20",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-aeble-mandler",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 285
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 11
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-ris-kalkun-broccoli",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 495
+      },
+      {
+       "foodId": "local:Kalkun",
+       "grams": 130
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 120
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 9
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-burger-soede-kartofler",
+     "portions": [
+      {
+       "foodId": "local:Hakket%20oksek%C3%B8d%208%25",
+       "grams": 130
+      },
+      {
+       "foodId": "local:Franskbr%C3%B8d",
+       "grams": 55
+      },
+      {
+       "foodId": "local:S%C3%B8de%20kartofler",
+       "grams": 500
+      },
+      {
+       "foodId": "local:Salat%20iceberg",
+       "grams": 25
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Ost%2030%2B",
+       "grams": 20
+      },
+      {
+       "foodId": "local:Dressing%20let",
+       "grams": 15
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 25
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-riskager-skinke-agurk",
+     "portions": [
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 120
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 200
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

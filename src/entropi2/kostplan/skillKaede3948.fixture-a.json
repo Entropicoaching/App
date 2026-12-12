@@ -1,0 +1,927 @@
+{
+ "athleteId": "00000000-0000-4000-8000-0000000000a1",
+ "goal": "cut",
+ "intensity": 0.5,
+ "rationale": "Opdigtet testperson A: opskriftsuge med præferencer.",
+ "basisAsOf": "2026-12-12",
+ "targets": {
+  "kcal": 2300,
+  "protein": 170,
+  "as_of": "2026-12-12"
+ },
+ "days": [
+  {
+   "date": "2026-12-14",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "hh-skyr-muesli-banan",
+     "portions": [
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 255
+      },
+      {
+       "foodId": "local:M%C3%BCsli%20uden%20sukker",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 100
+      },
+      {
+       "foodId": "local:Appelsin",
+       "grams": 85
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 13
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-rugbroed-kylling-aeg",
+     "portions": [
+      {
+       "foodId": "local:Rugbr%C3%B8d",
+       "grams": 150
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 95
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Sm%C3%B8r",
+       "grams": 5
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "ku-tortilla-kylling",
+     "portions": [
+      {
+       "foodId": "local:Tortilla%20wrap",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 50
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-thai-karry-kylling",
+     "portions": [
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Kokosm%C3%A6lk",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Peberfrugt%20r%C3%B8d",
+       "grams": 70
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 70
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 7
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-graesk-yoghurt-valnoed",
+     "portions": [
+      {
+       "foodId": "local:Gr%C3%A6sk%20yoghurt%202%25",
+       "grams": 235
+      },
+      {
+       "foodId": "local:Valn%C3%B8dder",
+       "grams": 10
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 80
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-aeble-mandler",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 280
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 25
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 11
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-kyllingesalat-ris",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 240
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Peberfrugt%20r%C3%B8d",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Olivenolie",
+       "grams": 7
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "hh-proteinmaelk-banan",
+     "portions": [
+      {
+       "foodId": "local:Proteinm%C3%A6lk",
+       "grams": 330
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 16
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-thai-karry-kylling",
+     "portions": [
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 130
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 265
+      },
+      {
+       "foodId": "local:Kokosm%C3%A6lk",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Peberfrugt%20r%C3%B8d",
+       "grams": 70
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 70
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 7
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-kvark-blaabaer-graeskarkerner",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 170
+      },
+      {
+       "foodId": "local:Bl%C3%A5b%C3%A6r",
+       "grams": 180
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-kvark-havre-banan",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 230
+      },
+      {
+       "foodId": "local:Havregryn",
+       "grams": 45
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 14
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-kyllingesalat-ris",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 230
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Peberfrugt%20r%C3%B8d",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Olivenolie",
+       "grams": 7
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "ku-tortilla-kylling",
+     "portions": [
+      {
+       "foodId": "local:Tortilla%20wrap",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 50
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-kylling-tikka",
+     "portions": [
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 315
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Gr%C3%A6sk%20yoghurt%202%25",
+       "grams": 45
+      },
+      {
+       "foodId": "local:Spinat",
+       "grams": 45
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 3
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-skyr-muesli-hindbaer",
+     "portions": [
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 185
+      },
+      {
+       "foodId": "local:M%C3%BCsli%20uden%20sukker",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Hindb%C3%A6r",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-skyr-baer-riskager",
+     "portions": [
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 270
+      },
+      {
+       "foodId": "local:Hindb%C3%A6r",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 20
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 11
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-risboks-kylling-broccoli",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 250
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 9
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 5
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "hh-skyr-honning-havre",
+     "portions": [
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 140
+      },
+      {
+       "foodId": "local:Havregryn",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 10
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-kylling-tikka",
+     "portions": [
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 310
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 90
+      },
+      {
+       "foodId": "local:Gr%C3%A6sk%20yoghurt%202%25",
+       "grams": 45
+      },
+      {
+       "foodId": "local:Spinat",
+       "grams": 45
+      },
+      {
+       "foodId": "local:L%C3%B8g",
+       "grams": 30
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 3
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-hytteost-aeble-mandler",
+     "portions": [
+      {
+       "foodId": "local:Hytteost",
+       "grams": 215
+      },
+      {
+       "foodId": "local:%C3%86ble",
+       "grams": 80
+      },
+      {
+       "foodId": "local:Mandler",
+       "grams": 10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-yoghurt-muesli-appelsin",
+     "portions": [
+      {
+       "foodId": "local:Gr%C3%A6sk%20yoghurt%202%25",
+       "grams": 285
+      },
+      {
+       "foodId": "local:M%C3%BCsli%20uden%20sukker",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Appelsin",
+       "grams": 170
+      },
+      {
+       "foodId": "local:Valn%C3%B8dder",
+       "grams": 11
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "hh-wrap-kylling-hummus",
+     "portions": [
+      {
+       "foodId": "local:Tortilla%20wrap",
+       "grams": 115
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Hummus",
+       "grams": 50
+      },
+      {
+       "foodId": "local:Salat%20iceberg",
+       "grams": 40
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 80
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "ku-kvark-honning-banan",
+     "portions": [
+      {
+       "foodId": "local:Kvark%20naturel",
+       "grams": 180
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 14
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 155
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-bulgogi",
+     "portions": [
+      {
+       "foodId": "local:Hakket%20oksek%C3%B8d%208%25",
+       "grams": 165
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Hvidk%C3%A5l",
+       "grams": 115
+      },
+      {
+       "foodId": "local:Gulerod",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 15
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      },
+      {
+       "foodId": "local:Sesamfr%C3%B8",
+       "grams": 5
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 5
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-riskager-skinke-agurk",
+     "portions": [
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 35
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 115
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-19",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "hh-havregroed-skyr",
+     "portions": [
+      {
+       "foodId": "local:Havregryn",
+       "grams": 45
+      },
+      {
+       "foodId": "local:M%C3%A6lk%20minim%C3%A6lk",
+       "grams": 215
+      },
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 175
+      },
+      {
+       "foodId": "local:Bl%C3%A5b%C3%A6r",
+       "grams": 85
+      },
+      {
+       "foodId": "local:Appelsin",
+       "grams": 85
+      },
+      {
+       "foodId": "local:Gr%C3%A6skarkerner",
+       "grams": 10
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-risboks-kylling-broccoli",
+     "portions": [
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 225
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 155
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 125
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 10
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 6
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "ku-riskager-skinke-banan",
+     "portions": [
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 20
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 75
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 145
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-bulgogi",
+     "portions": [
+      {
+       "foodId": "local:Hakket%20oksek%C3%B8d%208%25",
+       "grams": 165
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 150
+      },
+      {
+       "foodId": "local:Hvidk%C3%A5l",
+       "grams": 115
+      },
+      {
+       "foodId": "local:Gulerod",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 14
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      },
+      {
+       "foodId": "local:Sesamfr%C3%B8",
+       "grams": 5
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 5
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "hh-hytteost-knaekbroed",
+     "portions": [
+      {
+       "foodId": "local:Hytteost",
+       "grams": 230
+      },
+      {
+       "foodId": "local:Kn%C3%A6kbr%C3%B8d",
+       "grams": 20
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-20",
+   "meals": [
+    {
+     "name": "Morgenmad",
+     "opskrift_id": "ku-rugbroed-aeg-skinke",
+     "portions": [
+      {
+       "foodId": "local:Rugbr%C3%B8d",
+       "grams": 90
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Skinke%20mager",
+       "grams": 45
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 110
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 6
+      }
+     ]
+    },
+    {
+     "name": "Frokost",
+     "opskrift_id": "ku-rugbroed-kylling-aeg",
+     "portions": [
+      {
+       "foodId": "local:Rugbr%C3%B8d",
+       "grams": 145
+      },
+      {
+       "foodId": "local:Kyllingebryst",
+       "grams": 100
+      },
+      {
+       "foodId": "local:%C3%86g%20helt",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 80
+      },
+      {
+       "foodId": "local:Sm%C3%B8r",
+       "grams": 5
+      }
+     ]
+    },
+    {
+     "name": "Før træning",
+     "opskrift_id": "ku-skyr-banan-blaabaer",
+     "portions": [
+      {
+       "foodId": "local:Skyr%20naturel",
+       "grams": 190
+      },
+      {
+       "foodId": "local:Banan",
+       "grams": 135
+      },
+      {
+       "foodId": "local:Bl%C3%A5b%C3%A6r",
+       "grams": 60
+      },
+      {
+       "foodId": "local:Honning",
+       "grams": 8
+      }
+     ]
+    },
+    {
+     "name": "Aftensmad",
+     "opskrift_id": "hh-svinewok",
+     "portions": [
+      {
+       "foodId": "local:Svinekam",
+       "grams": 140
+      },
+      {
+       "foodId": "local:Ris%20kogt",
+       "grams": 230
+      },
+      {
+       "foodId": "local:Broccoli",
+       "grams": 80
+      },
+      {
+       "foodId": "local:Gulerod",
+       "grams": 65
+      },
+      {
+       "foodId": "local:Peberfrugt%20r%C3%B8d",
+       "grams": 65
+      },
+      {
+       "foodId": "local:Soja%20sauce",
+       "grams": 16
+      },
+      {
+       "foodId": "local:Rapsolie",
+       "grams": 5
+      },
+      {
+       "foodId": "local:Sesamfr%C3%B8",
+       "grams": 4
+      }
+     ]
+    },
+    {
+     "name": "Aftensnack",
+     "opskrift_id": "ku-hytteost-riskager-groent",
+     "portions": [
+      {
+       "foodId": "local:Hytteost",
+       "grams": 215
+      },
+      {
+       "foodId": "local:Riskager%20naturel",
+       "grams": 15
+      },
+      {
+       "foodId": "local:Tomat",
+       "grams": 85
+      },
+      {
+       "foodId": "local:Agurk",
+       "grams": 70
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
