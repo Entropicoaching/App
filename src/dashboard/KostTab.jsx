@@ -1,7 +1,10 @@
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
-// Profilfanen Kost: atlet-setup og kostmål.
+// Profilfanen Kost: atlet-setup og kostmål; 3962: derunder atletens kostuge og kostlog mod planen.
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
 import { s } from '../dashboardShared'
+import { supabase } from '../supabase.js'
+import { calendarDay } from '../calendarDate.js'
+import KostFaneUge from '../entropi2/kostplan/coach/KostFaneUge.mjs'
 
 export default function KostTab({
   a, editData, editing, isMobile, saveEdit, saving,
@@ -90,6 +93,9 @@ export default function KostTab({
                       ))}
                     </div>
                   )}
+                </div>
+                <div style={s.card}>
+                  <KostFaneUge client={supabase} athlete={a} today={calendarDay()} />
                 </div>
               </div>
   )
