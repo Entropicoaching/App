@@ -33,9 +33,9 @@ test('check-in-kortet siger set med tid, ikke set eller intet', async () => {
   const row = { week_start: '2026-12-07' }
   const set = await readReplySeen({ client: client({ messages: [svar('2026-12-10T08:00:00Z', null), svar('2026-12-11T08:00:00Z', '2026-12-12T09:05:00Z')] }), athleteId: 'syn-a', row })
   assert.equal(set.readAt, '2026-12-12T09:05:00Z')
-  assert.equal(checkinSetTekst({ checkin: set }), 'Check-in-svar set af atleten 12. dec. kl. 10.05')
+  assert.equal(checkinSetTekst({ checkin: set }), 'Check-in-svar læst af atleten 12. dec. kl. 10.05')
   const ikke = await readReplySeen({ client: client({ messages: [svar('2026-12-10T08:00:00Z', null)] }), athleteId: 'syn-a', row })
-  assert.equal(checkinSetTekst({ checkin: ikke }), 'Check-in-svar ikke set endnu')
+  assert.equal(checkinSetTekst({ checkin: ikke }), 'Check-in-svar ikke læst endnu')
   assert.equal(await readReplySeen({ client: client({ messages: [] }), athleteId: 'syn-a', row }), null)
   assert.equal(await readReplySeen({ client: client({ messages: [] }, ['messages']), athleteId: 'syn-a', row }), null)
   assert.equal(checkinSetTekst({}), null)
@@ -53,7 +53,7 @@ test('forsiden samler set-status for check-in-svar og kostuge pr. atlet', async 
   const ud = await laesLaestStatus(client(tables), ['syn-a', 'syn-b'], '2026-12-12')
   assert.equal(ud['syn-b'], undefined)
   assert.equal(ud['syn-a'].checkin.readAt, '2026-12-12T09:05:00Z')
-  assert.equal(kostSetTekst(ud['syn-a']), 'Kostuge set af atleten 8. dec.')
+  assert.equal(kostSetTekst(ud['syn-a']), 'Kostuge læst af atleten 8. dec.')
   // Mangler set-tabellen, vises intet for kosten, men check-in-delen står.
   const uden = await laesLaestStatus(client(tables, ['kostplan_v1_seen']), ['syn-a'], '2026-12-12')
   assert.equal(uden['syn-a'].kost, undefined)
@@ -61,5 +61,5 @@ test('forsiden samler set-status for check-in-svar og kostuge pr. atlet', async 
   // Intet data eller ingen klient: tomt svar.
   assert.deepEqual(await laesLaestStatus(client({}), ['syn-a'], '2026-12-12'), {})
   assert.deepEqual(await laesLaestStatus(null, ['syn-a'], '2026-12-12'), {})
-  assert.equal(laestNote({ checkin: { readAt: '2026-12-12T09:05:00Z' }, kost: { seen: 'ikke' } }), 'Kostuge ikke set endnu')
+  assert.equal(laestNote({ checkin: { readAt: '2026-12-12T09:05:00Z' }, kost: { seen: 'ikke' } }), 'Kostuge ikke læst endnu')
 })

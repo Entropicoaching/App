@@ -18,20 +18,20 @@ const stamp = value => typeof value === 'string' ? Date.parse(value) : NaN
 export function checkinSetTekst(laest) {
   if (!laest?.checkin) return null
   const ms = stamp(laest.checkin.readAt)
-  return Number.isFinite(ms) ? `Check-in-svar set af atleten ${dato.format(new Date(ms))} kl. ${klokken.format(new Date(ms))}` : 'Check-in-svar ikke set endnu'
+  return Number.isFinite(ms) ? `Check-in-svar læst af atleten ${dato.format(new Date(ms))} kl. ${klokken.format(new Date(ms))}` : 'Check-in-svar ikke læst endnu'
 }
 
 export function kostSetTekst(laest) {
   const kost = laest?.kost
   if (!kost) return null
-  if (kost.seen === 'set') return `Kostuge set af atleten ${dato.format(new Date(`${kost.seenOn}T12:00:00Z`))}`
-  if (kost.seen === 'delvist') return `Kostuge delvist set (${kost.seenDays} af 7 dage)`
-  return kost.seen === 'ikke' ? 'Kostuge ikke set endnu' : null
+  if (kost.seen === 'set') return `Kostuge læst af atleten ${dato.format(new Date(`${kost.seenOn}T12:00:00Z`))}`
+  if (kost.seen === 'delvist') return `Kostuge delvist læst (${kost.seenDays} af 7 dage)`
+  return kost.seen === 'ikke' ? 'Kostuge ikke læst endnu' : null
 }
 
 // Rækkens korte linje: det, atleten ikke har set, før det, hun har.
 export const laestNote = laest => [checkinSetTekst(laest), kostSetTekst(laest)].filter(Boolean)
-  .sort((a, b) => /ikke set|delvist/.test(b) - /ikke set|delvist/.test(a))[0] ?? null
+  .sort((a, b) => /ikke læst|delvist/.test(b) - /ikke læst|delvist/.test(a))[0] ?? null
 
 async function laesCheckin(client, ids, today) {
   const from = `${plusDage(today, -CHECKIN_SVAR_DAGE)}T00:00:00Z`

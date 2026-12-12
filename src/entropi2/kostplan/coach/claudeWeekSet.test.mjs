@@ -21,9 +21,9 @@ const model = (seen, n = 7) => weekModel({ plans, versions, approvals: approvals
 
 test('sendt uge: alle dage set, delvist set, ikke set', () => {
   const set = model(seenRows(7)); assert.equal(set.seen, 'set'); assert.equal(set.seenOn, '2026-11-17')
-  assert.equal(seenText(set), 'Set af atleten 17. nov.')
-  const delvist = model(seenRows(3)); assert.equal(delvist.seen, 'delvist'); assert.equal(seenText(delvist), 'Delvist set af atleten (3 af 7 dage)')
-  const ikke = model([]); assert.equal(ikke.seen, 'ikke'); assert.equal(seenText(ikke), 'Ikke set af atleten endnu')
+  assert.equal(seenText(set), 'Læst af atleten 17. nov.')
+  const delvist = model(seenRows(3)); assert.equal(delvist.seen, 'delvist'); assert.equal(seenText(delvist), 'Delvist læst af atleten (3 af 7 dage)')
+  const ikke = model([]); assert.equal(ikke.seen, 'ikke'); assert.equal(seenText(ikke), 'Ikke læst af atleten endnu')
 })
 
 test('intet mærke når set-tabellen ikke kan læses eller ugen ikke er sendt', () => {
@@ -39,7 +39,7 @@ test('set-rækker for en anden version tæller ikke', () => {
 
 test('visningen viser mærket, og kun når der er et', () => {
   const med = renderToStaticMarkup(claudeWeekView(model(seenRows(7))))
-  assert.match(med, /data-seen="set"[^>]*>Set af atleten 17\. nov\./)
+  assert.match(med, /data-seen="set"[^>]*>Læst af atleten 17\. nov\./)
   assert.doesNotMatch(renderToStaticMarkup(claudeWeekView(model(null))), /data-seen/)
 })
 

@@ -55,11 +55,11 @@ test('atleten åbner den sendte uge: én række pr. sendt dag, og en ny åbning 
 test('coachen ser "Set" ved "Sendt", efter at atleten har åbnet ugen', async () => {
   const db = memory()
   const before = await readClaudeWeek({ client: db.client, athlete, today: sentDay })
-  assert.equal(before.status, 'sendt'); assert.equal(seenText(before), 'Ikke set af atleten endnu')
+  assert.equal(before.status, 'sendt'); assert.equal(seenText(before), 'Ikke læst af atleten endnu')
   await markSentWeekSeen({ client: db.client, athleteId: athlete.id, date: openDay })
   const after = await readClaudeWeek({ client: db.client, athlete, today: sentDay })
   assert.equal(after.sentOn, '2026-11-16'); assert.equal(after.seen, 'set'); assert.equal(after.seenOn, openDay)
-  assert.equal(seenText(after), 'Set af atleten 18. nov.')
+  assert.equal(seenText(after), 'Læst af atleten 18. nov.')
 })
 
 test('tabellen mangler (produktion i dag): ingen fejl, ingen mærke, ugen læses som før', async () => {

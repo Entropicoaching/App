@@ -35,13 +35,13 @@ test('coach: ældre læst men nyeste ikke læst viser Læst kun på den ældre (
   assert.equal(count(list, 'Læst'), 1)
   assert.ok(list[0].includes('Læst') && !list[1].includes('Læst'))
 })
-test('coach: alle delte videosvar set viser Set (ordre 3917)', async () => {
+test('coach: alle delte videosvar læst viser Læst (ordre 3917, 3934)', async () => {
   const list = await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z', T), video('v2', '2026-11-02T08:00:00Z', T), video('v3', '2026-11-03T08:00:00Z')])
-  assert.equal(count(list, 'Set'), 2)
-  assert.ok(!list[2].includes('Set'))
+  assert.equal(count(list, 'Læst'), 2)
+  assert.ok(!list[2].includes('Læst'))
 })
-test('coach: videosvar ikke set viser intet', async () => {
-  assert.equal(count(await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z')]), 'Set'), 0)
+test('coach: videosvar ikke læst viser ikke Læst', async () => {
+  assert.equal(count(await labels('coach', [], [video('v1', '2026-11-01T08:00:00Z')]), 'Læst'), 0)
 })
 test('coach: kun atletbeskeder viser hverken Læst eller Set', async () => {
   const list = await labels('coach', [amsg('a1', '2026-11-01T08:00:00Z')])

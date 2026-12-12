@@ -25,10 +25,12 @@ test('favoritsvar står som knapper med atletens navn indsat, og for lange sprin
   assert.doesNotMatch(html, />Lang</)
 })
 
-test('uden skabeloner eller med ulæselige skabeloner vises intet', () => {
-  assert.equal(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: store })), '')
+test('uden skabeloner eller med ulæselige skabeloner vises de fem startsvar (ordre 3934)', () => {
+  const buttons = html => (html.match(/<button/g) || []).length
+  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: store }))), 5)
   const bad = { getItem: () => '{', setItem() {} }
-  assert.equal(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: () => bad })), '')
+  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: () => bad }))), 5)
+  assert.equal(renderToStaticMarkup(h(CoachQuickReplies, { onPick() {}, readCoachId: () => '', storage: store })), '')
 })
 
 test('kun indsættelse: ingen send, ingen skrivning og begge svarflader bruger favoritsvar', () => {
