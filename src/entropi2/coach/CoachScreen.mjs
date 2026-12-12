@@ -14,6 +14,7 @@ import { useLaestStatus, checkinSetTekst, kostSetTekst } from './laestStatus.mjs
 import { CoachTeamRegistrations, teamAthleteLines } from '../tracking/hold/CoachTeam.mjs'
 import { coachTeamModel } from './coachTeamModel.mjs'
 import { coachHomeModel, openCoachRow } from './coachModel.mjs'
+import { registrerKoe } from './gemOgNaeste.mjs'
 import CoachRadar, { coachRadarEnabled } from './radar/CoachRadar.mjs'
 import { u3DataEnabled } from '../u3/flag.mjs'
 import { useCoachAttention } from './useCoachAttention.mjs'
@@ -105,6 +106,8 @@ function ClockedCoach(props) {
     setFjernet(old => { const next = medFjernet(old, liste); gemFjernet(coachId, next); return next })
     for (const row of beskedRaekker(liste)) markerBeskederLaest(props.notesClient, row.athlete.id, row.item.track)
   }
+  // Ordre 3933: køen og "åbn række" gives videre til Gem og næste i tråden (kun læsning; ingen skrivning her).
+  useEffect(() => { registrerKoe({ items: props.coachPriorityItems, coachId, openItem: props.openCoachPriorityItem }) }, [props.coachPriorityItems, coachId, props.openCoachPriorityItem])
   const openProfile = typeof props.openProfile === 'function'
     ? (athlete, tab, ...rest) => { if (tab === 'oversigt' && athlete?.id) checkinSet(athlete.id); return props.openProfile(athlete, tab, ...rest) }
     : props.openProfile

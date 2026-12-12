@@ -58,7 +58,7 @@ test('home shows 0, 1 or at most 5 tasks; inbox starts with ten in model order',
     assert.deepEqual(restKeys(tree), model.idag.slice(5).map(r => r.key))
     assert.equal(fold(tree, 'opgaver'), undefined)
     for (const [index, button] of openActions(tree).entries()) {
-      button.props.onClick(); assert.deepEqual(calls.at(-1), [shown[index].item, 'list'])
+      button.props.onClick(); assert.deepEqual(calls.at(-1), [shown[index].item, 'inbox']) // Ordre 3933: indbakke-scope også fra forsiden, så Gem og næste kan nås
     }
     const inbox = CoachView({ ...p, tab: 'inbox' })
     assert.equal(fold(inbox, 'opgaver'), undefined)

@@ -6,6 +6,7 @@ import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
 import { athleteQuestion, athleteAnswers, athleteVideoAcknowledged } from './athleteConversation.mjs'
 import { athleteSharingView } from './athleteSharingView.mjs'
 import { trackOf, sendKeyAction } from '../../dashboard/coachEnTraad.mjs'
+import { gemOgNaesteKlar, efterSvar } from '../coach/gemOgNaeste.mjs'
 
 const copenhagen = new Intl.DateTimeFormat('da-DK', {
   timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -115,6 +116,15 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   })
   const send = button('Send', () => controller.send()), retry = button('Prøv afsendelse igen', () => controller.retry())
   Object.assign(send.style, { background: '#d8b16b', color: '#141410' })
+  // Ordre 3933: Gem og næste sender svaret og åbner næste atlet, der kræver coachen. Kun når rækken blev åbnet fra Kræver dig eller Beskeder.
+  const ingenFlere = node('p', 'Ingen flere lige nu'); ingenFlere.setAttribute('role', 'status'); ingenFlere.hidden = true
+  const gem = button('Gem og næste', async () => {
+    if (disposed || gem.disabled) return
+    const athleteId = latestState?.athleteId
+    if (await controller.send() !== true || disposed) return
+    if (efterSvar(athleteId) === 'ingen') ingenFlere.hidden = false
+  })
+  Object.assign(gem.style, { background: '#d8b16b', color: '#141410' })
   const reload = button('Hent igen', () => controller.refresh())
   // Ordre 2035f: sekundære veje som tekstlinks, så kun Send ligner en knap.
   const linkStyle = { background: 'transparent', border: '0', padding: '0', color: '#c8923a', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer', font: 'inherit' }
@@ -235,6 +245,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     input.value = state.draft
     const locked = state.busy || state.operation?.status === 'error'
     input.disabled = Boolean(locked); send.disabled = Boolean(locked || !state.draft.trim())
+    const gemKlar = state.role === 'coach' && gemOgNaesteKlar(state.athleteId)
+    gem.hidden = !gemKlar; gem.disabled = send.disabled
+    if (state.draft.trim()) ingenFlere.hidden = true
     // Ordre 2370: feltet står lige under; det ekstra link var en tredje opfordring til at skrive.
     write.hidden = true; write.style.display = 'none'; write.disabled = input.disabled
     toReply.hidden = !(state.role === 'coach' && state.loaded && state.thread.length > 1); toReply.style.display = toReply.hidden ? 'none' : 'block'
@@ -242,10 +255,10 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const traening = state.role === 'athlete' && state.skjulTraening !== true
     upload.hidden = !traening; coach.hidden = state.role !== 'coach'
     // Attach privileged tools and retry only when applicable; do not rely on CSS hiding.
-    const nextComposition = `${state.role}:${retry.hidden}:${traening}`
+    const nextComposition = `${state.role}:${retry.hidden}:${traening}:${gemKlar}`
     if (composition !== nextComposition) {
       composition = nextComposition
-      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []))
+      actions.replaceChildren(send, ...(gemKlar ? [gem] : []), ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []), ingenFlere)
       compose.replaceChildren(...(state.role === 'coach' && controller.weeklyLetter ? [letterTools] : []),
         input, actions, ...(state.role === 'coach' ? [coach] : sharing && traening ? [sharing.root] : []))
     }
@@ -256,7 +269,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       videoSelect.value = ''; seconds.value = ''
     }
     // Ordre 2370: deaktiveret Send har læsbar tekst på almindelig flade i stedet for en dæmpet gul knap.
-    for (const primary of [send, timed]) Object.assign(primary.style, primary.disabled
+    for (const primary of [send, gem, timed]) Object.assign(primary.style, primary.disabled
       ? { background: '#1c1c18', color: '#a8a498', opacity: '1', cursor: 'not-allowed' }
       : { background: '#d8b16b', color: '#141410', opacity: '1', cursor: 'pointer' })
     const selected = videoSelect.value
@@ -320,7 +333,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const text = item.kind === 'video' ? feedbackText(row, state.role) : messageText(row)
       const content = node('div', text)
       content.hidden = !expanded.has(item.key)
-      if (item.kind === 'video') content.append(button(state.role === 'coach' ? 'Åbn videoreview' : 'Åbn videofeedback', () => controller.open(item.key)))
+      // Ordre 3933: coachens "Se video" står uden for den foldede post, så videoen åbnes med ét tryk.
+      const seVideo = item.kind === 'video' && state.role === 'coach' ? button('Se video', () => controller.open(item.key)) : null
+      if (item.kind === 'video' && !seVideo) content.append(button('Åbn videofeedback', () => controller.open(item.key)))
       // Ordre 2769: under coachens delte videosvar kvitterer atleten med ét tryk; bagefter står der Sendt.
       if (item.kind === 'video' && state.role === 'athlete' && row.status === 'shared') {
         const done = athleteVideoAcknowledged(state.thread, row.id)
@@ -341,6 +356,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         Object.assign(setNode.style, { margin: '0 0 4px', color: '#d9d4c8', overflowWrap: 'anywhere' })
         li.append(toggle, setNode, content, preview)
       } else li.append(toggle, content, preview)
+      if (seVideo) li.append(seVideo)
       if (track) {
         // Mærket står sidst i DOM-en (listens opbygning er uændret) og vises lige under metadatalinjen via order.
         const mark = node('span', track === 'teknik' ? 'Teknik' : 'Besked'); mark.dataset.sporMaerke = track

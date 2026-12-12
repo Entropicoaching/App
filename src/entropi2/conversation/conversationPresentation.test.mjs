@@ -62,7 +62,7 @@ for (const role of ['athlete', 'coach']) test(`${role}: wider text and quiet met
       assert.ok(current.children[1].textContent.startsWith(text), 'complete multiline text survives opening')
       assert.equal(f.doc.activeElement, current.children[0], 'acknowledgement preserves attached focus')
     }
-    await find(f.host, 'button').find(n => n.textContent === (role === 'coach' ? 'Åbn videoreview' : 'Åbn videofeedback')).click()
+    await find(f.host, 'button').find(n => n.textContent === (role === 'coach' ? 'Se video' : 'Åbn videofeedback')).click()
     assert.deepEqual(calls, [['seen', 'message:long'], ['seen', 'video:feedback'], ['open', 'feedback']])
   } finally { dispose() }
 })

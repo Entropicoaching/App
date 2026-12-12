@@ -1,4 +1,5 @@
 import { antalOrd } from '../antalOrd.mjs'
+import { noterAabnet } from './gemOgNaeste.mjs'
 import { messageText } from '../conversation/conversationModel.mjs'
 import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
@@ -214,8 +215,13 @@ function order(a, b) {
     a.athlete.name.localeCompare(b.athlete.name, 'da') || a.key.localeCompare(b.key)
 }
 
+// Ordre 3933: en besked- eller videorække åbnes med indbakke-scope, også fra forsiden, så Gem og næste kan nås.
 export function openCoachRow(row, callbacks, returnView = 'list') {
-  if (row.item) return callbacks.openCoachPriorityItem(row.item, returnView)
+  if (row.item) {
+    const svar = row.item.kind === 'message' || row.item.kind === 'video'
+    if (svar) noterAabnet(row.item)
+    return callbacks.openCoachPriorityItem(row.item, svar ? 'inbox' : returnView)
+  }
   return callbacks.openProfile(row.athlete, row.tab, returnView)
 }
 
