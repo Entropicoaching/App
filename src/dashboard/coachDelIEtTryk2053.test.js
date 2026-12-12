@@ -9,8 +9,10 @@ test('Handleren gem, godkend og del er tændt på coachens side', () => {
   assert.match(read('./videoReviewHandlinger.js'), /createSaveApproveShareHandler\(\{\s*enabled: true,/)
 })
 
-test('Knappen Gem, godkend og del feedback vises for redigerbare analyser uden flag', () => {
+test('Én knap Send til atleten deler felter og svar i ét kald (ordre 3922)', () => {
   const source = read('./VideoReviewModal.jsx')
-  assert.ok(source.includes('{feedbackEditable && <button disabled={updating || !feedbackQuality.canShare} onClick={() => saveApproveShareVideoAnalysis(analysis)}'))
+  assert.ok(source.includes("onClick={sendToAthlete}"))
+  assert.ok(source.includes('saveApproveShareVideoAnalysis(analysis)'))
+  for (const gammel of ['Gem, godkend og del feedback', "'Send svar'", 'Gem og næste</button>']) assert.ok(!source.includes(gammel), gammel)
   assert.ok(!source.includes('DEFAULT_VIDEOCOACH_FORENKL4'))
 })

@@ -177,6 +177,13 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                 </div>
               )
         )
+        // Ordre 3922: ét tryk pr. video. Felter (fokus, cue) deles samlet i én opdatering; et rent skriftligt svar sendes som svar. Fejler kaldet, er intet delt, og teksten er bevaret.
+        const draftFields = ['works', 'focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim())
+        const replyText = String(videoAnalysisFeedbackDraft?.reply || '').trim()
+        const replyOnly = !draftFields && replyText && typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id
+        const sendBlocked = updating || saveNextBusy || (replyOnly ? false : !draftFields || !feedbackQuality.canShare)
+        const sendToAthlete = () => replyOnly ? sendVideoReply(analysis, replyText)
+          : saveNextAvailable ? saveVideoAndNext() : saveApproveShareVideoAnalysis(analysis)
         const feedback = (
               <div style={{ marginTop: '0.9rem', border: '1px solid rgba(103,223,245,0.18)', background: 'rgba(103,223,245,0.035)', padding: '0.75rem 0.8rem' }}>
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
@@ -185,7 +192,6 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                     {typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id && (() => {
                       // Ordre 2757: skriftligt svar er grundformen. Teksten lever i kladden (reply), gemmes og deles i eet tryk.
                       const reply = String(videoAnalysisFeedbackDraft.reply || '')
-                      const replyBlocked = updating || !reply.trim() || videoAnalysisFeedbackDirty
                       return (
                         <div style={{ display: 'grid', gap: '0.4rem', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
                           <label style={{ display: 'grid', gap: '0.3rem' }}>
@@ -195,10 +201,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                               onChange={event => setVideoAnalysisFeedbackDraft(current => ({ ...current, reply: event.target.value }))}
                               style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '76px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem', lineHeight: 1.45 }} />
                           </label>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                            <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>{videoAnalysisFeedbackDirty ? 'Gem eller fortryd dine andre ændringer først' : 'Gemmes og deles med det samme'}</span>
-                            <button type="button" disabled={replyBlocked} onClick={() => sendVideoReply(analysis, reply)} style={{ ...s.btnPrimary, minHeight: 44, opacity: replyBlocked ? 0.5 : 1 }}>{updating ? 'Sender…' : 'Send svar'}</button>
-                          </div>
+                          <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Sendes med knappen Send til atleten</span>
                         </div>
                       )
                     })()}
@@ -275,11 +278,9 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                       <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
                       <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                         {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
-                        {saveNextAvailable && <button type="button" disabled={updating || saveNextBusy || !['works', 'focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim())} onClick={saveVideoAndNext} style={s.btnPrimary}>{saveNextBusy ? 'Gemmer…' : 'Gem og næste'}</button>}
                         {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
-                        <button disabled={!videoAnalysisFeedbackDirty || updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnPrimary, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: !videoAnalysisFeedbackDirty || updating ? 0.5 : 1 }}>
-                          {updating ? 'Gemmer…' : videoAnalysisFeedbackDirty ? 'Gem feedback' : !coachRyd || ['focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim()) ? 'Feedback gemt ✓' : String(videoAnalysisFeedbackDraft?.works || '').trim() ? 'Gemt, mangler retning' : 'Ingen feedback gemt'}
-                        </button>
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
+                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating || saveNextBusy ? 'Sender…' : 'Send til atleten'}</button>
                       </span>
                     </div>
                   </div>
@@ -326,7 +327,6 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
               <div style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(237,234,226,0.08)' }}>
                 <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.45, marginBottom: '0.7rem' }}>Reviewet viser den gemte måling. Originalvideoen lagres ikke i appen endnu.</div>
                 <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  {feedbackEditable && <button disabled={updating || !feedbackQuality.canShare} onClick={() => saveApproveShareVideoAnalysis(analysis)} style={{ ...s.btnPrimary, opacity: updating || !feedbackQuality.canShare ? 0.5 : 1 }}>Gem, godkend og del feedback</button>}
                   {analysis.status === 'draft' && <><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Udelad måling'}</button><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'coach_approved')} style={{ ...s.btnPrimary, background: '#4f7d50', opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Godkend til baseline'}</button></>}
                   {analysis.status === 'coach_approved' && <><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Fjern fra baseline'}</button><button disabled={updating || videoAnalysisFeedbackDirty || !feedbackQuality.canShare} onClick={() => reviewVideoAnalysis(analysis, 'shared')} style={{ ...s.btnPrimary, background: '#3f7c87', opacity: updating || videoAnalysisFeedbackDirty || !feedbackQuality.canShare ? 0.5 : 1 }}>{updating ? 'Deler…' : videoAnalysisFeedbackDirty ? 'Gem feedback først' : !feedbackQuality.canShare ? 'Ret feedback først' : 'Del feedback med atlet'}</button></>}
                   {analysis.status === 'shared' && <button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Skjul og udelad måling'}</button>}
