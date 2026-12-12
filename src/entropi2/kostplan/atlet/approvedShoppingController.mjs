@@ -13,7 +13,9 @@ const reasons = { empty: 'Ingen godkendt plan', unavailable: 'Kostplanens tabell
 export function createApprovedShopping(options = {}) {
   if (options.enabled !== true || options.readOnly === true) return null
   const { client, athleteId, today, isCurrent = current } = options
-  let dates = shoppingDates(today, options.dates ?? shoppingWindow(today))
+  // 3953: vinduets første dag. I dag, men før en sendt uge starter er det ugens første dag, så listen viser hele planugen.
+  let base = today
+  let dates = shoppingDates(base, options.dates ?? shoppingWindow(base))
   // Validate the adapter's existing owner/client contract without any I/O.
   createPlanAdapter({ enabled: true, client, athleteId, date: today })
   let disposed = false, token = 0, attempted = false, pendingCopy = false
@@ -36,8 +38,8 @@ export function createApprovedShopping(options = {}) {
     subscribe(fn) { if (!alive()) return () => {}; listeners.add(fn); return () => listeners.delete(fn) },
     choose(selected) {
       if (!alive()) return false
-      try { dates = shoppingDates(today, selected) } catch { return false }
-      defaulted = false; wholeWeek = dates.length === shoppingWindow(today).length
+      try { dates = shoppingDates(base, selected) } catch { return false }
+      defaulted = false; wholeWeek = dates.length === shoppingWindow(base).length
       return api.load()
     },
     async load() {
@@ -56,18 +58,28 @@ export function createApprovedShopping(options = {}) {
         failed = Boolean(response?.error) || !Array.isArray(response?.data)
         if (!failed && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
-          gone = datesAfterWeek(shoppingWindow(today), froms); sentEnd = weekEnd(froms); known = sentEnd !== null
+          sentEnd = weekEnd(froms); known = sentEnd !== null
+          // 3953: før planstart (fx søndag aftenen før) er vinduet hele planugen, ikke en rullende uge fra i dag.
+          const start = known ? new Date(Date.parse(sentEnd + 'T00:00:00Z') - 6 * 86400000).toISOString().slice(0, 10) : null
+          const rebase = known && today < start ? start : today
+          if (rebase !== base) {
+            base = rebase
+            const fresh = shoppingWindow(base), kept = selected.filter(d => fresh.includes(d))
+            selected.splice(0, selected.length, ...(defaulted || !kept.length ? fresh : kept)); dates = [...selected]
+            if (defaulted || !kept.length) wholeWeek = true
+          }
+          gone = datesAfterWeek(shoppingWindow(base), froms)
         }
       } catch { if (!alive() || token !== attempt) return false; failed = true }
       // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
-      if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(today).slice(1, 4)); dates = [...selected] }
+      if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(base).slice(1, 4)); dates = [...selected] }
       if (!failed) defaulted = false
       outside = gone
       if (gone.length) {
         const kept = selected.filter(d => !gone.includes(d))
         if (!kept.length) {
           // Standardvalget kan ligge helt efter ugens slut: vælg så de dage, der er tilbage i ugen.
-          const rest = shoppingWindow(today).filter(d => !gone.includes(d))
+          const rest = shoppingWindow(base).filter(d => !gone.includes(d))
           if (rest.length) { dates = rest; return api.load() }
           reset('no-plan'); return false
         }
@@ -121,10 +133,11 @@ export function createApprovedShopping(options = {}) {
       }
       if (affected.length) { reset('incomplete', affected); return false }
       try {
-        const result = sumApprovedShopping(today, selected, evidence)
+        const result = sumApprovedShopping(base, selected, evidence)
         // A refresh with identical evidence retains session-only marks even if
         // storage failed. Nothing is restored or exposed before approval checks.
-        const markerOptions = { athleteId, today, result, evidence, storage: options.storage }
+        // 3953: markeringerne hører til planugen; søndag aftenen før start bruger de ugens første dag, så de holder mandag.
+        const markerOptions = { athleteId, today: base, result, evidence, storage: options.storage }
         if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers({ ...markerOptions, weekEnd: sentEnd })
         publish({ phase: 'ready', dates, outside, complete: true, result, affected: [], copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: markers.snapshot() }); return true
       } catch {
