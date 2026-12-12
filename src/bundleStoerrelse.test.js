@@ -54,7 +54,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3855: rekordgenberegning og Hent igen-status; samlet maalt 1045611; tallet haeves 995000 -> 996000 (maalt/1,05 rundet op).
 // ORDRE 3893p: samlet-3893p (3854 til 3856, 3870 til 3882 oven paa 3892p) maaltes til 1052440; tallet haeves 1001000 -> 1003000 (maalt/1,05 rundet op).
 // ORDRE 3914: Fjern og Fjern alle paa coachens notifikationer (coachFjern.mjs i CoachScreen) maaltes til 1053596 (+1156); tallet haeves 1003000 -> 1004000 (maalt/1,05 rundet op). dashboardGzip maalt 165081, CoachScreen ligger i dashboard-chunken; tallet haeves 157000 -> 158000.
-const TAL = { samletGzipJs: 1004000, dashboardGzip: 158000, athleteViewGzip: 99446 }
+// ORDRE 3918: Gem og næste, ventetidskø og videofilter tændt (coachSaveNext, videoQueueWait, videoQueueFilter og fjernet-filter i Dashboard) maaltes til 1054966 (+1370); tallet haeves 1004000 -> 1005000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1005000, dashboardGzip: 158000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

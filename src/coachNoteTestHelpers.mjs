@@ -71,7 +71,8 @@ export async function app({ enabled, backend } = {}) {
       const code = Object.hasOwn(fakes, path)
         ? Object.keys(fakes[path]).map(key => `export const ${key} = ${state}.fakes[${JSON.stringify(path)}].${key};`).join('\n')
         : `const __h = ${state}.h;\n${path.endsWith('.jsx') ? jsx(source(path)) : source(path)}`
-      return { format: 'module', source: code, shortCircuit: true }
+      const slukket = /^(?:.*\/)?videoQueue(Wait|Filter)\.mjs$/.test(path) ? code.replace(/(VIDEO_QUEUE_(?:WAIT|FILTER)_ENABLED) = true/, '$1 = false') : code // 3918: pinnede visninger prøves med køflagene slukket
+      return { format: 'module', source: slukket, shortCircuit: true }
     },
   })
   return path => import(urlFor(path))

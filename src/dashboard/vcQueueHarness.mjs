@@ -61,8 +61,8 @@ export async function app(enabled, waitEnabled, storageEnabled) {
         const parent = new URL(relative, import.meta.url)
         source = readFileSync(existsSync(local) ? local : parent, 'utf8')
         if (name === 'videoStorageUsage.mjs' && storageEnabled !== undefined) source = source.replace('VIDEO_STORAGE_USAGE_ENABLED = false', `VIDEO_STORAGE_USAGE_ENABLED = ${JSON.stringify(storageEnabled)}`)
-        if (name === 'videoQueueFilter.mjs' && enabled !== undefined) source = source.replace('VIDEO_QUEUE_FILTER_ENABLED = false', `VIDEO_QUEUE_FILTER_ENABLED = ${JSON.stringify(enabled)}`)
-        if (name === 'videoQueueWait.mjs' && waitEnabled !== undefined) source = source.replace('VIDEO_QUEUE_WAIT_ENABLED = false', `VIDEO_QUEUE_WAIT_ENABLED = ${JSON.stringify(waitEnabled)}`)
+        if (name === 'videoQueueFilter.mjs') source = source.replace(/VIDEO_QUEUE_FILTER_ENABLED = (false|true)/, `VIDEO_QUEUE_FILTER_ENABLED = ${JSON.stringify(enabled ?? false)}`)
+        if (name === 'videoQueueWait.mjs') source = source.replace(/VIDEO_QUEUE_WAIT_ENABLED = (false|true)/, `VIDEO_QUEUE_WAIT_ENABLED = ${JSON.stringify(waitEnabled ?? false)}`)
         if (name.endsWith('.jsx')) source = `const __h = ${access}.h;\n` + jsx(source)
       }
       return { format: 'module', source, shortCircuit: true }

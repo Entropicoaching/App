@@ -101,6 +101,7 @@ export async function app(legacy = false, previous = false, r2Before = false) {
       } else {
         source = r2Before && name === 'coachRyd.mjs' ? readFileSync(new URL('r2BeforecoachRyd.txt',root),'utf8') : previous && name === 'coachRyd.mjs' ? readFileSync(new URL('coachRydBeforeHelper.txt',root),'utf8') : readFileSync(new URL(existsSync(new URL(name,root)) ? name : (['VideoRetentionLocalPreview.mjs','VideoRetentionPreview.mjs','videoRetention.mjs','mobilityHelped.mjs','mobilityHomework.mjs'].includes(name) ? '' : ['kostNumbers.mjs','smerteRegion.js','videoFeedbackPlayback.mjs','coachMobility.mjs','mobilityCatalog.mjs','mobilityFocus.mjs'].includes(name) ? 'athlete/' : name === 'ugenoegle.js' ? 'volume/' : 'dashboard/') + name,root),'utf8')
       }
+      if (/^videoQueue(Wait|Filter)\.mjs$/.test(name)) source = source.replace(/(VIDEO_QUEUE_(?:WAIT|FILTER)_ENABLED) = true/, '$1 = false') // 3918: pinnede visninger prøves med køflagene slukket
       return { format:'module',source,shortCircuit:true }
     },
   })

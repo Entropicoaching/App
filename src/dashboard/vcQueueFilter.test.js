@@ -18,9 +18,9 @@ const section = tree => nodes(tree).find(node => node.type === 'section' && node
 const selects = tree => nodes(section(tree)).filter(node => node.type === 'select')
 const button = (tree, label) => nodes(tree).find(node => node.type === 'button' && text(node).trim() === label)
 
-test('default OFF og kun eksplicit true viser videofilter', async () => {
-  assert.equal(VIDEO_QUEUE_FILTER_ENABLED, false)
-  for (const flag of [undefined, false, 'true', 1]) {
+test('default ON (3918) og kun eksplicit true viser videofilter', async () => {
+  assert.equal(VIDEO_QUEUE_FILTER_ENABLED, true)
+  for (const flag of [false, 'true', 1]) {
     const view = await app(flag)
     const tree = view.render(props())
     assert.equal(section(tree), undefined)

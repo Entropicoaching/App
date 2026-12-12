@@ -13,7 +13,7 @@ test('exact final Dashboard JSX parses and wires both controls behind default OF
  assert.ok(source.includes('COACH_SAVE_NEXT_ENABLED === true && inboxReplyMatches'))
  assert.ok(source.includes('sendCoachMessage({ confirmed: true })'))
  assert.ok(source.includes('saveVideoAnalysisFeedback(videoAnalysisReview, { confirmed: true })'))
- assert.equal(COACH_SAVE_NEXT_ENABLED,false)
+ assert.equal(COACH_SAVE_NEXT_ENABLED,true)
  // Compile the actual translated module body. Imports are checked by the hermetic app tests.
  const body=compiled.replace(/^import[\s\S]*?from\s+['"][^'"]+['"]\s*;?/gm,'').replace(/^export default /m,'')
  assert.doesNotThrow(()=>new Function(body))
