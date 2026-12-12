@@ -10,6 +10,7 @@ import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
 import { scaledMeal } from './dayModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
+import { harOpskrift, kcalProteinLinje } from './maaltidOpskrift.mjs'
 import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
@@ -439,7 +440,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         disabled: busy(meal.name) || meal.canSave === false, 'data-spist-opskrift': meal.opskriftId,
         'aria-label': `${meal.name}: spist som opskriften`, onClick: () => spisPlan(meal, true) }, 'Spist som opskriften'),
       // 2369: hvad der skal spises, uden at åbne Vis detaljer.
-      planVarerLinje(meal) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, planVarerLinje(meal)),
+      (harOpskrift(meal) ? kcalProteinLinje(meal) : planVarerLinje(meal)) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, harOpskrift(meal) ? kcalProteinLinje(meal) : planVarerLinje(meal)),
       // 3955 (fund 5): "Se opskrift" ved måltidet, når planen har opskrift_id; ukendt id viser ingenting.
       meal.opskriftId && h(MealRecipe, { meal }))),
       // 2156: ét tryk for resten af dagens åbne planmåltider; samme markEaten pr. måltid, ét Fortryd for gruppen.
@@ -649,7 +650,6 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
   }, [custom, layerOpen])
   const waterLog = h(WaterDayLog, { key: 'vand', ...water, compact: quick && !layerOpen })
   const kids = [].concat(children)
-  const ugeAt = kids.findIndex(k => (k?.key ?? k?.props?.key) === 'din-uge')
   return h('div', { style: { textAlign: 'left' } },
     // Ordre 2145: kostklient, hul efter sidste sendte dag. Står over alt andet, så Kost ikke ser tom ud.
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
@@ -660,7 +660,10 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
         onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Uge og indkøb')),
-    // Ordre 3102: vandkortet står under Din uge i det åbne lag (ellers øverst i laget), så Din uge ikke skubbes ned.
+    // Ordre 3102 + 3959: vandkortet ligger nederst i det åbne lag, bag en lukket knap.
     h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' },
-      ...kids.slice(0, ugeAt + 1), layerOpen && waterLog, ...kids.slice(ugeAt + 1)))
+      ...kids,
+      // 3959 (fund 10): væskemålet ligger nederst bag en lukket knap, så kostvane og indkøb står øverst. Intet fjernet.
+      layerOpen && h('details', { key: 'vand-lag', 'data-kost-vand': '' },
+        h('summary', { style: { ...control, cursor: 'pointer', display: 'flex', alignItems: 'center' } }, 'Vand og væskemål'), waterLog)))
 }
