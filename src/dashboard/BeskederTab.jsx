@@ -3,12 +3,16 @@ import { markerReplyPreview } from '../videoMarkerReplies.mjs'
 // Profilfanen Beskeder: spor, fastgjorte og tråd, send.
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
 import { s } from '../dashboardShared'
+import { useState, useEffect } from 'react'
 
 export default function BeskederTab({
   a, coachMsgTrack, fetchMessages, formatMsgTime, messageInput, messages,
   messageSendError, messageThreadError, sendCoachMessage, sendingMessage, setCoachMsgTrack, setMessageInput,
   setMessageSendError, togglePin, saveNextAvailable = false, saveNextBusy = false, saveNextError, saveNextDone, saveMessageAndNext,
 }) {
+  // Ordre 3920: favoritsvar hentes først, når fanen vises (egen bid i bundlen).
+  const [QuickReplies, setQuickReplies] = useState(null)
+  useEffect(() => { import('./CoachQuickReplies.mjs').then(m => setQuickReplies(() => m.default), () => {}) }, [])
               const trackOf = m => (m.category || 'besked') === 'teknik' ? 'teknik' : 'besked'
               const shownMsgs = messages.filter(m => trackOf(m) === coachMsgTrack)
               const pinnedMsgs = messages.filter(m => m.pinned && trackOf(m) === coachMsgTrack)
@@ -114,6 +118,7 @@ export default function BeskederTab({
                 {saveNextAvailable && !saveNextDone && <button type="button" disabled={sendingMessage || saveNextBusy || !messageInput.trim()} onClick={saveMessageAndNext} style={s.btnPrimary}>{saveNextBusy ? 'Gemmer…' : 'Gem og næste'}</button>}
                 {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
                 {/* Send input */}
+                {QuickReplies && <QuickReplies athleteName={a.name} current={messageInput} separator=" " disabled={sendingMessage} onPick={text => { setMessageInput(text); if (messageSendError) setMessageSendError(null) }} />}
                 <div style={{ display: 'flex', gap: '0.5rem', borderTop: '1px solid rgba(237,234,226,0.07)', paddingTop: '1rem' }}>
                   <input
                     style={{ ...s.fieldInput, flex: 1, minWidth: 0 }}
