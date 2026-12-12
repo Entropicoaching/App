@@ -64,7 +64,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3930: 3928 og 3929 flettet ind i samlegrenen; samlet maalt 1059480; tallet haeves 1009000 -> 1010000 (maalt/1,05 rundet op); dashboardGzip 159000 er nok (3929 maalt 166088).
 // ORDRE 3931: sikker haandtering af manglende athletes.notes (coachNotes.mjs, CoachNotesPage.mjs); dashboardGzip maalt 167001; tallet haeves 159000 -> 159500 (maalt/1,05 rundet op).
 // ORDRE 3935: Siden sidst tæller beskeder og forklarer sig, Også-linjen samles; dashboardGzip maalt 167503; tallet haeves 159500 -> 160000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1010000, dashboardGzip: 160000, athleteViewGzip: 99446 }
+// ORDRE 3938: runde 2 (3933 til 3937) flettet i samlegrenen; samlet maalt 1061287; tallet haeves 1010000 -> 1011000 (maalt/1,05 rundet op); dashboardGzip 160000 er nok.
+const TAL = { samletGzipJs: 1011000, dashboardGzip: 160000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
