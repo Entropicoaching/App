@@ -62,7 +62,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3927: samlet-gren coach-samlet-20261212 (3914, 3917 til 3923, 3926 oven paa ffb4880e) maaltes til 1058896; tallet haeves 1007000 -> 1009000 (maalt/1,05 rundet op); dashboardGzip maalt 166524, 158000 -> 159000.
 // ORDRE 3929: coachens opfoelgning paa Entropi 2-forsiden (foelgOp.mjs, kontrol under ⋯); dashboardGzip maalt 166088; tallet haeves 158000 -> 158500 (maalt/1,05 rundet op).
 // ORDRE 3930: 3928 og 3929 flettet ind i samlegrenen; samlet maalt 1059480; tallet haeves 1009000 -> 1010000 (maalt/1,05 rundet op); dashboardGzip 159000 er nok (3929 maalt 166088).
-const TAL = { samletGzipJs: 1010000, dashboardGzip: 159000, athleteViewGzip: 99446 }
+// ORDRE 3931: sikker haandtering af manglende athletes.notes (coachNotes.mjs, CoachNotesPage.mjs); dashboardGzip maalt 167001; tallet haeves 159000 -> 159500 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1010000, dashboardGzip: 159500, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

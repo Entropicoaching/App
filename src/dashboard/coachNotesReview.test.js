@@ -22,7 +22,7 @@ test('counter: exact pinned baselines and unchanged Mere/profile modules', () =>
 
 test('counter: failed write keeps all input, false result cannot announce success, retry succeeds', async () => {
   let result = false
-  const props = { athlete: { id: 'a' }, onAddNote: async () => result }
+  const props = { athlete: { id: 'a', notes: null }, onAddNote: async () => result }
   const view = mount(Page, props)
   find(view.render(), 'textarea').props.onChange({ target: { value: 'Syntetisk kladde' } })
   await find(view.render(), 'form').props.onSubmit(event)

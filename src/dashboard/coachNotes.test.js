@@ -84,7 +84,7 @@ test('submit persists, blocks duplicate submit, clears only on success and retai
   resolve(true); await pending
   assert.equal(find(view.render(), 'textarea').props.value, '')
   assert.match(text(view.render()), /Noten er gemt/)
-  tree = view.render({ athlete: { id: 'a' }, onAddNote: async () => { throw Error('synthetic') } })
+  tree = view.render({ athlete: { id: 'a', notes: null }, onAddNote: async () => { throw Error('synthetic') } })
   find(tree, 'textarea').props.onChange({ target: { value: 'Bevar denne' } })
   await find(view.render(), 'form').props.onSubmit(event)
   assert.equal(find(view.render(), 'textarea').props.value, 'Bevar denne')
