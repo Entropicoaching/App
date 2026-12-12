@@ -32,10 +32,13 @@ export async function sendSvar({ send, onSent }) {
 // Ordre 3429: kortet er usvaret, til opslaget eller et lykkedes Send svar i denne visning siger andet.
 export const erUsvaret = ({ replied, answered, athleteId }) => !replied && answered !== athleteId
 
-export function CheckinReply({ athleteId, row, client, send, onSent }) {
+export function CheckinReply({ athleteId, row, client, send, onSent, coachId, athleteName }) {
   const [text, setText] = React.useState('')
   const [status, setStatus] = React.useState({ kind: 'idle' })
   const sending = status.kind === 'sending'
+  // Ordre 3920: favoritsvar hentes først, når svarfeltet vises (egen bid i bundlen).
+  const [QuickReplies, setQuickReplies] = React.useState(null)
+  useEffect(() => { import('../../dashboard/CoachQuickReplies.mjs').then(m => setQuickReplies(() => m.default), () => {}) }, [])
   const submit = async event => {
     event?.preventDefault?.()
     if (sending || !text.trim()) return
@@ -46,6 +49,8 @@ export function CheckinReply({ athleteId, row, client, send, onSent }) {
     setStatus({ kind })
   }
   return h('form', { onSubmit: submit, 'data-checkin-svar': '' },
+    // Ordre 3920: favoritsvar med ét tryk; teksten lægges i feltet, coachen trykker selv Send svar.
+    QuickReplies ? h(QuickReplies, { coachId, athleteName, current: text, maxLength: 2000, disabled: sending, onPick: setText }) : null,
     h('textarea', { value: text, onChange: e => { setText(e.target.value); if (status.kind !== 'sending') setStatus({ kind: 'idle' }) },
       placeholder: 'Skriv feedback på check-in', 'aria-label': 'Feedback på check-in', maxLength: 2000, style: field }),
     h('button', { type: 'submit', disabled: sending || !text.trim(), style: button }, sending ? 'Sender …' : 'Send svar'),
@@ -143,7 +148,7 @@ export default function CoachWeeklyCheckin({ athleteId, client, read = readLates
       h('summary', { style: { cursor: 'pointer', minHeight: 44, color: '#b8b4a8', fontSize: '0.8rem' } }, 'Læs kommentar'),
       h('p', { style: { color: '#b8b4a8', fontSize: '0.8rem', lineHeight: 1.5, whiteSpace: 'pre-wrap', margin: '0.25rem 0 0' } }, row.comment)) : null,
     state.replied && state.seen ? h('div', { style: note, 'data-checkin-svar-set': state.seen.readAt ? 'set' : 'ikke' }, checkinSetTekst({ checkin: state.seen })) : null,
-    h(CheckinReply, { key: `${athleteId}:${row.week_start}`, athleteId, row, client, send, onSent: () => setAnswered(athleteId) }),
+    h(CheckinReply, { key: `${athleteId}:${row.week_start}`, athleteId, row, client, send, coachId, athleteName: athletes?.find?.(a => a.id === athleteId)?.name, onSent: () => setAnswered(athleteId) }),
     answered === athleteId ? h(NaesteCheckin, { key: `naeste:${athleteId}`, athleteId, athletes, coachId, client, openProfile,
       ...(readNext ? { readNext } : {}), ...(markSet ? { markSet } : {}) }) : null)
 }
