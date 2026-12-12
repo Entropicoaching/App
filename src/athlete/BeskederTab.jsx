@@ -16,6 +16,8 @@ export default function BeskederTab({
   sharedVideoAnalyses, sharedVideoError, sharedVideoLoading, contactLatest = contactLatestEnabled(),
 }) {
           const trackOf = m => (m.category || 'besked') === 'teknik' ? 'teknik' : 'besked'
+          // Ordre 3937: samme ord som coachen (sporMaerke.mjs); indlinet, fordi testindlæseren erstatter importer i denne fil.
+          const sporOrd = m => trackOf(m) === 'teknik' ? 'Teknik' : 'Besked'
           const latest = contactLatest ? latestContactFeedback(messages, sharedVideoAnalyses) : null
           const olderMessage = m => latest?.kind !== 'message' || m !== latest.value
           const olderVideos = contactLatest ? sharedVideoAnalyses.filter(a => latest?.kind !== 'video' || a !== latest.value) : sharedVideoAnalyses
@@ -47,7 +49,7 @@ export default function BeskederTab({
                   {sharedVideoError && !sharedVideoLoading && <p role="status">{sharedVideoError}</p>}
                   {latest ? (
                     <>
-                      <p>{formatContactDate(latest.date)}{(latest.kind === 'message' ? !latest.value.read_at : !latest.value.athlete_seen_at) && <span> · Ulæst</span>}</p>
+                      <p>{latest.kind === 'message' && <span data-spor-maerke={sporOrd(latest.value)}>{sporOrd(latest.value)} · </span>}{latest.kind === 'video' && <span data-spor-maerke="Teknik">Teknik · </span>}{formatContactDate(latest.date)}{(latest.kind === 'message' ? !latest.value.read_at : !latest.value.athlete_seen_at) && <span> · Ulæst</span>}</p>
                       {latest.kind === 'message'
                         ? <div style={{ whiteSpace: 'pre-wrap' }}>{markerReplyPreview(latest.value)}</div>
                         : renderSharedFeedbackCards([latest.value], { expanded: true, formatDate: formatContactDate })}

@@ -34,3 +34,10 @@ test('række uden notes-nøglen (kolonnen findes ikke): resten af fanen tegnes u
   assert.equal(nodes(tree, n => n.type === 'textarea').length, 0)
   assert.equal(nodes(tree, n => n.type === 'form').length, 0)
 })
+
+test('3937: uden athletes.notes viser fanen én forklarende linje i stedet for at være tom', () => {
+  const view = mount(Tab, { coachNotesEnabled: true, a: { id: 'a', name: 'Syntetisk' }, onAddNote() {} })
+  const tree = view.render()
+  assert.match(text(tree), /Noter er ikke klar endnu/)
+  assert.equal(nodes(tree, n => n.type === 'textarea').length, 0)
+})

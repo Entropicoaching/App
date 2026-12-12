@@ -30,7 +30,9 @@ export default function CoachNotesPage({ athlete, onAddNote }) {
       setStatus('Noten blev ikke gemt. Din tekst er bevaret. Genindlæs profilen og prøv igen.')
     } finally { busy.current = false; setSaving(false) }
   }
-  if (unavailable || missing) return null
+  // Ordre 3937: tom fane forvirrer; én linje siger, hvorfor noter ikke kan bruges endnu.
+  if (unavailable || missing) return h('p', { role: 'status', 'data-noter-mangler': '', style: { color: '#7a7770', lineHeight: 1.6 } },
+    'Noter er ikke klar endnu. Kolonnen til noter mangler i databasen, så der kan hverken læses eller skrives noter.')
   return h('section', { 'aria-label': 'Coachens noter', style: { color: '#edeae2', minWidth: 0 } },
     h('h2', null, 'Coachens noter'),
     h('label', null, 'Søg i noter', h('input', { type: 'search', value: query, style: field,
