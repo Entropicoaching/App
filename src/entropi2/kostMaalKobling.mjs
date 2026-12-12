@@ -81,8 +81,10 @@ function KostDagsReferencer({ receipt, client, render }) {
 // Ordre 3950: tilstanden bor i denne indpakning (coachEntry eksporterer den); selve kostfanen er ren.
 // PortalPlans ugerapport melder loggede dage hertil, og KostMaal bruger det samme tal.
 export function CoachKostMaalMedDage(props = {}) {
-  const [planLoggedDays, setLoggedDays] = useState(null)
-  return h(CoachKostMaal, { ...props, key: props.athlete?.id, planLoggedDays, onLoggedDays: setLoggedDays })
+  const [melding, setMelding] = useState(null)
+  const id = props.athlete?.id
+  const planLoggedDays = melding?.id === id ? melding.days : null
+  return h(CoachKostMaal, { ...props, key: id, planLoggedDays, onLoggedDays: days => setMelding({ id, days }) })
 }
 
 // Standard OFF: læser hverken props, data eller callbacks.
