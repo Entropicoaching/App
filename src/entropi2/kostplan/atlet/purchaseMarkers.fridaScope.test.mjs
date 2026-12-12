@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { samledeMarks } from './shoppingRows.fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { act, createElement as h, StrictMode } from 'react'
@@ -271,7 +272,7 @@ test('actual four-day controller and mounted StrictMode Frida consumer retain to
     const n=all(dom.host,'input').find(n=>n.getAttribute('aria-label')===`Indkøb ${danskDato(today)}`)
     assert.ok(n); propsOf(n).onChange({currentTarget:{checked:true}}); await tick()
   })
-  const marks=()=>all(dom.host,'button').filter(n=>n.getAttribute('role')==='checkbox')
+  const marks=()=>samledeMarks(dom.host)
   const click=n=>act(async()=>{await propsOf(n).onClick();await tick()})
   try {
     await render(); await selectFour(); assert.equal(marks().length,27)

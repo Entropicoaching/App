@@ -1,11 +1,14 @@
 import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
+import { groupShopping, rowTekst } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
 const line = item => `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`
+// 3954: danskDato ender på punktum ("15. dec."); sætningens eget punktum må ikke fordobles.
+const datoListe = dates => dates.map(danskDato).join(', ').replace(/[.]$/, '')
 const currentDayMatches = scope => {
   try { return !scope.currentDay || scope.currentDay() === scope.today } catch { return false }
 }
@@ -58,7 +61,7 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
           } }), danskDato(date)))),
     !s && h('p', { role: 'status' }, 'Indkøbsgrundlaget er ikke tilgængeligt for den aktuelle atlet og dag.'),
     s && h('div', { 'aria-live': 'polite', 'data-shopping-complete': String(s.complete) },
-      h('p', null, `Valgte dage: ${s.dates.map(danskDato).join(', ') || 'ingen'}.`),
+      h('p', null, `Valgte dage: ${datoListe(s.dates) || 'ingen'}.`),
       s.phase === 'loading' && h('p', { role: 'status' }, 'Henter godkendte planer… Listen er ufuldstændig.'),
       s.phase === 'empty-selection' && h('p', null, 'Vælg mindst én dag.'),
       s.phase === 'no-plan' && h('p', { role: 'status' }, 'Indkøbslisten laves ud fra planen, når din coach har aktiveret den.'),
@@ -99,21 +102,23 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
             h('textarea', { readOnly: true, value: s.copyText, rows: 8, maxLength: maxShoppingText,
               onFocus: event => event.currentTarget.select?.(),
               style: { width: '100%', maxHeight: '16rem', boxSizing: 'border-box' } }))),
-        h('ul', { 'aria-label': 'Samlet bruttobehov' }, ...s.result.items.map((item, index) => {
-          const checked = s.purchases.bought.includes(index)
-          // Use the visible row, with its position to distinguish identical human labels.
-          const itemLabel = `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)} Vare ${index + 1} af ${s.result.items.length}.`
-          return h('li', { key: item.key, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBlock: 8 } },
-            h('button', { type: 'button', role: 'checkbox', 'aria-checked': checked,
-              'aria-label': `Købt: ${itemLabel}`, style: { ...control, minWidth: 44 },
-              onClick: () => controller.markBought(index, !checked, s.result) }, checked ? '☑ Købt' : '☐ Ikke købt'),
-            h('div', { style: { flex: '1 1 16rem', minWidth: 0, maxWidth: '100%' } },
-              h('span', null, line(item))))
-        })),
+        // 3954: afdelinger som i skillens liste, kogte varer i tørvægt, kompakte rækker. Købt-markeringen bruger varens plads i result.items.
+        h('ul', { 'aria-label': 'Samlet bruttobehov', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...groupShopping(s.result.items).map(g => h('li', { key: g.afdeling, 'data-shopping-afdeling': g.afdeling },
+          h('h3', { style: { color: '#edeae2', fontSize: '1rem', margin: '16px 0 4px' } }, g.afdeling),
+          h('ul', { 'aria-label': g.afdeling, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...g.rows.map(row => {
+            const checked = s.purchases.bought.includes(row.index), tekst = rowTekst(row)
+            // Rækkens plads skelner varer med ens tekst.
+            const itemLabel = `${tekst} Vare ${row.index + 1} af ${s.result.items.length}.`
+            return h('li', { key: row.item.key, 'data-shopping-index': row.index, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBlock: 4 } },
+              h('button', { type: 'button', role: 'checkbox', 'aria-checked': checked, 'aria-label': `Købt: ${itemLabel}`,
+                style: { ...control, minWidth: 44, padding: '4px 10px' }, onClick: () => controller.markBought(row.index, !checked, s.result) }, checked ? '☑' : '☐'),
+              h('div', { style: { flex: '1 1 16rem', minWidth: 0, maxWidth: '100%' } },
+                h('span', { style: checked ? { textDecoration: 'line-through', opacity: 0.6 } : undefined }, tekst)))
+          }))))),
         h('button', { type: 'button', style: control, onClick: () => {
-          const items = s.result.items.filter((_, index) => !s.purchases.bought.includes(index)).map(item => ({ name: item.names[0], text: line(item) }))
+          const items = groupShopping(s.result.items).flatMap(g => g.rows).filter(r => !s.purchases.bought.includes(r.index)).map(r => ({ name: r.visning.navn, text: rowTekst(r) }))
           setAllBought(!items.length && s.purchases.bought)
-          if (items.length) printShoppingList({ title: 'Indkøb fra kostplanen', subtitle: `Dage: ${s.dates.map(danskDato).join(', ')}. Gram i den angivne tilberedning.`, items })
+          if (items.length) printShoppingList({ title: 'Indkøb fra kostplanen', subtitle: `Dage: ${datoListe(s.dates)}. Kogte varer er regnet om til tørvægt.`, items })
         } }, 'Print indkøbsliste'),
         // 3713: Print svarer altid.
         allBought === s.purchases.bought && h('p', { role: 'status' }, 'Alt er købt, intet at printe.'),

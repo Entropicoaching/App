@@ -9,6 +9,7 @@ import ApprovedPlanShopping from './ApprovedPlanShopping.mjs'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { shoppingItemText, formatApprovedShopping } from './approvedShoppingModel.mjs'
+import { forventetRaekke, samletListe, samledeMarks } from './shoppingRows.fixture.mjs'
 import { purchaseNamespace, purchaseScope } from './purchaseMarkers.mjs'
 import { createPlanSnapshot } from '../planSnapshot.mjs'
 import { historyFixture, uuid } from '../dailyReference.fixture.mjs'
@@ -42,10 +43,10 @@ function groceries() {
 }
 
 const shop = host => all(host, 'section').find(n => n.getAttribute('aria-label') === 'Indkøb fra kostplanen')
-const list = host => all(shop(host), 'ul').find(n => n.getAttribute('aria-label') === 'Samlet bruttobehov')
+const list = host => samletListe(shop(host))
 // Ordre 2380: alle kilder står bag ét fælles, lukket "Kilder"; hver vare har ét punkt dér.
 const kilder = host => all(shop(host), 'details').find(n => n.getAttribute('data-shopping-kilder') !== null)
-const marks = host => all(shop(host), 'button').filter(n => n.getAttribute('role') === 'checkbox')
+const marks = host => samledeMarks(shop(host))
 // Read only the summary of a closed disclosure; textContent itself includes
 // hidden descendants and therefore cannot prove the default visual contract.
 function visibleText(node) {
@@ -107,7 +108,7 @@ test('27 actual StrictMode groceries: readable native disclosures, full evidence
     const row = list(r.host).children[i], toggle = marks(r.host)[i], source = all(alleKilder, 'li')[i]
     assert.equal(all(toggle, 'details, summary, button, input').length, 0)
     assert.equal(alleKilder.contains(toggle), false)
-    assert.equal(propsOf(toggle)['aria-label'], `Købt: ${item.names.join(' / ')}: ${String(item.grams).replace('.', ',')} g. Tilberedning: ${item.preparation}. Vare ${i + 1} af ${gross.items.length}.`)
+    assert.equal(propsOf(toggle)['aria-label'], `Købt: ${forventetRaekke(item)} Vare ${i + 1} af ${gross.items.length}.`)
     assert.equal(propsOf(toggle)['aria-checked'], false)
     assert.equal(all(source, 'strong')[0].textContent, `${item.names.join(' / ')}: ${String(item.grams).replace('.', ',')} g. Tilberedning: ${item.preparation}.`)
     for (const n of [toggle]) {
@@ -117,8 +118,7 @@ test('27 actual StrictMode groceries: readable native disclosures, full evidence
     }
     assert.equal(propsOf(toggle).style.minWidth, 44)
     assert.equal(all(source, 'p')[0].textContent, shoppingItemText(item), 'full evidence without substitutions')
-    assert.ok(visibleText(row).includes(`${item.names.join(' / ')}: ${String(item.grams).replace('.', ',')} g.`))
-    assert.ok(visibleText(row).includes(`Tilberedning: ${item.preparation}.`))
+    assert.ok(visibleText(row).includes(forventetRaekke(item)))
     const content = all(row, 'span')[0].parentElement
     assert.equal(propsOf(content).style.minWidth, 0); assert.equal(propsOf(content).style.maxWidth, '100%')
     assert.equal(propsOf(content).style.flex, '1 1 16rem')
