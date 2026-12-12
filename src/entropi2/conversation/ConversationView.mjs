@@ -5,6 +5,7 @@ import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
 import { athleteQuestion, athleteAnswers, athleteVideoAcknowledged } from './athleteConversation.mjs'
 import { athleteSharingView } from './athleteSharingView.mjs'
+import { trackOf, sendKeyAction } from '../../dashboard/coachEnTraad.mjs'
 
 const copenhagen = new Intl.DateTimeFormat('da-DK', {
   timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -106,6 +107,12 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   const actions = node('div')
   Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' })
   input.addEventListener('input', () => controller.draft(input.value))
+  // Ordre 3928: coachen skriver i flere linjer; Enter laver ny linje, kun Ctrl/Cmd+Enter sender. Atletens felt er uændret.
+  input.addEventListener('keydown', e => {
+    if (latestState?.role !== 'coach' || sendKeyAction(e) !== 'send') return
+    e.preventDefault()
+    if (!send.disabled) controller.send()
+  })
   const send = button('Send', () => controller.send()), retry = button('Prøv afsendelse igen', () => controller.retry())
   Object.assign(send.style, { background: '#d8b16b', color: '#141410' })
   const reload = button('Hent igen', () => controller.refresh())
@@ -302,6 +309,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         await controller.seen(item.key)
       })
       if (item.key === focusedKey) focusedToggle = toggle
+      // Ordre 3928: coachens tråd er én liste; mærket viser kun, om indlægget er Besked eller Teknik (video er altid Teknik).
+      const track = state.role === 'coach' ? (item.kind === 'video' ? 'teknik' : trackOf(row)) : ''
       if (isUnread(item) && !firstUnread) firstUnread = toggle
       // Metadata remains a full-width, keyboard-focusable 44px opening target.
       Object.assign(toggle.style, { textAlign: 'left', width: '100%', minWidth: '0',
@@ -332,6 +341,14 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         Object.assign(setNode.style, { margin: '0 0 4px', color: '#d9d4c8', overflowWrap: 'anywhere' })
         li.append(toggle, setNode, content, preview)
       } else li.append(toggle, content, preview)
+      if (track) {
+        // Mærket står sidst i DOM-en (listens opbygning er uændret) og vises lige under metadatalinjen via order.
+        const mark = node('span', track === 'teknik' ? 'Teknik' : 'Besked'); mark.dataset.sporMaerke = track
+        Object.assign(li.style, { display: 'flex', flexDirection: 'column' })
+        toggle.style.order = '-2'
+        Object.assign(mark.style, { order: '-1', alignSelf: 'flex-start', fontSize: '0.75rem', color: '#c8923a', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 8px', marginBottom: '4px' })
+        li.append(mark)
+      }
       if (question?.key === item.key) {
         const replies = node('div')
         replies.setAttribute('aria-label', 'Hurtige svar til coachens spørgsmål')
