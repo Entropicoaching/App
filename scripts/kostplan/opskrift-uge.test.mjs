@@ -4,7 +4,7 @@
 // allergiord. Kun opdigtede personer; ingen navne, ingen database, intet net.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ALLERGENER, ALLE_OPSKRIFTER_TIL_PROEVE as OPSKRIFTER, FOEDEVARE_NAVN, MAKS_GANGE, opskriftUge } from './opskrift-uge.mjs'
+import { ALLERGENER, ALLE_OPSKRIFTER_TIL_PROEVE as OPSKRIFTER, FOEDEVARE_NAVN, MAKS_GANGE, bygDag, opskriftUge } from './opskrift-uge.mjs'
 import { skrivForslag } from './skriv-forslag.mjs'
 
 const ind = (patch = {}) => ({ athleteId: '00000000-0000-4000-8000-0000000000c3', goal: 'vedligehold', intensity: 0.5,
@@ -89,4 +89,12 @@ test('budgettet holdes, eller ugen stopper med prisen', () => {
   assert.throws(() => opskriftUge(ind(), praef({ budgetUge: 150 })), /Budgettet holder ikke: billigste uge/)
   const res = opskriftUge(ind(), praef({ budgetUge: 1000 }))
   assert.ok(res.kr <= 1000)
+})
+
+test('3958: en dag rammer protein inden for 2 % (før 3 %-grænsen gav 2,8 % over målet)', () => {
+  const slots = ['morgenmad', 'frokost', 'foer-traening', 'aftensmad', 'aftensnack']
+  const menu = { morgenmad: 'hh-havregroed-skyr', frokost: 'hh-wrap-kylling-hummus', 'foer-traening': 'hh-kakaomaelk-rugbroed', aftensmad: 'hh-shawarma-bowl', aftensnack: 'ku-hytteost-aeble-mandler' }
+  const { total } = bygDag(menu, slots, { kcal: 3000, protein: 160 }, 40)
+  assert.ok(Math.abs(total.protein - 160) / 160 <= 0.02, `protein ${total.protein} g ligger mere end 2 % fra 160 g`)
+  assert.ok(Math.abs(total.kcal - 3000) / 3000 <= 0.02, `kcal ${total.kcal} ligger mere end 2 % fra 3000`)
 })

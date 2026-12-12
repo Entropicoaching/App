@@ -206,7 +206,7 @@ export function bygDag(menu, slots, maal, fedtMin = 0) {
     // Ligger fedtet under gulvet, eller er proteinet for højt i forhold til energien, øges fedtvaren.
     const afv = Math.max(Math.abs(total.kcal - maal.kcal) / maal.kcal, Math.abs(total.protein - maal.protein) / maal.protein)
     if (!bedst || (total.fat >= fedtMin) > (bedst.total.fat >= fedtMin) || ((total.fat >= fedtMin) === (bedst.total.fat >= fedtMin) && afv < bedst.afv)) bedst = { maaltider, total, afv }
-    if (total.fat >= fedtMin && afv <= 0.03) break
+    if (total.fat >= fedtMin && afv <= 0.02) break
   }
   ;({ maaltider, total } = bedst)
   const problemer = slots.flatMap(s => maaltider[s].problemer.map(p => `${SLOT_NAVN[s]} (${menu[s]}): ${p}`))
