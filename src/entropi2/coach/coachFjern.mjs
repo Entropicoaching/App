@@ -1,0 +1,53 @@
+// Ordre 3914 (Marc 12. dec.: "lige nu kan jeg fx ikke FJERNE notifikationer"): coachen fjerner en notifikation
+// med ét tryk eller alle med "Fjern alle". Beskeder markeres læst i messages.read_by_coach (samme skrivning som
+// samtalen), check-in i coach_signal_actions (checkinSet). Resten (videoer, smerte, log, program) har intet
+// set-felt for coachen; de gemmes lokalt pr. coach med et aftryk. Kommer der noget nyt af samme slags, skifter
+// aftrykket (nyt tidspunkt, antal eller grund), og rækken vises igen.
+const PREFIX = 'entropi2:coach-fjernet:'
+const MAKS = 500
+const lager = storage => storage ?? (typeof window !== 'undefined' ? window.localStorage : null)
+
+export const fjernAftryk = row => [row?.item?.createdAt ?? '', row?.item?.count ?? '', row?.reason ?? ''].join('|')
+
+export function erFjernet(fjernet, row) {
+  return Boolean(row?.key) && fjernet?.[row.key] === fjernAftryk(row)
+}
+// En række i indbakken kan samle flere opgaver for samme atlet (andre); alle fjernes sammen.
+const medAndre = rows => rows.flatMap(row => [row, ...(Array.isArray(row?.andre) ? row.andre : [])])
+export function udenFjernede(rows, fjernet) {
+  return Array.isArray(rows) ? rows.filter(row => !erFjernet(fjernet, row)) : []
+}
+export function medFjernet(fjernet, rows) {
+  const next = { ...(fjernet ?? {}) }
+  for (const row of medAndre(rows)) if (row?.key) { delete next[row.key]; next[row.key] = fjernAftryk(row) }
+  const keys = Object.keys(next)
+  for (const key of keys.slice(0, Math.max(0, keys.length - MAKS))) delete next[key]
+  return next
+}
+
+export function indlaesFjernet(coachId, storage) {
+  if (typeof coachId !== 'string' || !coachId) return {}
+  try {
+    const raw = lager(storage)?.getItem(PREFIX + coachId)
+    const data = raw ? JSON.parse(raw) : {}
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+  } catch { return {} }
+}
+export function gemFjernet(coachId, fjernet, storage) {
+  if (typeof coachId !== 'string' || !coachId) return false
+  try { lager(storage)?.setItem(PREFIX + coachId, JSON.stringify(fjernet ?? {})); return true } catch { return false }
+}
+
+// Atletens ulæste beskeder i sporet markeres læst af coachen. Kun den valgte atlets rækker; RLS afgør resten.
+export async function markerBeskederLaest(client, athleteId, track) {
+  if (!client || typeof client.from !== 'function' || typeof athleteId !== 'string' || !athleteId) return false
+  try {
+    let query = client.from('messages').update({ read_by_coach: true })
+      .eq('athlete_id', athleteId).eq('sender_role', 'athlete').eq('read_by_coach', false)
+    if (track === 'teknik') query = query.eq('category', 'teknik')
+    else if (track === 'besked') query = query.or('category.eq.besked,category.is.null')
+    const { error } = await query
+    return !error
+  } catch { return false }
+}
+export const beskedRaekker = rows => medAndre(rows).filter(row => row?.item?.kind === 'message' && row.athlete?.id)

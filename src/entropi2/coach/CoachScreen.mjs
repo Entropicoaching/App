@@ -29,6 +29,7 @@ import { attentionDraft } from '../u6/coachDraft.mjs'
 import { offerCoachDraft } from '../u6/draftHandoff.mjs'
 import HeavyWeekLine from '../u6/HeavyWeekLine.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
+import { beskedRaekker, gemFjernet, indlaesFjernet, markerBeskederLaest, medFjernet, udenFjernede } from './coachFjern.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 
@@ -92,6 +93,15 @@ function ClockedCoach(props) {
       setCheckins(old => { if (!old[athleteId]) return old; const { [athleteId]: _set, ...rest } = old; return rest })
     })
   })
+  // Ordre 3914: fjernede notifikationer pr. coach. Beskeder markeres også læst i databasen; check-in bruger checkinSet.
+  const [fjernet, setFjernet] = useState(() => indlaesFjernet(coachId))
+  useEffect(() => { setFjernet(indlaesFjernet(coachId)) }, [coachId])
+  const fjern = rows => {
+    const liste = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
+    if (!liste.length) return
+    setFjernet(old => { const next = medFjernet(old, liste); gemFjernet(coachId, next); return next })
+    for (const row of beskedRaekker(liste)) markerBeskederLaest(props.notesClient, row.athlete.id, row.item.track)
+  }
   const openProfile = typeof props.openProfile === 'function'
     ? (athlete, tab, ...rest) => { if (tab === 'oversigt' && athlete?.id) checkinSet(athlete.id); return props.openProfile(athlete, tab, ...rest) }
     : props.openProfile
@@ -113,6 +123,7 @@ function ClockedCoach(props) {
   const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
+    fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? checkinSet,
     smerteKvittering: props.smerteKvittering ?? kvitteringer, onKvitterSmerte: props.onKvitterSmerte ?? kvitterSmerte,
     athleteQuery: props.athleteQuery ?? athleteQuery,
     onAthleteQueryChange: props.onAthleteQueryChange ?? setAthleteQuery,
@@ -176,6 +187,15 @@ export function CoachView(input = {}) {
   const ending = inbox ? null : programEndingModel(model)
   const reload = typeof props.reloadOverview === 'function' ? props.reloadOverview : null
   const available = typeof props.openProfile === 'function' && typeof props.openCoachPriorityItem === 'function'
+  // Ordre 3914 (Marc 12. dec.: "lige nu kan jeg fx ikke FJERNE notifikationer"): ét tryk fjerner en notifikation,
+  // "Fjern alle" fjerner listen. Det fjernede står ikke igen efter genindlæsning; kommer der noget nyt, vises det.
+  const fjernet = props.fjernet ?? {}
+  const kanFjerne = typeof props.onFjern === 'function'
+  const fjernCheckin = id => { if (typeof props.onFjernCheckin === 'function' && props.checkinSignaler?.[id]) props.onFjernCheckin(id) }
+  const fjernKnap = (key, label, onClick, style) => h('button', { type: 'button', 'data-coach-fjern': key, 'aria-label': label, title: 'Fjern', onClick,
+    style: { ...button, minHeight: 44, height: 44, width: 44, padding: 0, textAlign: 'center', fontSize: 20, lineHeight: 1, color: '#b9b4a8', ...style } }, '×')
+  const fjernAlle = (onClick, label) => h('button', { type: 'button', 'data-coach-fjern-alle': true, 'aria-label': label, onClick,
+    style: { ...button, minHeight: 44, paddingBlock: 8, margin: '0 0 8px' } }, 'Fjern alle')
   // U6: ét udkast pr. række. "Skriv" åbner samtalen med udkastet i feltet; coachen retter og sender selv.
   const drafts = !inbox && u6Enabled('drafts', props.u6Drafts)
   const rowAttention = row => model.u3?.attentionState === 'ready' ? attentionFor(props.u3Attention, row.athlete.id, model.day) : null
@@ -239,10 +259,13 @@ export function CoachView(input = {}) {
     const signal = props.checkinSignaler?.[id]
     return signal ? checkinVigtigt(signal, checkinLogTal(id, signal, model.calendarReady ? model.plans?.[id] : null, model.logs)) : null
   }
-  const rowButton = (row, index, plain = false, kompakt = false) => h('li', { key: row.key, ...(kompakt ? { style: { position: 'relative' } } : {}) }, h('button', {
+  const rowButton = (row, index, plain = false, kompakt = false) => {
+    const fjernbar = kanFjerne && (inbox || kompakt)
+    const prikker = kompakt && Boolean(rowDetailParts(row, false, true))
+    return h('li', { key: row.key, ...(kompakt || fjernbar ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
-      ...(kompakt ? { padding: kvitterSynlig(row) ? '6px 140px 6px 12px' : rowDetailParts(row, false, true) ? '6px 52px 6px 12px' : '6px 12px', borderRadius: 10 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
+      ...(kompakt ? { padding: `6px ${(kvitterSynlig(row) ? 140 : prikker ? 52 : 12) + (fjernbar ? 48 : 0)}px 6px 12px`, borderRadius: 10 } : fjernbar ? { paddingRight: 60 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
     onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
@@ -253,6 +276,10 @@ export function CoachView(input = {}) {
       !kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
         style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)))),
     !inbox && !plain && !kompakt && rowDetails(row),
+    // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
+    fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,
+      () => { props.onFjern(row); if (inbox) fjernCheckin(row.athlete.id) },
+      { position: 'absolute', top: kompakt ? 6 : 12, right: kompakt ? (kvitterSynlig(row) ? 140 : prikker ? 48 : 2) : 8 }),
     // Ordre 2566m: Kræver dig-rækkens detaljer åbnes med "⋯" yderst i linjen og står under linjen; lukket fylder de intet.
     kompakt && kvitterSynlig(row) && h('button', { type: 'button', 'data-coach-kvitter-smerte': row.athlete.id, 'data-coach-kvitter-synlig': true,
       style: { ...button, position: 'absolute', top: 4, right: 50, minHeight: 48, height: 48, padding: '0 14px', borderRadius: 10, borderColor: '#c8923a' },
@@ -270,8 +297,9 @@ export function CoachView(input = {}) {
       ...row.andre.map(a => h('button', { key: a.key, type: 'button', disabled: !available, 'data-coach-action': a.key,
         'aria-label': `${inboxOpenLabel(a)} fra ${row.athlete.name}`, style: { ...button, minHeight: 44, paddingBlock: 8 },
         onClick: available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))))
+  }
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
-  const rows = inbox ? model.inbox : model.waiting
+  const rows = udenFjernede(inbox ? model.inbox : model.waiting, fjernet)
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
   // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
@@ -281,13 +309,14 @@ export function CoachView(input = {}) {
     .map(row => ({ athlete: row.athlete, vigtigt: checkinFor(row.athlete.id) })).filter(row => row.vigtigt)
     .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst, sentAt: props.checkinSignaler[athlete.id].sent_at }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
-  const idagRows = inbox ? [] : idagVisible(model.idag)
+  const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet)
+  const idagRows = idagVisible(idagAlle)
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag, også når atleten ikke står i Kræver dig i forvejen.
-  const idagIds = new Set((Array.isArray(model.idag) ? model.idag : []).map(row => row.athlete?.id))
+  const idagIds = new Set(idagAlle.map(row => row.athlete?.id))
   const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && !idagIds.has(row.athlete.id) && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
     .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
-  const idagRest = inbox || !Array.isArray(model.idag) ? [] : model.idag.slice(IDAG_MAX)
+  const idagRest = idagAlle.slice(IDAG_MAX)
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
   const fold = { marginBlock: 16, borderTop: '1px solid #414139', paddingTop: 8 }
   const foldSummary = { cursor: 'pointer', minHeight: 48, display: 'flex', alignItems: 'center', minWidth: 0, overflowWrap: 'anywhere' }
@@ -357,17 +386,23 @@ export function CoachView(input = {}) {
       // Ordre 2895 (2892 fund 4): forsiden tæller atleter, indbakken opgaver; når de adskiller sig, siger indbakken det.
       inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}. Hver atlet står i én række.`),
       rows.length > 0 && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
+      kanFjerne && (rows.length > 0 || checkinAlene.length > 0) && fjernAlle(() => {
+        props.onFjern(rows)
+        new Set([...rows.map(row => row.athlete?.id), ...checkinAlene.map(row => row.athlete.id)]).forEach(fjernCheckin)
+      }, 'Fjern alle i indbakken'),
       rows.length ? h('ul', { style: { listStyle: 'none', padding: 0 } }, ...shownRows.map((row, index) => rowButton(row, index))) :
         calm && !checkinAlene.length && h('p', null, 'Intet venter på dig lige nu.'),
       // Ordre 3004 (Marc 6. dec.): en atlet, der kun har sendt check-in, får sin egen række i Indbakken: navn · Check-in uge NN · ventetid.
       // Ét tryk åbner Oversigt (samme markør som linjen under en eksisterende række). Rækken tæller ikke i "N opgaver i alt".
       checkinAlene.length > 0 && h('ul', { 'data-coach-checkin-alene': true, style: { listStyle: 'none', padding: 0 } }, ...checkinAlene.map(({ athlete, text, sentAt }) =>
-        h('li', { key: `checkin:${athlete.id}` }, h('button', { type: 'button', 'data-coach-checkin': athlete.id, 'data-coach-checkin-raekke': true, disabled: !available,
-          'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, width: '100%', marginBlock: 6, display: 'flex', alignItems: 'center', minHeight: 56, paddingBlock: 8 },
+        h('li', { key: `checkin:${athlete.id}`, style: { position: 'relative' } }, h('button', { type: 'button', 'data-coach-checkin': athlete.id, 'data-coach-checkin-raekke': true, disabled: !available,
+          'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, width: '100%', marginBlock: 6, display: 'flex', alignItems: 'center', minHeight: 56, paddingBlock: 8, ...(kanFjerne ? { paddingRight: 60 } : {}) },
           onClick: available ? () => props.openProfile(athlete, 'oversigt', 'inbox') : undefined },
         h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(athlete.name)),
         h('span', { style: { flex: 1, minWidth: 0 } }, h('span', { 'data-u11-linje': '', style: twoLines },
-          h('strong', null, athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', text, ventetidTekst(sentAt, model.day)))))))),
+          h('strong', null, athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', text, ventetidTekst(sentAt, model.day))))),
+        kanFjerne && fjernKnap(`checkin-${athlete.id}`, `Fjern ${text} fra ${athlete.name}`, () => fjernCheckin(athlete.id),
+          { position: 'absolute', top: 12, right: 8 })))),
       firstRows.length < rows.length && h('button', { type: 'button', style: button,
         disabled: typeof onShowMoreInbox !== 'function', onClick: onShowMoreInbox }, 'Vis 10 flere')) :
       // Ordre 2005a (Marc 20. nov.: "husk jeg er pt den eneste træner, kan vi arbejde på at optimere mit orkflow"):
@@ -381,13 +416,19 @@ export function CoachView(input = {}) {
           h('h2', null, 'Kræver dig i dag'),
           status,
           // Ordre 2921: én kort linje om i går, så coachen ikke åbner hver profil for at se, hvem der trænede.
+          kanFjerne && (idagAlle.length > 0 || checkinIdag.length > 0) && fjernAlle(() => {
+            props.onFjern(idagAlle)
+            checkinIdag.forEach(row => fjernCheckin(row.athlete.id))
+          }, 'Fjern alle i Kræver dig i dag'),
           model.traenede && h('p', { 'data-coach-traenede': model.traenede.count, style: { margin: '0 0 8px', color: '#b9b4a8', overflowWrap: 'anywhere' } }, model.traenede.text),
           idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRows.map((row, index) => rowButton(row, index, true, true))) :
             calm && !checkinIdag.length && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
           checkinIdag.length > 0 && h('ul', { 'data-coach-checkin-idag': true, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...checkinIdag.map(({ athlete, text }) =>
-            h('li', { key: athlete.id }, h('strong', null, athlete.name), h('button', { type: 'button', 'data-coach-checkin': athlete.id, disabled: !available,
-              'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, margin: '4px 4px 8px', display: 'block' },
-              onClick: available ? () => props.openProfile(athlete, 'oversigt', 'forside') : undefined }, text)))),
+            h('li', { key: athlete.id }, h('strong', null, athlete.name), h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '4px 4px 8px' } },
+              h('button', { type: 'button', 'data-coach-checkin': athlete.id, disabled: !available,
+                'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, display: 'block' },
+                onClick: available ? () => props.openProfile(athlete, 'oversigt', 'forside') : undefined }, text),
+              kanFjerne && fjernKnap(`checkin-${athlete.id}`, `Fjern ${text} fra ${athlete.name}`, () => fjernCheckin(athlete.id), { flex: 'none' }))))),
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
             h('summary', { style: foldSummary }, arrow, `Vis alle (${idagRows.length + idagRest.length})`),
             h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRest.map(row => rowButton(row, -1, true, true))))),
