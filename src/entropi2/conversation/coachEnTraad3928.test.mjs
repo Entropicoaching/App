@@ -30,9 +30,10 @@ test('coachen ser et spormærke pr. indlæg i tidsorden', async t => {
   assert.deepEqual(marks.map(n => n.textContent), ['Besked', 'Teknik', 'Besked'])
 })
 
-test('atletens samtale får ingen spormærker og sender ikke på Ctrl+Enter', async t => {
+test('atletens samtale mærker kun coachens beskeder og sender ikke på Ctrl+Enter', async t => {
   const f = await mount(t, 'athlete')
-  assert.equal(find(f.host, 'span').filter(n => n.dataset.sporMaerke).length, 0)
+  // Ordre 3939: atleten ser mærket på coachens besked, ikke på sine egne.
+  assert.deepEqual(find(f.host, 'span').filter(n => n.dataset.sporMaerke).map(n => n.dataset.sporMaerke), ['besked'])
   f.controller.draft('Syntetisk svar')
   const ctrl = key({ ctrlKey: true }); await f.input.events.get('keydown')(ctrl)
   assert.equal(ctrl.stopped, undefined); assert.equal(f.calls.length, 0)

@@ -327,7 +327,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       })
       if (item.key === focusedKey) focusedToggle = toggle
       // Ordre 3928: coachens tråd er én liste; mærket viser kun, om indlægget er Besked eller Teknik (video er altid Teknik).
-      const track = state.role === 'coach' ? (item.kind === 'video' ? 'teknik' : trackOf(row)) : ''
+      // Ordre 3939: atleten ser samme mærke på coachens beskeder og videosvar; atletens egne beskeder får intet.
+      const track = state.role === 'coach' || item.kind === 'video' || row.sender_role === 'coach' ? (item.kind === 'video' ? 'teknik' : trackOf(row)) : ''
       if (isUnread(item) && !firstUnread) firstUnread = toggle
       // Metadata remains a full-width, keyboard-focusable 44px opening target.
       Object.assign(toggle.style, { textAlign: 'left', width: '100%', minWidth: '0',
