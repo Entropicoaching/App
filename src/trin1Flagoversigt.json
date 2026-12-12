@@ -52,9 +52,10 @@
   {
     "name": "coachNotes",
     "module": "src/dashboard/coachNotes.mjs",
-    "default": false,
-    "activation": "URL coachNotes=1; first value",
-    "probe": "COACH_NOTES_ENABLED"
+    "default": true,
+    "activation": "URL coachNotes=0 slukker; first value",
+    "probe": "COACH_NOTES_ENABLED",
+    "probeValue": true
   },
   {
     "name": "coachFollowUp",
