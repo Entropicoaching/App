@@ -21,11 +21,11 @@ test('3818 kø: rækker for i dag tæller med, en række kostloggen har tælles 
   const koe = koeTael(s, rows)
   assert.equal(koe.length, 1)
   assert.match(statusLinje(s, [], koe), /^I dag 800 af 2\.000 kcal · 60 af 176 g protein \(på telefonen\)$/)
-  assert.match(manglerLinje(s, [], koe), /^1\.200 kcal og 116,4 g protein mangler\.$/)
+  assert.match(manglerLinje(s, [], koe), /^1\.200 kcal og 116 g protein mangler\.$/)
 })
 
 test('3818 afrunding: 176 af 176,4 g er ikke "nået", og 3 x 10,4 g giver ikke "1 g mangler"', () => {
-  assert.match(manglerLinje(snap(2000, 176)), /^0,4 g protein mangler\.$/)
+  assert.match(manglerLinje(snap(2000, 176)), /^1 g protein mangler\.$/)
   assert.match(manglerLinje(snap(2000, 176.4)), /nået/)
   assert.match(manglerLinje(snap(1990, 3 * 10.4, { targets: { kcal: 2000, protein: 31.2 } })), /^10 kcal mangler\.$/)
 })

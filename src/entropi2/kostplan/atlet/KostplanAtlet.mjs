@@ -45,18 +45,21 @@ export function KostplanAtletView(props = {}) {
   h('h1', { style: heading }, 'Dagens kostplan'),
   h('p', null, 'Måltiderne og mængderne fra din coach for dagen.'), // 3170: før 'Aktiv plans indhold · godkendte portioner. Profilens mål ændres ikke.'
   h('time', { dateTime: s.date }, new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(s.date + 'T00:00:00Z'))),
+  s.message && h('p', { role: ['save-error', 'uncertain'].includes(s.phase) ? 'alert' : 'status', 'aria-live': 'polite' }, s.message),
+  s.phase === 'uncertain' && button('Hent dagen igen', onRetry),
+  !s.canSave && h('p', { role: 'alert' }, 'Registrering af planmåltider er ikke tilsluttet.'),
+  // 3967: dagens plan gentager Kost i dag; foldet som standard, intet indhold fjernet (fejl og varsler står uden for folden).
+  h('details', { 'aria-label': 'Dagens plan', open: s.phase === 'uncertain' || s.meals.some(meal => meal.blocked) || undefined },
+    h('summary', { style: { ...control, paddingBlock: 12, cursor: 'pointer' } }, 'Vis dagens plan'),
   h('section', { 'aria-label': 'Dagens status' },
     h('h2', { style: heading }, 'Dagens status'),
     h('p', null, `${s.eatenCount} af ${s.meals.length} ${antalOrd(s.meals.length, 'måltid', 'måltider')} spist`),
-    h('p', { 'aria-live': 'polite' }, `Tilbage i dag: ${s.remaining.kcal === null ? 'kcal ukendt' : `${heleKcal(s.remaining.kcal)} kcal`} · ${s.remaining.protein === null ? 'protein ukendt' : `${number(s.remaining.protein)} g protein`}`),
+    h('p', { 'aria-live': 'polite' }, `Tilbage i dag: ${s.remaining.kcal === null ? 'kcal ukendt' : `${heleKcal(s.remaining.kcal)} kcal`} · ${s.remaining.protein === null ? 'protein ukendt' : `${heleKcal(s.remaining.protein)} g protein`}`),
     h('details', null,
     h('summary', { style: { ...control, paddingBlock: 12, cursor: 'pointer' } }, 'Registreret og mål'),
     ...metricLabels.map(([key, label, unit]) => h('p', { key }, `${label}: ${s.totals[key] === null ? 'ukendt' : fmt(key, s.totals[key])} ${unit} / ${s.targets[key] === null ? 'mål mangler' : `${fmt(key, s.targets[key])} ${unit}`}`)),
     s.targets.kcal > 0 && s.totals.kcal !== null && h('progress', { max: s.targets.kcal, value: Math.min(s.targets.kcal, s.totals.kcal), 'aria-label': 'Registreret energi i forhold til dagens mål', style: { width: '100%' } })),
     h('p', null, 'Status viser kun registrerede måltider. Planlagte måltider tæller først, når de er spist.')),
-  s.message && h('p', { role: ['save-error', 'uncertain'].includes(s.phase) ? 'alert' : 'status', 'aria-live': 'polite' }, s.message),
-  s.phase === 'uncertain' && button('Hent dagen igen', onRetry),
-  !s.canSave && h('p', { role: 'alert' }, 'Registrering af planmåltider er ikke tilsluttet.'),
   s.meals.some(meal => meal.blocked) && h('details', null,
     h('summary', { style: { ...control, paddingBlock: 12, cursor: 'pointer' } }, 'Kontrollér kostloggen'),
     props.tracker || h('p', { role: 'alert' }, 'Åbn den eksisterende kcal-tracker for at kontrollere måltidet.')),
@@ -90,7 +93,7 @@ export function KostplanAtletView(props = {}) {
           onChange: event => onGrams?.(meal.id, food.id, event.currentTarget.value) }))),
       !meal.values && h('p', { role: 'alert' }, 'Angiv gyldige gram og kendte næringsdata før du markerer måltidet som spist.'))))),
   plannedMicronutrientsView(h, s.plannedMicronutrients),
-  h(PlanAdvice, { text: s.portionGuidance }))
+  h(PlanAdvice, { text: s.portionGuidance })))
 }
 
 function ExistingTracker({ athleteId, date, options }) {

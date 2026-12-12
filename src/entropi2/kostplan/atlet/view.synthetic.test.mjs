@@ -30,7 +30,9 @@ test('synthetic view: grams, full macros, status and collapsed editor; no duplic
   assert.ok(!s.includes('Legacy tracker'))
   // The approved nutrient disclosure extends the three original disclosures.
   // Name and scope each one so a missing editor cannot be masked by another fold.
-  const disclosures = nodes(tree).filter(n => n.type === 'details')
+  // 3967: den ydre fold "Vis dagens plan" rummer de andre; den tjekkes for sig.
+  const [ydre, ...disclosures] = nodes(tree).filter(n => n.type === 'details')
+  assert.equal(text([ydre.props.children].flat(Infinity)[0]).trim(), 'Vis dagens plan'); assert.ok(ydre.props.open === undefined)
   assert.deepEqual(disclosures.map(fold => {
     const summaries = [fold.props.children].flat(Infinity).filter(n => n?.type === 'summary')
     assert.equal(summaries.length, 1, 'One direct native summary per disclosure')
