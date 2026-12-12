@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { kostvane, readDone, saveDone, KOSTDAGE_MAAL } from './kostvaneModel.mjs'
+import { kostvane, readDone, saveDone, maalForPlan } from './kostvaneModel.mjs'
 import { useDayRow } from '../../u7/useDayRow.mjs'
 import { u7Enabled } from '../../u7/flag.mjs'
 import { iGaarMedPlannavne } from './kostIDagModel.mjs'
@@ -20,17 +20,17 @@ const knownDone = (device, athleteId, date) => {
   return doneCache.get(key)
 }
 
-function Dots({ dage }) {
+function Dots({ dage, planDage }) {
   const count = Math.min(dage.length, 7)
   return h('div', { 'aria-hidden': true, style: { display: 'flex', gap: 6, margin: '8px 0' } },
-    ...Array.from({ length: Math.max(KOSTDAGE_MAAL, count) }, (_, i) => h('span', { key: i, style: {
+    ...Array.from({ length: Math.max(maalForPlan(planDage), count) }, (_, i) => h('span', { key: i, style: {
       width: 14, height: 14, borderRadius: 7, display: 'inline-block',
       background: i < count ? '#5fb38a' : 'transparent', border: '2px solid ' + (i < count ? '#5fb38a' : '#6b6b60') } })))
 }
 
 // Dagens kostvane: tre korte trin. Bruger kostloggens egen controller (log, snapshot),
 // så måltiderne gemmes i de samme logs som i dag. "Færdig for i dag" er kun lokal.
-export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames, udenEnergi = false }) {
+export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames, udenEnergi = false, planDage, udenTrin = false }) {
   const s = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || (() => none), tracker?.snapshot || (() => none))
   const device = storage === undefined ? (typeof localStorage === 'undefined' ? null : localStorage) : storage
   const [done, setDone] = useState(() => knownDone(device, athleteId, date))
@@ -62,7 +62,7 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
     })()
     return () => { active = false }
   }, [dayReady, done, serverDone])
-  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi })
+  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi, planDage })
   // 2356: gårsdagens rækker får dagens plannavne (som Kost i dags "Alt fra i går"), så de tæller som base og ikke som fri mad.
   // Rækkeiderne gemmes, så ét Fortryd kan fjerne hele gruppen, så længe den sidste rækkes fortrydelse (5 sekunder) gælder.
   const group = useRef(null)
@@ -101,8 +101,8 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
   const stepText = ['Log dagens mad', 'Tjek dagens tal', 'Færdig for i dag']
   return h('section', { 'aria-label': 'Dagens kostvane', 'data-kostvane-trin': String(v.step), style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2' } }, 'Dagens kostvane'),
-    h('p', { style: { margin: 0, opacity: 0.85 } }, `Trin ${Math.min(v.step, 3)} af 3: ${stepText[Math.min(v.step, 3) - 1]}`),
-    h(Dots, { dage: v.dage }),
+    !udenTrin && h('p', { style: { margin: 0, opacity: 0.85 } }, `Trin ${Math.min(v.step, 3)} af 3: ${stepText[Math.min(v.step, 3) - 1]}`),
+    h(Dots, { dage: v.dage, planDage }),
     h('p', { role: 'status', style: { margin: '0 0 8px' } }, v.uge),
     v.mealsToday === 0 && h('div', null,
       v.yesterday.length > 0 && h('button', { type: 'button', style: primary, disabled: copy?.running || v.busy,

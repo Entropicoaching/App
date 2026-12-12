@@ -38,14 +38,17 @@ export function feedbackLinje({ totals, targets } = {}, { udenEnergi = false } =
   return parts.join(' ')
 }
 
-export function ugeLinje(dage, date) {
+// 3956: planens egen ugelængde (højst 7) afløser de faste 4, når planen kendes.
+export const maalForPlan = planDage => Number.isInteger(planDage) && planDage > 0 ? Math.min(planDage, 7) : KOSTDAGE_MAAL
+
+export function ugeLinje(dage, date, maal = KOSTDAGE_MAAL) {
   const count = dage.length, today = dage.includes(date)
-  if (count >= KOSTDAGE_MAAL) return `Ugens mål er nået: ${count} kostdage.`
-  const rest = KOSTDAGE_MAAL - count
-  return `${count} af ${KOSTDAGE_MAAL} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
+  if (count >= maal) return `Ugens mål er nået: ${count} kostdage.`
+  const rest = maal - count
+  return `${count} af ${maal} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
 }
 
-export function kostvane(snapshot, done = false, { udenEnergi = false } = {}) {
+export function kostvane(snapshot, done = false, { udenEnergi = false, planDage } = {}) {
   // 3817: uden net ved kold start fejler læsningen; kortet må ikke stå på "Henter" for evigt.
   if (!snapshot?.loaded) return { phase: snapshot?.phase === 'load-error' ? 'load-error' : 'loading' }
   const date = snapshot.date
@@ -54,7 +57,7 @@ export function kostvane(snapshot, done = false, { udenEnergi = false } = {}) {
   const dage = kostdageIUgen(rows, date)
   const step = today === 0 ? 1 : done ? 3 : 2
   return { phase: 'ready', date, step, mealsToday: today, yesterday: snapshot.yesterday ?? [],
-    feedback: today ? feedbackLinje(snapshot, { udenEnergi }) : '', dage, uge: ugeLinje(dage, date), done: done && today > 0,
+    feedback: today ? feedbackLinje(snapshot, { udenEnergi }) : '', dage, uge: ugeLinje(dage, date, maalForPlan(planDage)), maal: maalForPlan(planDage), done: done && today > 0,
     busy: snapshot.pending === true }
 }
 
