@@ -26,10 +26,10 @@ export function createApprovedShopping(options = {}) {
   let outside = []
   let markers = null
   const listeners = new Set()
-  let state = freezeShopping({ phase: 'idle', dates, outside, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
+  let state = freezeShopping({ phase: 'idle', base, dates, outside, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
   const alive = () => { try { return !disposed && isCurrent() === true } catch { return false } }
   const publish = changes => {
-    state = freezeShopping({ ...state, copyPending: pendingCopy, ...changes })
+    state = freezeShopping({ ...state, base, copyPending: pendingCopy, ...changes })
     for (const fn of listeners) fn()
   }
   const reset = (phase, affected = []) => publish({ phase, dates, outside, affected, complete: false, result: null, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
