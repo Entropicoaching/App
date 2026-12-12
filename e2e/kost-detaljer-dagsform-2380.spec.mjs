@@ -45,7 +45,7 @@ async function detaljer(page, scheme) {
       kilderOverskrifter: kilder.length, kilderLukket: kilder.every(s => !s.parentElement.open),
       overskrifterForKopier: [...document.querySelectorAll('h2, h3')].filter(foer).map(e => e.textContent.trim()),
       summariesForKopier: alle.filter(foer).map(e => e.textContent.trim().slice(0, 40)),
-      varer: document.querySelectorAll('ul[aria-label="Samlet bruttobehov"] > li').length }
+      varer: document.querySelectorAll('ul[aria-label="Samlet bruttobehov"] ul > li').length }
   })
   const t = await sidetekst(page)
   for (const del of ['Dagens kostvane', 'Færdig for i dag', 'Vælg plandato']) m['har ' + del] = t.includes(del)

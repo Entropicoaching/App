@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { samledeMarks } from './shoppingRows.fixture.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { act, createElement as h, StrictMode } from 'react'
@@ -48,7 +49,7 @@ import { danskDato } from './approvedShoppingModel.mjs'
 const shortLabel = 'Kopiér kort indkøbsliste'
 const fullLabel = 'Kopiér indkøbsliste'
 const section = host => all(host, 'section').find(n => n.getAttribute('aria-label') === 'Indkøb fra kostplanen')
-const marks = host => all(section(host), 'button').filter(n => n.getAttribute('role') === 'checkbox')
+const marks = host => samledeMarks(section(host))
 async function mount(t, { f = official(), route = false, ...extra } = {}) {
   const dom = hostFixture(), day = dayFixture(), copies = [], warnings = [], root = createRoot(dom.host)
   for (const table of tableNames) day.plan.data[table] = f.data[table]

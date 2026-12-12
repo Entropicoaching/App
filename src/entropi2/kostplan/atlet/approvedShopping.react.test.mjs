@@ -8,9 +8,10 @@ import { fixture as dayFixture } from './daySession.fixture.mjs'
 import { shoppingFixture, today, dates, athleteId, tableNames, gate } from './approvedShopping.fixture.mjs'
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
+import { samletListe, samledeMarks } from './shoppingRows.fixture.mjs'
 
 const section = host => all(host, 'section').find(n => n.getAttribute('aria-label') === 'Indkøb fra kostplanen')
-const list = host => all(section(host), 'ul').find(n => n.getAttribute('aria-label') === 'Samlet bruttobehov')
+const list = host => samletListe(section(host))
 async function mounted(t, { route = false, ...extra } = {}) {
   const f = shoppingFixture(), day = dayFixture(), dom = hostFixture(), root = createRoot(dom.host), warnings = []
   for (const name of tableNames) day.plan.data[name] = f.data[name]
@@ -212,4 +213,15 @@ test('2373: Hele ugen vælger alle dage med ét tryk, og vælgeren viser hele ug
   await r.click('Hele ugen')
   assert.match(valgte(), /fredag 13\. nov/)
   assert.equal(propsOf(button(section(r.host), 'Hele ugen')).disabled, false)
+})
+
+test('3954: ingen dobbelt punktum efter datoer, og listen står i afdelinger', async t => {
+  const r = await mounted(t)
+  await r.click('Hele ugen')
+  const tekst = section(r.host).textContent
+  const valgte = tekst.split('Valgte dage:')[1].split('Hent indkøbsgrundlag')[0]
+  assert.match(valgte, /nov/); assert.doesNotMatch(valgte, /[.][.]/)
+  const afdelinger = all(section(r.host), 'li').filter(n => n.getAttribute('data-shopping-afdeling') !== null)
+  assert.ok(afdelinger.length >= 1)
+  assert.equal(afdelinger.reduce((sum, n) => sum + all(n, 'li').length, 0), list(r.host).children.length)
 })

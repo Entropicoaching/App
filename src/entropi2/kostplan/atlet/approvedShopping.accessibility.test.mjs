@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client'
 import ApprovedPlanShopping from './ApprovedPlanShopping.mjs'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { preparationSuffix, shoppingItemText, formatApprovedShopping } from './approvedShoppingModel.mjs'
+import { forventetRaekke, samletListe, samledeMarks } from './shoppingRows.fixture.mjs'
 import { formatCompactShopping } from './compactShoppingText.mjs'
 import { purchaseNamespace, purchaseScope } from './purchaseMarkers.mjs'
 import { createPlanSnapshot } from '../planSnapshot.mjs'
@@ -19,8 +20,8 @@ import { all, propsOf, button, tick, hostFixture } from '../../nutrition/diaryTe
 import { danskDato } from './approvedShoppingModel.mjs'
 
 const digest = text => createHash('sha256').update(text).digest('hex')
-const marks = host => all(host, 'button').filter(n => n.getAttribute('role') === 'checkbox')
-const list = host => all(host, 'ul').find(n => n.getAttribute('aria-label') === 'Samlet bruttobehov')
+const marks = host => samledeMarks(host)
+const list = host => samletListe(host)
 // Ordre 2380: alle kilder står bag ét fælles, lukket "Kilder"; hver vare har ét punkt dér.
 const kilder = host => all(host, 'details').find(n => n.getAttribute('data-shopping-kilder') !== null)
 const key = `${purchaseNamespace}:${encodeURIComponent(athleteId)}`
@@ -85,10 +86,10 @@ function contract(r) {
   for (const [i, item] of result.items.entries()) {
     const row = rows.children[i], visible = all(row, 'span')[0].textContent
     const source = kildeRows[i], checkbox = controls[i]
-    assert.equal(visible, `${item.names.join(' / ')}: ${String(item.grams).replace('.', ',')} g.${preparationSuffix(item.preparation)}`)
+    assert.equal(visible, forventetRaekke(item))
     const tail = `${visible} Vare ${i + 1} af ${controls.length}.`
     assert.equal(checkbox.getAttribute('aria-label'), 'Købt: ' + tail)
-    assert.equal(all(source, 'strong')[0].textContent, visible)
+    assert.equal(all(source, 'strong')[0].textContent, `${item.names.join(' / ')}: ${String(item.grams).replace('.', ',')} g.${preparationSuffix(item.preparation)}`)
     assert.equal(all(source, 'p')[0].textContent, shoppingItemText(item))
     assert.equal(all(row, 'details').length, 0, 'ingen kilde-fold pr. vare')
     assert.equal(all(checkbox, 'details, summary, button, input').length, 0)
@@ -249,7 +250,7 @@ test('empty selection removes item controls and sources; initial OFF/readOnly do
 test('Kopiér står før listen og før Kilder; Kilder er ét lukket fold uden kilde-linjer foran Kopiér', async t => {
   const r = await mount(t, fixture(officialFoods(), { official: true }))
   const buttons = ['Kopiér indkøbsliste', 'Kopiér kort indkøbsliste'].map(label => button(r.host, label))
-  const rows = list(r.host), fold = kilder(r.host)
+  const rows = all(r.host, 'ul').find(n => (n.getAttribute('aria-label') ?? '').startsWith('Samlet bruttobehov')), fold = kilder(r.host)
   const order = all(r.host, 'button, ul, details'), before = (a, b) => order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b)
   for (const b of buttons) { assert.ok(b); assert.ok(before(b, rows), 'Kopiér før listen'); assert.ok(before(b, fold)) }
   assert.ok(before(rows, fold), 'Kilder efter listen')
