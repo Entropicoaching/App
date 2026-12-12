@@ -4,6 +4,7 @@ import { mountExistingTracker } from './trackerAdapter.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import MealFoodData from './MealFoodData.mjs'
 import MealRecipe from './MealRecipe.mjs'
+import { harOpskrift } from './maaltidOpskrift.mjs'
 import MealDayOverview from './MealDayOverview.mjs'
 import { heleKcal } from '../kcalVisning.mjs'
 
@@ -66,7 +67,8 @@ export function KostplanAtletView(props = {}) {
   ...s.meals.map(meal => h('section', { key: meal.id, 'aria-label': meal.name,
     style: { border: '1px solid currentColor', borderRadius: 12, padding: 16, marginTop: 16 } },
     h('h2', { style: heading }, meal.name),
-    h('ul', null, ...meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${typeof food.grams === 'number' ? number(food.grams) : food.grams} g`))),
+    // 3959: med opskrift står ingredienserne kun i Se opskrift; kcal og protein står i linjen nedenfor.
+    !harOpskrift(meal) && h('ul', null, ...meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${typeof food.grams === 'number' ? number(food.grams) : food.grams} g`))),
     h(MealRecipe, { key: 'opskrift-' + meal.id, meal }),
     h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision, meal.id]), meal }),
     h('p', null, macros(meal.values)),
