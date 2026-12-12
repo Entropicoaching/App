@@ -78,6 +78,13 @@ function KostDagsReferencer({ receipt, client, render }) {
   return render(kostMaalKvitteringMedDage(receipt, status))
 }
 
+// Ordre 3950: tilstanden bor i denne indpakning (coachEntry eksporterer den); selve kostfanen er ren.
+// PortalPlans ugerapport melder loggede dage hertil, og KostMaal bruger det samme tal.
+export function CoachKostMaalMedDage(props = {}) {
+  const [planLoggedDays, setLoggedDays] = useState(null)
+  return h(CoachKostMaal, { ...props, key: props.athlete?.id, planLoggedDays, onLoggedDays: setLoggedDays })
+}
+
 // Standard OFF: læser hverken props, data eller callbacks.
 export default function CoachKostMaal(props = {}) {
   if (props.enabled !== true) return null
@@ -85,12 +92,12 @@ export default function CoachKostMaal(props = {}) {
     session, loading, loadError, coachNutrition, readContext, nutritionRead, weekClient } = props
   const weight = kostMaalVaegt(weightStatus, athlete?.id)
   const receipt = nutritionRead === undefined ? kostMaalNutritionRead(props) : nutritionRead
-  const body = value => h('div', null, h(KostMaal, { key: athlete?.id, enabled: true, athlete, weightLogs: weight.rows, today,
+  const body = value => h('div', null, h(KostMaal, { key: athlete?.id, enabled: true, athlete, weightLogs: weight.rows, today, planLoggedDays: props.planLoggedDays,
     weightState: weight.state, retryWeight: weightStatus?.athleteId === athlete?.id ? weightStatus?.retry : undefined,
     editing, editData, startEdit, setEditData, setEditing, saveEdit, saving,
     session, loading, loadError, coachNutrition, readContext, planVersion: kostMaalPlanVersion(value, today), planDays: value?.dailyReferences?.days }),
     h(PortalKostJustering, { enabled: true, athlete, coachId: session?.user?.id, date: today, loading, loadError, nutritionRead: value }),
-    h(PortalPlan, { enabled: true, athlete, today, session, nutritionRead: value, weekClient, weightLogs: weight.rows }))
+    h(PortalPlan, { enabled: true, athlete, today, session, nutritionRead: value, weekClient, weightLogs: weight.rows, onLoggedDays: props.onLoggedDays }))
   // Kun den egne, ufuldstændige læsning får referencer; en udefra leveret nutritionRead bruges uændret.
   if (nutritionRead !== undefined || !receipt || typeof weekClient?.from !== 'function') return body(receipt)
   return h(KostDagsReferencer, { key: [receipt.coachId, receipt.athleteId, receipt.date].join('|'), receipt, client: weekClient, render: body })
