@@ -24,13 +24,17 @@ const treVarer = () => createPlanSnapshot({ goal: 'vedligehold', intensity: 0, m
   { name: 'Morgenmad', portions: [{ grams: 200, food: food('syn:morgen', 'Syntetisk morgenret') }] },
   { name: 'Frokost', portions: [{ grams: 300, food: food('syn:frokost', 'Syntetisk frokostret') }] },
   { name: 'Aftensmad', portions: [{ grams: 400, food: food('syn:aften', 'Syntetisk aftensret') }] }] })
+// 3943: soendagens liste dækker 6 sendte dage, mandagens 7. Siden 3854 nulstilles Koebt, når grambehovet stiger, så ugens sidste dag
+// har en egen vare (ingen af de tre krydsede stiger). Ugen har stadig 7 dage, så weekEnd findes.
+const sidsteDagsVare = () => createPlanSnapshot({ goal: 'vedligehold', intensity: 0, meals: [
+  { name: 'Aftensmad', portions: [{ grams: 300, food: food('syn:sidste', 'Syntetisk sidste dags ret') }] }] })
 // En sendt uge på 7 dage fra og med en mandag; id-forskydning adskiller ugerne.
-function tilfoejUge(t, mandag, forskydning) {
+function tilfoejUge(t, mandag, forskydning, sidsteEgenVare = false) {
   for (let i = 0; i < 7; i++) {
     const plan = { id: uuid(forskydning + i), athlete_id: ATHLETE_ID, valid_from: plus(mandag, i), status: 'godkendt' }
     t.kostplan_v1_plans.push(plan)
     t.kostplan_v1_versions.push({ id: uuid(forskydning + 20 + i), plan_id: plan.id, version_no: 1, effective_from: plan.valid_from, portion_guidance: null,
-      basis_as_of: plus(mandag, -3), rationale: 'Syntetisk uge til 3792', ...structuredClone(treVarer()) })
+      basis_as_of: plus(mandag, -3), rationale: 'Syntetisk uge til 3792', ...structuredClone(sidsteEgenVare && i === 6 ? sidsteDagsVare() : treVarer()) })
     t.kostplan_v1_approvals.push({ version_id: uuid(forskydning + 20 + i), plan_id: plan.id, athlete_id: ATHLETE_ID, approved_at: plus(mandag, -2) + 'T10:00:00.000001Z', approval_kind: 'coach' })
   }
 }
@@ -74,7 +78,7 @@ const ingenScroll = async page => (await page.evaluate(() => document.documentEl
 try {
   for (const [i, skema] of ['light', 'dark'].entries()) {
     // Mocken starter hver runde med kun den ene sendte uge (mandag 7. til søndag 13. dec.).
-    const frisk = Object.fromEntries(TABELLER.map(n => [n, []])); tilfoejUge(frisk, '2026-12-07', 1)
+    const frisk = Object.fromEntries(TABELLER.map(n => [n, []])); tilfoejUge(frisk, '2026-12-07', 1, true)
     for (const n of TABELLER) { mock.table(n).splice(0); mock.table(n).push(...frisk[n]) }
     const ctx = await browser.newContext({ viewport: MOBILE, colorScheme: skema })
     // 1. Søndag: afkryds tre varer.
@@ -90,7 +94,7 @@ try {
     const mandagKrydsede = await krydsede(man.liste)
     krav(mandagKrydsede.length === 3, `${skema}: tre varer skal stå krydset mandag, fandt ${mandagKrydsede.length}`)
     krav(JSON.stringify(mandagKrydsede) === JSON.stringify(tre), `${skema}: samme tre varer mandag: ${JSON.stringify(tre)} mod ${JSON.stringify(mandagKrydsede)}`)
-    krav(await man.liste.locator('[aria-checked]').count() === antal, `${skema}: samme antal varer mandag`)
+    krav(await man.liste.locator('[aria-checked]').count() === antal + 1, `${skema}: de samme varer plus ugens sidste dags egen vare mandag`) // 3943: +1 for sidste dags vare
     krav(await ingenScroll(man.page), `${skema}: vandret scroll på 390 px`)
     const manMangler = await mangler(man.indkoeb)
     await man.indkoeb.scrollIntoViewIfNeeded(); await man.page.screenshot({ path: join(UD, `3792-indkoeb-mandag-${skema}.png`) })

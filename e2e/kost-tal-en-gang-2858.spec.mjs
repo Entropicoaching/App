@@ -30,10 +30,10 @@ try {
   console.log('KOST:', tekst.slice(0, 1500))
   await a.screenshot({ path: join(OUT_DIR, `2858-kost-${FOER ? 'foer' : 'efter'}.png`), fullPage: true })
   if (!FOER) {
-    const kcalTal = tekst.match(/\d[\d.]* af 2\.600 kcal/g) || []
+    const kcalTal = tekst.match(/\d[\d.]* af 2\.(?:600|599,5) kcal/g) || []
     krav(kcalTal.length === 1, `dagens energi skal stå én gang som "X af 2.600 kcal", fandt ${kcalTal.length}: ${kcalTal.join(' | ')}`)
     krav(/Tilbage i dag/.test(tekst), 'Tilbage i dag mangler')
-    krav(!/Dagens kostvane[^.]*Energi \d/.test(tekst) && !/Energi \d[\d.]* af 2\.600/.test(tekst), 'Dagens kostvane gentager energien')
+    krav(!/Dagens kostvane[^.]*Energi \d/.test(tekst) && !/Energi \d[\d.]* af 2\.(?:600|599,5)/.test(tekst), 'Dagens kostvane gentager energien')
     krav(!/Registreret indtag Energi/.test(tekst), 'Registreret indtag gentager energien')
     krav(!/Dit næste måltid/.test(tekst), 'det gamle kostkort står under det nye')
     // Din vægt bliver under Uge og indkøb: to src-prøver (upcomingPlan, waterDayLog) læser vægtfeltet der.

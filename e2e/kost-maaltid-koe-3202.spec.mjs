@@ -58,7 +58,9 @@ async function plan(page, context, rows) {
   const foer = rows()
   await context.setOffline(true)
   await knap.click()
-  await page.waitForTimeout(4000)
+  // 3943: planmåltidets gem går via en genhentning og venter nu længere offline; vent på beskeden i stedet for fast 4 s.
+  await page.getByText(KOE).first().waitFor({ timeout: 30000 }).catch(() => {})
+  await page.waitForTimeout(500)
   const under = await tekst(page)
   const underRaekker = rows()
   // Genåbning: siden lukkes uden net; nettet kommer, og en ny fane åbner Kost.

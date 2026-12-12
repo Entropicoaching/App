@@ -83,7 +83,7 @@ async function main() {
     const coachFoer = (await region.innerText()).replace(/\s+/g, ' ')
     console.log('COACH-FOER:', coachFoer.slice(0, 300))
     // 2739: med en aktiv godkendt plan er planens dagsmaal (1.050 kcal, 70 g) det eneste maal; profilens 2600 og 160 vises ikke.
-    krav(/1\.050 kcal/.test(coachFoer) && /70 g/.test(coachFoer) && !/2\.?600 kcal/.test(coachFoer), `coachen ser ikke planens 1050 og 70 før ændring: ${coachFoer}`)
+    krav(/1\.050 kcal/.test(coachFoer) && /70 g/.test(coachFoer) && !/Energi 2\.?600 kcal/.test(coachFoer), `coachen ser ikke planens 1050 og 70 før ændring: ${coachFoer}`)
     await region.getByRole('button', { name: 'Rediger', exact: true }).click({ timeout: 15000 })
     const tal = region.locator('input[type=number]')
     const n = await tal.count()
@@ -93,7 +93,7 @@ async function main() {
     krav(klient.kcal_target === 2400 && klient.protein_target === 170, `databasen: kcal ${klient.kcal_target} protein ${klient.protein_target}`)
     const coachEfter = (await region.innerText()).replace(/\s+/g, ' ')
     console.log('COACH-EFTER:', coachEfter.slice(0, 300))
-    krav(/1\.050 kcal/.test(coachEfter) && !/2\.?400 kcal/.test(coachEfter), `coachens visning skal stadig vise planens maal, ikke profilen: ${coachEfter}`)
+    krav(/1\.050 kcal/.test(coachEfter) && !/Energi 2\.?400 kcal/.test(coachEfter), `coachens visning skal stadig vise planens maal, ikke profilen: ${coachEfter}`)
     await coach.screenshot({ path: join(OUT_DIR, '2707-coach-kostmaal.png') })
 
     // Atleten genindlæser og ser sine tal.

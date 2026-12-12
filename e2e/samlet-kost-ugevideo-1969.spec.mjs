@@ -49,8 +49,9 @@ async function main() {
         const coach = await side()
         const c = await runCoach(coach, navn)
         if (!/Sendt \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Sendt <dato>: ' + c)
-        if (!udenTabeller && !/Set af atleten \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Set af atleten <dato>: ' + c)
-        if (udenTabeller && /Set af atleten/.test(c)) throw new Error('Uden tabel må der ikke stå Set: ' + c)
+        // 3943: 3934 omdøbte "Set af atleten" til "Læst af atleten".
+        if (!udenTabeller && !/Læst af atleten \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Læst af atleten <dato>: ' + c)
+        if (udenTabeller && /Læst af atleten/.test(c)) throw new Error('Uden tabel må der ikke stå Set: ' + c)
         let efter = foer
         let video = null
         if (!udenTabeller) {

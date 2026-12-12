@@ -70,7 +70,9 @@ try {
         await c.getByRole('button', { name: 'Aktivér igen', exact: true }).waitFor()
         krav(mock.table('kostplan_v1_approvals').length === plansFoer, 'fejl: ingen godkendelse efter fejl')
         const efter = (await c.locator('section[aria-label="Coachens kostplan"]').innerText()).replace(/\s+/g, ' ')
-        const kontrol = await c.getByRole('button', { name: 'Kontrollér aktivering igen' }).count(), foerste = await c.getByRole('button', { name: 'Aktivér for atleten' }).count()
+        // 3943: siden 2872/2876 har rapporten for den aktive plan sin egen knap med samme navn ("Kontrollér aktivering igen" under
+        // "Atleten har en bekræftet aktiv kostplan"). Den genlæser rapporten og er ikke aktiveringens genforsøg; kun aktiveringens knap tælles.
+        const kontrol = await c.getByRole('button', { name: 'Kontrollér aktivering igen' }).evaluateAll(bs => bs.filter(b => !b.parentElement?.querySelector(':scope > p[role="status"]')).length), foerste = await c.getByRole('button', { name: 'Aktivér for atleten' }).count()
         console.log(JSON.stringify({ tema: navn, efterFejl: efter.slice(0, 600), kontrol, foerste }))
         // 3718: kontrollen virkede, kun godkendelsen fejlede; én genforsøgsknap ad gangen.
         krav(!/kontrollen fejlede/.test(efter) && /godkendelsen blev ikke bekræftet/.test(efter), `fejl: status skal sige at godkendelsen fejlede: ${efter.slice(0, 300)}`)

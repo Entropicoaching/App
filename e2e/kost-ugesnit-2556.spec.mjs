@@ -1,4 +1,5 @@
 // ORDRE 2556: Kost viser snit og maal naaet pr. kalenderuge (mock, syntetisk atlet, 390x844, lys og moerk).
+// 3943: siden 3194 viser Din uge kun uger med log, så den tomme uge udelades (3 linjer, ingen "ingen log").
 // Koersel: E2E_VITE_PORT=5556 E2E_MOCK_PORT=8956 VITE_SUPABASE_URL=http://127.0.0.1:8956 node e2e/kost-ugesnit-2556.spec.mjs
 import assert from 'node:assert/strict'
 import { ATHLETE_USER, ATHLETE_ID, buildSeed, kostPakkeTilAtlet } from './fixtures.mjs'
@@ -29,10 +30,11 @@ try {
     const linjer = page.locator('[data-focus="week-averages"] li')
     await linjer.first().waitFor({ timeout: 15000 })
     const tekster = await linjer.allInnerTexts()
-    assert.equal(tekster.length, 4, tekster.join(' | '))
-    assert.equal(tekster.filter(t => /ingen log/.test(t)).length, 1, tekster.join(' | '))
-    assert.equal(tekster.filter(t => /snit 2\.450 kcal · 160 g protein/.test(t)).length, 3, tekster.join(' | '))
-    assert.equal(new Set(tekster.map(t => t.split(':')[0])).size, 4, 'hver uge staar én gang')
+    assert.equal(tekster.length, 3, tekster.join(' | '))
+    assert.equal(tekster.filter(t => /ingen log/.test(t)).length, 0, tekster.join(' | '))
+    assert.equal(tekster.filter(t => /snit 2\.450 kcal · 160 g protein/.test(t)).length, 2, tekster.join(' | '))
+    assert.equal(tekster.filter(t => /1 dag logget · 2\.450 kcal · 160 g protein/.test(t)).length, 1, tekster.join(' | ')) // 3943: indeværende uge står som 1 dag logget
+    assert.equal(new Set(tekster.map(t => t.split(':')[0])).size, 3, 'hver uge staar én gang')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), 'vandret scroll ved 390 px')
     console.log(tema, JSON.stringify(tekster))
     await ctx.close()

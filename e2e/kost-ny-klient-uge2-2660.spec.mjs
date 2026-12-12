@@ -174,8 +174,9 @@ async function main() {
       console.log('PLAN-MOD-LOG:', mod)
       if (!/mod kostplanen: energi \d af 7 dage/.test(mod)) stop(1, 'coach-plan-mod-log', `plan mod log tæller ikke 7 plandage (uge 1 dag 2 til 7 og uge 2 dag 1): ${mod}`)
       else if (!/energi 1 af 7 dage/.test(mod)) stop(1, 'coach-plan-mod-log', `i dagens log (uge 2, 1.200 kcal) skulle ramme energi 1 af 7: ${mod}`)
-      if (!/Set af atleten/.test(k)) stop(1, 'coach-set', '"Set af atleten" står ikke på Kost & mål for uge 2')
-      if (/Ikke set af atleten|Delvist set/.test(k)) stop(1, 'coach-set', 'uge 2 står ikke som helt set')
+      // 3943: ordre 3934 gav ét ord for læst; kostugen viser nu "læst af atleten" og "ikke læst endnu".
+      if (!/Læst af atleten/.test(k)) stop(1, 'coach-set', '"Læst af atleten" står ikke på Kost & mål for uge 2')
+      if (/ikke læst|Ikke set af atleten|Delvist set|Delvist læst/i.test(k)) stop(1, 'coach-set', 'uge 2 står ikke som helt set')
       await ingenScroll(coach, 'coach-kost')
     })
     if (fejl.length) stop(1, 'browserfejl', fejl.join(' | ').slice(0, 300))

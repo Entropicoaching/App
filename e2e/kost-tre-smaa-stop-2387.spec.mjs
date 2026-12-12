@@ -46,7 +46,7 @@ try {
       const tekst = await kort.innerText()
       console.log(`${navn} header: ${tekst.split('\n').slice(0, 6).join(' | ')}`)
       krav(/Mål [\d.]+ kcal/.test(tekst) || !/Dagens plan/.test(tekst), 'mål mangler')
-      krav(!/af 1\.050 kcal/.test(tekst), 'dagens plan står stadig som mål')
+      krav(/af 1\.050 kcal/.test(tekst), 'dagens plan mangler som mål') // 3943: siden 2739 er målet i headeren den godkendte plans sum for i dag (450 + 600 kcal)
       await ingenScroll(page, 'Kost i dag')
       if (dag2) {
         const knap = kort.getByRole('button', { name: 'Spis som i går (andre retter end planen)', exact: true })
@@ -56,7 +56,7 @@ try {
         await kort.getByText('logget som andre retter end planen').first().waitFor({ timeout: 20000 })
         const navne = dagens().map(r => `${r.meal} ${r.kcal}`)
         krav(JSON.stringify(navne) === JSON.stringify(['Frokost 900', 'Aftensmad 300']), `andre rækker end før: ${navne.join(', ')}`)
-        krav(/Planen: /.test(await kort.innerText()), 'planens linje forsvandt')
+        await kort.getByText(/Planen: /).first().waitFor({ timeout: 20000 }).catch(() => krav(false, 'planens linje forsvandt')) // 3943: kortet hentes igen efter tryk, så vent på linjen
         await ingenScroll(page, 'efter Spis som i går')
         if (process.env.UD_MAPPE) { await kort.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.UD_MAPPE}/2387-dag2-${sc === 'light' ? 'lys' : 'moerk'}.png` }) }
       } else if (process.env.UD_MAPPE) await page.screenshot({ path: `${process.env.UD_MAPPE}/2387-dag1-lys.png` })

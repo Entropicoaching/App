@@ -67,7 +67,8 @@ try {
       await kost.waitFor({ state: 'visible', timeout: 20000 }); await tema(a, navn); await a.waitForTimeout(2500)
       const tekst = await kost.innerText()
       const foerNavn = valg.find(x => x.v === foer).t
-      krav(/Dagens plan 2\.400 kcal/.test(tekst) && gammelKcal !== '2.400', `${navn}: atleten skal se det nye kcal-mål 2.400 (før ${gammelKcal}): ${tekst.slice(0, 300)}`)
+      // 3943: ordre 2739 flyttede målet til statuslinjen ("I dag N af 2.400 kcal"); "Dagens plan" står ikke længere i Kost i dag.
+      krav(/I dag [\d.]+ af 2\.400 kcal/.test(tekst) && gammelKcal !== '2.400', `${navn}: atleten skal se det nye kcal-mål 2.400 (før ${gammelKcal}): ${tekst.slice(0, 300)}`)
       krav(new RegExp(`Frokost som planlagt\n${nyt.t} `).test(tekst), `${navn}: Frokost skal vise det byttede måltid ${nyt.t}: ${tekst.slice(0, 400)}`)
       const linjer = tekst.split('\n'), frokostRet = linjer[linjer.indexOf('Frokost som planlagt') + 1] ?? ''
       krav(!frokostRet.includes(foerNavn), `${navn}: gammel frokostret må ikke stå: ${frokostRet}`)

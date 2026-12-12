@@ -96,8 +96,9 @@ export async function runCoach(page, navn, outDir = OUT_DIR) {
   const uge = page.locator('[data-claude-week="sendt"]')
   await uge.waitFor({ state: 'visible', timeout: 20000 })
   await uge.getByText(/^Sendt /).waitFor({ timeout: 15000 })
+  // 3943: siden 3934 hedder linjen "Læst af atleten <dato>" (før: Set af atleten).
   // Set-linjen læses efter ugen; uden tabel kommer den aldrig, og siden er som på main.
-  await uge.getByText(/Set af atleten/).waitFor({ timeout: 5000 }).catch(() => {})
+  await uge.getByText(/Læst af atleten/).waitFor({ timeout: 5000 }).catch(() => {})
   await tema(page, navn)
   const tekst = await uge.innerText()
   await ingenScroll(page)
@@ -128,10 +129,10 @@ async function main() {
         const c = await runCoach(coach, navn)
         await coach.close()
         if (!/Sendt \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Sendt <dato>: ' + c)
-        if (tabel && !/Set af atleten \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Set af atleten <dato>: ' + c)
-        if (!tabel && /Set af atleten/.test(c)) throw new Error('Uden tabel må der ikke stå Set: ' + c)
+        if (tabel && !/Læst af atleten \d+\. \w+/.test(c)) throw new Error('Coachen ser ikke Læst af atleten <dato>: ' + c)
+        if (!tabel && /Læst af atleten/.test(c)) throw new Error('Uden tabel må der ikke stå Set: ' + c)
         if (errors.length) throw new Error('browserfejl: ' + errors.join('; '))
-        kvit.push({ tema: navn, tabel, seen: a.seen, coach: c.split('\n').filter(l => /Sendt|set af atleten/i.test(l)) })
+        kvit.push({ tema: navn, tabel, seen: a.seen, coach: c.split('\n').filter(l => /Sendt|læst af atleten/i.test(l)) })
       } finally { await mock.close?.() }
     }
   } catch (e) { fejl = e } finally { await browser.close(); await vite.stop() }

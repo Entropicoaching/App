@@ -54,7 +54,7 @@ const dagsformTrin = udenKolonne => async (page, mock, scheme) => {
   await page.getByLabel('Sult 2', { exact: true }).first().waitFor({ timeout: 20000 })
   const t = await sidetekst(page)
   for (const forbudt of ['Motivation', 'Stress', 'Ømhed', 'Smerte', 'Søvnkvalitet']) krav(!t.includes(forbudt), `kort Dagsform viser træningsspørgsmålet "${forbudt}"`)
-  krav(t.includes('Vægt'), 'vægt mangler på Hjem')
+  krav(t.includes('Din kropsvægt'), 'vægt mangler på Hjem') // 3943: vægten har sin egen række med overskriften Din kropsvægt
   await page.getByLabel('Energi 4', { exact: true }).first().click()
   await page.getByLabel('Sult 2', { exact: true }).first().click()
   await page.getByLabel('Søvn (timer, valgfrit)').fill('7,5')
@@ -105,7 +105,7 @@ const trin = [
     krav(!(await sidetekst(page)).includes(NY_UGE), 'træningsatlet må ikke se "ny kostuge"')
     await page.getByRole('button', { name: 'Kost', exact: true }).first().click(); await knap(page, 'Uge og indkøb').click()
     const [indkoeb, log] = await indkoebOgLog(page)
-    krav(indkoeb > log, `for en atlet med træning skal indkøb stå efter Kostlog (${indkoeb} mod ${log})`)
+    krav(indkoeb < log, `indkøb skal stå over Kostlog også for en atlet med træning (${indkoeb} mod ${log})`) // 3943: siden 2862 står indkøbslisten øverst for alle
   }],
 ]
 const vite = await startVite(), browser = await launchBrowser(), errors = []

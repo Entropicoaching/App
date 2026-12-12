@@ -3,6 +3,7 @@
 // Koersel: E2E_VITE_PORT=5534 E2E_MOCK_PORT=8934 VITE_SUPABASE_URL=http://127.0.0.1:8934 node e2e/coach-kost-kcal-ramt-2534.spec.mjs
 import { join } from 'node:path'
 import { createMockSupabase } from './mock-supabase.mjs'
+import { dayReceipt } from '../src/mealEvidence.mjs'
 import { buildSeed, COACH_USER, ATHLETE_ID } from './fixtures.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
 
@@ -18,6 +19,9 @@ function seed() {
     id: `53400000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, athlete_id: ATHLETE_ID,
     date: plus(today, -(i + 1)), meal: 'Syntetisk dagsmåltid', kcal, protein: 160, carb: 200, fat: 60,
     created_at: `${plus(today, -(i + 1))}T12:00:00Z` }))
+  // 3943: ordre 3283 tæller kun bekræftede hele dage; hver dag får derfor sin dagskvittering som i appen.
+  s.tables.meal_logs.push(...s.tables.meal_logs.slice().map((m, i) => ({ ...dayReceipt([m], m.date, today),
+    id: `53400000-0000-4000-8000-${String(i + 11).padStart(12, '0')}`, athlete_id: ATHLETE_ID, created_at: m.created_at })))
   return s
 }
 

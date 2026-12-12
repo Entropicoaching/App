@@ -89,7 +89,8 @@ async function main() {
     krav(/Din kostplan i dag: 1 måltid, 2.200 kcal, 170 g protein/.test(ud.hjem), 'Hjem viser ikke plan B onsdag: ' + ud.hjem.slice(0, 400))
     // 2739: ét mål. Plan B er målet hos atleten og coachen allerede før Gem; profilens 2400 vises ikke ved siden af.
     krav(/I dag [\d.]+ af 2\.200 kcal/.test(ud.kostIdag) && !/Mål 2\.400|Dagens plan 2\.200/.test(ud.kostIdag), 'Kost i dag viser ikke plan B 2200 som eneste maal foer Gem: ' + ud.kostIdag.slice(0, 300))
-    krav(/Energi 2\.200 kcal Protein 170 g/.test(ud.coachMaalFoerGem) && !/2\.400/.test(ud.coachMaalFoerGem), 'coachens Kostmaal foelger ikke plan B foer Gem: ' + ud.coachMaalFoerGem.slice(0, 200))
+    // 3943: Kostmål viser nu planens mål og "Profilens mål: 2.400 kcal ..." (bruges på dage uden plan); profilens tal må kun stå i den linje, ikke som mål.
+    krav(/Energi 2\.200 kcal Protein 170 g/.test(ud.coachMaalFoerGem) && !/Energi 2\.400/.test(ud.coachMaalFoerGem) && /Profilens mål: 2\.400 kcal/.test(ud.coachMaalFoerGem), 'coachens Kostmaal foelger ikke plan B foer Gem: ' + ud.coachMaalFoerGem.slice(0, 200))
     krav(/Kostdage mod mål 4 af 4 kostdage med vurderbart mål/.test(ud.fremgang), 'Mine tal maaler ikke mandag og tirsdag mod plan A')
     krav(/4 af 4 vurderede dage ramt/.test(ud.coachLinje), 'coachens kostlinje maaler ikke mod plan A: ' + ud.coachLinje)
     krav(/Proteinmål nået mod kostplan: 4 af 4 loggede dage/.test(ud.coachForside), 'ugerapportens proteindage maaler ikke mod plan A')

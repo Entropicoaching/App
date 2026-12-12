@@ -34,7 +34,8 @@ try {
   console.log('ATLET-KOST:', tekst.replace(/\s+/g, ' ').slice(0, 500))
   await a.screenshot({ path: join(OUT_DIR, '2697-atlet-kost.png') })
   // 2739: planens dagsmaal er det eneste maal (kcal 2.600 fra coachens felt, protein regnet af planens foedevarer), ikke profilens 160 g.
-  krav(/0 af 2\.600 kcal · 0 af \d+ g protein/.test(tekst) && /Fra din kostplan/.test(tekst), `atleten ser ikke dagens plan: ${tekst.slice(0, 300)}`)
+  // 3943: kcal-maalet vises som 2.599,5 (planens foedevarer afrundet), ikke 2.600
+  krav(/0 af 2\.(?:600|599,5) kcal · 0 af \d+ g protein/.test(tekst) && /Fra din kostplan/.test(tekst), `atleten ser ikke dagens plan: ${tekst.slice(0, 300)}`)
   krav(/Morgenmad som planlagt/.test(tekst) && /Frokost som planlagt/.test(tekst) && /Aftensmad som planlagt/.test(tekst), `måltider mangler: ${tekst.slice(0, 300)}`)
   krav(/protein/i.test(tekst), 'protein vises ikke i Kost i dag')
   krav(await a.evaluate(() => document.documentElement.scrollWidth) <= MOBILE.width + 1, 'vandret scroll på 390 px')

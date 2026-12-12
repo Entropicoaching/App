@@ -16,7 +16,8 @@ for (const n of ['weight_logs', 'meal_logs', 'kostplan_v1_plans', 'kostplan_v1_v
 const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
 const vite = await startVite(), browser = await launchBrowser()
 const fejl = []
-const tal = tekst => (tekst.match(/(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*kcal\s*·\s*(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '')))
+// 3943: planens maal vises nu med decimalkomma (2.599,5 kcal) og '(mål 160 g)' efter protein; regexen tager begge dele.
+const tal = tekst => (tekst.match(/(\d[\d.]*(?:,\d+)?)\s*af\s*(\d[\d.]*(?:,\d+)?)\s*kcal\s*·\s*(\d[\d.]*(?:,\d+)?)\s*af\s*(\d[\d.]*(?:,\d+)?)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '').replace(',', '.')))
 try {
   mock.table('athletes').push({ id: uuid(900), coach_id: COACH_USER.id, name: 'Testklient', email: MAIL, kcal_target: 2600, protein_target: 160, goal: 'maintain' })
   const klient = mock.table('athletes').find(a => a.email === MAIL)
@@ -65,8 +66,8 @@ try {
   await c.getByText('Seneste kostlog: i dag').waitFor({ timeout: 15000 })
   await c.waitForTimeout(4000)
   const maaltider = c.getByText(/^Måltider \d/).first(); if (await maaltider.count()) { await maaltider.click(); await c.waitForTimeout(1500) }
-  const coachTekst = await c.locator('body').innerText()
-  console.log('COACH:', coachTekst.replace(/\s+/g, ' ').match(/Seneste kostlog[^]{0,400}/)?.[0])
+  const coachTekst = await c.locator('body').textContent() // 3943: rapporten ligger i en lukket fold (2876), så textContent
+  console.log('COACH:', coachTekst.replace(/\s+/g, ' ').match(/Seneste kostlog[^]{0,900}/)?.[0])
   krav(/Seneste 7 dage mod kostplanen/.test(coachTekst), 'coachen ser ikke ugen mod kostplanen')
   krav(/791 kcal registreret/.test(coachTekst) && /63 g registreret/.test(coachTekst), 'coachen ser ikke dagens samlede tal inkl. skyr (791 kcal, 63 g)')
   krav(/skyr/i.test(coachTekst), 'coachen ser ikke skyr i måltidslisten')

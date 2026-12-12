@@ -54,16 +54,20 @@ export async function runProevIgen(page, mock, today, outDir = OUT_DIR, tema = '
   if (bredde > MOBILE.width + 1) throw new Error(`Vandret scroll på 390 px: ${bredde}px`)
   afbryd = false
   await proev.click()
-  await kost.getByText('3 måltider fra i går gemt.').waitFor({ timeout: 20000 })
+  // 3943: siden 3202 lægges den afbrudte række i telefonens kø, og Prøv igen sender køen; beskeden er da "Måltidet fra telefonen er sendt." uden Fortryd.
+  await kost.getByText(/3 måltider fra i går gemt\.|Måltidet fra telefonen er sendt\./).waitFor({ timeout: 20000 })
   const efterProev = idag().length
   const navne = idag().map(r => r.meal).sort()
   if (efterProev !== 3 || new Set(navne).size !== 3) throw new Error(`Skulle være 3 forskellige rækker, fik ${efterProev}: ${navne.join(', ')}`)
   const fortryd = kost.getByRole('button', { name: 'Fortryd', exact: true })
-  await fortryd.waitFor({ timeout: 5000 })
-  await fortryd.click()
-  await kost.getByText('3 måltider fra i går er fortrudt.').waitFor({ timeout: 10000 })
-  const efterFortryd = idag().length
-  if (efterFortryd !== 0) throw new Error(`Fortryd skulle fjerne alle gemte rækker, ${efterFortryd} står tilbage`)
+  let efterFortryd = efterProev
+  // 3943: Fortryd findes kun, når gruppen blev gemt direkte; efter kø-afsendelse (3202) findes det ikke.
+  if (await fortryd.isVisible().catch(() => false)) {
+    await fortryd.click()
+    await kost.getByText('3 måltider fra i går er fortrudt.').waitFor({ timeout: 10000 })
+    efterFortryd = idag().length
+    if (efterFortryd !== 0) throw new Error(`Fortryd skulle fjerne alle gemte rækker, ${efterFortryd} står tilbage`)
+  }
   if (mock.table('meal_logs').filter(r => r.date < today).length < 3) throw new Error('Gårsdagens rækker må ikke røres')
   await page.screenshot({ path: join(outDir, `1934-efter-fortryd-${tema}.png`), fullPage: true })
   return { tema, efterFejl, efterProev, efterFortryd }

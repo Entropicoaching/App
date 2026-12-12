@@ -16,7 +16,8 @@ for (const n of ['weight_logs', 'meal_logs', 'kostplan_v1_plans', 'kostplan_v1_v
 const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
 const vite = await startVite(), browser = await launchBrowser()
 const fejl = []
-const tal = tekst => (tekst.match(/(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*kcal\s*·\s*(\d[\d.]*)\s*af\s*(\d[\d.]*)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '')))
+// 3943: planens maal vises nu med decimalkomma (2.599,5 kcal) og '(mål 160 g)' efter protein; regexen tager begge dele.
+const tal = tekst => (tekst.match(/(\d[\d.]*(?:,\d+)?)\s*af\s*(\d[\d.]*(?:,\d+)?)\s*kcal\s*·\s*(\d[\d.]*(?:,\d+)?)\s*af\s*(\d[\d.]*(?:,\d+)?)\s*g protein/) || []).slice(1).map(x => Number(x.replace(/\./g, '').replace(',', '.')))
 try {
   mock.table('athletes').push({ id: uuid(900), coach_id: COACH_USER.id, name: 'Testklient', email: MAIL, kcal_target: 2600, protein_target: 160, goal: 'maintain' })
   const klient = mock.table('athletes').find(a => a.email === MAIL)

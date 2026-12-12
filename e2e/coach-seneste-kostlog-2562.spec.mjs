@@ -43,7 +43,8 @@ async function main() {
       const tekst = (await region.innerText()).replace(/\s+/g, ' ')
       const antal = (tekst.match(/Seneste kostlog/g) || []).length
       krav(antal === 1 && /Seneste kostlog: i går/.test(tekst), `Seneste kostlog skal stå én gang som i går (${tema}): ${tekst}`)
-      krav(!/Seneste 7 dage: gns\./.test(tekst), `Ugesnit vises ved 2 loggede dage (${tema})`)
+      // 3943: ordre 3393 satte grænsen for et gennemsnit til 2 dage; 2 loggede dage giver nu ugesnit (1 dag gør ikke).
+      krav(/Seneste 7 dage: gns. .*(2 loggede dage)/.test(tekst), `Ugesnit skal vises ved 2 loggede dage (${tema}): ${tekst}`)
       const ramme = await region.evaluate(el => [el.scrollWidth, el.clientWidth])
       const scroll = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
       krav(scroll[0] <= scroll[1] && ramme[0] <= ramme[1], `Vandret scroll ved 390 px (${tema}): ${scroll} ${ramme}`)

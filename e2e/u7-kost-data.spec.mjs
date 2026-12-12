@@ -92,10 +92,11 @@ async function athlete(page, vp, outDir, mode, mock) {
   await page.waitForTimeout(1500)
   await page.evaluate(() => window.scrollTo(0, 0))
   await noSideScroll(page, vp.width)
-  const card = await page.locator('[data-u5-today]').textContent()
-  if (mode !== 'foer' && !/Squat 87,5 kg \(\+2,5\)/.test(card)) throw new Error('"(+2,5)" er ikke regnet mod topsættet: ' + card)
+  // 3943: siden 2425 har I dag-kortet ingen træningsrække; planvægten (topsæt + 2,5) står i Dagens pas.
+  const card = await page.locator('[data-u9-pas]').textContent()
+  if (mode !== 'foer' && !/Squat · [^·]*· 87,5 kg/.test(card)) throw new Error('87,5 kg er ikke regnet mod topsættet: ' + card)
   const feeling = page.locator('[data-u7-day-feeling]')
-  const result = { mode, plan: card.match(/Squat [\d,]+ kg \([^)]*\)/)?.[0] }
+  const result = { mode, plan: card.match(/Squat · [^·]*· [\d,]+ kg/)?.[0] }
   await page.screenshot({ path: join(outDir, `u7-${mode}-atlet-${vp.name}-1-forside.png`) })
   if (mode !== 'med') {
     if (await feeling.count()) throw new Error('Søvn og smerte vises uden tabellen')
@@ -149,7 +150,7 @@ async function athlete(page, vp, outDir, mode, mock) {
 
 async function coach(page, vp, outDir, mode, mock) {
   await login(page, COACH_USER)
-  await page.getByText('Kræver dit blik').first().waitFor({ state: 'visible', timeout: 30000 })
+  await page.getByText('Kræver dig i dag').first().waitFor({ state: 'visible', timeout: 30000 }) // 3943: overskriften hedder nu Kræver dig i dag
   // Ordre 1544/1547: Også-linjen, dagens tal og ugens kost ligger i rækkens lukkede fold Detaljer.
   await page.getByText(/readiness falder/i).first().waitFor({ state: 'attached', timeout: 30000 })
   await page.waitForTimeout(2000)
