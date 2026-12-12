@@ -40,7 +40,7 @@ test('actual URL and storage readers remain OFF without intervention', async () 
   const gates = [
     ['rel1030.mjs', 'rel1030Enabled'], ['coachRyd.mjs', 'coachRydEnabled'],
     ['dashboard/coachWeekOverview.mjs', 'coachWeekFlag'],
-    ['dashboard/coachMeetSoon.mjs', 'coachMeetSoonFlag'],
+    ['dashboard/coachFollowUp.mjs', 'coachFollowUpFlag'], ['dashboard/coachMeetSoon.mjs', 'coachMeetSoonFlag'],
     ['dashboard/coachMorningSource.mjs', 'coachMorningFlag'], ['dashboard/profileWeekSummary.mjs', 'profileWeekFlag'],
     ['dashboard/analyseConclusion.mjs', 'analyseConclusionEnabled'], ['dashboard/analyseSamlet.mjs', 'analyseSamletEnabled'],
     ['dashboard/analyseSammenlign.mjs', 'analyseSammenlignEnabled'],
@@ -52,7 +52,7 @@ test('actual URL and storage readers remain OFF without intervention', async () 
     ['athlete/contactLatest.mjs', 'contactLatestEnabled'],
   ]) assert.equal((await import(new URL(path, import.meta.url)))[name](emptyStorage, ''), false)
   // 3926: noter og opfoelgning er tændt som standard; ?x=0 slukker.
-  for (const [path, name] of [['dashboard/coachNotes.mjs', 'coachNotesFlag'], ['dashboard/coachFollowUp.mjs', 'coachFollowUpFlag']]) assert.equal((await import(new URL(path, import.meta.url)))[name](''), true)
+  for (const [path, name] of [['dashboard/coachNotes.mjs', 'coachNotesFlag']]) assert.equal((await import(new URL(path, import.meta.url)))[name](''), true)
   // U4 (ordre 68) har tændt uploadmodulet med "Prøv igen" for alle.
   assert.equal((await import('./videoUploadRetry.mjs')).videoUploadRetryEnabled(), true)
   assert.equal((await import('./e2eTestFlags.mjs')).fridayTestEnabled('production', window.location.href), false)

@@ -60,10 +60,9 @@
   {
     "name": "coachFollowUp",
     "module": "src/dashboard/coachFollowUp.mjs",
-    "default": true,
-    "activation": "URL coachFollowUp=0 slukker; first value",
-    "probe": "COACH_FOLLOW_UP_ENABLED",
-    "probeValue": true
+    "default": false,
+    "activation": "URL coachFollowUp=1; first value",
+    "probe": "COACH_FOLLOW_UP_ENABLED"
   },
   {
     "name": "coachStaevne",

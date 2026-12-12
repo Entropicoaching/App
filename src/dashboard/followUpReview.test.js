@@ -67,7 +67,7 @@ test('counterexample: inherited IDs never appear marked; special IDs safely roun
 
 test('Dashboard passes real query flag and coach identity into actual ForsideView', () => {
   globalThis.localStorage = store()
-  for (const [search, expected] of [['', true], ['?coachFollowUp=0', false], ['?coachFollowUp=1', true]]) {
+  for (const [search, expected] of [['', false], ['?coachFollowUp=0', false], ['?coachFollowUp=1', true]]) {
     globalThis.window = { location: { search }, innerWidth: 1200 }
     const tree = raw(Dashboard, { session: { user: { id: 'synthetic-coach' } } })
     const list = nodes(tree, n => n.type === View)
