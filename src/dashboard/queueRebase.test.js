@@ -20,7 +20,7 @@ const configurations = {
     await assert.rejects(async () => load('node:fs'), /Unapproved/);`,
   coachSaveNext: `const { app } = await import('./coachSaveNextHarness.mjs');
     const load = await app({});
-    assert.equal((await load('src/dashboard/videoQueueWait.mjs')).VIDEO_QUEUE_WAIT_ENABLED, false);
+    assert.equal((await load('src/dashboard/videoQueueWait.mjs')).VIDEO_QUEUE_WAIT_ENABLED, true);
     await load('src/dashboard/VideoReviewModal.jsx');
     await assert.rejects(async () => load('src/athlete/weightTrend.mjs'), /Blocked/);
     await assert.rejects(async () => load('node:fs'), /Blocked/);`,
@@ -97,5 +97,5 @@ test('queue flag contract permits additions and normalizes line endings', () => 
   const code = readFileSync(new URL('./videoQueueWait.mjs', import.meta.url), 'utf8')
   assertSourceProperties('queue-default', code)
   assertSourceProperties('queue-default', code.replace(/\r?\n/g, '\r\n') + '\n// unrelated addition\n')
-  assert.throws(() => assertSourceProperties('queue-default', code.replace('VIDEO_QUEUE_WAIT_ENABLED = false', 'VIDEO_QUEUE_WAIT_ENABLED = true')), /missing protected property/)
+  assert.throws(() => assertSourceProperties('queue-default', code.replace('VIDEO_QUEUE_WAIT_ENABLED = true', 'VIDEO_QUEUE_WAIT_ENABLED = false')), /missing protected property/)
 })

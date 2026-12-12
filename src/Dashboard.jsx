@@ -693,7 +693,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
   }
   const saveNextAvailable = COACH_SAVE_NEXT_ENABLED === true && inboxReplyMatches(saveNextScopeRef.current)
   const saveAndNext = createInboxSaveNext({
-    enabled: COACH_SAVE_NEXT_ENABLED, scopeRef: saveNextScopeRef, run: saveNextRunRef.current,
+    enabled: COACH_SAVE_NEXT_ENABLED, coachId: session?.user?.id, scopeRef: saveNextScopeRef, run: saveNextRunRef.current,
     setBusy: setSaveNextBusy, setError: setSaveNextError,
     persist: kind => kind === 'message'
       ? sendCoachMessage({ confirmed: true })

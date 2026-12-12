@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { COACH_SAVE_NEXT_ENABLED, createInboxSaveNext, inboxReplyMatches, nextInboxReply } from './coachSaveNext.mjs'
+import { COACH_SAVE_NEXT_ENABLED, createInboxSaveNext, inboxReplyMatches, nextInboxReply, saveNextItems } from './coachSaveNext.mjs'
 import { app, nodes, text } from './coachSaveNextHarness.mjs'
 const message = (id, track='besked') => ({key:`message-${id}-${track}`,kind:'message',athlete:{id},track})
 const video = id => ({key:`video-${id}`,kind:'video',athlete:{id:'a'},video:{id}})
@@ -11,8 +11,8 @@ function flow({kind='message', persist=async()=>true, enabled=true, items=[video
  const handler=createInboxSaveNext({enabled,scopeRef,run,persist,open:x=>events.push(x.key),complete:()=>events.push('complete'),setBusy:x=>events.push(x),setError:x=>{if(x)events.push('error')}})
  return {handler,events,scopeRef,run}
 }
-test('default OFF and strict opt in have no effects',async()=>{
- assert.equal(COACH_SAVE_NEXT_ENABLED,false)
+test('default ON (3918) and strict opt in have no effects',async()=>{
+ assert.equal(COACH_SAVE_NEXT_ENABLED,true)
  for(const enabled of [false,undefined,'true',1]) {
   const f=flow({enabled:enabled===undefined?false:enabled,persist:()=>{throw Error('must not write')}})
   assert.equal(await f.handler('message','hej'),false);assert.deepEqual(f.events,[])
@@ -139,4 +139,37 @@ test('leaving and returning to the same item does not steal navigation',async()=
  const pending=f.handler('message','hej')
  f.scopeRef.current={...f.scopeRef.current,visitId:3}
  resolve(true);await pending;assert.ok(!f.events.includes('video-z'))
+})
+
+// 3918: næste video er den ældste ventende; fjernede rækker (3914) kommer ikke tilbage; tom kø giver ingen næste.
+const klip = (id, createdAt) => ({ key: `video-${id}`, kind: 'video', athlete: { id: 'a' }, video: { id }, createdAt })
+const lager = data => ({ getItem: key => key === 'entropi2:coach-fjernet:c1' ? JSON.stringify(data) : null })
+test('3918 næste video er den ældste ventende og fjernede rækker kommer ikke tilbage', () => {
+  const items = [klip('ny', '2026-12-10T10:00:00Z'), message('b'), klip('gammel', '2026-12-01T10:00:00Z'), klip('ukendt'), klip('fjernet', '2026-11-20T10:00:00Z')]
+  const fjernet = lager({ 'video-fjernet': '2026-11-20T10:00:00Z||Video venter på feedback' })
+  const koe = saveNextItems(items, 'c1', 'video', fjernet)
+  assert.deepEqual(koe.map(item => item.key), ['video-gammel', 'video-ny', 'video-ukendt', 'message-b-besked'])
+  assert.equal(nextInboxReply(koe, 'video-gammel').key, 'video-ny')
+  // Nyt af samme slags (andet tidspunkt) vises igen; beskeder beholder køens rækkefølge.
+  const igen = saveNextItems([klip('fjernet', '2026-12-11T10:00:00Z')], 'c1', 'message', fjernet)
+  assert.deepEqual(igen.map(item => item.key), ['video-fjernet'])
+  // Tom kø eller ukendt coach og ødelagt lager giver ingen fejl og ingen næste.
+  assert.equal(nextInboxReply(saveNextItems([], 'c1', 'video', fjernet), 'x'), null)
+  assert.equal(nextInboxReply(saveNextItems([klip('fjernet', '2026-11-20T10:00:00Z')], 'c1', 'video', fjernet), 'x'), null)
+  assert.equal(saveNextItems([klip('a')], undefined, 'video', { getItem: () => '{ikke json' }).length, 1)
+  assert.deepEqual(saveNextItems(null, 'c1', 'video', fjernet), [])
+})
+test('3918 Gem og næste åbner ældste ventende video, springer fjernede over og afslutter ved tom kø', async () => {
+  const fjernet = lager({ 'video-fjernet': '2026-11-20T10:00:00Z||Video venter på feedback' })
+  const kør = async items => {
+    const current = video('v'), events = []
+    const scopeRef = { current: { view: 'profile', returnView: 'inbox', key: current.key, item: current, athleteId: 'a', track: 'besked', activeTab: 'analyse', analysisId: 'v', items } }
+    const handler = createInboxSaveNext({ enabled: true, coachId: 'c1', storage: fjernet, scopeRef, run: { busy: false, completed: new Set() }, persist: async () => true,
+      open: x => events.push(x.key), complete: () => events.push('complete'), setBusy: () => {}, setError: () => {} })
+    assert.equal(await handler('video', 'godt'), true)
+    return events
+  }
+  assert.deepEqual(await kør([video('v'), klip('ny', '2026-12-10T10:00:00Z'), klip('fjernet', '2026-11-20T10:00:00Z'), klip('gammel', '2026-12-01T10:00:00Z')]), ['video-gammel'])
+  assert.deepEqual(await kør([video('v'), klip('fjernet', '2026-11-20T10:00:00Z')]), ['complete'])
+  assert.deepEqual(await kør([]), ['complete'])
 })

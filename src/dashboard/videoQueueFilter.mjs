@@ -1,5 +1,5 @@
 // VC-KOE4: eksplicit kodeflag. Ingen storage, URL-flag eller netadgang.
-export const VIDEO_QUEUE_FILTER_ENABLED = false
+export const VIDEO_QUEUE_FILTER_ENABLED = true
 
 export function videoQueueItems(items = [], hiddenAthleteIds = new Set()) {
   return items.filter(item => item?.kind === 'video' && item.video?.id

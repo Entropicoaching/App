@@ -57,9 +57,9 @@ test('løftdata: kendte kontraktfelter, delvise data og ingen opdigtede nuller',
   assert.equal(videoQueueLiftDetail({ reps_count: 2.5 }), 'Løftdata ikke angivet')
 })
 
-test('DOM: default OFF og kun boolesk true aktiverer ventetidskø', async () => {
-  assert.equal(VIDEO_QUEUE_WAIT_ENABLED, false)
-  for (const flag of [undefined, false, 'true', 1]) {
+test('DOM: default ON (3918) og kun boolesk true aktiverer ventetidskø', async () => {
+  assert.equal(VIDEO_QUEUE_WAIT_ENABLED, true)
+  for (const flag of [false, 'true', 1]) {
     const host = await app(undefined, flag)
     const p = props([clip('new', '2026-10-27T12:00:00Z'), message, clip('old', '2026-10-20T12:00:00Z')])
     const tree = host.render(p)

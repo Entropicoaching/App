@@ -136,16 +136,18 @@
   {
     "name": "VIDEO_QUEUE_FILTER_ENABLED",
     "module": "src/dashboard/videoQueueFilter.mjs",
-    "default": false,
+    "default": true,
     "activation": "Explicit code constant true; no URL/storage activation",
-    "probe": "VIDEO_QUEUE_FILTER_ENABLED"
+    "probe": "VIDEO_QUEUE_FILTER_ENABLED",
+    "probeValue": true
   },
   {
     "name": "VIDEO_QUEUE_WAIT_ENABLED",
     "module": "src/dashboard/videoQueueWait.mjs",
-    "default": false,
+    "default": true,
     "activation": "Explicit code constant true; no URL/storage activation",
-    "probe": "VIDEO_QUEUE_WAIT_ENABLED"
+    "probe": "VIDEO_QUEUE_WAIT_ENABLED",
+    "probeValue": true
   },
   {
     "name": "VIDEO_STORAGE_USAGE_ENABLED",
@@ -200,9 +202,10 @@
   {
     "name": "COACH_SAVE_NEXT_ENABLED",
     "module": "src/dashboard/coachSaveNext.mjs",
-    "default": false,
+    "default": true,
     "activation": "Explicit code constant true; matched inbox reply scope required",
-    "probe": "COACH_SAVE_NEXT_ENABLED"
+    "probe": "COACH_SAVE_NEXT_ENABLED",
+    "probeValue": true
   },
   {
     "name": "programCopyEnabled",
