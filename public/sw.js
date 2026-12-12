@@ -14,7 +14,25 @@ const ASSET_CACHE = 'entropi-assets-v1';
 // Nok til flere deploys' chunks; ældste smides ud først.
 const ASSET_CACHE_MAX = 120;
 
-self.addEventListener('install', () => self.skipWaiting());
+// Kost uden net (ordre 3961): forsiden gemmes allerede ved install, så også det
+// første besøg kan genindlæses uden net. En fejlet hentning vælter ikke install.
+async function precacheShell() {
+  try {
+    const cache = await caches.open(APP_SHELL_CACHE);
+    await cache.add(new Request('/', { cache: 'reload' }));
+    // Siden hentede sine hashede filer før denne service worker styrede den, så de
+    // er ikke i asset-cachen endnu. Gem dem, som forsiden peger på (fejl ignoreres).
+    const html = await (await cache.match('/')).text();
+    const urls = [...new Set([...html.matchAll(/["'(](\/assets\/[^"'()\s]+)/g)].map(m => m[1]))];
+    const assets = await caches.open(ASSET_CACHE);
+    await Promise.all(urls.map(u => assets.add(u).catch(() => {})));
+  } catch { /* uden net ved install: næste navigation gemmer forsiden */ }
+}
+
+self.addEventListener('install', e => {
+  e.waitUntil(precacheShell());
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 async function trimAssetCache(cache) {
@@ -78,7 +96,7 @@ self.addEventListener('fetch', e => {
   if (request.method === 'GET' && url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
     e.respondWith((async () => {
       const cache = await caches.open(ASSET_CACHE);
-      const cached = await cache.match(request, { ignoreSearch: true });
+      const cached = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
       if (cached) return cached;
       const fresh = await fetch(request);
       if (fresh.ok && fresh.type === 'basic') {
