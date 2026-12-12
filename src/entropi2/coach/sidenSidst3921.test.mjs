@@ -33,8 +33,8 @@ test('tæller nyt pr. atlet i ét opslag pr. tabel og skriver en kort linje', as
   assert.deepEqual(ud['syn-a'], { video: 1, kost: 1, checkin: 1 })
   assert.deepEqual(ud['syn-b'], { kost: 1, traening: 1 })
   assert.equal(ud['syn-c'], undefined)
-  assert.equal(sidstNote(ud['syn-a']), 'Nyt: 1 video, 1 kostlog, check-in')
-  assert.equal(sidstNote({ video: 2, traening: 3 }), 'Nyt: 2 videoer, træning')
+  assert.equal(sidstNote(ud['syn-a']), 'Nyt: 1 video, 1 kostlog, 1 check-in')
+  assert.equal(sidstNote({ video: 2, traening: 3 }), 'Nyt: 2 videoer, 3 træningsdage')
   assert.equal(sidstNote(undefined), null)
 })
 

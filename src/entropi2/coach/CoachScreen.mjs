@@ -120,7 +120,7 @@ function ClockedCoach(props) {
   // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
   const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (tidspunktet gemmes i browseren).
-  const sidenSidst = useSidenSidst({ client: props.notesClient, coachId, athleteIds: props.readContext?.athleteIds })
+  const { set: sidenSidst, forklaring: sidstTekst } = useSidenSidst({ client: props.notesClient, coachId, athleteIds: props.readContext?.athleteIds })
   // Ordre 3929: coachens opfølgning (kun i browseren, slukkes med ?coachFollowUp=0).
   const foelgOp = useFoelgOp({ coachId, ...(props.coachFollowUpE2 !== undefined ? { enabled: props.coachFollowUpE2 } : {}) })
   const roster = u3 ? adaptCoachState(props, props.today ?? now) : null
@@ -129,7 +129,7 @@ function ClockedCoach(props) {
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
   const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
+  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? checkinSet,
@@ -203,8 +203,9 @@ export function CoachView(input = {}) {
   const fjernCheckin = id => { if (typeof props.onFjernCheckin === 'function' && props.checkinSignaler?.[id]) props.onFjernCheckin(id) }
   const fjernKnap = (key, label, onClick, style) => h('button', { type: 'button', 'data-coach-fjern': key, 'aria-label': label, title: 'Fjern', onClick,
     style: { ...button, minHeight: 44, height: 44, width: 44, padding: 0, textAlign: 'center', fontSize: 20, lineHeight: 1, color: '#b9b4a8', ...style } }, '×')
+  // Ordre 3935: begge "Fjern alle" har samme mønster og siger, hvad de fjerner ("Fjern alle i ...").
   const fjernAlle = (onClick, label) => h('button', { type: 'button', 'data-coach-fjern-alle': true, 'aria-label': label, onClick,
-    style: { ...button, minHeight: 44, paddingBlock: 8, margin: '0 0 8px' } }, 'Fjern alle')
+    style: { ...button, minHeight: 44, paddingBlock: 8, margin: '0 0 8px' } }, label)
   // U6: ét udkast pr. række. "Skriv" åbner samtalen med udkastet i feltet; coachen retter og sender selv.
   const drafts = !inbox && u6Enabled('drafts', props.u6Drafts)
   const rowAttention = row => model.u3?.attentionState === 'ready' ? attentionFor(props.u3Attention, row.athlete.id, model.day) : null
@@ -447,7 +448,7 @@ export function CoachView(input = {}) {
         // Mangler ny uge og Sendt er foldet ind længere nede i Ugen.
         !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter', style: { marginTop: 8 } },
           model.athletes.length > 0 && h('h2', { style: { fontSize: 20, margin: '16px 0 8px' } }, `Dine atleter (${model.athletes.length})`),
-          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, laest: props.laestStatus, sidst: props.sidenSidst, foelgOp: props.foelgOp, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
             style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),

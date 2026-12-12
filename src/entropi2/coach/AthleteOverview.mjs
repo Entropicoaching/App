@@ -140,7 +140,7 @@ export const flereToggle = (id, navn, children, attr = 'data-u11-flere') => h('d
   h('div', { style: { margin: '0 0 8px', paddingInline: 8 } }, ...children))
 
 // Ordre 2566m: søgefeltet er altid synligt (Marc 29. nov.: "nemt have overblik og klikke ind på de forskellige atleter").
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, foelgOp = null, query = '', onQueryChange }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, query = '', onQueryChange }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -179,7 +179,7 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     row.enkel && h('span', { 'data-u11-enkel': row.athlete.id, title: 'Ser den forenklede app',
       style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Enkel'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
-      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.note)), more)
+      whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), more)
   }))
   return h('div', null,
     h('input', { type: 'search', value: query, 'aria-label': 'Søg efter atletnavn', placeholder: 'Søg efter atletnavn',
@@ -188,5 +188,6 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     needle && h('p', { 'aria-live': 'polite', style: { margin: '0 0 8px', color: '#b9b4a8' } }, `${rows.length} af ${all.length}`),
     needle && h('button', { type: 'button', style: { ...field, margin: '0 0 8px', padding: '0 14px' }, onClick: () => onQueryChange?.('') }, 'Nulstil søgning'),
     rows.length === 0 && h('p', null, 'Ingen match på atletnavnet.'),
+    sidstForklaring && h('p', { 'data-u11-sidst-forklaring': true, style: { margin: '0 0 8px', color: '#b9b4a8', fontSize: 14 } }, sidstForklaring),
     list)
 }
