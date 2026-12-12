@@ -31,10 +31,10 @@ test('F2: Dashboard giver hooken et betinget markMessagesRead-argument', () => {
   assert.notEqual(argument(true, original), original)
 })
 
-test('F2: flaget slukket henter og markerer læst som før', () => {
+test('F2: flaget slukket henter og markerer begge spor læst (3923: en tråd)', () => {
   const { loaded, marked } = useMessageEffectProbe(false)
   assert.deepEqual(loaded, ['syn-a'])
-  assert.deepEqual(marked, [['syn-a', 'teknik']])
+  assert.deepEqual(marked, [['syn-a', 'teknik'], ['syn-a', 'besked']])
 })
 
 test('F2: flaget tændt henter beskeder, men kalder aldrig markMessagesRead ved indlæsning', () => {
