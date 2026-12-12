@@ -1,5 +1,6 @@
 import { createElement as h, useState, useEffect } from 'react'
 import { readCoachTemplates, fillCoachTemplate, withStarterTemplates } from './coachTemplateMessages.mjs'
+import FavoritsvarRet, { FAVORIT_CHANGED_EVENT } from './FavoritsvarRet.mjs'
 
 const button = { minHeight: 44, margin: '4px 8px 4px 0' }
 
@@ -9,7 +10,8 @@ export function mergeIntoDraft(current, text, separator = '\n\n') {
   return base ? base + separator + text : text
 }
 
-const readRows = (storage, id) => { try { return id ? withStarterTemplates(readCoachTemplates(storage(), id)) : [] } catch { return withStarterTemplates([]) } }
+// Ordre 3951: egne favoritsvar erstatter startsvarene; først uden egne vises de fem startsvar.
+const readRows = (storage, id) => { try { if (!id) return []; const own = readCoachTemplates(storage(), id); return own.length ? own : withStarterTemplates([]) } catch { return withStarterTemplates([]) } }
 
 const sessionCoachId = async () => {
   const { supabase } = await import('../supabase.js')
@@ -29,11 +31,20 @@ export default function CoachQuickReplies({ coachId, athleteName, current = '', 
   }, [coachId, readCoachId])
   const [rows, setRows] = useState(() => readRows(storage, id))
   useEffect(() => { setRows(readRows(storage, id)) }, [id])
+  // Ordre 3951: rettes svarene i den ene række, opdateres den anden (check-in og beskedfelt) med det samme.
+  useEffect(() => {
+    const reload = () => setRows(readRows(storage, id))
+    globalThis.addEventListener?.(FAVORIT_CHANGED_EVENT, reload)
+    return () => globalThis.removeEventListener?.(FAVORIT_CHANGED_EVENT, reload)
+  }, [id])
+  const [editing, setEditing] = useState(false)
   const items = rows
     .map(row => ({ name: row.name, text: fillCoachTemplate(row.text, athleteName || '') }))
     .filter(item => mergeIntoDraft(current, item.text, separator).length <= maxLength)
-  if (!items.length) return null
-  return h('div', { role: 'group', 'aria-label': 'Favoritsvar', 'data-favoritsvar': '' },
+  if (!id) return null
+  return h('div', { role: 'group', 'aria-label': 'Favoritsvar', 'data-favoritsvar': '', style: { maxWidth: '100%', boxSizing: 'border-box' } },
     items.map((item, index) => h('button', { type: 'button', key: index, style: button, disabled,
-      onClick: () => { if (!disabled) onPick(mergeIntoDraft(current, item.text, separator)) } }, item.name)))
+      onClick: () => { if (!disabled) onPick(mergeIntoDraft(current, item.text, separator)) } }, item.name)),
+    h('button', { type: 'button', style: button, 'aria-expanded': editing, onClick: () => setEditing(value => !value) }, 'Ret'),
+    editing ? h(FavoritsvarRet, { coachId: id, storage, onClose: () => setEditing(false) }) : null)
 }
