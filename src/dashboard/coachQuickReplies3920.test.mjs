@@ -25,11 +25,11 @@ test('favoritsvar står som knapper med atletens navn indsat, og for lange sprin
   assert.doesNotMatch(html, />Lang</)
 })
 
-test('uden skabeloner eller med ulæselige skabeloner vises de fem startsvar (ordre 3934)', () => {
+test('uden skabeloner eller med ulæselige skabeloner vises de fem startsvar og Ret-knappen (ordre 3934, 3951)', () => {
   const buttons = html => (html.match(/<button/g) || []).length
-  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: store }))), 5)
+  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: store }))), 6)
   const bad = { getItem: () => '{', setItem() {} }
-  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: () => bad }))), 5)
+  assert.equal(buttons(renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: () => bad }))), 6)
   assert.equal(renderToStaticMarkup(h(CoachQuickReplies, { onPick() {}, readCoachId: () => '', storage: store })), '')
 })
 
