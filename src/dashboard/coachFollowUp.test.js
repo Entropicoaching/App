@@ -35,10 +35,10 @@ export function submit(tree, id) {
 }
 export const order = tree => nodes(tree, n => n.props['data-follow-up-athlete']).map(n => n.props['data-follow-up-athlete'])
 
-test('default OFF requires exact query value and does not read storage or change baseline DOM', () => {
-  assert.equal(COACH_FOLLOW_UP_ENABLED, false)
-  for (const search of ['', '?coachFollowUp=0', '?coachFollowUp=true', '?coachFollowUp=01']) assert.equal(coachFollowUpFlag(search), false)
-  assert.equal(coachFollowUpFlag('?other=1&coachFollowUp=1'), true)
+test('default ON (3926), ?coachFollowUp=0 switches off without reading storage or changing baseline DOM', () => {
+  assert.equal(COACH_FOLLOW_UP_ENABLED, true)
+  for (const search of ['', '?coachFollowUp=1', '?coachFollowUp=true', '?coachFollowUp=01']) assert.equal(coachFollowUpFlag(search), true)
+  assert.equal(coachFollowUpFlag('?other=1&coachFollowUp=0'), false)
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw Error('Storage forbidden while OFF') } })
   const p = props({ coachFollowUp: false })
   const snapshot = tree => JSON.stringify(tree, (k, v) => typeof v === 'function' ? '[handler]' : v)

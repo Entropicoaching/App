@@ -1,10 +1,11 @@
 import { createElement as h, useState } from 'react'
 
-export const COACH_FOLLOW_UP_ENABLED = false
+// Standard tændt (3926). ?coachFollowUp=0 er slukkeknappen.
+export const COACH_FOLLOW_UP_ENABLED = true
 export const FOLLOW_UP_NOTE_LIMIT = 160
 export const validCoachScope = id => typeof id === 'string' && id.trim().length > 0
 export function coachFollowUpFlag(search = '') {
-  return new URLSearchParams(search).get('coachFollowUp') === '1'
+  return new URLSearchParams(search).get('coachFollowUp') !== '0'
 }
 export const followUpKey = coachId => `hara:coach-follow-up:v1:${encodeURIComponent(coachId)}`
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
