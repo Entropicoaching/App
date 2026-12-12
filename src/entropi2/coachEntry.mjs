@@ -6,6 +6,7 @@ export { default as ConversationEntry } from './conversation/ConversationEntry.m
 export { useEntropi2ReadContext, entropi2CalendarRead, entropi2ReadGate } from './coachReadContext.mjs'
 export { entropi2MessageSummary, entropi2VideoQueueError } from './coachMessageSummary.mjs'
 export { useEntropi2CoachNutrition } from './coachNutritionRead.mjs'
-export { default as CoachKostMaal, useEntropi2KostVaegt } from './kostMaalKobling.mjs'
+export { CoachKostMaalMedDage as CoachKostMaal } from './kostMaalKobling.mjs'
+export { useEntropi2KostVaegt } from './kostMaalKobling.mjs'
 export { useEntropi2Dag } from './dayClock.mjs'
 export { COACH_NOTE_SIGNAL_ENABLED } from '../coachNoteSignal.js'

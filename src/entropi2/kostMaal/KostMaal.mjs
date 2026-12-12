@@ -39,7 +39,11 @@ function EnabledKostMaal(props) {
   const basis = nutritionBasis(props)
   const week = nutritionWeek(props, basis)
   const goalWeek = nutritionGoalWeek(props, basis)
-  const lastLog = nutritionLastLog(props, basis)
+  const lastLog0 = nutritionLastLog(props, basis)
+  // Ordre 3950: har ugens plan-rapport loggede dage, står "Ingen kostlog endnu" ikke sammen med dem.
+  const planDage = Number.isInteger(props.planLoggedDays) && props.planLoggedDays > 0 ? Math.min(props.planLoggedDays, 7) : null
+  const lastLog = planDage && lastLog0 && /^Ingen kostlog/.test(lastLog0.text)
+    ? { day: lastLog0.day, text: `${planDage} af 7 dage logget` } : lastLog0
   const latestMeals = nutritionLatestMeals(props, basis)
   const energy = weightReady ? energySuggestion(model, week, basis) : { kcal: null }
   const showEnergy = basis.state === 'ready' && weightReady && (energy.kcal !== null || helpRequested)

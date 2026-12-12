@@ -61,7 +61,7 @@ export default function PortalPlan(props = {}) {
   return h(ScopedPortalPlan, { key: JSON.stringify([session.user.id, athlete.id, today]),
     coachId: session.user.id, athlete, date: today, nutritionRead: props.nutritionRead,
     client: props.client, loadClient: props.loadClient, loadReferenceFoods: props.loadReferenceFoods,
-    loadExtendedReferenceFoods: props.loadExtendedReferenceFoods, weekClient: props.weekClient, weightLogs: props.weightLogs })
+    loadExtendedReferenceFoods: props.loadExtendedReferenceFoods, weekClient: props.weekClient, weightLogs: props.weightLogs, onLoggedDays: props.onLoggedDays })
 }
 
 // Mounted directly in Kost & mål, independently of opening the meal editor.
@@ -357,7 +357,11 @@ function ActiveReportSession(props) {
   const [result, setResult] = React.useState(null)
   const [attempt, setAttempt] = React.useState(0)
   React.useEffect(() => startActiveReport({ ...props, athleteId: props.athlete.id, receipt: props.nutritionRead },
-    value => setResult({ value, receipt: props.nutritionRead, client: props.client, loadClient: props.loadClient, attempt })),
+    value => {
+      // Ordre 3950: ugens loggede dage melder sig til kostfanen, så de to tekster er enige.
+      props.onLoggedDays?.(value?.state === 'ready' ? value.report?.week?.loggedDays ?? 0 : null)
+      setResult({ value, receipt: props.nutritionRead, client: props.client, loadClient: props.loadClient, attempt })
+    }),
   [props.coachId, props.athlete.id, props.date, props.nutritionRead, props.client, props.loadClient, attempt])
   if (result?.receipt !== props.nutritionRead || result?.client !== props.client
     || result?.loadClient !== props.loadClient || result?.attempt !== attempt) return null
