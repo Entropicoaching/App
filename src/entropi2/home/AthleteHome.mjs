@@ -1,3 +1,4 @@
+import { sporOrd } from '../../athlete/sporMaerke.mjs'
 import { messageText } from '../conversation/conversationModel.mjs'
 import { unreadCoachCount, unreadVideoCount, unreadCoachLabel, homeVideoAnswer, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { createElement as h, useEffect, useRef, useState } from 'react'
@@ -291,7 +292,7 @@ export default function AthleteHome(props) {
       'Næste uges program er klar · Se ugen'),
     // Ordre 2767: coachens fokus fra det ulæste videosvar løftet op over dagens pas; ulæste beskeder nyere end svaret går forud.
     videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach', 'data-video-svar': '' },
-      h('p', { style: s.eyebrow }, 'Fra din coach'),
+      h('p', { style: s.eyebrow }, 'Fra din coach', h('span', { 'data-spor-maerke': 'Teknik' }, ' · Teknik')),
       h('h2', { style: s.heading }, 'Svar på din video'),
       h('p', { style: { ...s.text, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, videoSvar.text),
       link('beskeder', 'Se svaret')),
@@ -400,7 +401,7 @@ export default function AthleteHome(props) {
       // Ordre 2908 (Marc 23. nov.: "ui lidt mindre rodet for atleten"): ét sted til coachens svar. Er ulæst-linjen eller videosvaret
       // øverst, fører de til samtalen; "Se besked og video" nederst vises kun, når ingen af dem er der.
       coach && !unreadLabel && !videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach' },
-        h('p', { style: s.eyebrow }, 'Fra din coach'),
+        h('p', { style: s.eyebrow }, 'Fra din coach', h('span', { 'data-spor-maerke': sporOrd(coach) }, ` · ${sporOrd(coach)}`)),
         h('h2', { style: s.heading }, 'Seneste besked'),
         h('p', { style: s.text }, coachText.preview),
         coachText.rest && h('details', null,
