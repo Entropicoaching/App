@@ -6,6 +6,7 @@ import { friFraBasis, skalerMaaltider } from '../friPulje.mjs'
 import { sumApprovedShopping, formatApprovedShopping, shoppingNumber, preparationSuffix, grossLabel } from '../atlet/approvedShoppingModel.mjs'
 import MealRecipe from '../atlet/MealRecipe.mjs'
 import * as opskrifter from '../husstand/opskrifter.mjs'
+import { kostlogModel, kostlogView } from './KostlogModPlan.mjs'
 
 // 3945: coachen ser det samme som atleten: opskriftens navn og "Se opskrift" pr. måltid og ugens indkøb i gram.
 // Opskriftens id ligger i versionens calculation_basis.opskrift_ids (som 3941). Præferencer vises kun, hvis planens
@@ -50,7 +51,8 @@ export function ugeOpskrifterModel({ week, versions, athlete }) {
     }
     const meals = snapshot.meals.map((meal, mi) => {
       const opskriftId = opskriftIdFraBasis(row.calculation_basis, mi)
-      return { name: meal.name, opskriftId, recipeName: opskriftId ? ALLE.find(item => item.id === opskriftId)?.name ?? null : null,
+      const kcal = portions[mi].reduce((n, p) => n + (Number(metric(p.food, 'energyKcal')) || 0) * p.grams / 100, 0)
+      return { name: meal.name, kcal: kcal > 0 ? kcal : null, opskriftId, recipeName: opskriftId ? ALLE.find(item => item.id === opskriftId)?.name ?? null : null,
         foods: portions[mi].map((p, fi) => ({ id: `${row.id}:${mi}:${fi}`, name: p.food.name, grams: p.grams })) }
     })
     evidence.push({ date: d.date, versionId: row.id, versionNumber: row.version_no, effectiveFrom: row.effective_from,
@@ -87,7 +89,7 @@ export function ugeOpskrifterView(model) {
 export { formatApprovedShopping }
 
 // Monteres ved siden af "Forslag fra Claude" med coachens egen klient. Fejl i læsningen viser intet; ugen står som før.
-export default function UgeOpskrifter({ client, athlete, today }) {
+export default function UgeOpskrifter({ client, athlete, today, mealLogs }) {
   const [model, setModel] = React.useState(null)
   React.useEffect(() => {
     let current = true
@@ -103,5 +105,8 @@ export default function UgeOpskrifter({ client, athlete, today }) {
     })().then(value => { if (current) setModel(value) }, () => { if (current) setModel(null) })
     return () => { current = false }
   }, [client, athlete?.id, athlete?.kcal_target, today])
-  return ugeOpskrifterView(model)
+  // 3957: loggen pr. måltid mod planen, fra coachens egen 7-dages læsning af meal_logs.
+  const log = kostlogView(kostlogModel({ days: model?.days, mealLogs, today }))
+  const uge = ugeOpskrifterView(model)
+  return log && uge ? h(React.Fragment, null, log, uge) : log ?? uge
 }
