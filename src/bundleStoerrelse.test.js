@@ -53,7 +53,19 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3854: tre kostdomme (startdato-afvisning, Købt nulstilles, plan mod mål) maaltes til 1044820; tallet haeves 995000 -> 995500 (+0,05 %).
 // ORDRE 3855: rekordgenberegning og Hent igen-status; samlet maalt 1045611; tallet haeves 995000 -> 996000 (maalt/1,05 rundet op).
 // ORDRE 3893p: samlet-3893p (3854 til 3856, 3870 til 3882 oven paa 3892p) maaltes til 1052440; tallet haeves 1001000 -> 1003000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1003000, dashboardGzip: 157000, athleteViewGzip: 99446 }
+// ORDRE 3914: Fjern og Fjern alle paa coachens notifikationer (coachFjern.mjs i CoachScreen) maaltes til 1053596 (+1156); tallet haeves 1003000 -> 1004000 (maalt/1,05 rundet op). dashboardGzip maalt 165081, CoachScreen ligger i dashboard-chunken; tallet haeves 157000 -> 158000.
+// ORDRE 3918: Gem og næste, ventetidskø og videofilter tændt (coachSaveNext, videoQueueWait, videoQueueFilter og fjernet-filter i Dashboard) maaltes til 1054966 (+1370); tallet haeves 1004000 -> 1005000 (maalt/1,05 rundet op).
+// ORDRE 3919: Set af atleten paa check-in-svar og kostuge (laestStatus.mjs i CoachScreen) maaltes til 1054913 (+1317); sammen med 3918 samlet i 3927 ca. 1056283, tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
+// ORDRE 3920: favoritsvar i beskedsvaret og check-in-svaret (CoachQuickReplies.mjs) maaltes til 1056008 (+ca. 1000); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
+// ORDRE 3921: Nyt siden sidst pr. atlet (sidenSidst.mjs i CoachScreen) maaltes til 1055682 (+769 over 3919); tallet haeves 1005000 -> 1006000 (maalt/1,05 rundet op).
+// ORDRE 3923: en tråd pr. atlet i coachens Beskeder (coachEnTraad.mjs og sporsmaerker) maaltes til 1056373 (+365); tallet haeves 1006000 -> 1007000 (maalt/1,05 rundet op).
+// ORDRE 3927: samlet-gren coach-samlet-20261212 (3914, 3917 til 3923, 3926 oven paa ffb4880e) maaltes til 1058896; tallet haeves 1007000 -> 1009000 (maalt/1,05 rundet op); dashboardGzip maalt 166524, 158000 -> 159000.
+// ORDRE 3929: coachens opfoelgning paa Entropi 2-forsiden (foelgOp.mjs, kontrol under ⋯); dashboardGzip maalt 166088; tallet haeves 158000 -> 158500 (maalt/1,05 rundet op).
+// ORDRE 3930: 3928 og 3929 flettet ind i samlegrenen; samlet maalt 1059480; tallet haeves 1009000 -> 1010000 (maalt/1,05 rundet op); dashboardGzip 159000 er nok (3929 maalt 166088).
+// ORDRE 3931: sikker haandtering af manglende athletes.notes (coachNotes.mjs, CoachNotesPage.mjs); dashboardGzip maalt 167001; tallet haeves 159000 -> 159500 (maalt/1,05 rundet op).
+// ORDRE 3935: Siden sidst tæller beskeder og forklarer sig, Også-linjen samles; dashboardGzip maalt 167503; tallet haeves 159500 -> 160000 (maalt/1,05 rundet op).
+// ORDRE 3938: runde 2 (3933 til 3937) flettet i samlegrenen; samlet maalt 1061287; tallet haeves 1010000 -> 1011000 (maalt/1,05 rundet op); dashboardGzip 160000 er nok.
+const TAL = { samletGzipJs: 1011000, dashboardGzip: 160000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

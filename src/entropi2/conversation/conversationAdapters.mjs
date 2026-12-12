@@ -1,4 +1,4 @@
-import { readCoachTemplates, fillCoachTemplate } from '../../dashboard/coachTemplateMessages.mjs'
+import { readCoachTemplates, fillCoachTemplate, withStarterTemplates } from '../../dashboard/coachTemplateMessages.mjs'
 import { coachBriefingPointKey } from '../../coachBriefingSeen.js'
 import { validId, rensDeltVideo } from './conversationModel.mjs'
 
@@ -172,7 +172,7 @@ export function createConversationAdapters({ enabled = false, database, getScope
     templates() {
       const s = scope()
       if (s.role !== 'coach') return []
-      return readCoachTemplates(storage(), s.ownerId).map(row => ({ ...row,
+      return withStarterTemplates(readCoachTemplates(storage(), s.ownerId)).map(row => ({ ...row,
         text: fillCoachTemplate(row.text, s.athletes.find(a => a.id === s.athleteId).name) }))
     },
     upload() {

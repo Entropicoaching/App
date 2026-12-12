@@ -38,7 +38,9 @@ export function createSaveApproveShareHandler({ enabled = DEFAULT_VIDEOCOACH_FOR
       const baseline = options.find(item => item.id === videoAnalysisBaselineFindingId) || null
       if (videoAnalysisBaselineFindingId && !baseline)
         throw new Error('Den personlige sammenligning skal gennemgås igen')
-      const feedback = videoCoachFeedbackPayload(analysis.athlete_feedback, videoAnalysisFeedbackDraft, baseline)
+      const base = videoCoachFeedbackPayload(analysis.athlete_feedback, videoAnalysisFeedbackDraft, baseline)
+      // Ordre 3922: et skrevet svar følger med i samme opdatering.
+      const feedback = String(videoAnalysisFeedbackDraft?.reply || '').trim() ? videoReplyPayload(base, videoAnalysisFeedbackDraft.reply) : base
       const quality = videoCoachFeedbackQuality(feedback)
       if (!quality.canShare) throw new Error(quality.detail || 'Feedbacken skal have et fokus og et brugbart cue')
       if (feedback.personal_baseline && !videoCoachPersonalBaselineSelection(feedback, options))

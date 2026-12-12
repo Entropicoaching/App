@@ -81,6 +81,8 @@ export function nutritionLastLog(props = {}, basis = nutritionBasis(props)) {
   if (basis.state !== 'ready') return null
   const last = [...basis.days.keys()].sort().at(-1) ?? null
   const before = last ? null : props.coachNutrition?.lastBefore?.[props.athlete?.id] ?? null
+  // Ordre 3936: måltider uden kcal eller protein er logget; "Ingen kostlog endnu" må ikke stå sammen med dem.
+  if (!last && basis.skipped > 0) return { day: null, text: 'Kostlog uden kcal eller protein de seneste 7 dage' }
   return { day: last, text: kostlogTekst(last, props.today, before) }
 }
 

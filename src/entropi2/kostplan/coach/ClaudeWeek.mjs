@@ -22,9 +22,9 @@ export function statusText(week) {
 }
 
 export function seenText(week) {
-  if (week.seen === 'set') return `Set af atleten ${kortDato(week.seenOn)}`
-  if (week.seen === 'delvist') return `Delvist set af atleten (${week.seenDays} af 7 dage)`
-  if (week.seen === 'ikke') return 'Ikke set af atleten endnu'
+  if (week.seen === 'set') return `Læst af atleten ${kortDato(week.seenOn)}`
+  if (week.seen === 'delvist') return `Delvist læst af atleten (${week.seenDays} af 7 dage)`
+  if (week.seen === 'ikke') return 'Ikke læst af atleten endnu'
   return null
 }
 

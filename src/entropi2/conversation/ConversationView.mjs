@@ -5,6 +5,8 @@ import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
 import { athleteQuestion, athleteAnswers, athleteVideoAcknowledged } from './athleteConversation.mjs'
 import { athleteSharingView } from './athleteSharingView.mjs'
+import { trackOf, sendKeyAction } from '../../dashboard/coachEnTraad.mjs'
+import { gemOgNaesteKlar, efterSvar } from '../coach/gemOgNaeste.mjs'
 
 const copenhagen = new Intl.DateTimeFormat('da-DK', {
   timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -106,8 +108,23 @@ export function mountConversation(root, controller, { enabled = false, now = () 
   const actions = node('div')
   Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' })
   input.addEventListener('input', () => controller.draft(input.value))
+  // Ordre 3928: coachen skriver i flere linjer; Enter laver ny linje, kun Ctrl/Cmd+Enter sender. Atletens felt er uændret.
+  input.addEventListener('keydown', e => {
+    if (latestState?.role !== 'coach' || sendKeyAction(e) !== 'send') return
+    e.preventDefault()
+    if (!send.disabled) controller.send()
+  })
   const send = button('Send', () => controller.send()), retry = button('Prøv afsendelse igen', () => controller.retry())
   Object.assign(send.style, { background: '#d8b16b', color: '#141410' })
+  // Ordre 3933: Gem og næste sender svaret og åbner næste atlet, der kræver coachen. Kun når rækken blev åbnet fra Kræver dig eller Beskeder.
+  const ingenFlere = node('p', 'Ingen flere lige nu'); ingenFlere.setAttribute('role', 'status'); ingenFlere.hidden = true
+  const gem = button('Gem og næste', async () => {
+    if (disposed || gem.disabled) return
+    const athleteId = latestState?.athleteId
+    if (await controller.send() !== true || disposed) return
+    if (efterSvar(athleteId) === 'ingen') ingenFlere.hidden = false
+  })
+  Object.assign(gem.style, { background: '#d8b16b', color: '#141410' })
   const reload = button('Hent igen', () => controller.refresh())
   // Ordre 2035f: sekundære veje som tekstlinks, så kun Send ligner en knap.
   const linkStyle = { background: 'transparent', border: '0', padding: '0', color: '#c8923a', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer', font: 'inherit' }
@@ -134,7 +151,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     try { templates = controller.templates(); templateError = '' }
     catch (e) { templates = []; templateError = e.message }
     renderQuick()
-    quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen gemte hurtige svar.')
+    quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen svar endnu. Tryk Mine hurtigsvar og Nyt hurtigsvar for at gemme dine egne.')
   })
   Object.assign(loadQuick.style, { background: 'transparent', color: '#d8d4ca', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 14px' })
   const videoSelect = node('select'); videoSelect.setAttribute('aria-label', 'Video til tidsfeedback')
@@ -217,7 +234,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     }
     if (weekDetails.hidden) weekDetails.open = false
     title.textContent = state.role === 'coach' ? 'Samtale med atleten' : 'Din coach'
-    const unread = state.thread.filter(item => state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach).length
+    // Ordre 3934: coachens ulæste tæller kun det, der ikke har fået et senere coachsvar i tråden; tælleren følger Send.
+    const lastCoachIndex = state.role === 'coach' ? state.thread.findLastIndex(item => item.kind === 'message' && item.value.sender_role === 'coach') : -1
+    const unread = state.thread.filter((item, index) => state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && index > lastCoachIndex).length
     // Marc 3. nov. (keep it simple): antallet ulaeste staar paa spring-knappen; statuslinjen siger kun det, der mangler.
     status.textContent = state.error || (state.loading || !state.loaded ? 'Henter samtalen…' : state.thread.length ? '' : 'Ingen beskeder endnu.')
     reload.textContent = state.loading ? 'Henter…' : 'Hent igen'
@@ -228,6 +247,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     input.value = state.draft
     const locked = state.busy || state.operation?.status === 'error'
     input.disabled = Boolean(locked); send.disabled = Boolean(locked || !state.draft.trim())
+    const gemKlar = state.role === 'coach' && gemOgNaesteKlar(state.athleteId)
+    gem.hidden = !gemKlar; gem.disabled = send.disabled
+    if (state.draft.trim()) ingenFlere.hidden = true
     // Ordre 2370: feltet står lige under; det ekstra link var en tredje opfordring til at skrive.
     write.hidden = true; write.style.display = 'none'; write.disabled = input.disabled
     toReply.hidden = !(state.role === 'coach' && state.loaded && state.thread.length > 1); toReply.style.display = toReply.hidden ? 'none' : 'block'
@@ -235,10 +257,10 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const traening = state.role === 'athlete' && state.skjulTraening !== true
     upload.hidden = !traening; coach.hidden = state.role !== 'coach'
     // Attach privileged tools and retry only when applicable; do not rely on CSS hiding.
-    const nextComposition = `${state.role}:${retry.hidden}:${traening}`
+    const nextComposition = `${state.role}:${retry.hidden}:${traening}:${gemKlar}`
     if (composition !== nextComposition) {
       composition = nextComposition
-      actions.replaceChildren(send, ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []))
+      actions.replaceChildren(send, ...(gemKlar ? [gem] : []), ...(retry.hidden ? [] : [retry]), ...(traening && !sharing ? [upload] : []), ingenFlere)
       compose.replaceChildren(...(state.role === 'coach' && controller.weeklyLetter ? [letterTools] : []),
         input, actions, ...(state.role === 'coach' ? [coach] : sharing && traening ? [sharing.root] : []))
     }
@@ -249,7 +271,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       videoSelect.value = ''; seconds.value = ''
     }
     // Ordre 2370: deaktiveret Send har læsbar tekst på almindelig flade i stedet for en dæmpet gul knap.
-    for (const primary of [send, timed]) Object.assign(primary.style, primary.disabled
+    for (const primary of [send, gem, timed]) Object.assign(primary.style, primary.disabled
       ? { background: '#1c1c18', color: '#a8a498', opacity: '1', cursor: 'not-allowed' }
       : { background: '#d8b16b', color: '#141410', opacity: '1', cursor: 'pointer' })
     const selected = videoSelect.value
@@ -259,7 +281,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const option = node('option', videoLabel(item.value)); option.value = item.value.id; videoSelect.append(option)
     }
     videoSelect.value = selected
-    const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach)
+    const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && state.thread.indexOf(item) > lastCoachIndex)
     const question = state.role === 'athlete' && state.loaded && !state.loading && !state.error
       && typeof controller.answerQuestion === 'function' ? athleteQuestion(state.thread) : null
     // U2: tråden står altid efter tidspunkt, så et svar står under det, det svarer
@@ -280,9 +302,10 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     let focusedToggle = null
     // Ordre 2538: kun atletens nyeste egne besked kan få "Læst", og kun når coachen har læst den.
     const newestOwn = state.role === 'athlete' ? ordered.findLast(item => item.kind === 'message' && item.value.sender_role === 'athlete') : null
-    // Ordre 2554: coachen ser "Læst" på sin nyeste egen besked og "Set" på sit nyeste delte videosvar.
-    const newestCoachMessage = state.role === 'coach' ? ordered.findLast(item => item.kind === 'message' && item.value.sender_role === 'coach') : null
-    const newestSharedVideo = state.role === 'coach' ? ordered.findLast(item => item.kind === 'video' && item.value.status === 'shared') : null
+    // Ordre 3917: coachen ser "Læst" på alle sine beskeder og "Læst" på alle delte videosvar, når atleten har et tidsstempel (read_at, athlete_seen_at).
+    const coachSeesReceipts = state.role === 'coach'
+    // Ordre 3934: ét ord for læst. Coachens seneste eget svar viser "Læst" eller "Ikke læst endnu", også lige efter Send.
+    const newestCoachOwn = coachSeesReceipts && lastCoachIndex >= 0 ? state.thread[lastCoachIndex] : null
     list.replaceChildren(...ordered.map(item => {
       const li = node('li'), row = item.value
       li.dataset.key = item.key; li.style.whiteSpace = 'pre-wrap'; li.style.marginBottom = '20px'
@@ -293,8 +316,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
           paddingInlineStart: '8px' })
       }
       const label = [item.kind === 'video' ? 'Video' : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
-        formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || item === newestCoachMessage && item.readByAthlete ? 'Læst' : '',
-        item === newestSharedVideo && item.readByAthlete ? 'Set' : ''].filter(Boolean).join(' · ')
+        formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || coachSeesReceipts && item.readByAthlete ? 'Læst' : '',
+        item === newestCoachOwn && !item.readByAthlete ? 'Ikke læst endnu' : ''].filter(Boolean).join(' · ')
       const toggle = button(label, async () => {
         if (disposed) return
         expanded.add(item.key)
@@ -303,6 +326,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         await controller.seen(item.key)
       })
       if (item.key === focusedKey) focusedToggle = toggle
+      // Ordre 3928: coachens tråd er én liste; mærket viser kun, om indlægget er Besked eller Teknik (video er altid Teknik).
+      const track = state.role === 'coach' ? (item.kind === 'video' ? 'teknik' : trackOf(row)) : ''
       if (isUnread(item) && !firstUnread) firstUnread = toggle
       // Metadata remains a full-width, keyboard-focusable 44px opening target.
       Object.assign(toggle.style, { textAlign: 'left', width: '100%', minWidth: '0',
@@ -312,7 +337,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const text = item.kind === 'video' ? feedbackText(row, state.role) : messageText(row)
       const content = node('div', text)
       content.hidden = !expanded.has(item.key)
-      if (item.kind === 'video') content.append(button(state.role === 'coach' ? 'Åbn videoreview' : 'Åbn videofeedback', () => controller.open(item.key)))
+      // Ordre 3933: coachens "Se video" står uden for den foldede post, så videoen åbnes med ét tryk.
+      const seVideo = item.kind === 'video' && state.role === 'coach' ? button('Se video', () => controller.open(item.key)) : null
+      if (item.kind === 'video' && !seVideo) content.append(button('Åbn videofeedback', () => controller.open(item.key)))
       // Ordre 2769: under coachens delte videosvar kvitterer atleten med ét tryk; bagefter står der Sendt.
       if (item.kind === 'video' && state.role === 'athlete' && row.status === 'shared') {
         const done = athleteVideoAcknowledged(state.thread, row.id)
@@ -333,6 +360,15 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         Object.assign(setNode.style, { margin: '0 0 4px', color: '#d9d4c8', overflowWrap: 'anywhere' })
         li.append(toggle, setNode, content, preview)
       } else li.append(toggle, content, preview)
+      if (seVideo) li.append(seVideo)
+      if (track) {
+        // Mærket står sidst i DOM-en (listens opbygning er uændret) og vises lige under metadatalinjen via order.
+        const mark = node('span', track === 'teknik' ? 'Teknik' : 'Besked'); mark.dataset.sporMaerke = track
+        Object.assign(li.style, { display: 'flex', flexDirection: 'column' })
+        toggle.style.order = '-2'
+        Object.assign(mark.style, { order: '-1', alignSelf: 'flex-start', fontSize: '0.75rem', color: '#c8923a', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 8px', marginBottom: '4px' })
+        li.append(mark)
+      }
       if (question?.key === item.key) {
         const replies = node('div')
         replies.setAttribute('aria-label', 'Hurtige svar til coachens spørgsmål')

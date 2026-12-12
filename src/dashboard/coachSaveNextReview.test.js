@@ -13,7 +13,7 @@ test('exact final Dashboard JSX parses and wires both controls behind default OF
  assert.ok(source.includes('COACH_SAVE_NEXT_ENABLED === true && inboxReplyMatches'))
  assert.ok(source.includes('sendCoachMessage({ confirmed: true })'))
  assert.ok(source.includes('saveVideoAnalysisFeedback(videoAnalysisReview, { confirmed: true })'))
- assert.equal(COACH_SAVE_NEXT_ENABLED,false)
+ assert.equal(COACH_SAVE_NEXT_ENABLED,true)
  // Compile the actual translated module body. Imports are checked by the hermetic app tests.
  const body=compiled.replace(/^import[\s\S]*?from\s+['"][^'"]+['"]\s*;?/gm,'').replace(/^export default /m,'')
  assert.doesNotThrow(()=>new Function(body))
@@ -25,7 +25,7 @@ test('DOM busy and failure state remain visible on both imported components',asy
  const common={saveNextAvailable:true,saveNextBusy:true,saveNextError:'Syntetisk fejl'}
  const trees=[Messages({...common,a:{id:'a'},coachMsgTrack:'besked',messages:[],messageInput:'hej'}),Video({...common,selectedAthlete:{id:'a'},videoAnalysisReview:{id:'v',status:'draft'},videoAnalysisFeedbackDraft:{focus:'cue'},videoBaselines:[],videoAnalyses:[]})]
  for(const tree of trees) {
-  assert.ok(nodes(tree).some(n=>n.type==='button'&&text(n)==='Gemmer…'&&n.props.disabled))
+  assert.ok(nodes(tree).some(n=>n.type==='button'&&['Gemmer…','Sender…'].includes(text(n))&&n.props.disabled))
   assert.ok(nodes(tree).some(n=>n.props?.role==='alert'&&text(n)==='Syntetisk fejl'))
  }
 })

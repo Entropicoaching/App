@@ -1,5 +1,5 @@
 // VC-KOE2: eksplicit kodeflag. Ingen storage eller URL-aktivering.
-export const VIDEO_QUEUE_WAIT_ENABLED = false
+export const VIDEO_QUEUE_WAIT_ENABLED = true
 
 function submittedAt(item) {
   // Oprettelse har forrang. Analysetid er basens fallback, ikke feedbacktid.

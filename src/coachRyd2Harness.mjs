@@ -91,6 +91,7 @@ export async function app(legacy = false) {
       } else {
         source = legacy && ['HubTab.jsx','ProfilHoved.jsx','IndbakkeView.jsx','ForsideView.jsx','KalenderView.jsx','Sidebar.jsx','MobilNav.jsx'].includes(name) ? pinned(name) : readFileSync(actual(name),'utf8')
       }
+      if (/^videoQueue(Wait|Filter)\.mjs$/.test(name)) source = source.replace(/(VIDEO_QUEUE_(?:WAIT|FILTER)_ENABLED) = true/, '$1 = false') // 3918: pinnede visninger prøves med køflagene slukket
       return { format:'module',source,shortCircuit:true }
     },
   })

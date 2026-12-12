@@ -29,7 +29,7 @@ export function previewConfig(root, reactPlugin) {
         }
         const name = constants.get(cleanId)
         if (!name) return null
-        const pattern = new RegExp(`(export const ${name} = )false\\b`)
+        const pattern = new RegExp(`(export const ${name} = )(?:false|true)\\b`)
         if (!pattern.test(code)) throw new Error(`Previewflag ændret: ${name}`)
         return { code: code.replace(pattern, '$1true'), map: null }
       } }, reactPlugin()],
