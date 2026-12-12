@@ -75,7 +75,7 @@ export function useDashboardEffekter({
   useEffect(() => {
     if ((coachProfileWeek === true || activeTab === 'beskeder') && selectedAthlete?.id) {
       fetchMessages(selectedAthlete.id)
-      if (activeTab === 'beskeder') markMessagesRead(selectedAthlete.id, coachMsgTrack)
+      if (activeTab === 'beskeder') { markMessagesRead(selectedAthlete.id, coachMsgTrack); markMessagesRead(selectedAthlete.id, coachMsgTrack === 'teknik' ? 'besked' : 'teknik') } // 3923: begge spor ligger i samme tråd
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- markMessagesRead læser athletes synkront ved kørsel, ikke en ældre snapshot
   }, [activeTab, selectedAthlete?.id, coachMsgTrack, coachProfileWeek])

@@ -32,6 +32,7 @@
   "src/videoCoachUpload.js": "videoCoachUpload.js",
   "src/danskFejl.js": "danskFejl.js",
   "src/dashboard/videoReviewStatus.mjs": "videoReviewStatus.mjs",
+  "src/dashboard/coachEnTraad.mjs": "coachEnTraad.mjs",
   "src/dashboard/BeskederTab.jsx": "BeskederTab.jsx",
   "src/dashboardShared.js": "dashboardShared.js",
   "src/exerciseSetView.js": "exerciseSetView.js",
