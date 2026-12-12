@@ -16,6 +16,20 @@ export function saveCoachTemplates(storage, coachId, rows) {
   if (!Array.isArray(rows) || rows.length > 50 || !rows.every(valid)) throw Error('Kontroller navn og tekst. Højst 50 skabeloner.')
   storage.setItem(keyFor(coachId), JSON.stringify(rows.map(t => ({ name: t.name.trim(), text: t.text }))))
 }
+// Ordre 3934: fem korte startsvar (prøvetekst), så standardsvar aldrig står tomt. Coachens egne gemte svar står først;
+// et startsvar med samme navn som et gemt svar skjules. {atlet} fyldes ved brug.
+export const STARTER_COACH_TEMPLATES = Object.freeze([
+  { name: 'Godt gået', text: 'Godt gået, {atlet}. Hold den rytme, så tager vi næste skridt i næste uge.' },
+  { name: 'Tak for din check-in', text: 'Tak for din check-in, {atlet}. Jeg har læst den og vender tilbage, hvis noget skal justeres.' },
+  { name: 'Husk søvn og mad', text: 'Husk søvn og mad i dag, {atlet}. Det er dér, træningen bliver til fremgang.' },
+  { name: 'Send en video', text: 'Send gerne en kort video af dit tungeste sæt, {atlet}, så ser jeg på teknikken.' },
+  { name: 'Vi justerer', text: 'Vi justerer planen, {atlet}. Skriv, hvad der føles tungt, så finder vi en løsning.' }
+])
+export const withStarterTemplates = rows => {
+  const own = Array.isArray(rows) ? rows : []
+  const taken = new Set(own.map(row => row.name))
+  return [...own, ...STARTER_COACH_TEMPLATES.filter(row => !taken.has(row.name)).map(row => ({ ...row }))]
+}
 export function fillCoachTemplate(text, athleteName) {
   return text.replace(/\{atlet\}/g, () => String(athleteName))
 }

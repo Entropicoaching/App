@@ -151,7 +151,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     try { templates = controller.templates(); templateError = '' }
     catch (e) { templates = []; templateError = e.message }
     renderQuick()
-    quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen gemte hurtige svar.')
+    quickStatus.textContent = templateError || (templates.length ? 'Vælg et svar, ret teksten og tryk Send. Mest brugte vises først.' : 'Ingen svar endnu. Tryk Mine hurtigsvar og Nyt hurtigsvar for at gemme dine egne.')
   })
   Object.assign(loadQuick.style, { background: 'transparent', color: '#d8d4ca', border: '1px solid #3a3a36', borderRadius: '8px', padding: '0 14px' })
   const videoSelect = node('select'); videoSelect.setAttribute('aria-label', 'Video til tidsfeedback')
@@ -234,7 +234,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     }
     if (weekDetails.hidden) weekDetails.open = false
     title.textContent = state.role === 'coach' ? 'Samtale med atleten' : 'Din coach'
-    const unread = state.thread.filter(item => state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach).length
+    // Ordre 3934: coachens ulæste tæller kun det, der ikke har fået et senere coachsvar i tråden; tælleren følger Send.
+    const lastCoachIndex = state.role === 'coach' ? state.thread.findLastIndex(item => item.kind === 'message' && item.value.sender_role === 'coach') : -1
+    const unread = state.thread.filter((item, index) => state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && index > lastCoachIndex).length
     // Marc 3. nov. (keep it simple): antallet ulaeste staar paa spring-knappen; statuslinjen siger kun det, der mangler.
     status.textContent = state.error || (state.loading || !state.loaded ? 'Henter samtalen…' : state.thread.length ? '' : 'Ingen beskeder endnu.')
     reload.textContent = state.loading ? 'Henter…' : 'Hent igen'
@@ -279,7 +281,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const option = node('option', videoLabel(item.value)); option.value = item.value.id; videoSelect.append(option)
     }
     videoSelect.value = selected
-    const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach)
+    const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && state.thread.indexOf(item) > lastCoachIndex)
     const question = state.role === 'athlete' && state.loaded && !state.loading && !state.error
       && typeof controller.answerQuestion === 'function' ? athleteQuestion(state.thread) : null
     // U2: tråden står altid efter tidspunkt, så et svar står under det, det svarer
@@ -300,8 +302,10 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     let focusedToggle = null
     // Ordre 2538: kun atletens nyeste egne besked kan få "Læst", og kun når coachen har læst den.
     const newestOwn = state.role === 'athlete' ? ordered.findLast(item => item.kind === 'message' && item.value.sender_role === 'athlete') : null
-    // Ordre 3917: coachen ser "Læst" på alle sine beskeder og "Set" på alle delte videosvar, når atleten har et tidsstempel (read_at, athlete_seen_at).
+    // Ordre 3917: coachen ser "Læst" på alle sine beskeder og "Læst" på alle delte videosvar, når atleten har et tidsstempel (read_at, athlete_seen_at).
     const coachSeesReceipts = state.role === 'coach'
+    // Ordre 3934: ét ord for læst. Coachens seneste eget svar viser "Læst" eller "Ikke læst endnu", også lige efter Send.
+    const newestCoachOwn = coachSeesReceipts && lastCoachIndex >= 0 ? state.thread[lastCoachIndex] : null
     list.replaceChildren(...ordered.map(item => {
       const li = node('li'), row = item.value
       li.dataset.key = item.key; li.style.whiteSpace = 'pre-wrap'; li.style.marginBottom = '20px'
@@ -312,8 +316,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
           paddingInlineStart: '8px' })
       }
       const label = [item.kind === 'video' ? 'Video' : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
-        formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || coachSeesReceipts && item.kind === 'message' && item.readByAthlete ? 'Læst' : '',
-        coachSeesReceipts && item.kind === 'video' && item.readByAthlete ? 'Set' : ''].filter(Boolean).join(' · ')
+        formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || coachSeesReceipts && item.readByAthlete ? 'Læst' : '',
+        item === newestCoachOwn && !item.readByAthlete ? 'Ikke læst endnu' : ''].filter(Boolean).join(' · ')
       const toggle = button(label, async () => {
         if (disposed) return
         expanded.add(item.key)

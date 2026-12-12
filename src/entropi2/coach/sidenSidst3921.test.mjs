@@ -71,7 +71,7 @@ test('linjen står i atletlisten, men fortrænger ikke en vigtigere note eller s
   assert.match(html, /data-u11-note="o-1"[^>]*>Nyt: 2 videoer</)
   assert.match(html, /Ferie til 5\/12/, 'ferie-noten bliver stående')
   assert.doesNotMatch(html, /Nyt: 1 video/)
-  assert.match(html, /Kostuge ikke set endnu/, 'set-status går foran')
+  assert.match(html, /Kostuge ikke læst endnu/, 'set-status går foran')
   assert.doesNotMatch(html, /Nyt: check-in/)
   assert.doesNotMatch(renderToStaticMarkup(h(AthleteOverview, { context })), /Nyt:/)
 })

@@ -1,5 +1,5 @@
 import { createElement as h, useState, useEffect } from 'react'
-import { readCoachTemplates, fillCoachTemplate } from './coachTemplateMessages.mjs'
+import { readCoachTemplates, fillCoachTemplate, withStarterTemplates } from './coachTemplateMessages.mjs'
 
 const button = { minHeight: 44, margin: '4px 8px 4px 0' }
 
@@ -9,7 +9,7 @@ export function mergeIntoDraft(current, text, separator = '\n\n') {
   return base ? base + separator + text : text
 }
 
-const readRows = (storage, id) => { try { return id ? readCoachTemplates(storage(), id) : [] } catch { return [] } }
+const readRows = (storage, id) => { try { return id ? withStarterTemplates(readCoachTemplates(storage(), id)) : [] } catch { return withStarterTemplates([]) } }
 
 const sessionCoachId = async () => {
   const { supabase } = await import('../supabase.js')
