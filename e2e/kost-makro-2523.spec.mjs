@@ -36,7 +36,7 @@ async function main() {
         await page.waitForFunction(n => document.body.innerText.includes(n), 'gemt.', { timeout: 15000 })
         const rad = mock.table('meal_logs').at(-1)
         krav(rad && rad.carb > 0 && rad.fat >= 0, 'Måltidet gemte ikke kulhydrat og fedt: ' + JSON.stringify(rad))
-        await page.getByRole('button', { name: 'Vis detaljer' }).click({ timeout: 20000 })
+        await page.getByRole('button', { name: 'Uge og indkøb' }).click({ timeout: 20000 })
         const tal = v => String(v).replace('.', ',')
         await page.getByText('Dagens dagbog', { exact: true }).click({ timeout: 15000 })
         const linje = page.locator('small').filter({ hasText: /g kulhydrat · .* g fedt/ }).first()

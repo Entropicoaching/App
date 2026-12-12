@@ -29,7 +29,7 @@ const skaerm = async (page, navn) => { if (process.env.E2E_SKAERM) await page.sc
 
 // Stop 8: detaljer-siden. Tæller blokke og kilde-linjer foran Kopiér i dokumentets rækkefølge.
 async function detaljer(page, scheme) {
-  await knap(page, 'Åbn kost').click(); await knap(page, 'Vis detaljer').click()
+  await knap(page, 'Åbn kost').click(); await knap(page, 'Uge og indkøb').click()
   await page.getByText('Indkøb fra kostplanen').first().waitFor({ timeout: 20000 })
   await knap(page, 'Hele ugen').click()
   await page.getByText(/Mangler at købe: \d+ af \d+ varer/).first().waitFor({ timeout: 20000 })

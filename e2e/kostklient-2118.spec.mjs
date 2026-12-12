@@ -57,7 +57,7 @@ const dage = [
   }],
   ['dag 7', 6, false, async page => {
     await klik(page, 'Åbn kost', knap(page, 'Åbn kost'))
-    await klik(page, 'Vis detaljer', knap(page, 'Vis detaljer'))
+    await klik(page, 'Vis detaljer', knap(page, 'Uge og indkøb'))
     await page.getByText('Indkøb fra kostplanen').first().waitFor({ timeout: 20000 })
     await knap(page, 'Kopiér indkøbsliste').waitFor({ timeout: 20000 }); await ingenScroll(page, 'dag 7 indkøb')
   }],

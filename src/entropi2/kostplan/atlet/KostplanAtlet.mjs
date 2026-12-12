@@ -3,6 +3,7 @@ import * as React from 'react'
 import { mountExistingTracker } from './trackerAdapter.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import MealFoodData from './MealFoodData.mjs'
+import MealRecipe from './MealRecipe.mjs'
 import MealDayOverview from './MealDayOverview.mjs'
 import { heleKcal } from '../kcalVisning.mjs'
 
@@ -66,6 +67,7 @@ export function KostplanAtletView(props = {}) {
     style: { border: '1px solid currentColor', borderRadius: 12, padding: 16, marginTop: 16 } },
     h('h2', { style: heading }, meal.name),
     h('ul', null, ...meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${typeof food.grams === 'number' ? number(food.grams) : food.grams} g`))),
+    h(MealRecipe, { key: 'opskrift-' + meal.id, meal }),
     h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision, meal.id]), meal }),
     h('p', null, macros(meal.values)),
     meal.eaten ? h('p', { role: 'status' }, 'Spist') : h('div', null,

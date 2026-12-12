@@ -127,7 +127,7 @@ export async function runStak(page, mock, today, outDir = OUT_DIR) {
   })
   await handling('Vægt 82,4 kg', async () => {
     // Ordre 2370: Kost i dag har ikke længere en vægtrække; vægt gemmes under Vis detaljer (Din vægt) eller på Hjem.
-    await page.getByRole('button', { name: 'Vis detaljer' }).click()
+    await page.getByRole('button', { name: 'Uge og indkøb' }).click()
     const detaljer = page.locator('[data-kost-detaljer]')
     await detaljer.getByLabel('Vægt (kg)').fill('82,4')
     await detaljer.getByRole('button', { name: 'Gem vægt' }).click()

@@ -74,7 +74,9 @@ export function readAthletePlan(value, athleteId, date) {
       return { id: food.id, name: food.name.trim(), grams, ...macros, ...(matches ? retained : {}) }
     })
     if (!unique(foods)) fail()
-    return { id: meal.id, name: meal.name.trim(), foods }
+    // 3941: valgfrit id på husstandsopskriften bag måltidet; uden gyldigt id er visningen som før.
+    const opskriftId = typeof meal.opskrift_id === 'string' && /^[a-z0-9-]{1,80}$/.test(meal.opskrift_id) ? meal.opskrift_id : null
+    return { id: meal.id, name: meal.name.trim(), foods, ...(opskriftId ? { opskriftId } : {}) }
   })
   if (!unique(meals)) fail()
   const targets = Object.fromEntries(metrics.map(key => {
@@ -161,7 +163,7 @@ export function createAthleteDay(options = {}) {
         grams: receipt ? food.grams : (drafts.get(meal.id)?.get(food.id) ?? food.grams) }))
       const values = mealValues(foods)
       const blocked = data.blockedMeals.includes(meal.id)
-      return { id: meal.id, name: meal.name, foods, values, eaten: !!receipt || committed.has(meal.id), blocked,
+      return { id: meal.id, name: meal.name, ...(meal.opskriftId ? { opskriftId: meal.opskriftId } : {}), foods, values, eaten: !!receipt || committed.has(meal.id), blocked,
         // 1924: dagbogsrækken bag et spist planmåltid (ikke før genindlæsning efter Spist).
         logId: receipt && receipt.log_id !== receipt.key ? receipt.log_id : null,
         adjusted: foods.some((food, index) => parseInputNumber(food.grams) !== meal.foods[index].grams),

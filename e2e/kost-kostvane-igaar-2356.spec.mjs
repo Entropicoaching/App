@@ -41,7 +41,7 @@ try {
       await page.getByRole('button', { name: 'Kost', exact: true }).first().click({ timeout: 20000 })
       await page.getByRole('region', { name: 'Kost i dag' }).waitFor({ state: 'visible', timeout: 20000 })
       await tema(page, sc)
-      await page.getByRole('button', { name: 'Vis detaljer' }).click()
+      await page.getByRole('button', { name: 'Uge og indkøb' }).click()
       const kort = page.getByRole('region', { name: 'Dagens kostvane' })
       await kort.waitFor({ state: 'visible', timeout: 20000 })
       const knap = kort.getByRole('button', { name: `Jeg spiste som i går (${planNavne.length} måltider)`, exact: true })

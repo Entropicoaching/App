@@ -25,7 +25,7 @@ try {
     await page.getByRole('button', { name: 'Kost', exact: true }).first().click({ timeout: 20000 })
     const kost = page.getByRole('region', { name: 'Kost i dag' }); await kost.waitFor({ state: 'visible', timeout: 20000 })
     await page.evaluate(v => (v === 'lys' ? document.documentElement.setAttribute('data-tema', 'lys') : document.documentElement.removeAttribute('data-tema')), tema)
-    await page.getByText('Vis detaljer', { exact: true }).click()
+    await page.getByText('Uge og indkøb', { exact: true }).click()
     const linjer = page.locator('[data-focus="week-averages"] li')
     await linjer.first().waitFor({ timeout: 15000 })
     const tekster = await linjer.allInnerTexts()

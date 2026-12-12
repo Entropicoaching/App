@@ -61,7 +61,7 @@ try {
         if (process.env.UD_MAPPE) { await kort.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.UD_MAPPE}/2387-dag2-${sc === 'light' ? 'lys' : 'moerk'}.png` }) }
       } else if (process.env.UD_MAPPE) await page.screenshot({ path: `${process.env.UD_MAPPE}/2387-dag1-lys.png` })
       // Vis detaljer: Tilbage i dag uden decimal.
-      const detaljer = page.getByRole('button', { name: /Vis detaljer/ }).first()
+      const detaljer = page.getByRole('button', { name: /Uge og indkøb/ }).first()
       if (await detaljer.count()) await detaljer.click()
       const body = await page.innerText('body')
       const tilbage = body.match(/Tilbage i dag: [^\n]*/g) ?? []
