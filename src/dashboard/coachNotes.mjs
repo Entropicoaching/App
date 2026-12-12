@@ -1,7 +1,8 @@
 // Only athletes.notes is used. No local storage, messages or athlete-facing path.
-export const COACH_NOTES_ENABLED = false
+// Standard tændt (3926). ?coachNotes=0 er slukkeknappen.
+export const COACH_NOTES_ENABLED = true
 export function coachNotesFlag(search = '') {
-  return new URLSearchParams(search).get('coachNotes') === '1'
+  return new URLSearchParams(search).get('coachNotes') !== '0'
 }
 
 const header = /^\[Coach-note (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)\]$/

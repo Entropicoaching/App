@@ -13,10 +13,10 @@ const event = { preventDefault() {} }
 const find = (tree, type) => nodes(tree, n => n.type === type)[0]
 const normalized = tree => JSON.parse(JSON.stringify(tree, (k, v) => typeof v === 'function' ? 'handler' : typeof v === 'symbol' ? 'fragment' : v))
 
-test('default OFF and only exact query opt-in', () => {
-  assert.equal(COACH_NOTES_ENABLED, false)
-  for (const search of ['', '?coachNotes=0', '?coachNotes=true', '?coachNotes=01', '?other=1']) assert.equal(coachNotesFlag(search), false)
-  assert.equal(coachNotesFlag('?coachNotes=1'), true)
+test('default ON (3926) and only exact ?coachNotes=0 switches it off', () => {
+  assert.equal(COACH_NOTES_ENABLED, true)
+  for (const search of ['', '?coachNotes=1', '?coachNotes=true', '?coachNotes=01', '?other=1']) assert.equal(coachNotesFlag(search), true)
+  assert.equal(coachNotesFlag('?coachNotes=0'), false)
 })
 
 test('date order, case insensitive search, empty and legacy notes with no invented date', () => {
@@ -122,16 +122,16 @@ function dashboardValues(baseName, activeTab = 'noter') {
   return values
 }
 
-test('actual Dashboard and Mere navigation retain baseline OFF and open the flagged notes page', async () => {
+test('actual Dashboard and Mere navigation retain baseline with ?coachNotes=0 and open the flagged notes page', async () => {
   const oldWindow = globalThis.window, oldStorage = globalThis.localStorage
   globalThis.localStorage = { getItem: () => null }
-  globalThis.window = { location: { search: '' }, innerWidth: 1200 }
+  globalThis.window = { location: { search: '?coachNotes=0' }, innerWidth: 1200 }
   const props = { session: { user: { id: 'c' } }, programCopyEnabled: false }
   try {
     const off = mount(Dashboard, props, dashboardValues('Dashboard.jsx')).render()
     const base = mount(BaseDashboard, props, dashboardValues('coachNotesDashboardBase.txt')).render()
     assert.deepEqual(normalized(off), normalized(base))
-    globalThis.window.location.search = '?coachNotes=1'
+    globalThis.window.location.search = ''
     const view = mount(Dashboard, props, dashboardValues('Dashboard.jsx', 'log'))
     let tree = view.render()
     const noteButton = nodes(tree, n => n.type === 'button' && text(n).includes('Noter'))[0]
