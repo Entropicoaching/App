@@ -103,8 +103,10 @@ test('4154: videosiden kobler modulet i instant-flowet og markerer sendt efter k
   assert.match(html, /if \(VC_ATHLETE_INSTANT && VC_V3_ATHLETE_BRIDGE\) \{\n\s*const lager = /)
   const start = html.indexOf('async function vcAthleteUploadAndGo()'), slut = html.indexOf('\n}\n', start)
   const fn = html.slice(start, slut)
-  assert.ok(fn.indexOf("setAthleteState('sent'") < fn.indexOf('window.vcFilmSendt?.()'), 'markeres først efter Sendt')
-  assert.ok(fn.indexOf('window.vcFilmSendt?.()') < fn.indexOf('} catch (error) {'), 'kun ved succes')
+  const kald = 'try { globalThis.vcFilmSendt?.(); } catch { /* kun lokal markering */ }'
+  assert.ok(fn.includes(kald), 'markeringen har sin egen fangst og kræver ikke window')
+  assert.ok(fn.indexOf("setAthleteState('sent'") < fn.indexOf(kald), 'markeres først efter Sendt')
+  assert.ok(fn.indexOf(kald) < fn.indexOf('} catch (error) {'), 'kun ved succes')
   const load = html.slice(html.indexOf('function loadFile('), html.indexOf('function loadFile(') + 600)
   assert.ok(load.includes(`say('${vc.FORKERT_FIL_TEKST}')`), 'forkert fil: samme tekst som modulet')
 })

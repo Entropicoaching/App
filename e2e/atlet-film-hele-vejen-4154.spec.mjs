@@ -92,15 +92,18 @@ try {
 
   // 5. Prøv igen: fremdrift undervejs, derefter Sendt til din coach.
   await fetch(`${MOCK_URL}/__e2e/fault`, { method: 'DELETE' })
-  const tekster = new Set()
-  const t0 = Date.now()
+  // Mocken svarer på få millisekunder; en MutationObserver i videosiden fanger hver tekst, også de korte.
+  await frame.locator('body').evaluate(() => {
+    const set = window.__tekster4154 = []
+    const tag = () => {
+      const b = document.getElementById('banner'); if (b && !b.hidden && b.textContent.trim()) set.push(b.textContent.replace(/\s+/g, ' ').trim())
+      const k = document.getElementById('saveBtn'); if (k && /Sender/.test(k.textContent)) set.push(k.textContent.trim())
+    }
+    new MutationObserver(tag).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  })
   await retry.tap()
-  while (Date.now() - t0 < 60000) {
-    const b = await banner(); if (b) tekster.add(b)
-    const knap = await frame.locator('#saveBtn').innerText().catch(() => ''); if (/Sender/.test(knap)) tekster.add(knap)
-    if (await tilstand() === 'sent') break
-    await page.waitForTimeout(100)
-  }
+  await frame.locator('body[data-athlete-state="sent"]').waitFor({ state: 'attached', timeout: 60000 }).catch(() => {})
+  const tekster = new Set(await frame.locator('body').evaluate(() => window.__tekster4154))
   console.log('under sendingen:', [...tekster].join(' | '))
   assert.equal(await tilstand(), 'sent', 'sendt efter Prøv igen')
   assert.ok([...tekster].some(t => /Sender/.test(t)), 'atleten ser at videoen sendes')

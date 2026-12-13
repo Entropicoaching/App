@@ -9157,7 +9157,8 @@ async function vcAthleteUploadAndGo() {
     const kl = new Intl.DateTimeFormat('da-DK', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(':', '.');
     if (setAthleteState) setAthleteState('sent', `kl. ${kl}. Din coach gennemgår den. Feedbacken kommer i Beskeder under Teknik & løft.`);
     // ORDRE 4154: passet viser "Video sendt til coach" ved sættet, når videosiden lukkes.
-    window.vcFilmSendt?.();
+    // En fejl i markeringen må aldrig gøre en sendt video til "Ikke sendt".
+    try { globalThis.vcFilmSendt?.(); } catch { /* kun lokal markering */ }
     if (setAthleteSubmitOpen) setAthleteSubmitOpen(false);
     const athleteStatusEl = document.getElementById('athleteStatus');
     if (athleteStatusEl) athleteStatusEl.hidden = false;
@@ -12858,7 +12859,7 @@ if (VC_ATHLETE_INSTANT && VC_V3_ATHLETE_BRIDGE) {
     alert: message => window.alert(message),
     state: () => document.body.dataset.athleteState,
   });
-  window.vcFilmSendt = () => markerSendt(lager);
+  globalThis.vcFilmSendt = () => markerSendt(lager);
 }
 // ORDRE 2983: guiden foldes først, når atleten har analyseret eller sendt én video (ikke bare set guiden).
 // Modulet skriver markeringen ved visning; her læses den kun, og setAthleteState skriver den efter analyse.
