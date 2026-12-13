@@ -146,7 +146,7 @@ test('empty quick reply storage is explicit and clears old errors without touchi
   f.faults.storage = true; click(f, 'Eksisterende hurtige svar')
   assert.match(text(f), /kunne ikke læses/)
   delete f.faults.storage; f.store(null); click(f, 'Eksisterende hurtige svar')
-  assert.match(text(f), /Ingen gemte hurtige svar\./)
+  assert.match(text(f), /Du har ingen egne svar endnu/)
   assert.equal(f.controller.state.error, '')
   assert.equal(f.controller.state.drafts.a, 'Min tekst')
   assert.equal(f.calls.some(c => c.operation === 'insert'), false)
