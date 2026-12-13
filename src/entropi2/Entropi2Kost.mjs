@@ -6,6 +6,7 @@ import { mountExistingTracker } from './kostplan/atlet/trackerAdapter.mjs'
 import { createKostDaySession } from './kostplan/atlet/daySession.mjs'
 import KostDayFrame from './kostplan/atlet/KostDayFrame.mjs'
 import ApprovedPlanShopping from './kostplan/atlet/ApprovedPlanShopping.mjs'
+import KostFaelles from './kostplan/faelles/KostFaelles.mjs'
 import { markSentWeekSeen, markOncePerVersion } from './kostplan/atlet/markSeen.mjs'
 import { laesKostHul } from './kostplan/atlet/nyKostuge.mjs'
 import { calendarDay } from '../calendarDate.js'
@@ -56,7 +57,9 @@ export function KostTrackerHost({ session, screen, weight }) {
 function KostShoppingFrame(props) {
   return createElement('div', null,
     createElement(KostDayFrame, { ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
-      today: props.date, client: props.client, currentDay: props.currentDay }) }))
+      today: props.date, client: props.client, currentDay: props.currentDay }) }),
+    // 4099: Fælles (husstand). Vises kun, når husstandens tabeller findes.
+    createElement(KostFaelles, { enabled: true, athleteId: props.athleteId, today: props.date, client: props.client }))
 }
 
 // 3677: et nyt foods-array med samme indhold må ikke genmontere trackeren (en halvskrevet registrering tabes).
