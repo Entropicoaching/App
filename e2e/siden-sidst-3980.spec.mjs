@@ -12,6 +12,8 @@ const vite = await startVite(), browser = await launchBrowser()
 const fejl = []
 try {
   for (const [bredde, hoejde] of [[390, 844], [1280, 900]]) {
+    // Ordre 4160: efter 4107 deler enhederne "set til" i tabellen; hver bredde starter som en ny coach.
+    mock.table('coach_foelg_op_v1').length = 0
     const ctx = await browser.newContext({ viewport: { width: bredde, height: hoejde }, colorScheme: 'light' }), page = await ctx.newPage()
     page.setDefaultTimeout(15000); page.on('pageerror', e => fejl.push(e.message))
     await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
