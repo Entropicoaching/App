@@ -1,8 +1,8 @@
 import { coachConversations } from '../indbakke2.mjs'
 import { createCoachTemplateSender, readCoachTemplates, fillCoachTemplate, withStarterTemplates } from './coachTemplateMessages.mjs'
 
-// Ordre 3975: samme korte forklaring som i favoritsvarene.
-export const SAVE_HINT = 'Gem et svar under Ret ved favoritsvar, så står det her sammen med startsvarene.'
+// Ordre 4000: samme ordlyd som i samtalen (CoachQuickReplies, 3979).
+export const SAVE_HINT = 'Du har ingen egne svar endnu. Tryk Ret og gem et svar, så står det her sammen med startsvarene.'
 
 // Created only inside the opt-in view. All database/storage capabilities are injected.
 export function createInboxController({ enabled = false, database, getScope, notify = () => {},
@@ -81,7 +81,7 @@ export function createInboxController({ enabled = false, database, getScope, not
         const s = scope(); const own = readCoachTemplates(storage(), s.coachId)
         // Ordre 3975: egne svar plus startsvarene, som i samtalen og favoritsvarene.
         state.templates = withStarterTemplates(own)
-        if (!own.length) { state.status = 'Ingen gemte hurtige svar.'; state.hint = SAVE_HINT }
+        if (!own.length) state.hint = SAVE_HINT
       }
       catch { state.error = 'De eksisterende hurtige svar kunne ikke læses.' }
       emit()

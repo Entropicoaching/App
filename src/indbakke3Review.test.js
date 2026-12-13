@@ -60,7 +60,7 @@ test('counterexample: malformed or oversized template collections cannot remain 
 })
 test('counterexample: template substitution is literal, coach-key encoded, successful reload clears empty status', () => {
   const f = setup(); f.c.select('x'); f.c.templates()
-  assert.equal(f.c.state.status, 'Ingen gemte hurtige svar.'); assert.equal(f.c.state.templates.length, 5)
+  assert.equal(f.c.state.status, ''); assert.ok(f.c.state.hint); assert.equal(f.c.state.templates.length, 5)
   f.fault.value = JSON.stringify([{ name: 'Svar', text: '{atlet} / {atlet}' }])
   f.c.templates(); f.c.applyTemplate(0)
   assert.equal(f.c.state.status, ''); assert.equal(f.c.state.error, '')
