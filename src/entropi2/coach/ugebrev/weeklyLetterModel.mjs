@@ -55,7 +55,7 @@ export function createWeeklyLetter(options = {}) {
   const trainingPraise = training?.completed > 0
     ? `Godt arbejde med ${training.completed} af ${training.planned} ${antalOrd(training.planned, 'planlagt pas', 'planlagte pas')}, der er bekræftet gennemført i denne uge.`
     : nutritionPraiseDays > 0 ? `Tak for dine komplette kostregistreringer på ${nutritionPraiseDays} af ugens 7 dage.`
-      : dailyCount > 0 ? 'Tak for dine registreringer om, hvordan du har det.'
+      : dailyCount > 0 || context.some(c => c.id === 'checkin') ? 'Tak for dine registreringer om, hvordan du har det.'
         : 'Tak fordi du tager dig tid til at samle op på ugen sammen med mig.'
   const praise = training?.completed > 0 && nutritionPraiseDays > 0
     ? `${trainingPraise} Tak også for dine komplette kostregistreringer på ${nutritionPraiseDays} af ugens 7 dage.`

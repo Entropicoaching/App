@@ -12,8 +12,13 @@ function fixture() {
   const query = Object.fromEntries(['select', 'eq', 'gte', 'lte', 'order'].map(method => [method,
     (...args) => { calls.push([method, ...args]); return query }]))
   query.range = async (...args) => { calls.push(['range', ...args]); afterRead(); return result }
+  // Ordre 4013: check-in-tabellerne mangler her; de skal ikke ændre de eksisterende læsninger.
+  const missing = Object.fromEntries(['select', 'eq', 'gte', 'lte', 'order'].map(m => [m, () => missing]))
+  missing.limit = async () => ({ error: { code: '42P01' } })
   const options = { enabled: true, getScope: () => scope, now: () => new Date('2026-11-04T12:00:00Z'),
-    database: { from: table => { calls.push(['from', table]); return query } } }
+    database: { from: table => {
+      if (table !== 'readiness_logs') return missing
+      calls.push(['from', table]); return query } } }
   return { options, calls, rows: result.data,
     scope: patch => { scope = { ...scope, ...patch } }, result: value => { result = value },
     afterRead: fn => { afterRead = fn } }
