@@ -1,0 +1,3 @@
+✖ src\coachSelfTraining.react.test.mjs
+✖ src\dashboard\analyseConclusion.test.js
+✖ src\setLogDefaults.test.js
