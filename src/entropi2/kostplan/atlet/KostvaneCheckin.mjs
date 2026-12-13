@@ -30,7 +30,7 @@ function Dots({ dage, planDage }) {
 
 // Dagens kostvane: tre korte trin. Bruger kostloggens egen controller (log, snapshot),
 // så måltiderne gemmes i de samme logs som i dag. "Færdig for i dag" er kun lokal.
-export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames, udenEnergi = false, planDage, planKommende, udenTrin = false }) {
+export default function KostvaneCheckin({ tracker, athleteId, date, storage, client, u7DayData, planNames, udenEnergi = false, planDage, udenTrin = false }) {
   const s = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || (() => none), tracker?.snapshot || (() => none))
   const device = storage === undefined ? (typeof localStorage === 'undefined' ? null : localStorage) : storage
   const [done, setDone] = useState(() => knownDone(device, athleteId, date))
@@ -62,7 +62,7 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
     })()
     return () => { active = false }
   }, [dayReady, done, serverDone])
-  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi, planDage, planKommende })
+  const v = kostvane(s?.athleteId === athleteId && s?.date === date ? s : none, done, { udenEnergi, planDage })
   // 2356: gårsdagens rækker får dagens plannavne (som Kost i dags "Alt fra i går"), så de tæller som base og ikke som fri mad.
   // Rækkeiderne gemmes, så ét Fortryd kan fjerne hele gruppen, så længe den sidste rækkes fortrydelse (5 sekunder) gælder.
   const group = useRef(null)
