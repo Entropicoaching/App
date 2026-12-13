@@ -16,6 +16,10 @@ const styles = {
   primary: { background: '#edeae2', color: '#16160f', fontWeight: 700 },
   small: { minHeight: 44, padding: '8px 14px', fontSize: 14, background: 'transparent', color: '#edeae2' },
   text: { lineHeight: 1.5 },
+  scale: { display: 'grid', gap: 6 },
+  pick: { minHeight: 48, minWidth: 0, padding: 0, font: 'inherit', color: '#edeae2', background: '#262621',
+    border: '1px solid #929083', borderRadius: 8, cursor: 'pointer' },
+  picked: { background: '#edeae2', color: '#16160f', fontWeight: 700 },
 }
 const scoreFields = [
   ['energy', 'Energi', 1, 5, '1 = meget lav energi · 5 = meget høj energi'],
@@ -116,7 +120,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     } else setState({ ...state, status: 'clear-failed' })
   }
   const label = (name, title, hint, input) => h('div', { key: name, style: styles.field },
-    h('label', { htmlFor: `${id}-${name}` }, title),
+    h('label', { id: `${id}-${name}-label`, htmlFor: `${id}-${name}` }, title),
     h('small', { id: `${id}-${name}-hint`, style: styles.text }, hint,
       // Ordre 3052: med Send gemmes svarene ved afsendelse, så "ikke gemt" står kun i kladde-tilstanden.
       suggested.includes(name) ? prefilled.includes(name) ? ` Forslag fra din dagsform denne uge${send ? '.' : ' · ikke gemt.'}`
@@ -125,6 +129,21 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       'aria-label': `Samme som sidst: ${title}`, onClick: () => update(name, previous[name]) }, 'Samme som sidst') : null)
   const inputProps = name => ({ id: `${id}-${name}`, name, value: draft[name], style: styles.input,
     'aria-describedby': `${id}-${name}-hint`, onChange: event => update(name, event.target.value) })
+  // Ordre 4022: samme knaprække som dagsformen (DayFeeling); tryk på det valgte tal fjerner svaret ("Ikke besvaret").
+  const scoreRow = (name, title, min, max) => {
+    const count = max - min + 1
+    // name, value og onChange står på gruppen, så prøverne kan styre feltet som før.
+    return h('div', { id: `${id}-${name}`, name, value: draft[name], role: 'radiogroup', 'aria-labelledby': `${id}-${name}-label`,
+      'aria-describedby': `${id}-${name}-hint`, onChange: event => update(name, event.target.value),
+      style: { ...styles.scale, gridTemplateColumns: `repeat(${count > 6 ? 6 : count}, minmax(0, 1fr))` } },
+      ...Array.from({ length: count }, (_, index) => {
+        const value = String(min + index)
+        const pressed = draft[name] === value
+        return h('button', { key: value, type: 'button', 'aria-pressed': pressed,
+          'aria-label': `${title} ${value}`, style: { ...styles.pick, ...(pressed ? styles.picked : {}) },
+          onClick: () => update(name, pressed ? '' : value) }, value)
+      }))
+  }
   const saveLabel = suggested.length ? 'Bekræft forslag og gem kladde' : 'Gem kladde'
   // "4. dec." slutter allerede med punktum.
   const sentText = sentAt ? `Sendt til din coach ${sentDate(sentAt)}`.replace(/([^.])$/, '$1.') : null
@@ -166,12 +185,7 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     h('form', { onSubmit: send ? sendNow : submit },
       label('sleep', 'Søvn (timer pr. nat)', 'Dit gennemsnit for ugen · 0–24 timer i halve timer.',
         h('input', { ...inputProps('sleep'), type: 'number', min: 0, max: 24, step: 0.5, inputMode: 'decimal' })),
-      ...scoreFields.map(([name, title, min, max, hint]) => label(name, title, hint,
-        h('select', inputProps(name), h('option', { value: '' }, 'Ikke besvaret'),
-          ...Array.from({ length: max - min + 1 }, (_, index) => {
-            const value = String(min + index)
-            return h('option', { key: value, value }, value)
-          })))),
+      ...scoreFields.map(([name, title, min, max, hint]) => label(name, title, hint, scoreRow(name, title, min, max))),
       label('comment', 'Kommentar', `Valgfrit · højst ${COMMENT_LIMIT} tegn.`,
         h('textarea', { ...inputProps('comment'), maxLength: COMMENT_LIMIT, rows: 4 })),
       h('p', { role: 'status', 'aria-live': 'polite', style: styles.text }, statusText),

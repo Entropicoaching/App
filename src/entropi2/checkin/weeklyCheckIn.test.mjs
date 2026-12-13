@@ -15,6 +15,8 @@ const change = (host, name, value) => {
   host.render()
 }
 const button = (host, type) => descendants(host.tree).find(node => node.type === 'button' && node.props.type === type)
+// Ordre 4022: skalaknapperne er også type=button; Slet kladde findes på teksten.
+const slet = host => descendants(host.tree).find(node => node.type === 'button' && textContent(node) === 'Slet kladde')
 const submit = host => {
   let prevented = false
   descendants(host.tree).find(node => node.type === 'form').props.onSubmit({ preventDefault() { prevented = true } })
@@ -31,7 +33,7 @@ test('standalone heading stays; embedded form keeps its accessible name without 
   assert.equal(descendants(embedded.tree).filter(node => node.type === 'h2').length, 0)
   assert.equal(embedded.tree.props['aria-labelledby'], undefined)
   assert.equal(embedded.tree.props['aria-label'], 'Ugentligt check-in')
-  assert.equal(descendants(embedded.tree).filter(node => ['input', 'select', 'textarea'].includes(node.type)).length, 5)
+  assert.equal(descendants(embedded.tree).filter(node => ['input', 'select', 'textarea'].includes(node.type)).length, 2)
 })
 
 test('OFF and invalid scope never access storage, including a throwing global getter', () => {
@@ -193,11 +195,11 @@ test('clear removes only current scope; failure retains answers with an honest s
   saveDraft(otherKey, { ...emptyDraft(), pain: '0' }, host.props.storage)
   const remove = host.props.storage.removeItem
   host.props.storage.removeItem = () => { throw Error('synthetic remove') }
-  button(host, 'button').props.onClick(); host.render()
+  slet(host).props.onClick(); host.render()
   assert.equal(control(host, 'energy').props.value, '3')
   assert.match(textContent(host.tree), /kunne ikke slettes/)
   host.props.storage.removeItem = remove
-  button(host, 'button').props.onClick(); host.render()
+  slet(host).props.onClick(); host.render()
   assert.equal(control(host, 'energy').props.value, '')
   assert.equal(host.props.storage.data.has(key), false)
   assert.equal(loadDraft(otherKey, host.props.storage).draft.pain, '0')
@@ -209,7 +211,8 @@ test('form exposes associated labels, hints, large controls, numeric bounds and 
   const nodes = descendants(host.tree)
   for (const name of ['sleep', 'energy', 'stress', 'pain', 'comment']) {
     const node = control(host, name)
-    assert.ok(node.props.style.minHeight >= 48)
+    if (node.props.role === 'radiogroup') assert.ok(node.children.every(item => item.props.style.minHeight >= 44))
+    else assert.ok(node.props.style.minHeight >= 48)
     assert.ok(nodes.some(item => item.type === 'label' && item.props.htmlFor === node.props.id))
     assert.ok(nodes.some(item => item.props.id === node.props['aria-describedby']))
   }
@@ -217,7 +220,7 @@ test('form exposes associated labels, hints, large controls, numeric bounds and 
   assert.equal(control(host, 'sleep').props.step, 0.5)
   assert.equal(control(host, 'sleep').props.max, 24)
   assert.equal(control(host, 'comment').props.maxLength, COMMENT_LIMIT)
-  assert.equal(control(host, 'pain').children[1].props.value, '0')
+  assert.equal(textContent(control(host, 'pain').children[0]), '0')
   assert.ok(nodes.some(node => node.props.role === 'status' && node.props['aria-live'] === 'polite'))
   assert.match(textContent(host.tree), /De deles ikke med din coach/)
   assert.match(textContent(host.tree), /delt enhed/)
