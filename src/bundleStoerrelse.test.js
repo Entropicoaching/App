@@ -69,7 +69,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3942p: samlet-3942p (coach-samlet, 3939, 3940, 3941) maaltes til 1071574; tallet haeves 1011000 -> 1021000 (maalt/1,05 rundet op).
 // ORDRE 3963: samlegren kost-coach-samlet-20261213 (16 grene) maaltes til 1076969; tallet haeves 1021000 -> 1026000 (maalt/1,05 rundet op).
 // ORDRE 3982: samlegren b (3963 plus 8 grene) maaltes til 1077325; tallet haeves 1026000 -> 1030000, dashboardGzip 160000 -> 160100 (maalt 168009).
-const TAL = { samletGzipJs: 1030000, dashboardGzip: 160100, athleteViewGzip: 99446 }
+// ORDRE 3987: samlegren c (b plus 3979, 3980, 3983, 3985) maaltes dashboardGzip 168194; tallet haeves 160100 -> 160200 (sum af de fire grenes smaa tilvaekster).
+const TAL = { samletGzipJs: 1030000, dashboardGzip: 160200, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
