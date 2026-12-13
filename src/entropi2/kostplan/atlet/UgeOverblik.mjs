@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
-import { tagSeUgen } from './seUgenSignal.mjs'
+import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState } = React
@@ -24,15 +24,16 @@ function useBred() {
   return w >= BRED
 }
 
-// 4152: har Hjem bestilt "Se ugens måltider", ruller Ugen sig frem én gang, når den er tegnet.
-const rulFrem = el => { if (typeof el?.scrollIntoView === 'function') el.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
+// 4152: har Hjem bestilt "Se ugens måltider", ruller Ugen sig frem, når den er tegnet. Kost i dag over den hentes samtidig
+// og vokser, så der rulles igen et par gange det første par sekunder (rulTilUgenSnart, uafhængigt af gentegning).
+const rulFrem = () => rulTilUgen()
 
 export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const sektion = useRef(null)
   const harRaekker = !!(raekker && raekker.length)
-  useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rul(sektion.current) }, [harRaekker, rul])
+  useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
   if (!raekker || !raekker.length) return null
   const typer = bred ? TYPER : TYPER.filter(t => t.id === fane)
   const ret = (r, t, item, i) => {

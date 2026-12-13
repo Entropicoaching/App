@@ -27,3 +27,12 @@ export function rulTilUgen(doc = globalThis.document) {
   el.scrollIntoView({ block: 'start', behavior: 'smooth' })
   return true
 }
+
+// Ugen tegnes, mens Kost i dag over den stadig hentes og vokser, og Kost kan gentegne Ugen undervejs. Rulningen gentages derfor
+// uafhængigt af komponenten et par gange de første sekunder; findes Ugen ikke i det øjeblik, sker intet.
+export const RUL_IGEN_MS = [0, 400, 1000, 1800, 3000]
+let rulTimere = []
+export function rulTilUgenSnart(rul = () => rulTilUgen()) {
+  rulTimere.forEach(clearTimeout)
+  rulTimere = RUL_IGEN_MS.map(ms => { const t = setTimeout(() => { try { rul() } catch { /* ingen rulning er ikke en fejl */ } }, ms); t.unref?.(); return t })
+}

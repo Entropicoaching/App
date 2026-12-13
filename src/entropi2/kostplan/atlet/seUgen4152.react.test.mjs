@@ -40,14 +40,17 @@ async function mount(t, el) {
 
 test('Ugen ruller sig ikke frem uden bestilling', async t => {
   const rullet = []
-  await mount(t, h(UgeOverblikView, { raekker, today: '2026-12-07', bred: false, hour: 16, rul: el => rullet.push(el) }))
+  await mount(t, h(UgeOverblikView, { raekker, today: '2026-12-07', bred: false, hour: 16, rul: () => rullet.push(true) }))
+  await act(async () => { await new Promise(r => setTimeout(r, 450)) })
   assert.deepEqual(rullet, [])
 })
 
 test('Ugen ruller sig frem én gang, når Hjem har bestilt det', async t => {
   const rullet = []
   bestilSeUgen()
-  await mount(t, h(UgeOverblikView, { raekker, today: '2026-12-07', bred: false, hour: 16, rul: el => rullet.push(el.getAttribute('data-uge-overblik') !== null) }))
-  assert.deepEqual(rullet, [true])
+  await mount(t, h(UgeOverblikView, { raekker, today: '2026-12-07', bred: false, hour: 16, rul: () => rullet.push(true) }))
+  await act(async () => { await new Promise(r => setTimeout(r, 450)) })
+  // Rulles straks og igen efter 400 ms (Kost i dag over Ugen vokser, mens den hentes); signalet er brugt.
+  assert.deepEqual(rullet, [true, true])
   assert.equal(tagSeUgen(), false)
 })
