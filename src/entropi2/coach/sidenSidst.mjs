@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FOELG_OP_TABEL, FOELG_OP_KONFLIKT, harTabelKlient } from './foelgOp.mjs'
 
 // Ordre 3921 (Marc 12. dec.: "vi skal udvikle på coach og feedback siden"): én kort linje pr. atlet med det, der er nyt siden
 // coachens sidste åbning. coach_briefing_seen findes ikke i produktion, så tidspunktet gemmes i browseren pr. coach.
@@ -39,9 +40,10 @@ export function nextSidst(old, nowIso) {
 }
 
 // Ordre 3935: én forklarende linje ved første åbning og ved genåbning inden GENOPEN_MIN. Tidspunktet bor kun i denne browser.
-export const sidstForklaring = mode => mode === 'foerste'
+// Ordre 4107: med tabellen huskes tidspunktet på alle coachens enheder, og teksten siger det.
+export const sidstForklaring = (mode, tabel = false) => mode === 'foerste'
   ? 'Første gang: herfra vises det nye siden dit besøg.'
-  : mode === 'genaabnet' ? `Du var her for under ${GENOPEN_MIN} minutter siden, så tallene tæller stadig fra dit forrige besøg. Det huskes kun i denne browser.` : null
+  : mode === 'genaabnet' ? `Du var her for under ${GENOPEN_MIN} minutter siden, så tallene tæller stadig fra dit forrige besøg. ${tabel ? 'Det huskes på alle dine enheder.' : 'Det huskes kun i denne browser.'}` : null
 
 const TAELLERE = [
   { key: 'besked', table: 'messages', cols: 'athlete_id,created_at,sender_role', time: 'created_at', ok: row => row.sender_role === 'athlete' },
@@ -88,7 +90,7 @@ export function sidstNote(tal) {
 
 // Ordre 3980: sidste besøg læses og gemmes én gang pr. åbning (pr. coach), ikke igen når atletlisten ændrer sig.
 const aabninger = new Map()
-export const nulstilAabninger = () => aabninger.clear()
+export const nulstilAabninger = () => { aabninger.clear(); ventende.clear() }
 export function aabningFor(coachId, nowIso, storage) {
   let a = aabninger.get(coachId)
   if (!a) {
@@ -97,6 +99,43 @@ export function aabningFor(coachId, nowIso, storage) {
     aabninger.set(coachId, a = { since, mode })
   }
   return a
+}
+
+// Ordre 4107: findes coach_foelg_op_v1, læses og gemmes "set til" dér (art 'set_til', nøgle 'sidst'), så mobil og pc tæller fra
+// samme besøg; browseren er så cache. Har tabellen endnu intet, bruges browserens tidspunkt (flyttes op én gang).
+// null: tabellen findes ikke eller kan ikke læses. { value }: tabellen svarer (value er null, når der intet er gemt).
+export async function hentSidstDb(client, coachId) {
+  if (!harTabelKlient(client) || typeof coachId !== 'string' || !coachId) return null
+  try {
+    const { data, error } = await client.from(FOELG_OP_TABEL).select('vaerdi').eq('coach_id', coachId).eq('art', 'set_til').eq('noegle', 'sidst')
+    if (error || !Array.isArray(data)) return null
+    const v = data[0]?.vaerdi
+    return { value: Number.isFinite(stamp(v?.since)) && Number.isFinite(stamp(v?.seenAt)) ? { since: v.since, seenAt: v.seenAt } : null }
+  } catch { return null }
+}
+export async function gemSidstDb(client, coachId, value) {
+  try {
+    const { error } = await client.from(FOELG_OP_TABEL).upsert({ coach_id: coachId, art: 'set_til', noegle: 'sidst', vaerdi: value, opdateret: new Date().toISOString() },
+      { onConflict: FOELG_OP_KONFLIKT })
+    return !error
+  } catch { return false }
+}
+const ventende = new Map()
+// Som aabningFor, men med tabellen, når den findes; uden tabel præcis aabningFor. Én gang pr. åbning (pr. coach).
+export function aabningMedTabel(client, coachId, nowIso, storage) {
+  if (aabninger.has(coachId)) return Promise.resolve(aabninger.get(coachId))
+  if (!ventende.has(coachId)) ventende.set(coachId, (async () => {
+    const db = await hentSidstDb(client, coachId)
+    if (aabninger.has(coachId)) return aabninger.get(coachId)
+    if (!db) return aabningFor(coachId, nowIso, storage)
+    const { since, store, mode } = nextSidst(db.value ?? indlaesSidst(coachId, storage), nowIso)
+    gemSidst(coachId, store, storage)
+    await gemSidstDb(client, coachId, store)
+    const a = { since, mode, tabel: true }
+    aabninger.set(coachId, a)
+    return a
+  })().finally(() => ventende.delete(coachId)))
+  return ventende.get(coachId)
 }
 
 export function useSidenSidst({ client, coachId, athleteIds }) {
@@ -108,13 +147,15 @@ export function useSidenSidst({ client, coachId, athleteIds }) {
     if (!key) return undefined
     let active = true
     const [id, keyIds] = JSON.parse(key)
-    const { since, mode } = aabningFor(id, new Date().toISOString())
-    if (!since) { setResult({ key, set: null, mode }); return undefined }
-    const info = {}
-    laesSidst(client, keyIds, since, info).then(set => { if (active) setResult({ key, set, mode, afkortet: !!info.afkortet }) }, () => {})
+    aabningMedTabel(client, id, new Date().toISOString()).then(({ since, mode, tabel }) => {
+      if (!active) return
+      if (!since) { setResult({ key, set: null, mode, tabel }); return }
+      const info = {}
+      laesSidst(client, keyIds, since, info).then(set => { if (active) setResult({ key, set, mode, tabel, afkortet: !!info.afkortet }) }, () => {})
+    }, () => {})
     return () => { active = false }
   }, [key, client])
   const ready = key && result?.key === key
-  const forklaring = ready ? [sidstForklaring(result.mode), result.afkortet ? AFKORTET_TEKST : null].filter(Boolean).join(' ') || null : null
+  const forklaring = ready ? [sidstForklaring(result.mode, result.tabel === true), result.afkortet ? AFKORTET_TEKST : null].filter(Boolean).join(' ') || null : null
   return { set: ready ? result.set : null, forklaring }
 }
