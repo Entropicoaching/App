@@ -70,14 +70,15 @@ test('profile daily actions clear edit and menu without changing athlete scope',
   const menu=Profile({...common,coachRyd:true,navMenuOpen:true}); assert.ok(button(menu,'Fjern'))
   assert.match(text(tree),/Syntetisk Atlet/)
 })
-test('hub keeps all destinations in closed More with original handlers',async()=>{
+test('hub closed More skips tabs already fixed (Plan, Log, Svar) and keeps original handlers',async()=>{
   const Hub=await load('HubTab.jsx'),calls=[]
   const tree=Hub({...common,coachRyd:true,setActiveTab:x=>calls.push(x),setEditing:x=>calls.push(x)})
   const more=nodes(tree).find(x=>x.type==='details'); assert.equal(more.props.open,undefined)
-  for(const key of ['program','log','beskeder','kost','analyse']) {
+  for(const key of ['program','log','beskeder']) assert.equal(nodes(more).find(x=>x.type==='button'&&x.props.key===key),undefined)
+  for(const key of ['kost','analyse']) {
     nodes(more).find(x=>x.type==='button'&&x.props.key===key).props.onClick()
   }
-  assert.deepEqual(calls,['program',null,'log',null,'beskeder',null,'kost',null,'analyse',null])
+  assert.deepEqual(calls,['kost',null,'analyse',null])
 })
 test('video conclusion precedes feedback and actions precede measurements, no duplicate actions',async()=>{
   const Review=await load('VideoReviewModal.jsx'),calls=[]

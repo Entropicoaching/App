@@ -224,7 +224,7 @@ export default function KalenderView({ coachRyd = false, tasksOnly = false,
               {modern && <style>{`.entropi2-calendar-profile:focus-visible { outline: 2px solid #f1c675; outline-offset: -3px; }`}</style>}
               <div style={{ marginBottom: '1.5rem' }}>
                 <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.8rem', fontWeight: 400, color: '#edeae2', margin: 0 }}>Overblik</h1>
-                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.58rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#4a4844', marginTop: '0.25rem' }}>
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.58rem', letterSpacing: modern ? 'normal' : '0.1em', ...(modern ? {} : { textTransform: 'uppercase' }), color: '#4a4844', marginTop: '0.25rem' }}>
                   {board.length - needs.length} af {board.length} klar · har du husket at planlægge deres træning?
                 </div>
               </div>

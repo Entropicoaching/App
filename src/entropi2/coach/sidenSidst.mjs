@@ -40,7 +40,7 @@ export function nextSidst(old, nowIso) {
 
 // Ordre 3935: én forklarende linje ved første åbning og ved genåbning inden GENOPEN_MIN. Tidspunktet bor kun i denne browser.
 export const sidstForklaring = mode => mode === 'foerste'
-  ? 'Første gang: herfra viser listen, hvad der er nyt siden dit sidste besøg. Det huskes kun i denne browser.'
+  ? 'Første gang: herfra vises det nye siden dit besøg.'
   : mode === 'genaabnet' ? `Du var her for under ${GENOPEN_MIN} minutter siden, så tallene tæller stadig fra dit forrige besøg. Det huskes kun i denne browser.` : null
 
 const TAELLERE = [
