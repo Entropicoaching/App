@@ -15,6 +15,8 @@ import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
+import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
+import { parseInputNumber } from '../../../athlete/kostNumbers.mjs'
 
 // 1899 (Marc 19. nov.): Kost skal være "rigtig simpelt og overskueligt at indtaste";
 // detaljerne er et lag, man åbner. Kortet bruger kostloggens egen log og
@@ -75,6 +77,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const [vaegt, setVaegt] = useState(null)
   const [ret, setRet] = useState(null)
   const [friKcal, setFriKcal] = useState('')
+  // 4158: Egne tal står lige under søgefeltet (før et hop på ca. 6.000 px til kostloggen).
+  const [egne, setEgne] = useState(null)
   const queue = useRef(Promise.resolve())
   const mangdeRef = useRef(null)
   const groupRef = useRef(null)
@@ -229,6 +233,15 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   }, [ugeNu, client, athleteId, date, log.logs?.length])
   const ugeLinje = ugeNu && ugeFri?.key === `${athleteId}|${date}` ? ugeFri.linje : null
   const logFri = post => { if (!post) return; run(post.meal, post, intent => tracker.log(post, intent)); setFriKcal('') }
+  // 4158: samme felter og validering som kostloggens egen formular (manualDraft) og samme gem som Log fri mad.
+  const egneFejl = egne ? manualDraftErrors(egne.values) : []
+  const logEgne = () => {
+    if (!egne || pending.length > 0) return
+    if (egneFejl.length) { setEgne({ ...egne, forsoegt: true }); return }
+    const post = Object.fromEntries(manualFields.map(([key]) => [key, key === 'meal' ? egne.values.meal.trim() : parseInputNumber(egne.values[key])]))
+    run(post.meal, post, intent => tracker.log(post, intent))
+    setEgne(null); setQuery('')
+  }
   const logFood = () => {
     if (!portion) return
     const { index, amount, unit } = valgt
@@ -586,8 +599,21 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         'aria-label': `Log ${meal.meal}`, onClick: () => { logMeal(meal); setQuery('') } }, meal.meal)),
       ...valg.foods.map(item => h('button', { key: 'f' + item.index, type: 'button', style: control,
         'aria-label': `Vælg ${item.food.name}`, onClick: () => choose(item) }, item.food.name)),
-      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => onCustom?.() },
+      h('button', { type: 'button', style: { ...control, background: 'transparent' }, 'aria-expanded': !!egne,
+        onClick: () => egne ? setEgne(null) : typeof tracker?.log === 'function' ? setEgne({ values: { meal: query.trim() }, forsoegt: false }) : onCustom?.() },
         valg.meals.length || valg.foods.length ? 'Egne tal' : 'Ikke fundet: notér med egne tal')),
+    egne && h('div', { role: 'group', 'aria-label': 'Egne tal', 'data-egne-tal': '', style: { marginTop: 8, display: 'grid', gap: 8 } },
+      ...manualFields.map(([key, navn]) => h('label', { key, style: { display: 'grid', gap: 4 } }, navn,
+        h('input', { type: 'text', inputMode: key === 'meal' ? 'text' : 'decimal', value: egne.values[key] ?? '', autoComplete: 'off',
+          'aria-invalid': egne.forsoegt && egneFejl.some(e => e.key === key) ? 'true' : 'false',
+          style: { ...control, cursor: 'text', width: '100%' },
+          onChange: event => { const value = event.currentTarget.value; setEgne(nu => nu && { ...nu, values: { ...nu.values, [key]: value } }) } }))),
+      egne.forsoegt && egneFejl.length > 0 && h('p', { role: 'status', style: { margin: 0 } }, [
+        egneFejl.some(e => e.missing) ? `Mangler: ${egneFejl.filter(e => e.missing).map(e => e.label).join(', ')}.` : '',
+        egneFejl.some(e => !e.missing) ? `Angiv gyldige værdier: ${egneFejl.filter(e => !e.missing).map(e => e.label).join(', ')}.` : ''].filter(Boolean).join(' ')),
+      h('div', { style: row },
+        h('button', { type: 'button', style: primary, disabled: pending.length > 0, onClick: logEgne }, pending.length > 0 ? 'Gemmer…' : 'Log egne tal'),
+        h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setEgne(null) }, 'Fortryd'))),
     customNote && h('p', { role: 'status', style: { margin: '8px 0 0' } }, customNote),
     valgt && h('div', { ref: mangdeRef, role: 'group', 'aria-label': `Mængde: ${valgt.name}`, style: { ...row, alignItems: 'center' } },
       h('input', { type: 'text', inputMode: 'decimal', value: valgt.amount, 'aria-label': `Mængde ${valgt.name}`,

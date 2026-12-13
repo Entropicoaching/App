@@ -45,6 +45,11 @@ function BundNav({
   const primary = primaryKeys.map(key => available.find(n => n.key === key)).filter(Boolean)
   const more = available.filter(n => !primaryKeys.includes(n.key))
   const activeMore = more.find(n => n.key === tab)
+  // 4158 (Marc 23. nov.: kost sælges som pakke, "SKJULT for dem der ikke har"): Kost-fanen forbliver skjult, men
+  // atleten uden pakke får en rolig forklaring under Mere i stedet for ingenting. Kun ved atletens egen læsning
+  // (kostPakke === false); mangler feltet (coachens forhåndsvisning, læsefejl), vises intet nyt.
+  const kostForklaring = !visKost && athlete?.kostPakke === false
+  const kostItem = NAV_ITEMS.find(n => n.key === 'kost')
   const hasUnread = (unreadMsgCount + sharedVideoAnalyses.filter(a => !a.athlete_seen_at).length) > 0
   const controlStyle = active => ({
     boxSizing: 'border-box', minWidth: 44, minHeight: 56, flex: '1 1 0',
@@ -166,6 +171,22 @@ function BundNav({
             maxHeight: 'min(60vh, 24rem)', overflowY: 'auto', background: '#1c1c18',
             border: '1px solid #777267', borderRadius: '8px 8px 0 0', boxShadow: '0 -4px 20px #0006' }}>
             {more.map(item => itemButton(item, true))}
+            {kostForklaring && (
+              <details data-kost-ikke-slaaet-til="">
+                <summary style={{ ...controlStyle(false), flexDirection: 'row', gap: 12, width: '100%',
+                  justifyContent: 'flex-start', padding: '8px 16px', fontSize: 14 }}>
+                  <span aria-hidden="true" style={{ display: 'flex' }}>{kostItem?.icon}</span>
+                  <span>Kost er ikke slået til</span>
+                </summary>
+                <div style={{ padding: '0 16px 12px', fontFamily: 'sans-serif', fontSize: 14, lineHeight: 1.45, color: '#d4d0c6' }}>
+                  <p style={{ margin: '0 0 8px' }}>Kost er et tilkøb, som din coach slår til. Når det er slået til, får du kostplan og madlog her i appen.</p>
+                  <button type="button" onClick={event => { closeMore(event.currentTarget.closest('details')?.parentElement?.closest('details')); setTab('beskeder') }}
+                    style={{ ...controlStyle(false), width: '100%', border: '1px solid #777267', borderRadius: 8, fontSize: 14 }}>
+                    Skriv til din coach
+                  </button>
+                </div>
+              </details>
+            )}
             {KONTO_PUNKTER.map(p => kontoButton(p))}
           </div>
         </details>
