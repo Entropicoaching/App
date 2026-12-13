@@ -40,11 +40,12 @@ test('pinned official 27-food full export repeats official tuples; immutable gol
   const full = formatApprovedShopping(c.snapshot().result)
   assert.equal(full.split('[ParameterID,Source,SourceFood]=').length - 1, 27)
   console.log(`OFFICIAL_BASELINE bytes=${Buffer.byteLength(full)} sha256=${digest(full)}`)
-  assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+  assert.equal(digest(full), 'f607a5d20538ff8ae6f34c2a08f8ba9493f00b30a9139c95923eb52009b6ee34')
   assert.equal(JSON.stringify(f.data), raw); assert.equal(f.writes().length, 0)
 })
 
 import { formatCompactShopping } from './compactShoppingText.mjs'
+import { rowTekst, toerVisning } from './shoppingGroups.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
 const shortLabel = 'Kopiér kort indkøbsliste'
 const fullLabel = 'Kopiér indkøbsliste'
@@ -76,7 +77,7 @@ async function mount(t, { f = official(), route = false, ...extra } = {}) {
 test('official 27 foods: explicit short action preserves every exact gross row/order and full golden bytes before/after purchases', async t => {
   const r = await mount(t), c = make(r.f); t.after(c.dispose); await c.load()
   const result = c.snapshot().result, full = formatApprovedShopping(result), short = formatCompactShopping(result)
-  assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+  assert.equal(digest(full), 'f607a5d20538ff8ae6f34c2a08f8ba9493f00b30a9139c95923eb52009b6ee34')
   assert.equal(r.copies.length, 0)
   const control = button(section(r.host), shortLabel), p = propsOf(control)
   assert.equal(control.tagName, 'BUTTON'); assert.equal(p.type, 'button'); assert.equal(p.style.minHeight, 44)
@@ -89,8 +90,9 @@ test('official 27 foods: explicit short action preserves every exact gross row/o
   assert.match(short, /Bruttobehov – lager ikke fratrukket/)
   const rows = short.split('\n').slice(3)
   assert.equal(rows.length, 27)
-  result.items.forEach((item, i) => assert.equal(rows[i], `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g. Tilberedning: ${item.preparation}.`))
-  assert.match(rows[0], /0,9 g/); assert.match(rows.at(-1), /Ris, kogte/)
+  // 3990: kogt ris/pasta vises som tørvægt, præcis som skærmen.
+  result.items.forEach((item, i) => assert.equal(rows[i], rowTekst({ item, visning: toerVisning(item) })))
+  assert.match(rows[0], /0,9 g/); assert.match(rows.at(-1), /Ris \(tør\): /)
   assert.doesNotMatch(short, /ParameterID|https:|godkendt version|næringsdækning|kcal|protein/)
   assert.ok(short.length < full.length / 3)
   console.log(`OFFICIAL_SHORT bytes=${Buffer.byteLength(short)} fullBytes=${Buffer.byteLength(full)}`)

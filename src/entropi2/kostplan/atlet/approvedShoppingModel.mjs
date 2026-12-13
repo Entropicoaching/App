@@ -2,6 +2,7 @@ import { supportedPlanSnapshot } from '../sqlSnapshot.mjs'
 import { upcomingDates } from './upcomingPlanModel.mjs'
 import { readAthletePlan } from './dayModel.mjs'
 import { calendarTime } from '../../../athlete/kostNumbers.mjs'
+import { rowTekst, toerVisning } from './shoppingGroups.mjs'
 
 export const grossLabel = 'Bruttobehov – lager ikke fratrukket'
 export const maxShoppingText = 200000
@@ -131,7 +132,8 @@ export const preparationSuffix = preparation => ['unspecified', 'as-named; other
   ? '' : ` Tilberedning: ${preparation}.`
 
 export function shoppingItemText(item) {
-  return `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)} `
+  // 3990: samme tørvægt som skærm og Print (toerVisning), så Kopiér ikke giver kogt vægt.
+  return `${rowTekst({ item, visning: toerVisning(item) })} `
     + `Fødevare-id: ${item.foodId}. Kilde: ${item.source.citation} (${item.source.verification}).`
 }
 
