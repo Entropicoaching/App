@@ -36,13 +36,19 @@ export function summarizeCoachMessages(messages, { noteSignalEnabled = false } =
   const unreadCounts = {}
   const unreadByTrack = {}
   const latestByTrack = {}
+  // Ordre 3993: badgen tæller kun atletbeskeder efter coachens seneste svar, som forsiden og tråden.
+  // Samme regel som ubesvaredeBeskeder i entropi2/coach/ulaesteEnTaelling.mjs (harnesserne tillader ingen ny import her; prøven holder dem ens).
+  const tid = m => { const t = Date.parse(m?.created_at); return Number.isFinite(t) ? t : null }
+  const sidsteSvar = new Map()
+  for (const m of messages || []) if (m?.sender_role === 'coach' && m.athlete_id) sidsteSvar.set(m.athlete_id, Math.max(sidsteSvar.get(m.athlete_id) ?? -Infinity, tid(m) ?? -Infinity))
+  const efterSvar = m => (tid(m) ?? Infinity) > (sidsteSvar.get(m.athlete_id) ?? -Infinity)
 
   for (const message of messages || []) {
     if (!message?.athlete_id) continue
     const track = coachMessageTrack(message)
     const latest = (latestByTrack[message.athlete_id] ??= {})
     if (!latest[track]) latest[track] = message
-    if (message.sender_role !== 'athlete' || message.read_by_coach) continue
+    if (message.sender_role !== 'athlete' || message.read_by_coach || !efterSvar(message)) continue
 
     unreadCounts[message.athlete_id] = (unreadCounts[message.athlete_id] || 0) + 1
     const byTrack = (unreadByTrack[message.athlete_id] ??= { teknik: 0, besked: 0 })
