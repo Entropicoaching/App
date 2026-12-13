@@ -77,7 +77,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4102: samlegren h (g-atlet, g-coach og 4024, 4026, 4027, 4096, 4097) maaltes samlet 1082273 og dashboardGzip 168887; dashboardGzip haeves 160800 -> 161000 (graense 169050), samlet 1032000 er nok.
 // ORDRE 4105: samlegren i (h plus 4095, 4101, 4103, 4104) maaltes samlet 1085098; samletGzipJs haeves 1032000 -> 1034000 (maalt/1,05 rundet op), dashboardGzip 161700 er nok.
 // ORDRE 4104: Fortryd efter Fjern i coachens notifikationer (fortrydFjern4104.mjs og linjen i CoachScreen) maaltes til dashboardGzip 169688; tallet haeves 160800 -> 161700 (graense 169785).
-const TAL = { samletGzipJs: 1034000, dashboardGzip: 161700, athleteViewGzip: 99446 }
+// ORDRE 4107: Foelg op og Siden sidst i coach_foelg_op_v1 (laesning, skrivning og engangsflytning i foelgOp.mjs og sidenSidst.mjs); dashboardGzip maalt 169943 (+1056 over h 168887); tallet haeves 161700 -> 161900 (graense 169995).
+const TAL = { samletGzipJs: 1034000, dashboardGzip: 161900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
