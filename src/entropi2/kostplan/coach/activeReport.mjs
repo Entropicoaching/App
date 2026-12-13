@@ -83,7 +83,8 @@ export function activeReportView(create, result, onRetry, draftVisible = false, 
   const { loggedDays, elapsedDays, metrics } = result.report.week
   const tal = heleKcal
   const kcal = metrics.kcal
-  const linje = `Plan og registreret kost · ${loggedDays} af ${elapsedDays} dage med log`
+  // Ordre 4151 (H rettelse 7): samme ordlyd som KostMaal ("dage logget"), ikke "dage med log".
+  const linje = `Plan og registreret kost · ${loggedDays} af ${elapsedDays} dage logget`
     + (kcal.actual === null ? '' : ` · ${tal(kcal.actual)} kcal registreret`) + (kcal.target === null ? '' : ` af ${tal(kcal.target)} plan`)
   return create('details', { 'data-rapport-fold': true, style: { textAlign: 'left', marginBottom: 12 } },
     create('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, linje), view)

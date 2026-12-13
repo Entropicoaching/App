@@ -287,6 +287,8 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const option = node('option', labels[index]); option.value = item.value.id; videoSelect.append(option)
     })
     videoSelect.value = selected
+    // Ordre 4151 (H rettelse 6): to klip med samme løft, tid og sæt skelnes i tråden som i Vælg video: "Video (2)".
+    const videoSuffix = new Map(videoItems.map((v, i) => [v.key, (labels[i].match(/ \(\d+\)$/) || [''])[0]]))
     const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && state.thread.indexOf(item) > lastCoachIndex)
     const question = state.role === 'athlete' && state.loaded && !state.loading && !state.error
       && typeof controller.answerQuestion === 'function' ? athleteQuestion(state.thread) : null
@@ -321,7 +323,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         Object.assign(li.style, { borderInlineStart: `3px solid ${unread ? '#d8b16b' : 'transparent'}`,
           paddingInlineStart: '8px' })
       }
-      const label = [item.kind === 'video' ? 'Video' : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
+      const label = [item.kind === 'video' ? `Video${videoSuffix.get(item.key) || ''}` : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
         formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || coachSeesReceipts && item.readByAthlete ? 'Læst' : '',
         item === newestCoachOwn && !item.readByAthlete ? 'Ikke læst endnu' : ''].filter(Boolean).join(' · ')
       const toggle = button(label, async () => {

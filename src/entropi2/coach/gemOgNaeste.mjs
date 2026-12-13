@@ -6,7 +6,14 @@ import { saveNextItems, nextInboxReply } from '../../dashboard/coachSaveNext.mjs
 const run = { items: [], coachId: null, openItem: null, open: null, completed: new Set() }
 
 export function registrerKoe({ items, coachId, openItem }) {
-  run.items = Array.isArray(items) ? items : []
+  const next = Array.isArray(items) ? items : []
+  // Ordre 4151: forsiden gengives en sidste gang med tom kø, når coachen åbner en række (visningen skifter til atleten),
+  // og tømte køen midt i gennemgangen, så Gem og næste altid meldte "ingen". Mens en række er åben, beholdes den kø, der var.
+  if (!next.length && run.open && run.items.length) {
+    if (typeof openItem === 'function') run.openItem = openItem
+    return
+  }
+  run.items = next
   run.coachId = coachId ?? null
   run.openItem = typeof openItem === 'function' ? openItem : null
 }
@@ -23,12 +30,19 @@ const klar = (athleteId, kind) => Boolean(run.open && run.open.kind === kind && 
 
 export function gemOgNaesteKlar(athleteId) { return klar(athleteId, 'message') }
 
+// Ordre 4151 (H rettelse 1): en video åbnet fra tråden får næste-vejen, uanset om rækken fra Kræver dig var en besked eller en video.
+// Coachen åbner atletens beskedrække, trykker Se video og svarer på klippet; næste atlet skal åbnes som efter et beskedsvar.
+const aaben = athleteId => Boolean(run.open && run.open.athleteId === athleteId && run.openItem)
+
 // Ordre 3974: en videorække åbnet fra tråden får samme næste-vej; tråden viser stadig kun knappen for beskeder.
-export function gemOgNaesteVideoKlar(athleteId) { return klar(athleteId, 'video') }
+export function gemOgNaesteVideoKlar(athleteId) { return aaben(athleteId) }
+
+// Hvilken art række coachen åbnede for atleten ('message' eller 'video'), ellers null. Modalen bruger den til at vælge vej.
+export function aabenRaekkeArt(athleteId) { return aaben(athleteId) ? run.open.kind : null }
 
 // Ordre 3991: er der en videorække at gå videre til? Samme kø og udelukkelser som efterSvar; ændrer intet.
 export function harNaesteVideo(athleteId) {
-  if (!klar(athleteId, 'video')) return false
+  if (!aaben(athleteId)) return false
   const completed = new Set(run.completed).add(run.open.key)
   for (const item of run.items) if (item?.athlete?.id === athleteId && item.key) completed.add(item.key)
   const koe = saveNextItems(run.items, run.coachId, 'message').filter(item => item?.athlete?.id !== athleteId)
@@ -48,7 +62,8 @@ export const efterSvar = (athleteId, kind = 'message') => {
   return 'aabnet'
 }
 
-export const efterVideoSvar = athleteId => efterSvar(athleteId, 'video')
+// Ordre 4151: efter et videosvar gås videre fra den åbnede række, også når den var en besked.
+export const efterVideoSvar = athleteId => aaben(athleteId) ? efterSvar(athleteId, run.open.kind) : null
 
 export function nulstilGemOgNaeste() {
   run.items = []; run.coachId = null; run.openItem = null; run.open = null; run.completed = new Set()

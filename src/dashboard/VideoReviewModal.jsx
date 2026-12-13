@@ -99,6 +99,10 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const updating = videoAnalysisUpdatingId === analysis.id
         // Ordre 3991: Gem og næste er slået fra, når tråden ikke har et næste klip (gemOgNaeste.mjs hentes først her, jf. u8d).
         const harNaeste = harNaesteKlip(analysis.athlete_id)
+        // Ordre 4151 (H rettelse 1): åbnet fra tråden efter en beskedrække har indbakkens Gem og næste (saveVideoAndNext) beskedens scope og gør intet
+        // for videoen. Så deles svaret her, og gemOgNaeste åbner næste atlet. Knappen følger da trådens kø, ikke indbakkens.
+        const traadEfterBesked = Boolean(gemOgNaesteModul && typeof gemOgNaesteModul.aabenRaekkeArt === 'function' && gemOgNaesteModul.aabenRaekkeArt(analysis.athlete_id) === 'message')
+        const naesteFindes = traadEfterBesked ? Boolean(harNaeste) : Boolean(saveNextAvailable || harNaeste)
         const gemOgNaesteSynlig = saveNextAvailable || harNaeste !== null
         const kvalitetsflag = Array.isArray(analysis.quality_flags)
           ? [...new Set(analysis.quality_flags.filter(flag => typeof flag === 'string' && Object.hasOwn(KVALITETSFLAG, flag)))] : []
@@ -197,7 +201,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const sendBlocked = updating || saveNextBusy || (replyOnly ? false : !draftFields || !feedbackQuality.canShare)
         // Ordre 3974: åbnet fra tråden uden indbakke-scope går Send videre til næste atlet, når svaret er bekræftet delt.
         const sendToAthlete = async () => {
-          if (saveNextAvailable && !replyOnly) return saveVideoAndNext()
+          if (saveNextAvailable && !replyOnly && !traadEfterBesked) return saveVideoAndNext()
           const ok = await (replyOnly ? sendVideoReply(analysis, replyText) : saveApproveShareVideoAnalysis(analysis))
           // Hentes først ved tryk: de hermetiske prøveharnesser godkender ikke nye importer, og fejler hentningen, er svaret stadig sendt.
           if (ok && analysis.athlete_id) import('../entropi2/coach/gemOgNaeste.mjs').then(m => m.efterVideoSvar(analysis.athlete_id)).catch(() => {})
@@ -210,7 +214,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                         {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
                         {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
                         {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
-                        {gemOgNaesteSynlig && <button type="button" disabled={sendBlocked || !(saveNextAvailable || harNaeste)} onClick={sendToAthlete} title={saveNextAvailable || harNaeste ? undefined : 'Der er ikke flere klip at gå videre til'} style={{ ...s.btnGhost, minHeight: 44, opacity: sendBlocked || !(saveNextAvailable || harNaeste) ? 0.5 : 1 }}>Gem og næste</button>}
+                        {gemOgNaesteSynlig && <button type="button" disabled={sendBlocked || !naesteFindes} onClick={sendToAthlete} title={naesteFindes ? undefined : 'Der er ikke flere klip at gå videre til'} style={{ ...s.btnGhost, minHeight: 44, opacity: sendBlocked || !naesteFindes ? 0.5 : 1 }}>Gem og næste</button>}
                         <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating || saveNextBusy ? 'Sender…' : 'Send til atleten'}</button>
                       </span>
                     </div>

@@ -140,7 +140,7 @@ function ClockedCoach(props) {
     if (Object.keys(batch.checkins).length) setCheckins(old => ({ ...old, ...batch.checkins }))
   }
   // Ordre 3933: køen og "åbn række" gives videre til Gem og næste i tråden (kun læsning; ingen skrivning her).
-  useEffect(() => { registrerKoe({ items: props.coachPriorityItems, coachId, openItem: props.openCoachPriorityItem }) }, [props.coachPriorityItems, coachId, props.openCoachPriorityItem])
+  // Ordre 4151: køen registreres i CoachView ud fra forsidens egne rækker (model.inbox); Dashboards coachPriorityItems er tom i Entropi 2.
   const openProfile = typeof props.openProfile === 'function'
     ? (athlete, tab, ...rest) => { if (tab === 'oversigt' && athlete?.id) checkinSet(athlete.id); return props.openProfile(athlete, tab, ...rest) }
     : props.openProfile
@@ -222,11 +222,22 @@ export function reasonParts(name, reason) {
 }
 const upperFirst = text => text.charAt(0).toLocaleUpperCase('da') + text.slice(1)
 
+// Ordre 4151: kaldes under gengivelsen (CoachView har ingen hooks); kun læsning og et modulfelt i gemOgNaeste, derfor ufarligt at gentage.
+export function koeFraForsiden(props, model) {
+  return Array.isArray(props?.coachPriorityItems) && props.coachPriorityItems.length ? props.coachPriorityItems
+    : (model?.inbox ?? []).map(row => row?.item).filter(Boolean)
+}
+function registrerKoeFraForsiden(props, model) {
+  registrerKoe({ items: koeFraForsiden(props, model), coachId: props.readContext?.coachId, openItem: props.openCoachPriorityItem })
+}
 export function CoachView(input = {}) {
   if (input.enabled !== true) return null
   const { tab = 'home', today = new Date(), athleteQuery = '', onAthleteQueryChange,
     athletesOpen = false, onAthletesOpenChange, inboxLimit = 10, onShowMoreInbox, ...props } = input
   const model = coachHomeModel(props, today)
+  // Ordre 4151: i Entropi 2 er Dashboards coachPriorityItems tom (forsiden læser selv), så køen bag Gem og næste var altid tom og meldte "ingen".
+  // Køen er forsidens egne besked- og videorækker (model.inbox, samme rækker som Kræver dig og Coach Briefing). Dashboards kø bruges, hvis den har noget.
+  registrerKoeFraForsiden(props, model)
   const inbox = tab === 'inbox'
   const report = inbox ? null : weeklyReportModel(props, today)
   const team = inbox ? null : coachTeamModel({ enabled: true, props, context: model })
