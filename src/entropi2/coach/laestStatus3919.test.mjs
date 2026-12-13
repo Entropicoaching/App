@@ -33,7 +33,7 @@ test('check-in-kortet siger set med tid, ikke set eller intet', async () => {
   const row = { week_start: '2026-12-07' }
   const set = await readReplySeen({ client: client({ messages: [svar('2026-12-10T08:00:00Z', null), svar('2026-12-11T08:00:00Z', '2026-12-12T09:05:00Z')] }), athleteId: 'syn-a', row })
   assert.equal(set.readAt, '2026-12-12T09:05:00Z')
-  assert.equal(checkinSetTekst({ checkin: set }), 'Check-in-svar: Læst 12. dec. kl. 10.05')
+  assert.equal(checkinSetTekst({ checkin: set }), 'Check-in-svar: Læst af atleten 12. dec. kl. 10.05')
   const ikke = await readReplySeen({ client: client({ messages: [svar('2026-12-10T08:00:00Z', null)] }), athleteId: 'syn-a', row })
   assert.equal(checkinSetTekst({ checkin: ikke }), 'Check-in-svar: Ikke læst endnu')
   assert.equal(await readReplySeen({ client: client({ messages: [] }), athleteId: 'syn-a', row }), null)
