@@ -425,6 +425,7 @@ export default function AnalyseTab({ coachRyd = false, videoRetentionObjects,
                         </div>
                       ))}
                     </div>
+                    <div style={{ fontSize: '0.7rem', color: '#7a7770', marginBottom: '0.75rem' }}>Sessioner tæller dage med mindst ét sæt, Sessioner i program tæller pas i programmets uger til og med i dag, Compliance er pas påbegyndt ud af pas planlagt til og med i dag, og konsistensen tæller de samme dage.</div>
                     {dataEnoughEnabled() && !dataAllowed('D37', planBasis) && <p>{dataMessage('D37')}</p>}
                   {dataAllowed('D37', planBasis) && totalPlannedSessions > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
