@@ -365,7 +365,6 @@ export default function AthleteHome(props) {
     // U5: "I dag" øverst med det, der mangler, og let logning. Bag sit eget flag.
     // Ordre 2725: under ferie står "I dag" med "Mangler" ikke; vægt og dagsform står i QuickLogs uden presning.
     todayCardShown && h(TodayCard, { ...props, key: `u5:${athlete?.id}:${model.today}`, today: model.today, trackingData, visKost, kortDagsform: kostKlient,
-      u7DayFeeling: feelingOn ? { client: props.u5Client, storage: props.storage } : null,
       u5Training: model.kind === 'today' || model.kind === 'done' ? { kind: model.kind, logged: model.logged, total: model.total,
         exercises: target?.session.exercises } : null }),
     record && h(HomeRecordCard, { record }),
@@ -374,6 +373,10 @@ export default function AthleteHome(props) {
     h(QuickLogs, { ...props, key: `${athlete?.id}:${model.today}`, today: model.today, getNow, kortDagsform: kostKlient,
       todayCard: todayCardShown,
       trackingData, onRetry: retryTracking }),
+    // Ordre 4012 (Marc 7. dec.: atleterne er forvirrede): formularen åbner lige under Udfyld dagsform;
+    // søvn og smerte står derefter som egen blok "Søvn og smerte", ikke som endnu en "Dagsform".
+    feelingOn && todayCardShown && h(DayFeeling, {
+      key: `u7:${athlete.id}:${model.today}`, athleteId: athlete.id, today: model.today, client: props.u5Client, storage: props.storage }),
     // Marc 3. nov.: videocoachen skal kunne naas direkte fra startsiden. Ordre 2629: uden for den foldede "Mere i dag", saa det er ét tryk.
     !props.sessionReadOnly && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20 }, 'data-film-set': '',
       disabled: typeof onFilmSet !== 'function', onClick: () => latest.current.onFilmSet?.() }, 'Film et sæt til videocoach'),

@@ -36,7 +36,7 @@ export default function DayFeeling({ athleteId, today, client, storage, inline =
   }
   const placeText = place ?? day.row?.pain_location ?? ''
   return h('section', { style: inline ? row : { ...s.card, padding: 16 }, 'aria-label': 'Søvn og smerte', 'data-u7-day-feeling': inline ? 'i-dag' : '' },
-    h('p', { style: inline ? label : { ...s.eyebrow, margin: 0 } }, inline ? 'Dagsform · søvn og smerte' : 'Søvn og smerte i dag'),
+    h('p', { style: inline ? label : { ...s.eyebrow, margin: 0 } }, inline ? 'Søvn og smerte' : 'Søvn og smerte i dag'),
     h('div', { style: { ...row, borderTop: 0, marginTop: 6, paddingTop: 0 } },
       h('p', { style: label }, 'Søvnkvalitet i nat'),
       h('div', { role: 'group', 'aria-label': 'Søvnkvalitet, 1 dårlig og 5 god',

@@ -7,10 +7,12 @@ import { UDGIVELSE_TRIN } from '../../udgivelseTrin.mjs'
 // U8 4/4: begge dele er tændt. Rollback er én linje pr. del i flag.mjs.
 const root = new URL('../../../', import.meta.url)
 
-test('U8 4/4: push og afsendelse er tændt, og et eksplicit false slukker hver del', () => {
-  assert.deepEqual([DEFAULT_U8_PUSH, DEFAULT_U8_SEND], [true, true])
+test('U8 4/4: push er slukket til funktionen er udrullet, afsendelse er tændt, og et eksplicit false slukker hver del', () => {
+  assert.deepEqual([DEFAULT_U8_PUSH, DEFAULT_U8_SEND], [false, true])
+  assert.equal(u8Enabled('push'), false)
+  assert.equal(u8Enabled('push', true), true)
   for (const part of ['push', 'send']) {
-    assert.equal(u8Enabled(part), true)
+    if (part === 'send') assert.equal(u8Enabled(part), true)
     assert.equal(u8Enabled(part, false), false)
   }
 })
@@ -24,7 +26,7 @@ test('U8 4/4: UDGIVELSE_TRIN er uændret; migrationen og funktionen ligger kun s
   // Den samlede fil har flaget tændt ligesom kilden.
   const bundle = readFileSync(new URL('supabase/functions-udkast/u8-push/u8-push.bundle.js', root), 'utf8')
   // (Rolldown sætter flagets værdi direkte ind i defaults.)
-  assert.match(bundle.replace(/\r\n/g, '\n'), /var defaults = \(\) => \(\{\n\tpush: true,\n\tsend: true\n/)
+  assert.match(bundle.replace(/\r\n/g, '\n'), /var defaults = \(\) => \(\{\n\tpush: false,\n\tsend: true\n/)
 })
 
 // Fund i den headless kørsel: efter "Slå påmindelser til" lå bekræftelsen inde i den foldede

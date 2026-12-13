@@ -41,6 +41,17 @@ export default function EnkelUge(props) {
   // Ordre 3563: mens ugens sæt hentes, eller hentningen fejlede, er listen tom; "Pas lavet" ville da skrive planens tal
   // oven i sæt, atleten allerede har logget. Ugens knapper venter derfor, til sættene er hentet.
   const logsUkendt = props.logsHentes === true || props.logsFejl === true
+  // Ordre 4015 (Marc 7. dec.: atleter er forvirrede, Hjem og Program viste det samme): med kunIDag viser Hjem kun dagens pas,
+  // eller næste pas på en hviledag, og ét link til Program, som viser hele ugen.
+  const kunIDag = props.kunIDag === true
+  const vist = !kunIDag ? sessions.map((session, i) => ({ session, i })) : (() => {
+    const alle = sessions.map((session, i) => ({ session, i, dag: pasDag(session, week, props.allWeeks, nu) }))
+    const idag = alle.filter(x => x.dag === 'idag')
+    if (idag.length > 0) return idag
+    const naeste = alle.filter(x => x.dag === 'kommer').sort((a, b) => a.session.weekday - b.session.weekday)[0]
+    return naeste ? [{ ...naeste, naeste: true }] : []
+  })()
+  const naesteDag = vist[0]?.naeste ? pasTitel({ weekday: vist[0].session.weekday }, 0) : null
   const pas = (session, i, logs, ret) => {
     // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
@@ -96,7 +107,8 @@ export default function EnkelUge(props) {
   }
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
-    h('h2', { style: s.heading }, 'Ugens program'),
+    h('h2', { style: s.heading }, kunIDag ? 'I dag' : 'Ugens program'),
+    naesteDag && h('p', { 'data-enkel-naeste': '', style: { ...s.eyebrow, margin: '0 0 8px' } }, `Næste pas: ${naesteDag}`),
     // Ordre 3352: blokkens navn som lille linje under overskriften (som i fuld Program); ikke ved tomt budskab.
     !props.tomBudskab && tekstEllerNul(week?.block_name) && h('p', { 'data-enkel-blok': '', style: { ...s.eyebrow, margin: '0 0 8px' } }, tekstEllerNul(week.block_name)),
     // Ordre 3335: samme ugelinje som fuld Hjem.
@@ -124,6 +136,7 @@ export default function EnkelUge(props) {
       onClick: props.checkinLinje }, 'Ugen er klaret. Gå til check-in'),
     tom && h('div', { 'data-enkel-tom': '', role: 'status' },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, tom.titel), tom.tekst && h('p', { style: s.text }, tom.tekst)),
+    !tom && kunIDag && sessions.length > 0 && vist.length === 0 && h('p', { role: 'status', 'data-enkel-ingen-flere': '', style: s.text }, 'Ingen flere pas i denne uge.'),
     !tom && sessions.length === 0 && h('p', { role: 'status', style: s.text }, props.tomTekst || 'Der er ingen pas i denne uge endnu.'),
     // Ordre 3267: ved programfejl eller gemt program uden net kan atleten hente igen, som på Hjem.
     // Ordre 3354: med pas og et program, der kan være gammelt eller ikke hentet, står samme tekst og knap over passene.
@@ -134,10 +147,12 @@ export default function EnkelUge(props) {
       props.logsFejl === true ? 'Dine sæt kunne ikke hentes. "Pas lavet" kan bruges, når de er hentet.' : 'Henter dine sæt…'),
     !tom && sessions.length > 0 && kanGemme && props.logsFejl === true && typeof props.hentLogsIgen === 'function' && h('button', { type: 'button', style: s.primary,
       'data-enkel-logs-igen': '', onClick: props.hentLogsIgen }, 'Hent igen'),
-    !tom && forrige.length > 0 && h('section', { 'data-enkel-forrige-uge': '', 'aria-label': 'Fra sidste uge' },
+    !tom && !kunIDag && forrige.length > 0 && h('section', { 'data-enkel-forrige-uge': '', 'aria-label': 'Fra sidste uge' },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, 'Fra sidste uge'),
       ...forrige.map((session, i) => pas(session, i, [], false))),
-    ...(tom ? [] : sessions).map((session, i) => pas(session, i, exerciseLogs, true)),
+    ...(tom ? [] : vist).map(({ session, i }) => pas(session, i, exerciseLogs, true)),
+    kunIDag && !tom && typeof props.onSeUgen === 'function' && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-se-ugen': '',
+      onClick: props.onSeUgen }, 'Se hele ugen'),
     typeof props.onFuld === 'function' && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-fuld': '',
       onClick: props.onFuld }, props.fuldTekst || 'Se det almindelige program'))
 }

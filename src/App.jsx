@@ -95,6 +95,8 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
   const [session, setSession] = useState(null)
   const [role, setRole] = useState(null)
   const [loading, setLoading] = useState(true)
+  const loadingRef = useRef(true)
+  loadingRef.current = loading
   const [loadError, setLoadError] = useState(false)
   const [verifiedRoleOwner, setVerifiedRoleOwner] = useState(null)
   const [coachSelfTraining, setCoachSelfTraining] = useState(null)
@@ -175,6 +177,11 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
           // Reel fejl efter retries: vis retry frem for at gætte rollen forkert —
           // MEDMINDRE et cachet gæt allerede viser en fungerende visning; den
           // skal ikke rives ned af en forbigående fejl i bekræftelsen.
+          // ORDRE 4010: fejlede opslaget på net, og telefonen husker brugeren som
+          // atlet, vises Dagens pas fra telefonen i stedet for fejlskærmen.
+          // En coach (eller ukendt rolle) degraderes aldrig: showOfflineAthlete
+          // kræver rollehukommelsen 'athlete' for netop denne bruger.
+          if (!hadGuess && showOfflineAthlete(userId)) return
           if (!hadGuess) { setLoadError(true); setLoading(false) }
           return
         }
@@ -209,10 +216,11 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
     // ORDRE 397 (docs/OFFLINE-PAS.md, "Login uden net"): kun når auth-js ikke
     // har en gyldig session, men den stadig ligger i storage (= serveren
     // kunne ikke nås), og rollehukommelsen siger atlet for netop den bruger.
-    function showOfflineAthlete() {
+    function showOfflineAthlete(onlyUserId = null) {
       if (cancelled) return false
       const stored = offlineAthleteSession()
       if (!stored) return false
+      if (onlyUserId && stored.user.id !== onlyUserId) return false
       offlineUserRef.current = stored.user.id
       setSession(stored)
       setRole('athlete')
@@ -290,7 +298,9 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
       if (cancelled) return
       // ORDRE 397: svagt net i kælderen: hellere Dagens pas fra telefonen end
       // "Kunne ikke indlæse".
-      if (!gotSessionRef.current && showOfflineAthlete()) return
+      // ORDRE 4010: også når auth-js allerede har givet sessionen (og
+      // onAuthStateChange har sat loading), men rolleopslaget aldrig svarede.
+      if ((!gotSessionRef.current || loadingRef.current) && showOfflineAthlete()) return
       setLoading(prev => { if (prev) setLoadError(true); return false })
     }, 12000)
 

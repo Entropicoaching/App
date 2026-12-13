@@ -261,7 +261,7 @@ export default function HomeSession(hostProps) {
     enkel && props.coachOwnTraining !== true && props.readOnly !== true && props.checkinSend !== false && !checkinKanVises(props) &&
       h(EnkelCheckinPaamindelse, { key: `enkel-paamindelse-${athleteId}`, ...props }),
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
-    enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
+    enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, kunIDag: true, onSeUgen: typeof props.setTab === 'function' ? () => latest.current.setTab('program') : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
       ugeLinje: ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date(), programLoading: props.programLoading === true || hentState?.busy === true,
         programError: props.programError || hentState?.failed === true }),

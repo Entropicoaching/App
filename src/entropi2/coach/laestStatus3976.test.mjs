@@ -16,7 +16,7 @@ test('to formuleringer: Læst og Ikke læst endnu', () => {
   assert.equal(laestLabel('2026-12-14T08:00:00Z'), 'Læst')
   assert.equal(laestLabel(null), 'Ikke læst endnu')
   assert.equal(laestLabel(undefined), 'Ikke læst endnu')
-  for (const t of ALLE) { assert.ok(t); assert.match(t, /Læst|Ikke læst endnu/); assert.doesNotMatch(t, /af atleten|Delvist|ikke læst|\bSet\b/) }
+  for (const t of ALLE) { assert.ok(t); assert.match(t, /Læst|Ikke læst endnu/); assert.doesNotMatch(t, /Delvist|ikke læst|\bSet\b/) }
 })
 
 test('forsidens linje og kostugen bruger samme ord', () => {

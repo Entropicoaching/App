@@ -57,9 +57,7 @@ function LegacyFremgangFokus(props) {
 // APP-ANALYSE-ATLET1: keep the legacy component and its handlers intact when off.
 export default function AnalyseAtlet1Entry(props) {
   if (analyseAtlet1Enabled(props)) return renderAnalyseAtlet1(h, props)
-  // Ordre 2035f (Marc 23. nov.: mindre rodet): med Entropi 2's analyse ovenover er den gamle fremgang en fold; intet fjernet.
-  if (props.entropi2Analyse === true) return h('details', { 'data-fremgang-legacy': '' },
-    h('summary', { style: { minHeight: 44, paddingTop: 12, boxSizing: 'border-box', cursor: 'pointer' } }, 'Flere analyser og rekorder'),
-    h(LegacyFremgangFokus, props))
+  // Ordre 4018 (Marc 7. dec.: atleter er forvirrede): med Entropi 2's analyse tegnes den gamle fane slet ikke, så rekorder kun står én gang.
+  if (props.entropi2Analyse === true) return null
   return h(LegacyFremgangFokus, props)
 }
