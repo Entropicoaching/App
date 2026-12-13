@@ -20,10 +20,16 @@ export const LAEST = 'Læst'
 export const IKKE_LAEST = 'Ikke læst endnu'
 export const laestLabel = readAt => Number.isFinite(stamp(readAt)) ? LAEST : IKKE_LAEST
 
+// Ordre 3999: "Læst" siger altid, hvem der har læst. Coachen har læst atletens besked: "Læst af coach" (messages.read_by_coach).
+// Atleten har læst coachens svar: "Læst af atleten" (messages.read_at). "Set" bruges kun om kostugen.
+export const LAEST_AF_COACH = 'Læst af coach'
+export const LAEST_AF_ATLETEN = 'Læst af atleten'
+export const laestAfCoachLabel = readByCoach => readByCoach === true ? LAEST_AF_COACH : null
+
 export function checkinSetTekst(laest) {
   if (!laest?.checkin) return null
   const ms = stamp(laest.checkin.readAt)
-  return Number.isFinite(ms) ? `Check-in-svar: ${LAEST} ${dato.format(new Date(ms))} kl. ${klokken.format(new Date(ms))}` : `Check-in-svar: ${IKKE_LAEST}`
+  return Number.isFinite(ms) ? `Check-in-svar: ${LAEST_AF_ATLETEN} ${dato.format(new Date(ms))} kl. ${klokken.format(new Date(ms))}` : `Check-in-svar: ${IKKE_LAEST}`
 }
 
 export function kostSetTekst(laest) {

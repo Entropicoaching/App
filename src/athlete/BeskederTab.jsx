@@ -22,6 +22,9 @@ export default function BeskederTab({
           const olderMessage = m => latest?.kind !== 'message' || m !== latest.value
           const olderVideos = contactLatest ? sharedVideoAnalyses.filter(a => latest?.kind !== 'video' || a !== latest.value) : sharedVideoAnalyses
           const shown = messages.filter(m => trackOf(m) === msgTrack && (!contactLatest || olderMessage(m)))
+          // Ordre 3999: indlinet som sporOrd (testindlæseren erstatter importer); ordet er LAEST_AF_COACH i entropi2/coach/laestStatus.mjs.
+          // Kun atletens egen seneste besked i sporet, og kun når coachen har åbnet den (messages.read_by_coach === true). Ellers intet.
+          const sidsteEgenId = [...shown].reverse().find(m => m.sender_role === 'athlete')?.id
           const pinnedShown = messages.filter(m => m.pinned && trackOf(m) === msgTrack && (!contactLatest || olderMessage(m)))
           const beskedUnread = messages.filter(m => trackOf(m) === 'besked' && m.sender_role === 'coach' && !m.read_at).length
           const teknikMsgUnread = messages.filter(m => trackOf(m) === 'teknik' && m.sender_role === 'coach' && !m.read_at).length
@@ -130,6 +133,9 @@ export default function BeskederTab({
                           }}>
                             {markerReplyPreview(msg)}
                           </div>
+                          {isMe && msg.id === sidsteEgenId && msg.read_by_coach === true && (
+                            <div data-laest-af-coach style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#7a9f78', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.2rem', textAlign: 'right' }}>Læst af coach</div>
+                          )}
                         </div>
                       </div>
                     )
