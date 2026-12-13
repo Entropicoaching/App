@@ -13,7 +13,7 @@ const raekker = result => !result || result.error || !Array.isArray(result.data)
 // Ordre 3980: kostdato og træningsdag sammenlignes som lokal dato, ikke UTC-dato.
 const DAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Copenhagen' })
 export const lokalDag = iso => Number.isFinite(stamp(iso)) ? DAG.format(new Date(iso)) : ''
-export const AFKORTET_TEKST = 'Over 1000 rækker: tallene kan være højere.'
+export const AFKORTET_TEKST = 'Viser de seneste 1000 pr. type: tallene kan være højere.'
 const stamp = value => typeof value === 'string' ? Date.parse(value) : NaN
 
 // { since, seenAt } (ISO). since er tidspunktet, der tælles fra; seenAt er sidste åbning.
@@ -59,8 +59,9 @@ export async function laesSidst(client, athleteIds, since, info) {
   await Promise.all(TAELLERE.map(async ({ key, table, cols, time, ok, dag }) => {
     try {
       const sinceDag = lokalDag(since)
-      let data = raekker(await client.from(table).select(cols).in('athlete_id', ids)
-        .gte(time, time === 'date' ? sinceDag : since).limit(MAX_RAEKKER + 1))
+      // Nyeste først, så loftet fjerner de ældste rækker og ikke tilfældige.
+      const foer = client.from(table).select(cols).in('athlete_id', ids).gte(time, time === 'date' ? sinceDag : since)
+      let data = raekker(await (typeof foer.order === 'function' ? foer.order(time, { ascending: false }) : foer).limit(MAX_RAEKKER + 1))
       if (data && data.length > MAX_RAEKKER) { if (info) info.afkortet = true; data = data.slice(0, MAX_RAEKKER) }
       const dage = new Set()
       for (const row of data ?? []) {
