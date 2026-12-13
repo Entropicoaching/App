@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import KostIDag from './KostIDag.mjs'
 import { athleteId, date, source, setup } from './day.fixture.mjs'
 
-const medOpskrift = () => { const value = source(); value.plan.meals[0].opskrift_id = 'kylling-ris-3946'; return value }
+const medOpskrift = (id = 'kylling-ris-3946') => { const value = source(); value.plan.meals[0].opskrift_id = id; return value }
 
 test('Spist som opskriften skriver samme række som som planlagt, med planens gram og makroer', async () => {
   const planlagt = setup({ value: medOpskrift() }), opskrift = setup({ value: medOpskrift() })
@@ -51,16 +51,23 @@ test('uden opskrift, spist eller logget to gange skriver intet', async () => {
   assert.equal(fejl.model.snapshot().meals[0].eaten, false)
 })
 
-test('KostIDag: kun måltidet med opskrift får knappen Spist som opskriften', async () => {
-  const { model } = setup({ value: medOpskrift() })
+// 3992: uden rettede gram logger de to knapper det samme; opskriftsvarianten vises kun under Se opskrift, når gramene er rettet.
+test('KostIDag: kun et måltid med opskrift og rettede gram får Spist som opskriften, under Se opskrift', async () => {
+  const { model } = setup({ value: medOpskrift('hh-havregroed-skyr') })
   await model.load()
   const tracker = { snapshot: () => ({ loaded: true, phase: 'ready', athleteId, date, logs: [], foods: [] }), subscribe: () => () => {} }
-  const html = renderToStaticMarkup(h(KostIDag, { tracker, controller: model, athleteId, date }))
-  assert.equal((html.match(/data-spist-opskrift="kylling-ris-3946"/g) ?? []).length, 1)
+  const vis = controller => renderToStaticMarkup(h(KostIDag, { tracker, controller, athleteId, date }))
+  assert.doesNotMatch(vis(model), /spist som opskriften/)
+  assert.equal(model.setGrams('lunch', 'rice', 400), true)
+  const html = vis(model)
+  assert.equal((html.match(/data-spist-opskrift="hh-havregroed-skyr"/g) ?? []).length, 1)
   assert.match(html, /aria-label="Frokost &lt;test&gt;: spist som opskriften"/)
+  assert.match(html, /Spist som opskriften \(350 g\)/)
+  assert.ok(html.indexOf('<summary') < html.indexOf('data-spist-opskrift'))
   assert.doesNotMatch(html, /Mellemmåltid: spist som opskriften/)
   assert.match(html, /Frokost &lt;test&gt; som planlagt/)
   const uden = setup()
   await uden.model.load()
-  assert.doesNotMatch(renderToStaticMarkup(h(KostIDag, { tracker, controller: uden.model, athleteId, date })), /Spist som opskriften/)
+  assert.equal(uden.model.setGrams('lunch', 'rice', 400), true)
+  assert.doesNotMatch(vis(uden.model), /Spist som opskriften/)
 })

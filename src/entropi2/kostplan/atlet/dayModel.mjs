@@ -167,6 +167,8 @@ export function createAthleteDay(options = {}) {
         // 1924: dagbogsrækken bag et spist planmåltid (ikke før genindlæsning efter Spist).
         logId: receipt && receipt.log_id !== receipt.key ? receipt.log_id : null,
         adjusted: foods.some((food, index) => parseInputNumber(food.grams) !== meal.foods[index].grams),
+        // 3992: planens egne gram, så opskriftsknappen kan vise hvad den gemmer, når gramene er rettet.
+        planGrams: meal.foods.reduce((sum, food) => sum + food.grams, 0),
         editing: editing.has(meal.id), canSave: !!values && !receipt && !committed.has(meal.id)
           && !blocked && !pending && ['ready', 'save-error', 'saved'].includes(phase) && typeof saveMeal === 'function' }
     }) || []
