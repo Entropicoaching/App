@@ -113,6 +113,17 @@ export function createSessionController(latest, changed = () => {}) {
     const stamp = programStamp(p)
     return [...writes.values()].filter(w => w.phase === 'saving' && w.row && w.stamp === stamp).map(w => w.row)
   }
+  // Ordre 4155: et sæt i telefonens kø er klaret for atleten, så næste sæt kan logges uden net.
+  // Det er stadig ikke bekræftet: done, vurdering og opsummering tæller kun serverens rækker.
+  function waitingForNet(p, session) {
+    if (!session) return []
+    const stamp = programStamp(p), own = l => l.athlete_id == null || l.athlete_id === p.athleteId
+    // Spring over uden net venter som før på sin egen bekræftelse (skipBusy).
+    const out = (p.exerciseLogs || []).filter(l => own(l) && !l.skipped && queued(p, `${l.exercise_id}_${l.set_number}`))
+    for (const w of writes.values()) if (w.phase === 'queued' && w.row && w.stamp === stamp && queued(p, w.key) &&
+      !out.some(l => l.exercise_id === w.row.exercise_id && l.set_number === w.row.set_number)) out.push(w.row)
+    return out.filter(l => session.exercises.some(ex => ex.id === l.exercise_id && l.set_number >= 1 && l.set_number <= (ex.sets || 0)))
+  }
   function resolve(p) {
     if (dead || !selection || selection.stamp !== programStamp(p)) return null
     return p.allWeeks.find(w => w.id === selection.weekId)?.sessions?.find(s => s.id === selection.sessionId) || null
@@ -248,8 +259,8 @@ export function createSessionController(latest, changed = () => {}) {
     const day = !dead && programStamp(p) ? findDagensPas(p.allWeeks, p.currentWeek, logs) : null
     // Ordre 3086: et godkendt sæt, der stadig gemmes, står som klaret, så næste sæt kan trykkes straks.
     // Er det passets sidste sæt, venter passet på svaret som før (opsummeringen tæller kun bekræftede sæt).
-    const ahead = saving(p), withAhead = [...logs, ...ahead]
-    const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, logs) : null
+    const ahead = saving(p), net = waitingForNet(p, session), handled = [...logs, ...net], withAhead = [...handled, ...ahead]
+    const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, handled) : null
     const key = setKey(next), phase = key ? status(p, key) : 'idle'
     const suggestion = setSuggestion(p, next, withAhead)
     const input = defaults(p, next, suggestion, edits.get(`${selection?.stamp}:${key}`))
@@ -273,7 +284,7 @@ export function createSessionController(latest, changed = () => {}) {
         : skipWrite.keys.some(k => queued(p, k)) ? 'Spring over venter på net. Ikke bekræftet gemt.'
         : 'Afventer bekræftelse af spring over. Kontrollér sættene før du fortsætter.' : '' }
     return { open: open && !!session, selection, session, next, key, phase, error, skip,
-      saving: ahead.map(row => `${row.exercise_id}_${row.set_number}`),
+      saving: ahead.map(row => `${row.exercise_id}_${row.set_number}`), waitingForNet: net.length,
       feeling: scope ? { scope, draft: scope === feelingScope ? { ...feelingDraft } : {} } : null,
       summary: !!session && (finished || (!next && sessionSetTotal(session) > 0)),
       canStart: !!session || !!day?.next, day, input, approveLabel: quickSetLabel(input, suggestion), asLast: suggestion.label === 'Som sidst' && String(parseInputNumber(input.weight)) === String(parseInputNumber(suggestion.weight)),
@@ -396,7 +407,8 @@ export function createSessionController(latest, changed = () => {}) {
           write.phase = 'error'
         }
         // A set that is not confirmed saved rolls back every later set waiting behind it.
-        if (write.phase !== 'saved') for (const later of [...writes.values()])
+        // Ordre 4155: et sæt i køen er gemt på telefonen; sættene bag det går i køen efter det, i samme rækkefølge.
+        if (!['saved', 'queued'].includes(write.phase)) for (const later of [...writes.values()])
           if (later.phase === 'saving' && later.stamp === stamp && later.seq > write.seq) cancel(later)
       } finally { queueLength--; release() }
       // The host still owns an already-started write; only its stale UI response is revoked.

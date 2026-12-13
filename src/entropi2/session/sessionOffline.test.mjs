@@ -104,7 +104,9 @@ test('pending real-looking rows cannot count as saved or unlock completion', t =
   f.p.exerciseLogs = [1, 2, 3].map(set_number => ({ athlete_id: 'synthetic-a', exercise_id: 'lift', set_number }))
   f.p.pendingSyncKeys = ['lift_1']; f.view.update()
   assert.equal(f.view.controller.state().done, 2)
-  assert.equal(f.view.controller.state().next.setNumber, 1)
+  // Ordre 4155: sættet i køen er klaret for atleten (ingen næste sæt), men tæller ikke som bekræftet.
+  assert.equal(f.view.controller.state().next, null)
+  assert.equal(f.view.controller.state().waitingForNet, 1)
   assert.equal(f.view.controller.state().feeling, null)
 })
 
@@ -115,11 +117,14 @@ test('freshly mounted session shows exact queued weight, reps, missing RPE and n
   f.p.exerciseLogs = overlayQueuedSets([], loadOfflineSets('synthetic-a', f.storage), 'synthetic-a')
   const root = dom(), view = mountSession(root, () => f.p, { clock: { Date, setInterval: () => 1, clearInterval() {} } })
   t.after(() => view.dispose()); view.controller.start()
-  assert.equal(root.querySelector('[data-field="weight"]').value, '82,5')
-  assert.equal(root.querySelector('[data-field="reps"]').value, '5')
-  assert.equal(root.querySelector('[data-field="rpe"]').value, '')
-  assert.equal(root.querySelector('textarea').value, 'Teknik')
-  assert.match(root.textContent, /Venter på net/)
+  // Ordre 4155: passet fortsætter ved sæt 2; sæt 1 står i overblikket som ventende med de godkendte tal.
+  assert.equal(view.controller.state().next.setNumber, 2)
+  const row = f.p.exerciseLogs.find(r => r.set_number === 1)
+  assert.equal(row.weight, 82.5); assert.equal(row.reps_completed, 5); assert.equal(row.rpe_actual ?? null, null); assert.equal(row.note, 'Teknik')
+  assert.match(root.textContent, /Sæt 1: Venter på net/)
+  assert.match(root.querySelector('[data-venter-paa-net]').textContent, /^1 sæt venter på net/)
+  // Sæt 2 får ikke køens tal som forslag: kun bekræftede sæt giver "Som sidste sæt".
+  assert.equal(root.querySelector('[data-field="weight"]').value, '80')
   assert.equal(view.controller.state().done, 0)
 })
 
@@ -132,11 +137,12 @@ test('quick submit stays queued offline; replay unlocks next same-exercise defau
   const reps = f.root.querySelector('[data-field="reps"]'); reps.value = '6'; reps.dispatch('input')
   f.view.update()
   f.root.querySelector('form').dispatch('submit'); await new Promise(resolve => setImmediate(resolve))
-  assert.equal(f.view.controller.state().phase, 'queued')
-  assert.equal(f.view.controller.state().next.setNumber, 1)
+  // Ordre 4155: sættet ligger i køen, og passet går videre til sæt 2 uden net.
+  assert.equal(f.view.controller.state().phase, 'idle')
+  assert.equal(f.view.controller.state().next.setNumber, 2)
   const queued = loadOfflineSets('synthetic-a', f.storage).lift_1
   assert.equal(queued.payload.weight, 82.5); assert.equal(queued.payload.reps_completed, 6)
-  assert.equal(calls.length, 0); assert.ok(button(f.root, 'Venter på net'))
+  assert.equal(calls.length, 0); assert.match(f.root.querySelector('[data-venter-paa-net]').textContent, /^1 sæt venter på net/)
   globalThis.navigator.onLine = true
   await f.handlers().flushOfflineSets(); f.view.update()
   assert.equal(f.view.controller.state().next.setNumber, 2)

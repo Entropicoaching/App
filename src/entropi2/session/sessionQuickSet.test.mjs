@@ -119,15 +119,19 @@ test('double and retained submits, busy edits, OFF, read-only and changed plans 
   }
 })
 
-test('queued overlays preserve approved fields and never advance, start rest or offer another write', async t => {
+// Ordre 4155: et sæt i køen låser ikke længere passet. Næste sæt kan logges uden net; køens sæt sendes aldrig igen herfra.
+test('queued overlays preserve approved fields, advance to the next set and never write the queued set again', async t => {
   const f = setup(t)
   f.p.exerciseLogs.push({ athlete_id: f.p.athleteId, exercise_id: 'quick-a', set_number: 1,
     weight: 87.5, reps_completed: 6, rpe_actual: null, _optimistic: true })
   f.p.pendingSyncKeys = ['quick-a_1']; f.view.update()
-  assert.equal(f.field('weight').value, '87,5'); assert.equal(f.field('reps').value, '6')
-  assert.ok(button(f.root, 'Venter på net')); assert.equal(f.view.controller.state().next.setNumber, 1)
-  await f.submit(); assert.equal(f.calls.length, 0); assert.equal(f.timers.size, 0)
+  assert.equal(f.view.controller.state().next.setNumber, 2); assert.equal(f.calls.length, 0)
+  assert.equal(f.p.exerciseLogs[0].weight, 87.5)
+  assert.match(f.root.querySelector('[data-venter-paa-net]').textContent, /^1 sæt venter på net/)
+  // Sæt 2 foreslår ikke køens tal; kun bekræftede sæt giver "Som sidste sæt".
+  assert.equal(f.field('weight').value, '80')
   f.p.pendingSyncKeys = []; f.p.exerciseLogs[0]._optimistic = false; f.view.update()
   assert.equal(f.view.controller.state().next.setNumber, 2)
   assert.equal(f.field('weight').value, '87,5'); assert.equal(f.field('reps').value, '6')
+  await f.submit(); assert.deepEqual(f.calls.map(c => c.set_number), [2])
 })
