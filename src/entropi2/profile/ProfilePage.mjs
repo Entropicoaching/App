@@ -50,6 +50,6 @@ function ActiveProfilePage(props) {
       h(EnkelVisningValg, { athleteId: props.athlete?.id, athlete: props.athlete, onChange: setEnkel, style: { marginTop: 0, marginBottom: 16 } }),
       active && h(ProfileGoals, { enabled: true, athlete: props.athlete, ownerId: props.ownerId, client: props.client,
         getScope }),
-      h('p', { style: s.label }, 'Log ud findes i kontomenuen ⋯.'),
+      h('p', { style: s.label }, 'Log ud ligger under Mere nederst på skærmen.'),
       active && h(ExportPanel, { enabled: true, client: props.client, getScope })))
 }
