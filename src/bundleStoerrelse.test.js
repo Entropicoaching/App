@@ -75,7 +75,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4091: Noter-knap paa coachens forside (NoterKnap4091.mjs); dashboardGzip maalt 168536; tallet haeves 160400 -> 160600 (maalt/1,05 rundet op).
 // ORDRE 4011: coachens Hjem-kort taeller pas efter atletens regel (laesning i HubTab, regnestykket lazy i pasKlaret4011.mjs); dashboardGzip maalt 168744; tallet haeves 160600 -> 160800 (maalt/1,05 rundet op).
 // ORDRE 4102: samlegren h (g-atlet, g-coach og 4024, 4026, 4027, 4096, 4097) maaltes samlet 1082273 og dashboardGzip 168887; dashboardGzip haeves 160800 -> 161000 (graense 169050), samlet 1032000 er nok.
-const TAL = { samletGzipJs: 1032000, dashboardGzip: 161000, athleteViewGzip: 99446 }
+// ORDRE 4104: Fortryd efter Fjern i coachens notifikationer (fortrydFjern4104.mjs og linjen i CoachScreen) maaltes til dashboardGzip 169688; tallet haeves 160800 -> 161700 (graense 169785).
+// ORDRE 4151: fletning af h og 4104; det hoejeste tal fra 4104 beholdes, maales igen efter 4151s egne aendringer.
+const TAL = { samletGzipJs: 1032000, dashboardGzip: 161700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
