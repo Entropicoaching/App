@@ -10,8 +10,10 @@ export function mergeIntoDraft(current, text, separator = '\n\n') {
   return base ? base + separator + text : text
 }
 
-// Ordre 3951: egne favoritsvar erstatter startsvarene; først uden egne vises de fem startsvar.
-const readRows = (storage, id) => { try { if (!id) return []; const own = readCoachTemplates(storage(), id); return own.length ? own : withStarterTemplates([]) } catch { return withStarterTemplates([]) } }
+// Ordre 3975: egne favoritsvar plus startsvarene, som i samtalen. Uden egne svar følger en kort forklaring.
+const readOwn = (storage, id) => { try { return id ? readCoachTemplates(storage(), id) : [] } catch { return [] } }
+const readRows = (storage, id) => withStarterTemplates(readOwn(storage, id))
+export const SAVE_HINT = 'Du har ingen egne svar endnu. Tryk Ret og gem et svar, så står det her sammen med startsvarene.'
 
 const sessionCoachId = async () => {
   const { supabase } = await import('../supabase.js')
@@ -38,6 +40,7 @@ export default function CoachQuickReplies({ coachId, athleteName, current = '', 
     return () => globalThis.removeEventListener?.(FAVORIT_CHANGED_EVENT, reload)
   }, [id])
   const [editing, setEditing] = useState(false)
+  const noOwn = !readOwn(storage, id).length
   const items = rows
     .map(row => ({ name: row.name, text: fillCoachTemplate(row.text, athleteName || '') }))
     .filter(item => mergeIntoDraft(current, item.text, separator).length <= maxLength)
@@ -46,5 +49,6 @@ export default function CoachQuickReplies({ coachId, athleteName, current = '', 
     items.map((item, index) => h('button', { type: 'button', key: index, style: button, disabled,
       onClick: () => { if (!disabled) onPick(mergeIntoDraft(current, item.text, separator)) } }, item.name)),
     h('button', { type: 'button', style: button, 'aria-expanded': editing, onClick: () => setEditing(value => !value) }, 'Ret'),
+    noOwn ? h('p', { 'data-favoritsvar-hint': '', style: { margin: '4px 0' } }, SAVE_HINT) : null,
     editing ? h(FavoritsvarRet, { coachId: id, storage, onClose: () => setEditing(false) }) : null)
 }

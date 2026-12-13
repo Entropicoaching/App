@@ -1,11 +1,14 @@
 import { coachConversations } from '../indbakke2.mjs'
-import { createCoachTemplateSender, readCoachTemplates, fillCoachTemplate } from './coachTemplateMessages.mjs'
+import { createCoachTemplateSender, readCoachTemplates, fillCoachTemplate, withStarterTemplates } from './coachTemplateMessages.mjs'
+
+// Ordre 3975: samme korte forklaring som i favoritsvarene.
+export const SAVE_HINT = 'Gem et svar under Ret ved favoritsvar, så står det her sammen med startsvarene.'
 
 // Created only inside the opt-in view. All database/storage capabilities are injected.
 export function createInboxController({ enabled = false, database, getScope, notify = () => {},
   storage = () => globalThis.localStorage, onChanged = () => {} }) {
   const state = { messages: [], videos: [], selected: null, drafts: {}, templates: [],
-    loading: false, busy: false, loaded: false, error: '', status: '' }
+    loading: false, busy: false, loaded: false, error: '', status: '', hint: '' }
   let generation = 0
   let active = true
   const emit = () => { if (active) notify({ ...state }) }
@@ -68,15 +71,17 @@ export function createInboxController({ enabled = false, database, getScope, not
     rows: () => coachConversations(visible(), state.messages, state.videos),
     select(id) {
       target(id); if (state.busy) return
-      state.selected = id; state.templates = []; state.status = ''; state.error = ''; emit()
+      state.selected = id; state.templates = []; state.hint = ''; state.status = ''; state.error = ''; emit()
     },
     draft(text) { if (!state.busy && state.selected) { target(state.selected); state.drafts[state.selected] = text; emit() } },
     templates() {
       if (state.busy) return
-      state.templates = []; state.error = ''; state.status = ''
+      state.templates = []; state.error = ''; state.status = ''; state.hint = ''
       try {
-        const s = scope(); state.templates = readCoachTemplates(storage(), s.coachId)
-        if (!state.templates.length) state.status = 'Ingen gemte hurtige svar.'
+        const s = scope(); const own = readCoachTemplates(storage(), s.coachId)
+        // Ordre 3975: egne svar plus startsvarene, som i samtalen og favoritsvarene.
+        state.templates = withStarterTemplates(own)
+        if (!own.length) { state.status = 'Ingen gemte hurtige svar.'; state.hint = SAVE_HINT }
       }
       catch { state.error = 'De eksisterende hurtige svar kunne ikke læses.' }
       emit()

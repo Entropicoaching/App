@@ -51,7 +51,7 @@ test('counterexample: malformed or oversized template collections cannot remain 
   for (const invalid of ['{}', JSON.stringify([{ name: 'Tom', text: '' }]),
     JSON.stringify(Array.from({ length: 51 }, () => ({ name: 'N', text: 'T' })))]) {
     f.fault.value = JSON.stringify([{ name: 'Gyldig', text: 'Hej' }]); f.c.templates()
-    assert.equal(f.c.state.templates.length, 1)
+    assert.equal(f.c.state.templates.length, 6) // 3979: eget svar plus fem startsvar
     f.fault.value = invalid; f.c.templates(); f.c.applyTemplate(0)
     assert.deepEqual(f.c.state.templates, []); assert.equal(f.c.state.drafts.x, 'Bevar')
     assert.equal(f.c.state.status, ''); assert.match(f.c.state.error, /kunne ikke læses/)
@@ -60,7 +60,7 @@ test('counterexample: malformed or oversized template collections cannot remain 
 })
 test('counterexample: template substitution is literal, coach-key encoded, successful reload clears empty status', () => {
   const f = setup(); f.c.select('x'); f.c.templates()
-  assert.equal(f.c.state.status, 'Ingen gemte hurtige svar.')
+  assert.equal(f.c.state.status, 'Ingen gemte hurtige svar.'); assert.equal(f.c.state.templates.length, 5)
   f.fault.value = JSON.stringify([{ name: 'Svar', text: '{atlet} / {atlet}' }])
   f.c.templates(); f.c.applyTemplate(0)
   assert.equal(f.c.state.status, ''); assert.equal(f.c.state.error, '')

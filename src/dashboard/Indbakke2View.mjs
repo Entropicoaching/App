@@ -26,6 +26,7 @@ export function InboxPanel({ controller, state }) {
           ' · ', item.at || 'Dato ukendt'),
         item.kind === 'video' ? videoFeedback(h, item.value) : markerReplyPreview(item.value)))),
       h('button', { style: button, disabled: state.busy, onClick: controller.templates }, 'Eksisterende hurtige svar'),
+      state.hint && h('p', { 'data-hurtige-svar-hint': '' }, state.hint),
       ...state.templates.map((template, index) => h('button', { key: index, style: button, disabled: state.busy,
         onClick: () => controller.applyTemplate(index) }, template.name)),
       h('label', null, 'Svar', h('textarea', { style: field, rows: 4, maxLength: 10000, disabled: state.busy,
