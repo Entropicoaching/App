@@ -63,5 +63,5 @@ test('2387 stop 4: Tilbage i dag viser hele kcal', async () => {
   assert.match(html, /Tilbage i dag: 0 kcal/)
   assert.doesNotMatch(html, /0,4/)
   const hel = renderToStaticMarkup(h(KostplanAtletView, { enabled: true, snapshot: { ...f.model.snapshot(), remaining: { kcal: 1234.6, protein: 12.5 } }, onRetry() {} }))
-  assert.match(hel, /Tilbage i dag: 1\.235 kcal · 12,5 g protein/)
+  assert.match(hel, /Tilbage i dag: 1\.235 kcal · 13 g protein/)
 })
