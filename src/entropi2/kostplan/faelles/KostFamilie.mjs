@@ -106,7 +106,7 @@ export function FaellesAftensmad({ today, maaltider, personerListe, client, kør
       h('h5', { style: { ...heading, margin: '12px 0 4px', fontSize: '1.05em' } }, `${SLOT_NAVN[slot]} ${dagTekst(dato, today)}: ${recipe.name}`),
       h('p', { style: { margin: 0 } }, `${recipe.koekken ?? ''}${recipe.koekken ? ' · ' : ''}${recipe.minutter} minutter`),
       // 4150: på 390 px ruller tabellen inde i sin egen kasse, så gram aldrig knækker over flere linjer.
-      h('div', { style: { overflowX: 'auto', marginTop: 8 } }, h('table', { 'aria-label': 'Gram pr. person', style: { borderCollapse: 'collapse', width: '100%', fontSize: '0.95em' } },
+      h('div', { style: { overflowX: 'auto', marginTop: 8 } }, h('table', { 'aria-label': 'Gram pr. person', style: { borderCollapse: 'collapse', minWidth: '100%', fontSize: '0.95em', whiteSpace: 'nowrap' } },
         h('thead', null, h('tr', null, h('th', { style: { textAlign: 'left', padding: '4px 6px' } }, 'Vare'), ...portioner.portioner.map(p => h('th', { key: p.key, style: { textAlign: 'right', padding: '4px 6px' } }, p.navn)), h('th', { style: { textAlign: 'right', padding: '4px 6px' } }, 'I alt'))),
         h('tbody', null, ...portioner.samlet.map((s, i) => h('tr', { key: s.foodId, style: { borderTop: '1px solid #414139' } },
           h('td', { style: { padding: '4px 6px' } }, s.name), ...portioner.portioner.map(p => h('td', { key: p.key, style: tal }, `${p.items[i]?.grams ?? 0} g`)),
