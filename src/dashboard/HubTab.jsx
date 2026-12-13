@@ -8,7 +8,6 @@ import { readinessSignal, s } from '../dashboardShared.js'
 import { HUB_SECTIONS } from './hubSektioner.jsx'
 import { supabase } from '../supabase.js'
 import { useEffect, useState } from 'react'
-import { hentPasKlaret, pasKlaretKort } from './pasKlaret4011.mjs'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -26,11 +25,12 @@ export default function HubTab({ coachRyd = false,
   useEffect(() => {
     if (pasKlaret !== undefined) return undefined
     let ignore = false
-    hentPasKlaret({ client: supabase, athleteId: a.id }).then(tal => { if (!ignore) setLaest({ id: a.id, tal }) })
+    import('./pasKlaret4011.mjs').then(m => m.hentPasKlaret({ client: supabase, athleteId: a.id })).then(tal => { if (!ignore) setLaest({ id: a.id, tal }) }, () => {})
     return () => { ignore = true }
   }, [a.id, pasKlaret])
   const pasTal = pasKlaret !== undefined ? pasKlaret : laest.id === a.id ? laest.tal : null
-  const pasKort = pasKlaretKort(pasTal, plannedPas)
+  const pasKort = pasTal ? { value: `${pasTal.klaret} af ${pasTal.total}`, sub: `Påbegyndt ${pasTal.paabegyndt} · ${pasTal.saet} sæt` }
+    : { value: plannedPas != null ? `– af ${plannedPas}` : '–', sub: 'henter pas' }
               const todayStr = calendarDay()
               const todayR = coachTabState(athleteReadiness, a.id, coachTabCleanup) !== 'ready' ? null : athleteReadiness.find(r => r.logged_date === todayStr)
               const sig = todayR && todayR.readiness_score != null ? readinessSignal(todayR.readiness_score) : null

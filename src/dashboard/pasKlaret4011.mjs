@@ -12,11 +12,6 @@ export function pasKlaretTal({ week, exerciseLogs, athleteId, now } = {}) {
   return { klaret, total: uge.sessions.length, paabegyndt, saet }
 }
 
-export function pasKlaretKort(tal, plannedPas = null) {
-  if (!tal) return { value: plannedPas != null ? `– af ${plannedPas}` : '–', sub: 'henter pas' }
-  return { value: `${tal.klaret} af ${tal.total}`, sub: `Påbegyndt ${tal.paabegyndt} · ${tal.saet} sæt` }
-}
-
 // Let læsning af atletens aktuelle uge og dens sæt; null ved fejl eller manglende uge.
 export async function hentPasKlaret({ client, athleteId, now = new Date() }) {
   const today = calendarDay(now)

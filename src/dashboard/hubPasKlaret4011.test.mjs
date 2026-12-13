@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pasKlaretTal, pasKlaretKort } from './pasKlaret4011.mjs'
+import { pasKlaretTal } from './pasKlaret4011.mjs'
 import { installCoachTabsFixture, expand, text, baseProps } from './coachTabsFixture.mjs'
 
 installCoachTabsFixture()
@@ -13,27 +13,25 @@ const now = '2026-12-09T10:00:00Z'
 const log = (exercise_id, set_number) => ({ exercise_id, set_number, athlete_id: 'syn-a', skipped: false, reps_completed: 5, weight: 60, logged_at: '2026-12-08T09:00:00Z', note: null })
 const tal = logs => pasKlaretTal({ week, exerciseLogs: logs, athleteId: 'syn-a', now })
 
+const vis = pasKlaret => text(expand(HubTab(baseProps({ weeklyActivity: { 'synthetic-a': { sessions: 1, sets: 1 } }, plannedPas: 1, pasKlaret }))))
+
 test('1 af 4 sæt giver Pas klaret 0 af 1 og Påbegyndt 1', () => {
-  const kort = pasKlaretKort(tal([log('e1', 1)]))
-  assert.equal(kort.value, '0 af 1')
-  assert.match(kort.sub, /Påbegyndt 1 · 1 sæt/)
+  const kort = vis(tal([log('e1', 1)]))
+  assert.match(kort, /Pas klaret/); assert.match(kort, /0 af 1/); assert.match(kort, /Påbegyndt 1 · 1 sæt/)
 })
 
 test('4 af 4 sæt giver Pas klaret 1 af 1', () => {
-  const kort = pasKlaretKort(tal([log('e1', 1), log('e1', 2), log('e2', 1), log('e2', 2)]))
-  assert.equal(kort.value, '1 af 1')
-  assert.match(kort.sub, /Påbegyndt 1 · 4 sæt/)
+  const kort = vis(tal([log('e1', 1), log('e1', 2), log('e2', 1), log('e2', 2)]))
+  assert.match(kort, /1 af 1/); assert.match(kort, /Påbegyndt 1 · 4 sæt/)
 })
 
-test('intet logget giver 0 af 1 og Påbegyndt 0, manglende data giver ingen opfundne tal', () => {
-  assert.equal(pasKlaretKort(tal([])).value, '0 af 1')
-  assert.match(pasKlaretKort(tal([])).sub, /Påbegyndt 0 · 0 sæt/)
+test('intet logget giver 0 af 1, manglende data giver ingen opfundne tal', () => {
+  assert.match(vis(tal([])), /0 af 1/); assert.match(vis(tal([])), /Påbegyndt 0 · 0 sæt/)
   assert.equal(tal(undefined), null)
-  assert.doesNotMatch(pasKlaretKort(null, 1).value, /^\d+ af/)
+  assert.doesNotMatch(vis(null), /Påbegyndt|\d+ af 1/)
 })
 
 test('coachens Hjem-kort viser Pas klaret og Påbegyndt, ikke Træninger denne uge', () => {
-  const vis = pasKlaret => text(expand(HubTab(baseProps({ weeklyActivity: { 'synthetic-a': { sessions: 1, sets: 1 } }, plannedPas: 1, pasKlaret }))))
   const en = vis(tal([log('e1', 1)]))
   assert.match(en, /Pas klaret/); assert.match(en, /0 af 1/); assert.match(en, /Påbegyndt 1 · 1 sæt/)
   assert.doesNotMatch(en, /Træninger denne uge|1 af 1/)
