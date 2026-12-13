@@ -52,7 +52,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
     style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600, boxShadow: 'inset 4px 0 0 #f2c14e' } : undefined },
   h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date), iDag(r) && h('span', { style: { display: 'block', fontSize: 12, fontWeight: 700, color: '#f2c14e' } }, 'I dag')),
   ...typer.map(t => h('td', { key: t.id, style: { padding: '2px 4px', verticalAlign: 'top' } }, celle(r, t))))
-  return h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: card },
+  return h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
     h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
     !bred && h('div', { role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
       ...TYPER.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': fane === t.id,
