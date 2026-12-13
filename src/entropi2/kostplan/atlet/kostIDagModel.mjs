@@ -43,9 +43,10 @@ export function manglerLinje(snapshot, pending = [], koe = []) {
   const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
     .filter(([maal]) => maal)
   if (!dele.length) return null
-  const mangler = dele.map(([maal, nu, enhed]) => [Math.round((maal - nu) * 10) / 10, enhed]).filter(([rest]) => rest > 0)
+  // 4001: resten regnes på de samme hele tal som statuslinjen. Står der "2.285 af 2.285 kcal", må der ikke stå "1 kcal mangler" lige under.
+  const mangler = dele.map(([maal, nu, enhed]) => [Math.round(maal) - Math.round(nu), enhed]).filter(([rest]) => rest > 0)
   if (!mangler.length) return dele.length === 2 ? 'Dagens kcal og protein er nået.' : `Dagens ${dele[0][2] === 'kcal' ? 'kcal' : 'protein'} er nået.`
-  return `${mangler.map(([rest, enhed]) => `${hele(Math.max(1, rest))} ${enhed}`).join(' og ')} mangler.`
+  return `${mangler.map(([rest, enhed]) => `${hele(rest)} ${enhed}`).join(' og ')} mangler.`
 }
 
 // 2739: ét mål. Dagens plan er målet i statuslinjen, så der står ikke længere et andet profilmål under tallene.
@@ -141,6 +142,16 @@ export function spistIgenMedPlannavn(meal, aabne) {
 
 // 2387: en logget række under et planmåltids navn, hvis kcal eller protein ligger uden for 10 % af planmåltidet, er andre retter end planen.
 export const andreRetterEndPlan = (row, meal) => !!meal?.values && (!inden10(Number(row?.kcal), Number(meal.values.kcal)) || !inden10(Number(row?.protein), Number(meal.values.protein)))
+// 4001: samme retter i en anden mængde. Rettes portionen på én telefon, ser en anden telefon kun rækken (uden kvittering);
+// er kcal og protein skaleret ens mod planmåltidet, er det planens mad i en anden mængde, ikke andre retter.
+export const andenMaengdeAfPlan = (row, meal) => {
+  const kcal = Number(row?.kcal), protein = Number(row?.protein), planKcal = Number(meal?.values?.kcal), planProtein = Number(meal?.values?.protein)
+  if (![kcal, protein, planKcal, planProtein].every(v => Number.isFinite(v) && v > 0)) return false
+  const rk = kcal / planKcal, rp = protein / planProtein
+  return Math.abs(rk - rp) <= 0.06 * Math.max(rk, rp)
+}
+// 4001: "tryk på navnet for at rette mængden" kun når mindst én af de viste rækker kan rettes.
+export const kanRetteNogen = (listen, redigerbare) => (listen ?? []).some(row => redigerbare?.has?.(row?.id))
 export function iGaarAndreRetter(iGaar, planMeals) {
   const meals = new Map((planMeals ?? []).map(meal => [String(meal.name ?? '').trim(), meal]))
   return iGaarMedPlannavne(iGaar, [...meals.keys()]).some(row => meals.has(String(row.meal ?? '').trim()) && andreRetterEndPlan(row, meals.get(String(row.meal ?? '').trim())))

@@ -76,8 +76,9 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
           h('summary', { style: { ...control, cursor: 'pointer' } }, 'Om listen: dage, versioner og måltider'),
           h('p', null, vaelgDage),
           h('p', null, 'Alle valgte datoer er læst fra godkendte versioner. Listen angiver grambehov, ikke dokumenteret næringsdækning.'),
+          // 4001: danskDato ender på punktum; "dec.. Måltider" må ikke opstå.
           ...s.result.days.map(d => h('p', { key: d.date },
-            `${danskDato(d.date)}: version ${d.versionNumber} (${d.versionId}), gældende fra ${danskDato(d.effectiveFrom)}. Måltider: ${d.mealNames.join(', ')}.`)),
+            `${danskDato(d.date)}: version ${d.versionNumber} (${d.versionId}), gældende fra ${datoListe([d.effectiveFrom])}. Måltider: ${d.mealNames.join(', ')}.`)),
           h('p', null, 'Købt-markeringer er kun lokale i denne browser på denne enhed. De registrerer ikke spist mad, bekræfter ikke lager, reducerer ikke grambehov og synkroniseres ikke til coachen.'),
           s.purchases.persistent && h('p', { role: 'status' }, 'Markeringer gemmes lokalt ved ændring. Kopiering medtager altid hele bruttolisten.'),
           // Ordre 2380: forklaringen til Kopiér-knapperne ligger her, så knapperne står øverst uden tekst imellem.

@@ -41,11 +41,17 @@ export function feedbackLinje({ totals, targets } = {}, { udenEnergi = false } =
 // 3956: planens egen ugelængde (højst 7) afløser de faste 4, når planen kendes.
 export const maalForPlan = planDage => Number.isInteger(planDage) && planDage > 0 ? Math.min(planDage, 7) : KOSTDAGE_MAAL
 
+// 4001: dage tilbage i kalenderugen, i dag medregnet (mandag 7, søndag 1).
+const dageTilbage = date => { const time = calendarTime(date); return time === null ? 7 : 7 - (new Date(time).getUTCDay() + 6) % 7 }
+
 export function ugeLinje(dage, date, maal = KOSTDAGE_MAAL) {
   const count = dage.length, today = dage.includes(date)
   if (count >= maal) return `Ugens mål er nået: ${count} kostdage.`
   const rest = maal - count
-  return `${count} af ${maal} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
+  const hoved = `${count} af ${maal} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'}`
+  // 4001: en søndag med 0 af 7 kan ikke nå "7 dage mere"; så siges det, i stedet for et tal, der ikke passer.
+  if (rest > dageTilbage(date) - (today ? 1 : 0)) return `${hoved} Ugen slutter søndag, og målet starter forfra mandag.`
+  return `${hoved} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
 }
 
 // 3968: en godkendt plan, der endnu ikke er startet, har ingen måltider i dag og giver derfor ikke planDage.

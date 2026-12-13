@@ -19,7 +19,8 @@ export default function MealRecipe({ meal, onSpistOpskrift, disabled }) {
       'data-spist-opskrift': recipe.id, 'aria-label': `${meal.name}: spist som opskriften`, onClick: onSpistOpskrift },
       `Spist som opskriften (${number(meal.planGrams)} g)`),
     h('h3', null, recipe.name),
-    h('p', null, `${recipe.minutter} minutter · 1 portion (din egen)`),
+    // 4001: "1 minut", ikke "1 minutter".
+    h('p', null, `${recipe.minutter} ${recipe.minutter === 1 ? 'minut' : 'minutter'} · 1 portion (din egen)`),
     h('h4', null, 'Ingredienser i din portion'),
     h('ul', { style: { paddingInlineStart: '1.25rem' } },
       ...meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${number(food.grams)} g`))),

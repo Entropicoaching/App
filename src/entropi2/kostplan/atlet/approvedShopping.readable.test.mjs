@@ -103,7 +103,7 @@ test('27 actual StrictMode groceries: readable native disclosures, full evidence
   assert.match(basis.children[0].textContent, /Om listen: dage, versioner og måltider/)
   assert.doesNotMatch(visibleText(shop(r.host)), /public\/catalog|abcdef0123456789|10000000-0000|Fødevare-id:|Kilde:/)
   for (const d of gross.days) assert.ok(basis.textContent.includes(
-    `${danskDato(d.date)}: version ${d.versionNumber} (${d.versionId}), gældende fra ${danskDato(d.effectiveFrom)}. Måltider: ${d.mealNames.join(', ')}.`))
+    `${danskDato(d.date)}: version ${d.versionNumber} (${d.versionId}), gældende fra ${danskDato(d.effectiveFrom).replace(/[.]$/, '')}. Måltider: ${d.mealNames.join(', ')}.`))
   for (const [i, item] of gross.items.entries()) {
     const row = list(r.host).children[i], toggle = marks(r.host)[i], source = all(alleKilder, 'li')[i]
     assert.equal(all(toggle, 'details, summary, button, input').length, 0)

@@ -43,7 +43,8 @@ test('3983: plan der starter i morgen giver 0 af 7 kostdage i kostvanekortet og 
   assert.ok(r.linje, 'Kost i dag har læst den kommende plan')
   assert.equal(r.linje.getAttribute('data-kost-ny-plan'), plus(1))
   assert.match(r.tekst, /0 af 7 kostdage i denne uge/)
-  assert.match(r.tekst, /7 dage mere til ugens mål/)
+  // 4001: fixturens dag er en torsdag, så 7 dage kan ikke nås i denne uge; så siges det i stedet for "7 dage mere".
+  assert.match(r.tekst, /Ugen slutter søndag, og målet starter forfra mandag/)
   assert.doesNotMatch(r.tekst, /af 4 kostdage/)
   assert.equal(r.reads.filter(table => table === 'kostplan_v1_plans').length, 1, 'ingen ekstra læsning af næste plan')
 })

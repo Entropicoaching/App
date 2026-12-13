@@ -4,7 +4,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { koeTael, statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -467,9 +467,13 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         } }, `Alt som planlagt (${open.length})`)),
     loggedeAlt.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `Logget: ${loggedeAlt.map(meal => meal.name).join(', ')}`),
     // 2387: planmåltider, der er logget som andre retter end planen, beholder planens linje med varer.
-    ...loggedeAlt.filter(meal => (log.logs ?? []).some(row => String(row.meal ?? '').trim() === String(meal.name ?? '').trim() && andreRetterEndPlan(row, meal)))
-      .map(meal => h('p', { key: 'andre-' + meal.id, 'data-kost-andre-retter': meal.id, style: { margin: '4px 0 0', opacity: 0.85 } },
-        `${meal.name}: logget som andre retter end planen. Planen: ${planVarerLinje(meal) ?? fmt(meal.values.kcal) + ' kcal'}`)),
+    ...loggedeAlt.map(meal => [meal, (log.logs ?? []).find(row => String(row.meal ?? '').trim() === String(meal.name ?? '').trim() && andreRetterEndPlan(row, meal))])
+      .filter(([, row]) => row)
+      // 4001: en rettet portion (samme mad, skaleret ens) står som anden mængde, ikke som andre retter.
+      .map(([meal, row]) => h('p', { key: 'andre-' + meal.id, 'data-kost-andre-retter': meal.id, 'data-kost-anden-maengde': andenMaengdeAfPlan(row, meal) ? '' : undefined, style: { margin: '4px 0 0', opacity: 0.85 } },
+        andenMaengdeAfPlan(row, meal)
+          ? `${meal.name}: logget med en anden mængde end planen (${fmt(row.kcal)} af ${fmt(meal.values.kcal)} kcal).`
+          : `${meal.name}: logget som andre retter end planen. Planen: ${planVarerLinje(meal) ?? fmt(meal.values.kcal) + ' kcal'}`)),
     eaten.length > 0 && !kanRettePlan && h('p', { style: { margin: '8px 0 0' } }, `Spist: ${eaten.map(meal => meal.name).join(', ')}`),
     // 1924: tryk på et spist planmåltid åbner mængden udfyldt; Gem retter samme række.
     eaten.length > 0 && kanRettePlan && h('div', { style: row },
@@ -550,7 +554,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
 
     // 1923: tryk på et logget måltid åbner mængden udfyldt; Gem retter samme række.
     // 1940: samme række har Fjern (1936, Fortryd i beskeden); ingen bekræftelsesdialog.
-    listen.length > 0 && h('p', { style: label }, logget.length > 0 ? 'Logget i dag · tryk på navnet for at rette mængden' : 'Logget i dag'),
+    listen.length > 0 && h('p', { style: label }, kanRetteNogen(listen, redigerbare) ? 'Logget i dag · tryk på navnet for at rette mængden' : 'Logget i dag'),
     listen.length > 0 && h('ul', { style: { listStyle: 'none', margin: '8px 0 0', padding: 0 } },
       ...listen.map(raekke => {
         const navn = String(raekke.meal ?? '').trim(), item = logget.find(x => x.id === raekke.id)

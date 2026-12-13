@@ -24,8 +24,10 @@ test('3818 kø: rækker for i dag tæller med, en række kostloggen har tælles 
   assert.match(manglerLinje(s, [], koe), /^1\.200 kcal og 116 g protein mangler\.$/)
 })
 
-test('3818 afrunding: 176 af 176,4 g er ikke "nået", og 3 x 10,4 g giver ikke "1 g mangler"', () => {
-  assert.match(manglerLinje(snap(2000, 176)), /^1 g protein mangler\.$/)
+test('3818/4001 afrunding: 176 af 176,4 g er "nået" som i statuslinjen, og 3 x 10,4 g giver ikke "1 g mangler"', () => {
+  // 4001: statuslinjen viser "176 af 176 g"; så må kortet ikke sige "1 g mangler" lige under.
+  assert.match(manglerLinje(snap(2000, 176)), /nået/)
+  assert.match(manglerLinje(snap(2000, 175.4)), /^1 g protein mangler\.$/)
   assert.match(manglerLinje(snap(2000, 176.4)), /nået/)
   assert.match(manglerLinje(snap(1990, 3 * 10.4, { targets: { kcal: 2000, protein: 31.2 } })), /^10 kcal mangler\.$/)
 })
