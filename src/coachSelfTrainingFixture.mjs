@@ -38,6 +38,7 @@ export const supabase = {
         if (table === 'profiles' && fixture.pauseRole) await fixture.pauseRole
         fixture.calls.push({ table, op, body, filters: [...filters] })
         if (table === 'athletes' && fixture.athleteRead) return await fixture.athleteRead()
+        if (table === 'profiles' && fixture.profilesError) return { data: null, error: { message: 'Failed to fetch' } }
         if (table === 'profiles') return { data: { role: fixture.role }, error: null }
         if (fixture.returnAthlete && table === 'athletes') return { data: fixture.snapshots['AthleteView.jsx'].athlete, error: null }
         if (fixture.returnAthlete && table === 'weeks') return { data: [week], error: null }
@@ -97,7 +98,7 @@ const actualHostImports = new Set([
   './athlete/saetSkrivning.js', './athlete/laesninger.js', './athlete/beskederOgVaegt.jsx', './athlete/kostHandlinger.js',
   './athlete/kostValg.mjs', './athlete/enkelPrototype.mjs', './entropi2/athleteEntry.mjs', './entropi2/home/homeProgramRead.mjs',
   './entropi2/profile/ProfilePage.mjs', './entropi2/conversation/Conversation.mjs', './entropi2/Entropi2Kost.mjs',
-  './opvarmStige.mjs', './hviledageListe.mjs', './rel1030.mjs', './release3TestFlags.mjs', './e2eTestFlags.mjs',
+  './opvarmStige.mjs', './hviledageListe.mjs', './rel1030.mjs', './release3TestFlags.mjs', './e2eTestFlags.mjs', './offlineSession.js',
 ])
 export async function load() {
   const sourceFor = url => readFileSync(new URL(url), 'utf8')
