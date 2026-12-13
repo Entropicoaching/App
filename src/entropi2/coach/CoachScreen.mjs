@@ -124,10 +124,10 @@ function ClockedCoach(props) {
   const kostKlienter = useKostKlienter({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
   const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
-  // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (tidspunktet gemmes i browseren).
+  // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (ordre 4107: i tabellen, når den findes, ellers i browseren).
   const { set: sidenSidst, forklaring: sidstTekst } = useSidenSidst({ client: props.notesClient, coachId, athleteIds: props.readContext?.athleteIds })
-  // Ordre 3929: coachens opfølgning (kun i browseren, slukkes med ?coachFollowUp=0).
-  const foelgOp = useFoelgOp({ coachId, ...(props.coachFollowUpE2 !== undefined ? { enabled: props.coachFollowUpE2 } : {}) })
+  // Ordre 3929: coachens opfølgning (slukkes med ?coachFollowUp=0). Ordre 4107: i coach_foelg_op_v1, når tabellen findes.
+  const foelgOp = useFoelgOp({ coachId, client: props.notesClient, ...(props.coachFollowUpE2 !== undefined ? { enabled: props.coachFollowUpE2 } : {}) })
   const roster = u3 ? adaptCoachState(props, props.today ?? now) : null
   const attention = useCoachAttention({ enabled: u3 && roster.rosterReady && roster.athletes.length > 0,
     client: props.notesClient, athleteIds: roster ? roster.athletes.map(a => a.id) : [], day: roster?.day })
