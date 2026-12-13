@@ -31,18 +31,18 @@ test('React: coach sends timed feedback and athlete sees lift/date/time without 
     assert.equal(writes.length, 0)
     await act(async () => { ref.current.draft('Hold brystet oppe.') })
     const select = find(f.host, 'select')[0]
-    assert.equal(select.children[2].textContent, 'Squat-video 2. nov.')
+    assert.equal(select.children[2].textContent, 'Squat · 2. nov. kl. 09.00')
     select.value = 'synthetic-selected'
     find(f.host, 'input').find(n => n.attributes['aria-label'] === 'Tidspunkt i sekunder').value = '3.5'
     await act(async () => { await find(f.host, 'button').find(n => n.textContent === 'Send tidsfeedback').click() })
     assert.equal(writes.length, 1)
-    assert.equal(writes[0].content, 'Squat-video 2. nov. ved 3,5 s\nHold brystet oppe.\nVideo-id: synthetic-selected')
+    assert.equal(writes[0].content, 'Squat · 2. nov. kl. 09.00 ved 3,5 s\nHold brystet oppe.\nVideo-id: synthetic-selected')
     assert.equal(writes[0].category, 'teknik')
     assert.doesNotMatch(f.host.textContent, /Video-id:|synthetic-selected|synthetic-first/)
     await act(async () => root.render(createElement(Conversation,
       { enabled: true, createController: controllerFor('athlete'), controllerRef: ref })))
     let item = row(f.host, 'message:synthetic-message')
-    const expected = 'Squat-video 2. nov. ved 3,5 s\nHold brystet oppe.'
+    const expected = 'Squat · 2. nov. kl. 09.00 ved 3,5 s\nHold brystet oppe.'
     assert.equal(item.children[2].textContent, expected)
     await act(async () => { await item.children[0].click() })
     item = row(f.host, 'message:synthetic-message')
