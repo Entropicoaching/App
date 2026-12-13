@@ -48,7 +48,8 @@ test('modproeve: imported modal renders both layouts and all statuses with same 
     const off = modal(status, false, mobile).tree, on = modal(status, true, mobile).tree
     const controls = tree => nodes(tree).filter(n => ['button', 'textarea', 'input'].includes(n.type)).map(n => [n.type, n.props.disabled, n.type === 'button' ? text(n) : n.props.type])
     assert.deepEqual(controls(on), controls(off))
-    assert.equal(nodes(off).filter(n => n.type === 'details').length, 0)
+    // Ordre 3991: også standardlayoutet folder målingen bag Vis analyse.
+    assert.equal(nodes(off).filter(n => n.type === 'details').length, 1)
     assert.equal(nodes(on).filter(n => n.type === 'details').length, 1)
     assert.equal(nodes(on).find(n => n.type === 'details').props.open, undefined)
     assert.match(text(on), /<img src=x>/)

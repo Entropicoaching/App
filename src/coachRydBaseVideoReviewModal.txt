@@ -156,6 +156,14 @@ export default function VideoReviewModal({
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
                 {feedbackEditable ? (
                   <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.55rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
+                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
+                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating ? 'Sender…' : 'Send til atleten'}</button>
+                      </span>
+                    </div>
                     {feedbackEditorFields.map(([key, label]) => (
                       <label key={key} style={{ display: 'grid', gap: '0.3rem' }}>
                         <span style={s.fieldLabel}>{label}</span>
@@ -199,14 +207,6 @@ export default function VideoReviewModal({
                       {feedbackQuality.blockers.length > 1 && <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{feedbackQuality.blockers.slice(1).join(' · ')}</div>}
                     </div>
                     {videoAnalysisCloseWarning && <div style={{ border: '1px solid rgba(200,146,58,0.28)', background: 'rgba(200,146,58,0.065)', color: '#c9b58f', padding: '0.55rem 0.65rem', fontSize: '0.62rem', lineHeight: 1.45 }}>Du har ændringer, der ikke er gemt. Tryk Gem feedback eller Fortryd ændringer, før du lukker.</div>}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
-                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
-                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating ? 'Sender…' : 'Send til atleten'}</button>
-                      </span>
-                    </div>
                   </div>
                 ) : athleteFeedbackSections.length > 0 ? (
                   <div style={{ display: 'grid', gap: '0.65rem', marginTop: '0.55rem' }}>

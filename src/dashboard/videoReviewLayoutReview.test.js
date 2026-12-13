@@ -34,8 +34,10 @@ test('Modproeve: begge layouts genbruger samme editor, callbacks og maalegrundla
   const parts = { feedback: editor, actions: action, measurement, conclusion: videoReviewConclusion({ status: 'shared', focus: 'Ro i bunden' }) }
   const before = renderVideoReviewLayout(h, fragment, parts, false)
   const after = renderVideoReviewLayout(h, fragment, parts, true)
-  assert.equal(before.children[4], after.children[2])
-  assert.equal(before.children[5], after.children[3])
+  // Ordre 3991: begge layouts har svar og handling foerst, og maalingen bag foldet.
+  assert.equal(before.children[1], after.children[2])
+  assert.equal(before.children[2], after.children[3])
+  assert.equal(before.children[3].children[1], measurement)
   assert.equal(after.children[4].children[1], measurement)
   assert.equal(edits + closes, 0)
   after.children[2].props.onChange()

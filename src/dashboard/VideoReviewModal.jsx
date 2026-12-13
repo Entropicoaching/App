@@ -35,6 +35,16 @@ const useLukEfterDeling = React.useEffect && React.useRef ? (review, luk) => {
   }, [review]) // eslint-disable-line react-hooks/exhaustive-deps -- luk må ikke genstarte effekten
 } : () => {}
 
+// Ordre 3991: null = ikke åbnet fra tråden (knappen skjules), ellers om der findes et næste klip.
+// Uden hooks (de pinnede prøvetræer forbyder dem): modulet hentes første gang og er klar ved næste gengivelse, fx når coachen skriver svaret.
+let gemOgNaesteModul = null
+const harNaesteKlip = athleteId => {
+  if (!gemOgNaesteModul) { import('../entropi2/coach/gemOgNaeste.mjs').then(m => { gemOgNaesteModul = m }).catch(() => {}); return null }
+  // De hermetiske prøveharnesser kan svare med en stub uden disse navne.
+  if (typeof gemOgNaesteModul.gemOgNaesteVideoKlar !== 'function' || typeof gemOgNaesteModul.harNaesteVideo !== 'function') return null
+  return gemOgNaesteModul.gemOgNaesteVideoKlar(athleteId) ? gemOgNaesteModul.harNaesteVideo(athleteId) : null
+}
+
 export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
   closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
   saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
@@ -87,6 +97,9 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const feedbackQualityColor = ({ strong: '#6cba6c', review: '#c8923a', blocked: '#cf6b4e' })[feedbackQuality.level]
         const baselineImpact = videoCoachBaselineReviewImpact(videoBaselines, videoAnalyses, analysis)
         const updating = videoAnalysisUpdatingId === analysis.id
+        // Ordre 3991: Gem og næste er slået fra, når tråden ikke har et næste klip (gemOgNaeste.mjs hentes først her, jf. u8d).
+        const harNaeste = harNaesteKlip(analysis.athlete_id)
+        const gemOgNaesteSynlig = saveNextAvailable || harNaeste !== null
         const kvalitetsflag = Array.isArray(analysis.quality_flags)
           ? [...new Set(analysis.quality_flags.filter(flag => typeof flag === 'string' && Object.hasOwn(KVALITETSFLAG, flag)))] : []
         const measurement = (
@@ -190,6 +203,18 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
           if (ok && analysis.athlete_id) import('../entropi2/coach/gemOgNaeste.mjs').then(m => m.efterVideoSvar(analysis.athlete_id)).catch(() => {})
           return ok
         }
+        const svarRaekke = (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
+                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
+                        {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
+                        {gemOgNaesteSynlig && <button type="button" disabled={sendBlocked || !(saveNextAvailable || harNaeste)} onClick={sendToAthlete} title={saveNextAvailable || harNaeste ? undefined : 'Der er ikke flere klip at gå videre til'} style={{ ...s.btnGhost, minHeight: 44, opacity: sendBlocked || !(saveNextAvailable || harNaeste) ? 0.5 : 1 }}>Gem og næste</button>}
+                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating || saveNextBusy ? 'Sender…' : 'Send til atleten'}</button>
+                      </span>
+                    </div>
+        )
         const feedback = (
               <div style={{ marginTop: '0.9rem', border: '1px solid rgba(103,223,245,0.18)', background: 'rgba(103,223,245,0.035)', padding: '0.75rem 0.8rem' }}>
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
@@ -210,6 +235,7 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                         </div>
                       )
                     })()}
+                    {svarRaekke}
                     {typeof openTalesvar === 'function' && analysis.athlete_id === selectedAthlete?.id && (
                       // Ordre 2764: valg nummer to efter skrift. Coachen spiller, fryser, tegner og taler oven på atletens egen video.
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
@@ -279,15 +305,6 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                       {feedbackQuality.blockers.length > 1 && <div style={{ color: '#8f8b82', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', lineHeight: 1.45, marginTop: '0.25rem' }}>{feedbackQuality.blockers.slice(1).join(' · ')}</div>}
                     </div>
                     {videoAnalysisCloseWarning && <div style={{ border: '1px solid rgba(200,146,58,0.28)', background: 'rgba(200,146,58,0.065)', color: '#c9b58f', padding: '0.55rem 0.65rem', fontSize: '0.62rem', lineHeight: 1.45 }}>Du har ændringer, der ikke er gemt. Tryk Gem feedback eller Fortryd ændringer, før du lukker.</div>}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
-                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
-                        {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
-                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating || saveNextBusy ? 'Sender…' : 'Send til atleten'}</button>
-                      </span>
-                    </div>
                   </div>
                 ) : athleteFeedbackSections.length > 0 ? (
                   <div style={{ display: 'grid', gap: '0.65rem', marginTop: '0.55rem' }}>
