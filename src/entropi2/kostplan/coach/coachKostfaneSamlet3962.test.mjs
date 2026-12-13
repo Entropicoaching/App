@@ -37,7 +37,7 @@ test('sendt uge: status vises, Set udebliver naar kostplan_v1_seen ikke findes, 
   assert.match(html, /Ugens kostplan/)
   assert.match(html, /data-status="sendt"/)
   assert.match(html, /Sendt 13\. dec\./)
-  assert.doesNotMatch(html, /data-seen|Læst af atleten|<button/)
+  assert.doesNotMatch(html, /data-seen|Læst|Ikke læst endnu|<button/)
 })
 
 test('Set vises, naar atleten har set ugen', async () => {
@@ -46,7 +46,7 @@ test('Set vises, naar atleten har set ugen', async () => {
   const client = { from: table => kæde(table === 'kostplan_v1_seen' ? seen : fuld[table] ?? []) }
   const week = await readClaudeWeek({ client, athlete, today: D })
   assert.equal(week.seen, 'set')
-  assert.match(renderToStaticMarkup(kostFaneUgeView(week)), /Læst af atleten 14\. dec\./)
+  assert.match(renderToStaticMarkup(kostFaneUgeView(week)), /Læst 14\. dec\./)
 })
 
 test('kostloggen laeses kun for atleten og de seneste 7 dage; fejl giver ingen log', async () => {

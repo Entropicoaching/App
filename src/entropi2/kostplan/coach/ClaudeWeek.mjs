@@ -3,6 +3,7 @@ import { copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaud
 import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
+import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -22,9 +23,9 @@ export function statusText(week) {
 }
 
 export function seenText(week) {
-  if (week.seen === 'set') return `Læst af atleten ${kortDato(week.seenOn)}`
-  if (week.seen === 'delvist') return `Delvist læst af atleten (${week.seenDays} af 7 dage)`
-  if (week.seen === 'ikke') return 'Ikke læst af atleten endnu'
+  if (week.seen === 'set') return `${LAEST} ${kortDato(week.seenOn)}`
+  if (week.seen === 'delvist') return `${IKKE_LAEST} (${week.seenDays} af 7 dage læst)`
+  if (week.seen === 'ikke') return IKKE_LAEST
   return null
 }
 
