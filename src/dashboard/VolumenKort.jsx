@@ -100,7 +100,7 @@ function DenneUgePlanlagtModGennemfoert({ gennemfoertUge, planlagtUge }) {
   return (
     <div style={{ marginBottom: '1.25rem', paddingBottom: '1.25rem', borderBottom: '1px solid rgba(237,234,226,0.07)' }}>
       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>
-        Denne uge: gennemført / planlagt
+        Gennemført mod planlagt, denne uge (sæt)
       </div>
       {grupperMedData.length === 0 ? (
         <div style={{ fontSize: '0.78rem', color: '#4a4844', fontStyle: 'italic' }}>Ingen sæt gennemført eller planlagt denne uge endnu.</div>
@@ -190,6 +190,9 @@ export default function VolumenKort({ athleteLogs, weeks, coachId, coachTabClean
         </div>
       ) : (
         <>
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.5rem' }}>
+            Gennemførte sæt pr. uge: direkte / i alt
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead>
@@ -204,7 +207,7 @@ export default function VolumenKort({ athleteLogs, weeks, coachId, coachTabClean
                     <td style={labelCellStyle}>{MUSKELGRUPPER[g]}</td>
                     {uger.map(u => {
                       const tal = u.grupper[g] || { direkte: 0, ialt: 0 }
-                      return <td key={u.uge} style={cellStyle}>{tal.direkte}/{tal.ialt}</td>
+                      return <td key={u.uge} style={cellStyle}>{tal.direkte} direkte · {tal.ialt} i alt</td>
                     })}
                   </tr>
                 ))}
@@ -218,7 +221,7 @@ export default function VolumenKort({ athleteLogs, weeks, coachId, coachTabClean
             </table>
           </div>
           <div style={{ fontSize: '0.56rem', color: '#4a4844', marginTop: '0.85rem', lineHeight: 1.5 }}>
-            Hver celle: direkte sæt / i alt (vægtet efter hvad øvelsen belaster). Nyeste uge til venstre.
+            Planlagt er sæt, programmet har lagt i ugen; i alt er de gennemførte sæt inklusive medbelastning (vægtet efter hvad øvelsen belaster), så de to tal kan være forskellige. Nyeste uge til venstre.
           </div>
           {grupperMedDataGraf.length > 0 && (
             <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(237,234,226,0.07)' }}>
@@ -236,7 +239,7 @@ export default function VolumenKort({ athleteLogs, weeks, coachId, coachTabClean
           {grupperMedDataForloeb.length > 0 && (
             <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(237,234,226,0.07)' }}>
               <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.56rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#7a7770', marginBottom: '0.9rem' }}>
-                Planlagt mod gennemført, hele forløbet
+                Planlagt mod gennemført pr. uge
               </div>
               <VolumenGrafForloeb uger={planlagtForloeb.uger} grupper={grupperMedDataForloeb} />
               <div style={{ fontSize: '0.56rem', color: '#4a4844', marginTop: '0.9rem', lineHeight: 1.5 }}>
