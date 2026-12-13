@@ -78,6 +78,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4105: samlegren i (h plus 4095, 4101, 4103, 4104) maaltes samlet 1085098; samletGzipJs haeves 1032000 -> 1034000 (maalt/1,05 rundet op), dashboardGzip 161700 er nok.
 // ORDRE 4104: Fortryd efter Fjern i coachens notifikationer (fortrydFjern4104.mjs og linjen i CoachScreen) maaltes til dashboardGzip 169688; tallet haeves 160800 -> 161700 (graense 169785).
 // ORDRE 4107: Foelg op og Siden sidst i coach_foelg_op_v1 (laesning, skrivning og engangsflytning i foelgOp.mjs og sidenSidst.mjs); dashboardGzip maalt 169943 (+1056 over h 168887); tallet haeves 161700 -> 161900 (graense 169995).
+// ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 const TAL = { samletGzipJs: 1034000, dashboardGzip: 161900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

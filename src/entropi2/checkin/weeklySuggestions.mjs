@@ -13,7 +13,8 @@ export function loadSuggestedDraft(athleteId, weekStart, storage) {
   // An unreadable current draft must never be replaced by a historical guess.
   const last = current.status === 'unavailable' ? null
     : loadDraft(previousDraftKey(athleteId, weekStart), storage)
-  const previous = last?.status === 'saved' ? last.draft : null
+  // Ordre 4156: sidste uges vægt er ikke et forslag til i dag; den ville blive logget på en gammel vejedag.
+  const previous = last?.status === 'saved' ? { ...last.draft, weight: '', weightDay: '' } : null
   const suggested = current.status === 'empty' && previous
     ? FIELDS.filter(field => previous[field] !== '') : []
   return { ...current, draft: suggested.length ? { ...previous } : current.draft,
