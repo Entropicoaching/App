@@ -5,6 +5,7 @@ import { FOODS } from '../foedevarer/index.mjs'
 import { afdelingFor, AFDELINGER } from '../realisme.mjs'
 import { PAKNINGER, bygIndkoeb } from '../husstand/indkoeb.mjs'
 import { SLOTS } from '../husstand/plan.mjs'
+import { raekkePris } from './praeferencer.mjs'
 
 const byId = new Map(FOODS.map(food => [food.id, food]))
 const varenavn = item => byId.get(item.foodId)?.name ?? item.names?.[0]
@@ -56,16 +57,36 @@ export function afdelingsgrupper(liste) {
   const grupper = new Map()
   for (const row of liste.pakninger) {
     const g = grupper.get(row.afdeling) ?? []
-    g.push({ key: 'pk:' + row.key, tekst: `${row.antal} ${row.enhed} ${row.tekst}`, note: `planen bruger ${Math.round(row.behovGram)} g`, hvem: row.hvem })
+    g.push({ key: 'pk:' + row.key, tekst: `${row.antal} ${row.enhed} ${row.tekst}`, note: `planen bruger ${Math.round(row.behovGram)} g`, hvem: row.hvem, skoen: raekkePris(row) })
     grupper.set(row.afdeling, g)
   }
   for (const row of liste.gram) {
     const g = grupper.get(row.afdeling) ?? []
-    g.push({ key: 'g:' + row.key, tekst: `${row.tekst}: ${Math.round(row.gram)} g`, note: '', hvem: row.hvem })
+    g.push({ key: 'g:' + row.key, tekst: `${row.tekst}: ${Math.round(row.gram)} g`, note: '', hvem: row.hvem, skoen: null })
     grupper.set(row.afdeling, g)
   }
   return [...grupper.entries()].sort(([a], [b]) => orden.indexOf(a) - orden.indexOf(b)).map(([afdeling, linjer]) => ({ afdeling, linjer }))
 }
+
+// 4150: budget. kryds: { [linjenøgle]: { kryds, pris } } fra kost_husstand_kryds_v1. budget: kr eller null.
+// brugt er de kr, husstanden selv har skrevet på afkrydsede linjer. skoen er hele listen: egen pris hvor den
+// findes, ellers den vejledende pris for hele pakninger; linjer uden nogen pris tælles i udenPris.
+export function budgetStatus(grupper, kryds = {}, budget = null) {
+  let brugt = 0, skoen = 0, udenPris = 0, krydset = 0, antal = 0
+  for (const { linjer } of grupper) for (const l of linjer) {
+    antal++
+    const k = kryds[l.key]
+    const egen = typeof k?.pris === 'number' && Number.isFinite(k.pris) ? k.pris : null
+    if (k?.kryds) { krydset++; brugt += egen ?? 0 }
+    const pris = egen ?? l.skoen
+    if (pris === null || pris === undefined) udenPris++
+    else skoen += pris
+  }
+  const kr = v => Math.round(v)
+  return { brugt: kr(brugt), skoen: kr(skoen), udenPris, krydset, antal, budget: budget === null || budget === undefined ? null : Number(budget),
+    over: budget !== null && budget !== undefined && kr(skoen) > Number(budget) }
+}
+export const krTekst = v => `${new Intl.NumberFormat('da-DK').format(Math.round(v))} kr`
 
 export function samletIndkoebTekst(liste) {
   const ud = ['Fælles indkøbsliste (hele pakninger, Netto eller Dagli\'Brugsen)']
