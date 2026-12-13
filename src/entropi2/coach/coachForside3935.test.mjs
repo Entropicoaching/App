@@ -75,7 +75,7 @@ test('4: første åbning og genåbning inden 30 min får en forklarende linje, s
   const gammel = { since: '2026-12-12T08:00:00.000Z', seenAt: '2026-12-12T08:00:00.000Z' }
   assert.equal(nextSidst(gammel, '2026-12-12T08:10:00.000Z').mode, 'genaabnet')
   assert.equal(nextSidst(gammel, '2026-12-13T08:00:00.000Z').mode, 'siden')
-  assert.match(sidstForklaring('foerste'), /kun i denne browser/)
+  assert.match(sidstForklaring('foerste'), /vises det nye siden dit besøg/)
   assert.match(sidstForklaring('genaabnet'), /30 minutter/)
   assert.equal(sidstForklaring('siden'), null)
   const athletes = [{ id: 'o-1', name: 'Syntetisk a', user_id: 'u-1', status: 'active', snooze_until: null }]
