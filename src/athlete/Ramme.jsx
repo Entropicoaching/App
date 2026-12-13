@@ -7,11 +7,19 @@ import { renderVideoSetPicker } from './videoSetSelection.mjs'
 // props med samme navne som i AthleteView.
 import { signOutHard } from '../supabase'
 import { countOfflineSets } from '../offlineSetQueue'
+import { guessRoleFromStorage } from '../roleCache'
 import { s, today } from '../athleteShared'
 import { ATHLETE_VIDEOCOACH_URL } from './videoCoachBro'
 
 // ORDRE 406 (O3 i docs/kritik-403): usendte sæt sendes kun, når samme atlet
 // logger ind igen på denne telefon. Det skal atleten vide, før de logger ud.
+// Ordre 4016: "Skift til coach-visning" vises kun for en coach (rollehukommelsen for brugeren siger coach, eller role er coach).
+// En almindelig atlet ser punktet ikke; rolletjekket ved genindlæsning i App.jsx er uændret.
+export function visSkiftTilCoach(role, storage) {
+  if (role === 'coach') return true
+  try { return guessRoleFromStorage(storage ?? globalThis.localStorage) === 'coach' } catch { return false }
+}
+
 function logOutQuestion(unsent) {
   if (!unsent) return 'Log ud af Entropi? Du skal logge ind igen for at fortsætte.'
   return `Log ud af Entropi? Du har ${unsent} sæt, der ikke er sendt endnu. De sendes først, når du logger ind igen på denne telefon med net. Annuller, hvis du vil vente, til de er sendt.`
@@ -46,6 +54,7 @@ function Ramme({
   setOpenRpePicker, setShowRpeGuide, showRpeGuide, undoDelete, undoPending, undoToast,
 }) {
   const [datoRef, danskDato] = useDanskDato()
+  const skiftTilCoach = coachOwnTraining === true || visSkiftTilCoach(role)
   return (
     <>
       {/* Ordre 1610v: en coach, der træner på sin egen profil, filmer som atleten (Marc 17. nov.). */}
@@ -138,7 +147,7 @@ function Ramme({
             <div data-konto-topbar="" style={{ position: 'relative' }}>
               {/* Ordre 2849: i Entropi 2 ligger kontopunkterne under bundnavens Mere. Skjulte knapper bærer de samme handlinger,
                   så BundNav kan trykke på dem uden at AthleteView ændres; topbjælken viser kun dato og titel. */}
-              {onRecheckRole && <button type="button" data-konto-proxy="coach" tabIndex={-1} style={{ display: 'none' }}
+              {onRecheckRole && skiftTilCoach && <button type="button" data-konto-proxy="coach" tabIndex={-1} style={{ display: 'none' }}
                 onClick={() => { setAccountMenuOpen(false); handleRecheckRole() }} disabled={recheckingRole}>Skift til coach-visning</button>}
               <button type="button" data-konto-proxy="guide" tabIndex={-1} style={{ display: 'none' }}
                 onClick={() => { setAccountMenuOpen(false); restartOnboardingGuide() }}>Se guiden igen</button>
@@ -151,7 +160,7 @@ function Ramme({
               >⋯</button>
               {accountMenuOpen && (
                 <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: '0.4rem', background: '#1c1c18', border: '1px solid rgba(237,234,226,0.1)', borderRadius: 6, padding: '0.35rem', minWidth: '190px', zIndex: 100, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
-                  {onRecheckRole && (
+                  {onRecheckRole && skiftTilCoach && (
                     <button
                       onClick={() => { setAccountMenuOpen(false); handleRecheckRole() }}
                       disabled={recheckingRole}

@@ -210,6 +210,7 @@ test('MIN TRÆNING: actual frame wraps return/profile/date and bottom navigation
       if (context.parentURL === rammeURL) {
         if (['../supabase', '../offlineSetQueue', './videoCoachBro'].includes(specifier)) return { url: forbidden, shortCircuit: true }
         if (specifier === '../athleteShared') return next('../athleteShared.js', context)
+        if (specifier === '../roleCache') return next('../roleCache.js', context)
       }
       if (context.parentURL === bundURL && specifier === './NavItems') return next('./NavItems.jsx', context)
       return next(specifier, context)

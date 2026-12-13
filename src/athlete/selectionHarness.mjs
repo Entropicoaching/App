@@ -45,6 +45,7 @@ export const s = new Proxy({}, {get:()=>({})});
 export const today = () => '2026-10-27';
 export const signOutHard = () => {throw Error('Forbidden')};
 export const countOfflineSets = () => 0;
+export const guessRoleFromStorage = () => globalThis.__rolleGaet ?? null;
 `)
 
 export function install() {
@@ -57,7 +58,7 @@ export function install() {
           ? ['react','../videoUploadRetry.mjs','../supabase','../videoCoachFeedbackEvidence',
              '../athleteSilentFailLog','../videoCoachSubmission','./videoCoachBro']
           : context.parentURL === ramme
-            ? ['react','../supabase','../offlineSetQueue','../athleteShared','./videoCoachBro']
+            ? ['react','../supabase','../offlineSetQueue','../roleCache','../athleteShared','./videoCoachBro']
             : ['../dataEnough.mjs','../videoCoachSubmission.js','../videoCoachPersonalFeedback.js',
                '../videoCoachLabels.js','../videoCoachVersion.js']
         if (!(context.parentURL === ramme && spec === stub) && !allowed.includes(spec)) throw Error('Unlisted synthetic dependency: ' + spec)
