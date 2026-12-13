@@ -19,7 +19,8 @@ function client(results = {}) {
 const ready = data => ({ data })
 test('actual scoped reader uses only whitelisted columns and bounded read operations', async () => {
   const db = client(); const batch = await readAnalyseWeek(db, scope)
-  assert.equal(db.calls.length, 4)
+  // Ordre 4014: to ekstra læsninger (weekly_checkin_v1, tracking_daily_v1) ved siden af de fire kilder.
+  assert.equal(db.calls.length, 6)
   for (const call of db.calls) {
     assert.ok(call.operations.some(op => JSON.stringify(op) === JSON.stringify(['eq', 'athlete_id', scope.athleteId])))
     assert.deepEqual(call.operations.at(-1), ['limit', WEEK_READ_CAP])
