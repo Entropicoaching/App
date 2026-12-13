@@ -71,7 +71,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3982: samlegren b (3963 plus 8 grene) maaltes til 1077325; tallet haeves 1026000 -> 1030000, dashboardGzip 160000 -> 160100 (maalt 168009).
 // ORDRE 3987: samlegren c (b plus 3979, 3980, 3983, 3985) maaltes dashboardGzip 168194; tallet haeves 160100 -> 160200 (sum af de fire grenes smaa tilvaekster).
 // ORDRE 3991: videomodalen faar Gem og naeste og folden Vis analyse; dashboardGzip 168333 maaltes, tallet haeves 160200 -> 160400.
-const TAL = { samletGzipJs: 1030000, dashboardGzip: 160400, athleteViewGzip: 99446 }
+// ORDRE 4091: Noter-knap paa coachens forside (NoterKnap4091.mjs); dashboardGzip maalt 168536; tallet haeves 160400 -> 160600 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1030000, dashboardGzip: 160600, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
