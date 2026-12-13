@@ -1,5 +1,6 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { ulaesteTalTraad } from '../coach/ulaesteTal.mjs'
+import { taelCoachBeskeder } from '../coach/ulaesteEnTaelling.mjs'
 import { feedbackText, videoLabel, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
@@ -227,7 +228,9 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         // Ordre 2857: nul i alle tal ved siden af ulaeste beskeder modsiger listen (de er ikke fra denne uge); skjul resuméet da.
         week.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
           && state.thread.some(item => item.unreadCoach)
-        weekLine.textContent = `Denne uge · ${counts.totalMessages} ${antalOrd(counts.totalMessages, 'besked', 'beskeder')} · ${counts.unansweredMessages} ${antalOrd(counts.unansweredMessages, 'ubesvaret', 'ubesvarede')} · ${counts.videoFeedback} video-feedback`
+        // Ordre 3993: ubesvaret regnes af samme funktion som ulæst og forsidens tal, så en besked ikke tælles to veje.
+        const ubesvaret = taelCoachBeskeder(state.thread.filter(item => item.kind === 'message').map(item => item.value)).ubesvaret
+        weekLine.textContent = `Denne uge · ${counts.totalMessages} ${antalOrd(counts.totalMessages, 'besked', 'beskeder')} · ${ubesvaret} ${antalOrd(ubesvaret, 'ubesvaret', 'ubesvarede')} · ${counts.videoFeedback} video-feedback`
         weekDetails.hidden = counts.totalMessages === 0 && counts.videoFeedback === 0
         if (!weekDetails.hidden)
           weekCounts.textContent = `${counts.athleteMessages} fra atleten · ${counts.coachMessages} fra coachen. Ubesvarede er atletbeskeder uden en senere coachbesked i ugen. Video-feedback tælles efter delingstidspunktet.`

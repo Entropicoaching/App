@@ -52,7 +52,9 @@ test('default OFF bevarer summary og gammel prioritering, selv ved truthy flag',
     pendingByTrack: pendingCoachNotes([old]), describeVideo: noop }
   assert.equal(buildCoachPriorityItems(options).length, 0)
   assert.equal(buildCoachPriorityItems({ ...options, noteSignalEnabled: 'true' }).length, 0)
-  const unread = summarizeCoachMessages([{ ...old, read_by_coach: false }, reply()])
+  // Ordre 3993: ulæst tæller kun efter coachens seneste svar; et svar efter beskeden tømmer ulæst, et ældre svar gør ikke.
+  assert.equal(buildCoachPriorityItems({ ...options, ...summarizeCoachMessages([{ ...old, read_by_coach: false }, reply()]) }).length, 0)
+  const unread = summarizeCoachMessages([{ ...old, read_by_coach: false }, reply({ created_at: '2019-12-31T10:00:00Z' })])
   assert.equal(buildCoachPriorityItems({ ...options, ...unread }).length, 1)
 })
 

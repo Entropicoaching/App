@@ -13,6 +13,12 @@ test('F7: coachens egen seneste besked vises ikke som forhåndstekst under atlet
   ]
   p.coachMorningData.messages = { state: 'ready', day, ids: [athleteId], rows }
   Object.assign(p, summarizeCoachMessages(rows))
+  // Ordre 3993: coachens svar står efter atletens besked, så den er besvaret og rækken er væk.
+  assert.equal(coachHomeModel(p, day).inbox[0], undefined)
+  // Står atletens besked efter coachens svar, er den ulæst, og forhåndsteksten er atletens egen.
+  const senere = [rows[0], { ...rows[1], created_at: `${day}T09:00:00Z` }]
+  p.coachMorningData.messages = { state: 'ready', day, ids: [athleteId], rows: senere }
+  Object.assign(p, summarizeCoachMessages(senere))
   const item = coachHomeModel(p, day).inbox[0]
   assert.ok(item, 'rækken findes')
   assert.equal(item.item?.detail ?? item.detail, 'Atletens spoergsmaal')
