@@ -49,13 +49,14 @@ function checkinContext(data) {
     || (d.sleepQuality ?? []).some(v => !scale(v, 1, 5)) || (d.pain ?? []).some(v => !scale(v, 0, 10))) throw Error('Ugyldigt check-in')
   const parts = [c.sleepHours != null && `søvn ${number(c.sleepHours)} t`, c.energy != null && `energi ${c.energy}/5`,
     c.stress != null && `stress ${c.stress}/5`, c.pain != null && `smerte ${c.pain}/10`].filter(Boolean)
-  const comment = typeof c.comment === 'string' ? c.comment.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
+  const comment = typeof c.comment === 'string' ? c.comment.replace(/\s+/g, ' ').trim() : ''
+  const clipped = Array.from(comment).slice(0, 200).join('')
   const quality = (d.sleepQuality ?? []).filter(v => v != null), pains = (d.pain ?? []).filter(v => v != null)
   const extra = [quality.length && `søvnkvalitet ${number(quality.reduce((a, b) => a + b, 0) / quality.length)}/5 i gennemsnit på ${quality.length}/7 dage`,
     pains.length && `højeste dagssmerte ${Math.max(...pains)}/10 på ${pains.length}/7 dage`].filter(Boolean)
   if (!parts.length && !comment && !extra.length) return null
   const sentences = [parts.length && `Dit ugentlige check-in (uge fra ${c.weekStart}) siger ${parts.join(', ')}.`,
-    comment && `Du skrev: "${comment}"`, extra.length && `Dine dagsregistreringer viser ${extra.join('; ')}.`].filter(Boolean)
+    clipped && `Du skrev: "${clipped}"`, extra.length && `Dine dagsregistreringer viser ${extra.join('; ')}.`].filter(Boolean)
   return { id: 'checkin', title: 'Ugentligt check-in', from: c.weekStart, to: data.asOf,
     source: 'weekly_checkin_v1 og tracking_daily_v1: atletens egne registreringer',
     sleepHours: c.sleepHours ?? null, energy: c.energy ?? null, stress: c.stress ?? null, pain: c.pain ?? null,
