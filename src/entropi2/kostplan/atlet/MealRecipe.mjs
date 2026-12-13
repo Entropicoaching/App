@@ -9,10 +9,13 @@ const ALLE = opskrifter.ALLE_OPSKRIFTER ?? opskrifter.HUSSTAND_OPSKRIFTER
 const control = { minHeight: 44, paddingBlock: 12, cursor: 'pointer', font: 'inherit', boxSizing: 'border-box' }
 const number = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 
-export default function MealRecipe({ meal }) {
-  const recipe = meal?.opskriftId && ALLE.find(item => item.id === meal.opskriftId)
+// 4101: ugeoverblikket viser rettens navn fra samme opskrift.
+export const opskriftFor = meal => (meal?.opskriftId && ALLE.find(item => item.id === meal.opskriftId)) || null
+
+export default function MealRecipe({ meal, open = false }) {
+  const recipe = opskriftFor(meal)
   if (!recipe) return null
-  return h('details', { 'data-opskrift': recipe.id, style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } },
+  return h('details', { 'data-opskrift': recipe.id, ...(open ? { open: true } : {}), style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } },
     h('summary', { style: control, 'aria-label': `${meal.name}: Se opskrift` }, 'Se opskrift'),
     h('h3', null, recipe.name),
     h('p', null, `${recipe.minutter} minutter · 1 portion (din egen)`),

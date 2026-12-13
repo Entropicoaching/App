@@ -4,6 +4,7 @@ import UpcomingPlan from './UpcomingPlan.mjs'
 import KostvaneCheckin from './KostvaneCheckin.mjs'
 import VaegtMaal from './VaegtMaal.mjs'
 import DinUge from './DinUge.mjs'
+import UgeOverblik from './UgeOverblik.mjs'
 import { KostLag } from './KostIDag.mjs'
 import { previewDates } from './upcomingPlanModel.mjs'
 import { calendarDay } from '../../../calendarDate.js'
@@ -85,7 +86,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   }
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
   return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
-    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
+    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
     // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.

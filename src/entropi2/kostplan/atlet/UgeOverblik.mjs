@@ -1,0 +1,77 @@
+import * as React from 'react'
+import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
+import MealRecipe from './MealRecipe.mjs'
+
+const h = React.createElement
+const { useEffect, useState } = React
+
+// 4101 (Marc 13. dec.): ugens måltider på ét blik. Ugedage som rækker, måltidstyper som kolonner;
+// på telefonbredde vælges typen med faneknapper. Uden plan vises intet. Kun læsning.
+const card = { margin: 16, padding: 16, borderRadius: 12, background: '#24241f', border: '1px solid #414139', color: '#edeae2', textAlign: 'left', overflowWrap: 'anywhere' }
+const knap = { minHeight: 44, minWidth: 44, font: 'inherit', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
+const BRED = 640
+const bredde = () => (typeof window === 'undefined' || !Number.isFinite(window.innerWidth) ? 0 : window.innerWidth)
+
+function useBred() {
+  const [w, setW] = useState(bredde)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
+    const on = () => setW(bredde())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return w >= BRED
+}
+
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
+  const [fane, setFane] = useState(() => startFane(hour))
+  const [valgt, setValgt] = useState(null)
+  if (!raekker || !raekker.length) return null
+  const typer = bred ? TYPER : TYPER.filter(t => t.id === fane)
+  const ret = (r, t, item, i) => {
+    const id = `${r.date}|${t.id}|${i}`
+    return h('button', { key: id, type: 'button', 'data-ret': t.id, 'aria-expanded': valgt?.id === id,
+      'aria-label': `${ugedagKort(r.date)} ${t.navn}: ${item.navn}`,
+      style: { ...knap, display: 'block', width: '100%', textAlign: 'left', marginBlock: 2 },
+      onClick: () => setValgt(valgt?.id === id ? null : { id, meal: item.meal, titel: `${ugedagKort(r.date)} · ${item.navn}` }) }, item.navn)
+  }
+  const celle = (r, t) => {
+    const list = r.celler[t.id]
+    return list.length ? list.map((item, i) => ret(r, t, item, i)) : h('span', { style: { opacity: 0.6 } }, '–')
+  }
+  const iDag = r => r.date === today
+  const raekke = r => h('tr', { key: r.date, 'data-dag': r.date, ...(iDag(r) ? { 'aria-current': 'date', 'data-i-dag': '' } : {}),
+    style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600 } : undefined },
+  h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date)),
+  ...typer.map(t => h('td', { key: t.id, style: { padding: '2px 4px', verticalAlign: 'top' } }, celle(r, t))))
+  return h('section', { 'aria-label': 'Ugen', 'data-uge-overblik': '', style: card },
+    h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
+    !bred && h('div', { role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
+      ...TYPER.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': fane === t.id,
+        style: { ...knap, ...(fane === t.id ? { background: '#edeae2', color: '#1c1c18' } : {}) },
+        onClick: () => { setFane(t.id); setValgt(null) } }, t.navn))),
+    h('table', { style: { width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' } },
+      bred && h('thead', null, h('tr', null, h('th', { scope: 'col', style: { textAlign: 'left' } }, 'Dag'),
+        ...TYPER.map(t => h('th', { key: t.id, scope: 'col', style: { textAlign: 'left' } }, t.navn)))),
+      h('tbody', null, ...raekker.map(raekke))),
+    valgt && h('div', { 'data-valgt-ret': '', style: { marginTop: 12 } },
+      h('p', { style: { margin: '0 0 4px', fontWeight: 600 } }, valgt.titel),
+      h(MealRecipe, { key: valgt.id, meal: valgt.meal, open: true }),
+      !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
+        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))))
+}
+
+export default function UgeOverblik({ athleteId, date, client }) {
+  const [res, setRes] = useState(null)
+  const bred = useBred()
+  useEffect(() => {
+    let live = true
+    readUge({ client, athleteId, today: date, isCurrent: () => live }).then(raekker => {
+      if (live) setRes({ athleteId, date, client, raekker })
+    }, () => { if (live) setRes(null) })
+    return () => { live = false }
+  }, [athleteId, date, client])
+  const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
+  if (!nu || !harMaaltider(nu)) return null
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours() })
+}

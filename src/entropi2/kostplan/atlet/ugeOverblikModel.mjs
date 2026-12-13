@@ -1,0 +1,77 @@
+import { createPlanAdapter } from '../planAdapter.mjs'
+import { readAthletePlan } from './dayModel.mjs'
+import { calendarTime } from '../../../athlete/kostNumbers.mjs'
+import { opskriftFor } from './MealRecipe.mjs'
+
+// 4101 (Marc 13. dec.): "det er uoverskueligt at se ugens planlagte måltider fx aftensmad i løbet af ugen i appen".
+// Ugen er mandag til søndag om dagen i dag. Data kommer fra samme læsevej som dagens plan (loadActive pr. dag).
+// Ren læsning: ingen skrivning, ingen ny tabel.
+export const TYPER = [
+  { id: 'morgen', navn: 'Morgenmad' },
+  { id: 'frokost', navn: 'Frokost' },
+  { id: 'aften', navn: 'Aftensmad' },
+  { id: 'mellem', navn: 'Mellemmåltid' },
+]
+
+const WEEKDAYS = ['Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør']
+
+export function ugeDatoer(today) {
+  const time = calendarTime(today)
+  if (time === null) return []
+  const monday = time - ((new Date(time).getUTCDay() + 6) % 7) * 86400000
+  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86400000).toISOString().slice(0, 10))
+}
+
+export const ugedagKort = date => `${WEEKDAYS[new Date(date + 'T00:00:00Z').getUTCDay()]} ${Number(date.slice(8))}.`
+
+// Måltidsnavne er coachens egen tekst ("Kl. 18:30 · Aftensmad"); typen læses af navnet.
+export function maaltidsType(name) {
+  const n = String(name ?? '').toLowerCase()
+  if (n.includes('morgen')) return 'morgen'
+  if (n.includes('frokost')) return 'frokost'
+  if (n.includes('aften')) return 'aften'
+  return 'mellem'
+}
+
+// Kun rettens navn: opskriftens navn; ellers måltidsnavnet uden klokkeslæt; er det kun en typebetegnelse
+// (Aftensmad, Frokost), bruges de første fødevarer.
+const TYPEORD = /^(morgenmad|frokost|aftensmad|aftenmåltid|mellemmåltid|snack|måltid)\s*\d*$/i
+export function rettensNavn(meal) {
+  const recipe = opskriftFor(meal)
+  if (recipe) return recipe.name
+  const navn = String(meal.name).replace(/^\s*kl\.?\s*\d{1,2}[.:]\d{2}\s*[·\-–:]?\s*/i, '').trim()
+  if (navn && !TYPEORD.test(navn)) return navn
+  const varer = (meal.foods ?? []).map(food => food.name).filter(Boolean).slice(0, 2).join(' og ')
+  return varer || navn || meal.name
+}
+
+// dage: [{ date, meals }] -> rækker med en liste pr. type, så flere retter af samme type bevares.
+export function bygUge(dage) {
+  return dage.map(({ date, meals }) => {
+    const celler = Object.fromEntries(TYPER.map(t => [t.id, []]))
+    for (const meal of meals ?? []) celler[maaltidsType(meal.name)].push({ meal, navn: rettensNavn(meal) })
+    return { date, celler }
+  })
+}
+
+export const harMaaltider = raekker => raekker.some(r => Object.values(r.celler).some(list => list.length))
+
+// Aftensmad er valgt fra start, når klokken er over 14.
+export function startFane(hour) {
+  return hour >= 14 ? 'aften' : hour >= 10 ? 'frokost' : 'morgen'
+}
+
+// Læser ugens dage. En dag uden plan eller med læsefejl er tom; fejler alle dage, er hele ugen tom.
+export async function readUge({ client, athleteId, today, isCurrent = () => true }) {
+  const dates = ugeDatoer(today)
+  if (typeof client?.from !== 'function' || !athleteId || !dates.length) return null
+  let failed = 0
+  const dage = await Promise.all(dates.map(async date => {
+    try {
+      const plan = readAthletePlan(await createPlanAdapter({ enabled: true, athleteId, date, client }).loadActive(), athleteId, date)
+      return { date, meals: plan?.meals ?? [] }
+    } catch { failed++; return { date, meals: [] } }
+  }))
+  if (!isCurrent() || failed === dates.length) return null
+  return bygUge(dage)
+}
