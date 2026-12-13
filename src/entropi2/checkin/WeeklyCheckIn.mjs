@@ -1,5 +1,5 @@
 import { createElement as h, useId, useState } from 'react'
-import { COMMENT_LIMIT, clearDraft, draftKey, emptyDraft, saveDraft, validDraft } from './weeklyDraft.mjs'
+import { COMMENT_LIMIT, PAIN_WHERE_LIMIT, clearDraft, draftKey, emptyDraft, parseWeight, saveDraft, validDraft, weightError } from './weeklyDraft.mjs'
 import { loadSuggestedDraft } from './weeklySuggestions.mjs'
 import { clearPendingSend, rowFromDraft, sentDate } from './weeklySend.mjs'
 
@@ -20,6 +20,7 @@ const styles = {
   pick: { minHeight: 48, minWidth: 0, padding: 0, font: 'inherit', color: '#edeae2', background: '#262621',
     border: '1px solid #929083', borderRadius: 8, cursor: 'pointer' },
   picked: { background: '#edeae2', color: '#16160f', fontWeight: 700 },
+  fejl: { margin: 0, color: '#f2b8a8', lineHeight: 1.5 },
 }
 const scoreFields = [
   ['energy', 'Energi', 1, 5, '1 = meget lav energi · 5 = meget høj energi'],
@@ -32,6 +33,23 @@ const maaneder = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.',
 const ugeDato = weekStart => {
   const [y, m, d] = weekStart.split('-').map(Number)
   return `${ugedage[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}. ${maaneder[m - 1]}`
+}
+const komma = value => String(value).replace('.', ',')
+const vejedag = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())
+// Ordre 4156: kvitteringen nævner det, coachen fik, i samme form som coachens linje ("smerte 6/10").
+export function kvitteringTekst(draft) {
+  if (!draft) return null
+  const has = name => typeof draft[name] === 'string' && draft[name].trim() !== ''
+  const where = Number(draft.pain) > 0 && has('painWhere') ? ` (${draft.painWhere.trim()})` : ''
+  const parts = [
+    has('sleep') && `søvn ${komma(draft.sleep)} t`,
+    has('energy') && `energi ${draft.energy}/5`,
+    has('stress') && `stress ${draft.stress}/5`,
+    has('pain') && `smerte ${draft.pain}/10${where}`,
+    parseWeight(draft.weight) !== null && `vægt ${komma(parseWeight(draft.weight))} kg`,
+    has('comment') && 'kommentar',
+  ].filter(Boolean)
+  return parts.length ? `Din coach har fået: ${parts.join(', ')}.` : null
 }
 
 // The host must explicitly enable and supply an authorized athlete id and the
@@ -78,18 +96,26 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       return null
     }
   }
-  const { draft, status, previous, suggested, sentAt, prefilled = [], sendFailed = false } = state
+  // Ordre 4156: et fejlet Send (fx uden net) er sendt igen af Hjem, da nettet kom; formen viser det uden genåbning.
+  if (state.status === 'send-failed' && sendStatus?.state === 'sent' && sendStatus.resend !== true && sendStatus.at !== state.sentAt) {
+    setState({ ...state, status: 'sent', sendFailed: false, sentAt: sendStatus.at, sentDraft: state.draft })
+    return null
+  }
+  const { draft, status, previous, suggested, sentAt, prefilled = [], sendFailed = false, weightTouched = false, sentDraft = null } = state
   const facts = Array.isArray(prefill?.facts) ? prefill.facts.filter(f => typeof f === 'string' && f.trim()) : []
   const update = (field, value) => {
     const next = { ...draft, [field]: value }
+    // Ordre 4156: fjernes smerten (tryk igen eller 0), forsvinder stedet med; vægten husker sin vejedag.
+    if (field === 'pain' && !(Number(value) > 0)) next.painWhere = ''
+    if (field === 'weight') next.weightDay = value.trim() ? vejedag() : ''
     setState({ ...state, draft: next, suggested: suggested.filter(name => name !== field),
       status: validDraft(next) ? 'dirty' : 'invalid' })
   }
   const sendNow = async event => {
     event.preventDefault()
     if (status === 'sending') return
-    if (!validDraft(draft)) return setState({ ...state, status: 'invalid' })
-    if (!rowFromDraft(athleteId, weekStart, draft)) return setState({ ...state, status: 'send-empty' })
+    if (!validDraft(draft)) return setState({ ...state, status: 'invalid', weightTouched: true })
+    if (!rowFromDraft(athleteId, weekStart, draft) && parseWeight(draft.weight) === null) return setState({ ...state, status: 'send-empty' })
     const saved = saveDraft(draftStorageKey, draft, storage)
     setState({ ...state, suggested: saved ? [] : suggested, status: 'sending', localSaved: saved })
     let result
@@ -101,13 +127,14 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
     const shown = current => current.draft === draft ? next : next === 'sent' ? 'sent-changed' : next === 'send-failed' ? 'dirty' : next
     setState(current => ({ ...current, suggested: saved ? [] : current.suggested, status: shown(current),
       sendFailed: next === 'sent' ? false : current.sendFailed || next === 'send-failed',
+      sentDraft: next === 'sent' ? draft : current.sentDraft,
       sentAt: next === 'sent' ? result.sentAt ?? new Date().toISOString() : current.sentAt }))
     if ((next === 'sent' || next === 'saved') && typeof onSaved === 'function') onSaved()
   }
   const submit = event => {
     event.preventDefault()
     const saved = validDraft(draft) && saveDraft(draftStorageKey, draft, storage)
-    setState({ ...state, suggested: saved ? [] : suggested,
+    setState({ ...state, suggested: saved ? [] : suggested, weightTouched: true,
       status: saved ? 'saved' : validDraft(draft) ? 'unavailable' : 'invalid' })
     if (saved && typeof onSaved === 'function') onSaved()
   }
@@ -150,11 +177,13 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const message = status === 'sending' ? 'Sender til din coach …'
     : status === 'sent' ? `${sentText} Kladden ligger stadig på denne enhed; ret og send igen, hvis noget ændrer sig.`
     : status === 'sent-changed' ? `${sentText} Din seneste ændring er ikke sendt. Tryk Send til coach igen.`
-    : status === 'send-failed' ? 'Ikke sendt endnu. Dine svar er gemt på denne enhed, og Send prøves igen, næste gang du åbner appen.'
+    : status === 'send-failed' ? 'Ikke sendt endnu. Dine svar er gemt på denne enhed, og Send prøves igen, når nettet er tilbage, eller næste gang du åbner appen.'
     : status === 'send-empty' ? 'Udfyld mindst ét felt, før du sender.'
     : send && status === 'saved' ? `Kladde gemt på denne enhed.${sentText ? ` Sidst ${sentText.charAt(0).toLowerCase()}${sentText.slice(1)}` : ' Den er ikke sendt til din coach endnu.'}`
     : status === 'saved' ? 'Kladde gemt på denne enhed. Intet er sendt til din coach.'
     : status === 'unavailable' ? `Kladden kunne ikke læses eller gemmes på enheden. Dine ændringer bliver kun her, mens formularen er åben. Prøv ${saveLabel} igen.`
+      // Mens vægten tastes ("8" på vej til "82"), siges intet; beskeden kommer, når feltet forlades eller ved Send.
+      : status === 'invalid' && weightError(draft.weight) ? weightTouched ? `${weightError(draft.weight)} Intet er gemt eller sendt.` : ''
       : status === 'invalid' ? 'Tjek felternes intervaller. Ændringerne er ikke gemt.'
         : status === 'clear-failed' ? 'Kladden kunne ikke slettes fra enheden. Dine svar er bevaret. Prøv igen.'
           : status === 'cleared' ? 'Kladden er slettet fra denne enhed.'
@@ -167,6 +196,8 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
   const statusText = status === 'send-failed' && state.localSaved === false
     ? 'Ikke sendt, og dine svar kunne ikke gemmes på denne enhed. De står kun her, mens formularen er åben. Tryk Send til coach igen.'
     : message
+  const weightFejl = weightTouched ? weightError(draft.weight) : null
+  const kvittering = status === 'sent' || status === 'sent-changed' ? kvitteringTekst(sentDraft) : null
   const suggestionText = prefilled.length ? 'Forslag kommer fra din dagsform denne uge. Ret dem, hvis ugen føltes anderledes.'
     : 'Forslag vises kun, hvis sidste uges kladde findes på denne enhed.'
   const pasFact = facts.find(fact => fact.startsWith('Pas:'))
@@ -186,9 +217,19 @@ function ScopedDraft({ draftStorageKey, athleteId, weekStart, storage, showHeadi
       label('sleep', 'Søvn (timer pr. nat)', 'Dit gennemsnit for ugen · 0–24 timer i halve timer.',
         h('input', { ...inputProps('sleep'), type: 'number', min: 0, max: 24, step: 0.5, inputMode: 'decimal' })),
       ...scoreFields.map(([name, title, min, max, hint]) => label(name, title, hint, scoreRow(name, title, min, max))),
+      // Ordre 4156: stedet hører til smerten og vises kun ved 1 til 10; tryk på det valgte tal fjerner begge.
+      Number(draft.pain) > 0 ? label('painWhere', 'Hvor gør det ondt?', `Valgfrit · fx venstre knæ · tryk på ${draft.pain} igen for at fjerne smerten.`,
+        h('input', { ...inputProps('painWhere'), type: 'text', maxLength: PAIN_WHERE_LIMIT, autoComplete: 'off' })) : null,
+      label('weight', 'Kropsvægt (kg)', 'Valgfrit · fx 82,4 · går til din vægtlog.',
+        h('input', { ...inputProps('weight'), type: 'text', inputMode: 'decimal', autoComplete: 'off',
+          'aria-invalid': weightFejl ? true : undefined,
+          'aria-describedby': weightFejl ? `${id}-weight-hint ${id}-weight-fejl` : `${id}-weight-hint`,
+          onBlur: () => { if (!weightTouched) setState(current => ({ ...current, weightTouched: true })) } })),
+      weightFejl ? h('p', { id: `${id}-weight-fejl`, style: { ...styles.fejl, marginTop: -12, marginBottom: 20 }, 'data-checkin-vaegt-fejl': '' }, weightFejl) : null,
       label('comment', 'Kommentar', `Valgfrit · højst ${COMMENT_LIMIT} tegn.`,
         h('textarea', { ...inputProps('comment'), maxLength: COMMENT_LIMIT, rows: 4 })),
       h('p', { role: 'status', 'aria-live': 'polite', style: styles.text }, statusText),
+      kvittering ? h('p', { style: { ...styles.text, marginTop: 0 }, 'data-checkin-kvittering': '' }, kvittering) : null,
       send ? h('div', { style: styles.actions },
         h('button', { type: 'submit', style: { ...styles.button, ...styles.primary }, disabled: status === 'sending' }, 'Send til coach'),
         h('button', { type: 'button', style: { ...styles.button, ...styles.small }, onClick: submit }, saveLabel),

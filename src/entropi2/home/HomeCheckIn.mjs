@@ -44,6 +44,14 @@ function ScopedCheckIn({ today, weekStart, minuteOfDay, athleteId, storage, send
     const latest = () => { const saved = loadDraft(draftKey(athleteId, weekStart), storage); return saved.status === 'saved' ? saved.draft : null }
     void send(latest, { onlyIfPending: true }).catch(() => {})
   }, [retryOnOpen])
+  // Ordre 4156: et Send, der fejlede uden net, sendes, når nettet kommer, ikke først ved næste åbning.
+  useEffect(() => {
+    if (!sendEnabled || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+    const latest = () => { const saved = loadDraft(draftKey(athleteId, weekStart), storage); return saved.status === 'saved' ? saved.draft : null }
+    const online = () => { void send(latest, { onlyIfPending: true }).catch(() => {}) }
+    window.addEventListener('online', online)
+    return () => window.removeEventListener('online', online)
+  }, [sendEnabled, athleteId, weekStart, storage])
   const [open, setOpen] = useState(false)
   // Ordre 3105 (Marc 6. dec.): når kortet åbnes, læses ugens dagsform én gang med Hjems egen læsning, og søvnens
   // snit står som forslag, så længe ugens kladde er tom. Uden dagsform, eller hvis læsningen fejler, er feltet som før.
