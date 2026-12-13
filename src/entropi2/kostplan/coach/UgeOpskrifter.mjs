@@ -3,7 +3,8 @@ import { readClaudeWeek } from './claudeWeekModel.mjs'
 import { opskriftIdFraBasis } from '../planAdapter.mjs'
 import { supportedPlanSnapshot } from '../sqlSnapshot.mjs'
 import { friFraBasis, skalerMaaltider } from '../friPulje.mjs'
-import { sumApprovedShopping, formatApprovedShopping, shoppingNumber, preparationSuffix, grossLabel } from '../atlet/approvedShoppingModel.mjs'
+import { sumApprovedShopping, formatApprovedShopping, grossLabel } from '../atlet/approvedShoppingModel.mjs'
+import { groupShopping, rowTekst } from '../atlet/shoppingGroups.mjs'
 import MealRecipe from '../atlet/MealRecipe.mjs'
 import * as opskrifter from '../husstand/opskrifter.mjs'
 import { kostlogModel, kostlogView } from './KostlogModPlan.mjs'
@@ -82,8 +83,12 @@ export function ugeOpskrifterView(model) {
     model.shopping && h('details', { 'data-indkoeb': true, style: { marginTop: 12 } },
       h('summary', { style: { minHeight: 44, padding: '10px 0', cursor: 'pointer' } }, 'Indkøb til ugen i gram'),
       h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, grossLabel),
-      h('ul', { style: { paddingInlineStart: '1.25rem' } }, ...model.shopping.items.map(item =>
-        h('li', { key: item.key }, `${item.names.join(' / ')}: ${shoppingNumber(item.grams)} g.${preparationSuffix(item.preparation)}`)))))
+      // 3970: samme afdelinger og tørvægte som atleten ser (shoppingGroups.mjs).
+      h('ul', { 'aria-label': 'Indkøb pr. afdeling', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...groupShopping(model.shopping.items).map(g =>
+        h('li', { key: g.afdeling, 'data-indkoeb-afdeling': g.afdeling },
+          h('h4', { style: { margin: '12px 0 4px' } }, g.afdeling),
+          h('ul', { 'aria-label': g.afdeling, style: { paddingInlineStart: '1.25rem', margin: 0 } }, ...g.rows.map(row =>
+            h('li', { key: row.item.key }, rowTekst(row)))))))))
 }
 
 export { formatApprovedShopping }
