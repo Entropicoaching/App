@@ -57,13 +57,16 @@ async function tapLabel(m, label) {
   await act(async () => { m.host.events.get('click:capture')?.(event); m.host.events.get('click:bubble')(event); for (let i = 0; i < 10; i++) await tick() })
 }
 
-test('2991: søvn og smerte står ét sted, i dagsformens kort I dag, ikke under Mere i dag', gate, async () => {
+test('2991: søvn og smerte står ét sted, under dagsformens log, ikke under Mere i dag', gate, async () => {
   const f = fakeBackend({ tables: { tracking_daily_v1: [{ athlete_id: A, logged_date: TODAY, sleep_quality: 3, pain: 5, pain_location: null }], nutrition_targets_v1: [] } })
   const m = await mount(h(Home, props({ u5Client: f.client })))
   try {
     const feeling = byAttr(m, 'data-u7-day-feeling')
     assert.equal(feeling.length, 1, 'søvn og smerte skal stå præcis ét sted')
-    assert.ok(inside(byAttr(m, 'data-u5-today')[0], feeling[0]), 'søvn og smerte står i kortet I dag')
+    // Ordre 4012: blokken står lige efter dagsformens log (QuickLogs), uden for kortet I dag.
+    const all = m.nodes()
+    assert.ok(!inside(byAttr(m, 'data-u5-today')[0], feeling[0]), 'søvn og smerte står som egen blok under dagsformen')
+    assert.ok(all.indexOf(byAttr(m, 'data-home-quick-logs')[0]) < all.indexOf(feeling[0]), 'søvn og smerte kommer efter dagsformens log')
     assert.ok(!inside(byAttr(m, 'data-home-mere')[0], feeling[0]), 'søvn og smerte står ikke under Mere i dag')
     // Værdien fra i dag vises, og ét tryk gemmer i de samme kolonner som før.
     const pressed = label => m.nodes().find(n => n.getAttribute('aria-label') === label)?.getAttribute('aria-pressed')
