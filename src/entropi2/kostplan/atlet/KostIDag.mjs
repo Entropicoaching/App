@@ -649,7 +649,8 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     setNotReady(!foodGate?.current || foodEntry?.openFoodLog?.(trackerFold?.current) !== true)
   }, [custom, layerOpen])
   const waterLog = h(WaterDayLog, { key: 'vand', ...water, compact: quick && !layerOpen })
-  const kids = [].concat(children)
+  // 3983: den allerede læste næste plan (nextStart) gives videre til kostvanekortet som planKommende (7 dage); ingen ny læsning.
+  const kids = [].concat(children).map(kid => nextStart && React.isValidElement(kid) && kid.key === 'kostvane' ? React.cloneElement(kid, { planKommende: 7 }) : kid)
   return h('div', { style: { textAlign: 'left' } },
     // Ordre 2145: kostklient, hul efter sidste sendte dag. Står over alt andet, så Kost ikke ser tom ud.
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
