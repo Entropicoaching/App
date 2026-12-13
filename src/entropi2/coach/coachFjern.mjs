@@ -9,19 +9,20 @@ const lager = storage => storage ?? (typeof window !== 'undefined' ? window.loca
 
 export const fjernAftryk = row => [row?.item?.createdAt ?? '', row?.item?.count ?? '', row?.reason ?? ''].join('|')
 
-export function erFjernet(fjernet, row) {
-  return Boolean(row?.key) && fjernet?.[row.key] === fjernAftryk(row)
-}
+// Ordre 3994: en række i Kræver dig i dag samler flere grunde (grunde) med hver sin nøgle (besked pr. atlet og spor,
+// video pr. id). Alle grundenes nøgler fjernes og huskes; rækken er fjernet, når hver grund er det. En ny grund vises igen.
+const grundeAf = row => row?.grunde?.length ? row.grunde : [row]
+export const erFjernet = (fjernet, row) => grundeAf(row).every(g => g?.key && fjernet?.[g.key] === fjernAftryk(g))
 // En række i indbakken kan samle flere opgaver for samme atlet (andre); alle fjernes sammen.
-const medAndre = rows => rows.flatMap(row => [row, ...(Array.isArray(row?.andre) ? row.andre : [])])
+const medAndre = rows => rows.flatMap(row => [row, ...(row?.andre ?? [])])
 export function udenFjernede(rows, fjernet) {
   return Array.isArray(rows) ? rows.filter(row => !erFjernet(fjernet, row)) : []
 }
 export function medFjernet(fjernet, rows) {
   const next = { ...(fjernet ?? {}) }
-  for (const row of medAndre(rows)) if (row?.key) { delete next[row.key]; next[row.key] = fjernAftryk(row) }
+  for (const g of medAndre(rows).flatMap(grundeAf)) if (g?.key) { delete next[g.key]; next[g.key] = fjernAftryk(g) }
   const keys = Object.keys(next)
-  for (const key of keys.slice(0, Math.max(0, keys.length - MAKS))) delete next[key]
+  for (const key of keys.slice(0, -MAKS)) delete next[key]
   return next
 }
 
