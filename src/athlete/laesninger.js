@@ -164,6 +164,12 @@ export function lavLaesninger({
     const slowTimer = usedSnapshot ? null : setTimeout(() => { usedSnapshot = showOfflineSnapshot() }, SNAPSHOT_AFTER_MS)
     try {
       await fetchAthleteFromServer(() => usedSnapshot, () => { usedSnapshot = usedSnapshot || showOfflineSnapshot(); return usedSnapshot })
+    } catch (error) {
+      // Ordre 4103: vagten (guardTrainingClient) afviser kald, når sessionen er skiftet under et login (andet login i samme fane).
+      // Den gamle visning er så udløbet, og den nye henter selv frisk; ellers vises den almindelige fejlskærm i stedet for en ufanget fejl.
+      if (isSessionCurrent() === false) return
+      logFrontendError('atleten kunne ikke hentes', error, coachAthleteId)
+      setLoadError(true)
     } finally {
       if (slowTimer) clearTimeout(slowTimer)
     }
