@@ -258,6 +258,7 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
       } else setLoading(false)
     })
 
+    let rolleUr = null
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (cancelled) return
       // ORDRE 397: en fornyelse der fejlede på net (sessionen ligger stadig i
@@ -290,7 +291,19 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
         return
       }
       setLoading(true)
-      setTimeout(() => { if (!cancelled) resolveRole(session.user.id, session.user.email) }, 0)
+      // ORDRE 4157: login sker typisk efter at sikkerhedsnettet nedenfor er
+      // brugt (atleten skriver mail og kode i mere end 12 s). Hvert opslag efter
+      // login får derfor sit eget ur, og et kast i opslaget giver fejlskærmen
+      // med Prøv igen i stedet for en evig spinner.
+      const userId = session.user.id, generation = authGenerationRef.current
+      const opslagFejlede = () => {
+        if (cancelled || activeUserRef.current !== userId || authGenerationRef.current !== generation || !loadingRef.current) return
+        resolvingFor.current = null
+        setLoadError(true); setLoading(false)
+      }
+      clearTimeout(rolleUr)
+      rolleUr = setTimeout(opslagFejlede, 15000)
+      setTimeout(() => { if (!cancelled) resolveRole(userId, session.user.email).catch(opslagFejlede) }, 0)
     })
 
     // Sidste sikkerhedsnet: efterlad aldrig brugeren i "Indlæser..." for evigt.
@@ -304,7 +317,7 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
       setLoading(prev => { if (prev) setLoadError(true); return false })
     }, 12000)
 
-    return () => { cancelled = true; subscription.unsubscribe(); clearTimeout(safety); clearTimeout(offlineGrace); window.removeEventListener('entropi:forbindelse', onForbindelse) }
+    return () => { cancelled = true; subscription.unsubscribe(); clearTimeout(safety); clearTimeout(offlineGrace); clearTimeout(rolleUr); window.removeEventListener('entropi:forbindelse', onForbindelse) }
   }, [])
 
   // Vises FØR loading/session-grenene nedenfor: recovery-sessionen etableres i
