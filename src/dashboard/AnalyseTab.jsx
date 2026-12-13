@@ -38,6 +38,33 @@ import { analyseSammenlignEnabled } from './analyseSammenlign.mjs'
 import AnalyseSamletPrototype from './AnalyseSamletPrototype.jsx'
 import { analyseSamletEnabled } from './analyseSamlet.mjs'
 
+// Træningsoverblikkets tal regnes ét sted, så de ikke modsiger hinanden.
+// Alle datoer er kalenderdage som tekst (ÅÅÅÅ-MM-DD); i dag er lokal dag.
+export const OVERBLIK_REGLER = 'Sessioner tæller dage med mindst ét sæt, Sessioner i program tæller pas i programmets uger til og med i dag, Compliance er pas påbegyndt ud af pas planlagt til og med i dag, og konsistensen tæller de samme dage.'
+
+export const lokalDag = (d = new Date()) => d.toLocaleDateString('en-CA')
+
+const dagAf = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null)
+
+export function traeningsDage(logs, ignorerSprunget = false) {
+  return new Set((logs || []).filter(l => !(ignorerSprunget && l.skipped)).map(l => dagAf(l.logged_at)).filter(Boolean))
+}
+
+export function traeningsoverblik(weeks, logs, today, ignorerSprunget = false) {
+  const dage = traeningsDage(logs, ignorerSprunget)
+  const [y, m, d] = today.split('-').map(Number)
+  const fra = new Date(Date.UTC(y, m - 1, d - 28)).toISOString().slice(0, 10)
+  const sessioner4Uger = [...dage].filter(x => x > fra && x <= today).length
+  const planlagte = (weeks || []).filter(w => !dagAf(w.start_date) || dagAf(w.start_date) <= today).flatMap(w => w.sessions || [])
+  const paabegyndt = new Set((logs || []).filter(l => !(ignorerSprunget && l.skipped)).map(l => l.exercises?.session_id).filter(Boolean))
+  return {
+    sessioner4Uger,
+    sessionerIProgram: planlagte.length,
+    paabegyndt: planlagte.filter(s => paabegyndt.has(s.id)).length,
+    dage,
+  }
+}
+
 // Ordre 2543: atletens eget notat til klip-rækken (afkortes med CSS til én linje)
 // Ordre 2560: klip-rækkens linjer. Grænserne er de samme som i VideoReviewModal (15 og 25 procent).
 const klipUsikkerSporing = analysis =>
@@ -121,10 +148,10 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
               const enoughLift = lifts => lifts.some(l => dataAllowed('D21', dataEnoughEnabled() ? liftEvidence(athleteLogs, l.label) : {}))
               const now = new Date()
               const d28 = new Date(now); d28.setDate(now.getDate() - 28)
-              const d28str = d28.toISOString().slice(0, 10)
+              const d28str = lokalDag(d28)
+              const overblik = traeningsoverblik(weeks, athleteLogs, lokalDag(now), dataEnoughEnabled())
               const recentLogs = athleteLogs.filter(l => l.logged_at.slice(0, 10) >= d28str)
-              const completedSessionIds = new Set(recentLogs.map(l => l.exercises?.session_id).filter(Boolean))
-              const totalPlannedSessions = weeks.reduce((s, w) => s + (w.sessions?.length || 0), 0)
+              const totalPlannedSessions = overblik.sessionerIProgram
               const lastActivityDate = athleteLogs.length ? athleteLogs[0]?.logged_at.slice(0, 10) : null
               const totalSets4w = recentLogs.length
 
@@ -542,7 +569,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     <div style={s.cardLabel}>Træningsoverblik</div>
                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: '1px', background: 'rgba(237,234,226,0.07)', marginBottom: '1rem' }}>
                       {[
-                        ['Sessioner (4 uger)', completedSessionIds.size],
+                        ['Sessioner (4 uger)', overblik.sessioner4Uger],
                         ['Sæt logget (4 uger)', totalSets4w],
                         ['Sessioner i program', coachTabCleanup ? (programState === 'ready' ? totalPlannedSessions : null) : totalPlannedSessions || '—'],
                         ['Seneste aktivitet', lastActivityDate ? fmtDate(lastActivityDate) : coachTabCleanup ? null : '—'],
@@ -553,6 +580,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                         </div>
                       ))}
                     </div>
+                    <div style={{ fontSize: '0.7rem', color: '#7a7770', marginBottom: '0.75rem' }}>{OVERBLIK_REGLER}</div>
                     {dataEnoughEnabled() && !dataAllowed('D37', planBasis) && missing('D37', () => planBasis, <p>{dataMessage('D37')}</p>)}
                   {dataAllowed('D37', planBasis) && totalPlannedSessions > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -560,10 +588,10 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                           Compliance
                         </div>
                         <div style={{ flex: 1, height: '3px', background: '#242420', borderRadius: '2px', maxWidth: '180px' }}>
-                          <div style={{ height: '3px', width: `${Math.min(100, Math.round((dataEnoughEnabled() ? planBasis.performedSessions : completedSessionIds.size) / (dataEnoughEnabled() ? planBasis.plannedSessions : totalPlannedSessions) * 100))}%`, background: '#c8923a', borderRadius: '2px' }} />
+                          <div style={{ height: '3px', width: `${Math.min(100, Math.round(overblik.paabegyndt / totalPlannedSessions * 100))}%`, background: '#c8923a', borderRadius: '2px' }} />
                         </div>
                         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', color: '#c8923a' }}>
-                          {dataEnoughEnabled() ? planBasis.performedSessions : completedSessionIds.size}/{dataEnoughEnabled() ? planBasis.plannedSessions : totalPlannedSessions}
+                          {overblik.paabegyndt}/{totalPlannedSessions}
                         </div>
                       </div>
                     )}
@@ -572,7 +600,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                   {/* 2. Træningskonsistens heatmap */}
                   {(() => {
                     if (coachTabCleanup && !athleteLogs.length) return null
-                    const trainingDates = new Set(athleteLogs.filter(l => !dataEnoughEnabled() || !l.skipped).map(l => l.logged_at.slice(0, 10)))
+                    const trainingDates = traeningsDage(athleteLogs, dataEnoughEnabled())
                     const todayDate = new Date()
                     const WEEKS = 16, CELL = 22, GAP = 3, STEP = CELL + GAP
                     const PAD_LEFT = 18, PAD_TOP = 20
@@ -581,14 +609,14 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     const monday = new Date(todayDate)
                     monday.setDate(todayDate.getDate() - ((todayDate.getDay() || 7) - 1) - (WEEKS - 1) * 7)
                     monday.setHours(12, 0, 0, 0)
-                    const todayStr = todayDate.toISOString().slice(0, 10)
+                    const todayStr = lokalDag(todayDate)
                     const cells = []
                     const monthLabels = []
                     for (let w = 0; w < WEEKS; w++) {
                       for (let d = 0; d < 7; d++) {
                         const dt = new Date(monday); dt.setDate(monday.getDate() + w * 7 + d)
-                        const str = dt.toISOString().slice(0, 10)
-                        cells.push({ w, d, str, trained: trainingDates.has(str), today: str === todayStr, future: dt > todayDate })
+                        const str = lokalDag(dt)
+                        cells.push({ w, d, str, trained: trainingDates.has(str), today: str === todayStr, future: str > todayStr })
                       }
                       const wd = new Date(monday); wd.setDate(monday.getDate() + w * 7)
                       if (wd.getDate() <= 7) monthLabels.push({ w, label: ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec'][wd.getMonth()] })
