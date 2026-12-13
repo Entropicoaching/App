@@ -98,3 +98,21 @@ test('3958: en dag rammer protein inden for 2 % (før 3 %-grænsen gav 2,8 % ove
   assert.ok(Math.abs(total.protein - 160) / 160 <= 0.02, `protein ${total.protein} g ligger mere end 2 % fra 160 g`)
   assert.ok(Math.abs(total.kcal - 3000) / 3000 <= 0.02, `kcal ${total.kcal} ligger mere end 2 % fra 3000`)
 })
+
+// 1312: indkøbslisten følger de gram, atleten får (fri pulje), og to personer giver én samlet liste.
+test('indkøb med fri pulje bruger de skalerede gram, og samlet liste er summen af personerne', async () => {
+  const { samletIndkoeb } = await import('./opskrift-uge.mjs')
+  const a = opskriftUge(ind(), praef(), { fri: 15 })
+  const b = opskriftUge(ind({ athleteId: '00000000-0000-4000-8000-0000000000c4', targets: { kcal: 2000, protein: 130, as_of: '2026-12-12' }, carb: 235, fat: 60, kropsvaegt: 65 }),
+    praef({ allergier: ['noedder'], maaltider: 4 }), { fri: 15 })
+  const alene = samletIndkoeb([{ ugeplan: a.ugeplan, fri: 15 }])
+  assert.deepEqual(alene.indkoeb.map(r => [r.key, r.behovGram]), a.indkoeb.map(r => [r.key, r.behovGram]))
+  const bygget = samletIndkoeb([{ ugeplan: a.ugeplan, fri: 0 }])
+  assert.notDeepEqual(bygget.indkoeb.map(r => r.behovGram), alene.indkoeb.map(r => r.behovGram))
+  const samlet = samletIndkoeb([{ ugeplan: a.ugeplan, fri: 15 }, { ugeplan: b.ugeplan, fri: 15 }])
+  const g = rows => Object.fromEntries(rows.map(r => [r.key, r.behovGram]))
+  const ga = g(a.indkoeb), gb = g(b.indkoeb), gs = g(samlet.indkoeb)
+  for (const k of new Set([...Object.keys(ga), ...Object.keys(gb)])) assert.equal(gs[k], (ga[k] ?? 0) + (gb[k] ?? 0), k)
+  assert.match(samlet.tekst, /^Samlet indkøbsliste for 2 personer/)
+  for (const r of samlet.indkoeb) assert.ok(r.antal >= 1 && r.antal < 20, `${r.key}: ${r.antal} ${r.enhed}`)
+})

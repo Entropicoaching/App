@@ -267,11 +267,17 @@ export function opskriftUge(ind, praefInput, { fri = 0 } = {}) {
   }
 
   const pct = friProcent(fri)
+  // Indkøbslisten følger de gram, atleten får (fri pulje), ikke basens gram.
+  const skaleretDage = pct ? days.map(d => skalerDag(d.meals, pct)) : null
+  const indkoebVist = pct ? bygIndkoeb(bygget.map((d, i) => ({ personer: { p: { maaltider: Object.fromEntries(SLOTS.map(s => {
+    const j = slots.indexOf(s), m = d.dag.maaltider[s]
+    return [s, m ? { ...m, items: m.items.map((it, k) => ({ ...it, grams: skaleretDage[i].meals[j].foods[k].grams })) } : { recipeId: '', items: [] }]
+  })) } } }))) : indkoeb
   const linjer = []
   const brug = new Map()
   bygget.forEach((d, i) => {
     const t = tjekket.days[i]
-    const s = pct ? skalerDag(days[i].meals, pct) : null
+    const s = pct ? skaleretDage[i] : null
     linjer.push(pct
       ? `${d.date}: basen ${s.base.kcal} kcal, ${s.base.protein} g protein; hele dagen ${s.dag.kcal} kcal, ${s.dag.protein} g protein (fri pulje ${pct} %, ${fordelDag({ kcal: s.dag.kcal, protein: s.dag.protein }, pct).friKcal} kcal); madlavning ca. ${d.minutter} min`
       : `${d.date}: ${Math.round(t.kcal)} kcal, ${Math.round(t.protein)} g protein; madlavning ca. ${d.minutter} min`)
@@ -291,20 +297,62 @@ export function opskriftUge(ind, praefInput, { fri = 0 } = {}) {
     linjer.push(`  Ingredienser (${foerste.date}): ${foerste.items.map(it => `${it.name} ${it.grams} g`).join(', ')}${r.krydderier.length ? `; krydderier: ${r.krydderier.join(', ')}` : ''}`)
     r.steps.forEach((step, n) => linjer.push(`  ${n + 1}. ${step}`))
   }
-  const indkoebTekst = ['Indkøbsliste (pakninger i Netto eller Dagli\'Brugsen, vejledende priser)']
+  const indkoebTekst = indkoebTekstAf(indkoebVist, `mod budget ${praef.budgetUge} kr `)
+  const opsummering = `Præferencer: ${praef.maaltider} måltider, højst ${praef.tidPrDag} min om dagen (mest ${Math.max(...bygget.map(d => d.minutter))} min), budget ${praef.budgetUge} kr (ca. ${Math.round(indkoebPris(indkoebVist))} kr), allergier: ${praef.allergier.map(a => ALLERGI_NAVN[a] ?? a).concat(praef.allergiOrd).join(', ') || 'ingen'}, ${brug.size} forskellige retter, ingen mere end ${Math.max(...[...brug.values()].map(b => b.gange))} gange.`
+  return { ugeplan, tekst: [opsummering, ...linjer].join('\n'), indkoeb: indkoebVist, indkoebTekst, kr, praef }
+}
+
+function indkoebTekstAf(rows, budget = '', overskrift = 'Indkøbsliste (pakninger i Netto eller Dagli\'Brugsen, vejledende priser)') {
+  const ud = [overskrift]
   let afdeling = null
-  for (const row of indkoeb) {
-    if (row.afdeling !== afdeling) { afdeling = row.afdeling; indkoebTekst.push(afdeling) }
-    const kr = row.basis ? row.koebGram / PAKNINGER[row.key].g * PRISER[row.key] : row.antal * PRISER[row.key]
-    indkoebTekst.push(`  ${row.antal} ${row.enhed} ${row.tekst} (planen bruger ${Math.round(row.behovGram)} g${row.koebGram !== row.behovGram ? `, købes ${Math.round(row.koebGram)} g` : ''}) ca. ${Math.round(kr)} kr`)
+  for (const row of rows) {
+    if (row.afdeling !== afdeling) { afdeling = row.afdeling; ud.push(afdeling) }
+    const kr2 = row.basis ? row.koebGram / PAKNINGER[row.key].g * PRISER[row.key] : row.antal * PRISER[row.key]
+    ud.push(`  ${row.antal} ${row.enhed} ${row.tekst} (planen bruger ${Math.round(row.behovGram)} g${row.koebGram !== row.behovGram ? `, købes ${Math.round(row.koebGram)} g` : ''}) ca. ${Math.round(kr2)} kr`)
   }
-  indkoebTekst.push(`I alt ca. ${Math.round(kr)} kr mod budget ${praef.budgetUge} kr (basisvarer regnet med den brugte del).`)
-  const opsummering = `Præferencer: ${praef.maaltider} måltider, højst ${praef.tidPrDag} min om dagen (mest ${Math.max(...bygget.map(d => d.minutter))} min), budget ${praef.budgetUge} kr (ca. ${Math.round(kr)} kr), allergier: ${praef.allergier.map(a => ALLERGI_NAVN[a] ?? a).concat(praef.allergiOrd).join(', ') || 'ingen'}, ${brug.size} forskellige retter, ingen mere end ${Math.max(...[...brug.values()].map(b => b.gange))} gange.`
-  return { ugeplan, tekst: [opsummering, ...linjer].join('\n'), indkoeb, indkoebTekst: indkoebTekst.join('\n'), kr, praef }
+  ud.push(`I alt ca. ${Math.round(indkoebPris(rows))} kr ${budget}(basisvarer regnet med den brugte del).`)
+  return ud.join('\n')
+}
+
+// Én samlet indkøbsliste for flere personer: [{ ugeplan, fri }], gram som hver atlet får.
+const SLOT_FRA_NAVN = Object.fromEntries(Object.entries(SLOT_NAVN).map(([k, v]) => [v, k]))
+export function samletIndkoeb(personer) {
+  if (!Array.isArray(personer) || personer.length < 1) stop('Giv mindst én ugeplan med niveau.')
+  const dage = []
+  personer.forEach(({ ugeplan, fri = 0 }, n) => {
+    const pct = friProcent(fri)
+    for (const d of ugeplan?.days ?? []) {
+      const skal = pct ? skalerDag(d.meals, pct) : null
+      const maaltider = Object.fromEntries(SLOTS.map(s => [s, { recipeId: '', items: [] }]))
+      d.meals.forEach((m, j) => {
+        const slot = SLOT_FRA_NAVN[m.name]
+        const r = ALLE_OPSKRIFTER.find(x => x.id === m.opskrift_id)
+        if (!slot || !r) stop(`${d.date} ${m.name}: ikke et opskriftsmåltid fra opskrift-uge.mjs (opskrift_id mangler).`)
+        maaltider[slot] = { recipeId: r.id, items: m.portions.map((p, k) => {
+          const vare = r.ingredients.find(x => x.foodId === p.foodId)?.vare
+          return { foodId: p.foodId, name: navnPaa(p.foodId), grams: skal ? skal.meals[j].foods[k].grams : p.grams, ...(vare ? { vare } : {}) }
+        }) }
+      })
+      dage.push({ personer: { ['p' + n]: { maaltider } } })
+    }
+  })
+  const rows = bygIndkoeb(dage)
+  return { indkoeb: rows, kr: indkoebPris(rows), tekst: indkoebTekstAf(rows, '', `Samlet indkøbsliste for ${personer.length} ${personer.length === 1 ? 'person' : 'personer'} (pakninger i Netto eller Dagli'Brugsen, vejledende priser)`) }
 }
 
 async function main(argv) {
   const flag = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined }
+  if (argv[0] === 'samlet') {
+    const i = argv.indexOf('--indkoeb')
+    const rest = argv.slice(1).filter((_, n) => i < 0 || (n + 1 !== i && n + 1 !== i + 1))
+    if (rest.length < 2 || rest.length % 2) stop('Brug: node opskrift-uge.mjs samlet <ugeplan-1.json> <fri-1> <ugeplan-2.json> <fri-2> [--indkoeb <samlet.txt>]')
+    const personer = []
+    for (let n = 0; n < rest.length; n += 2) personer.push({ ugeplan: JSON.parse(readFileSync(rest[n], 'utf8')), fri: rest[n + 1] })
+    const { tekst } = samletIndkoeb(personer)
+    if (flag('--indkoeb')) writeFileSync(flag('--indkoeb'), tekst + '\n')
+    process.stdout.write(tekst + '\n')
+    return
+  }
   const values = new Set(['--ud', '--praef', '--fri', '--indkoeb'].map(n => argv.indexOf(n) + 1).filter(i => i > 0))
   const file = argv.find((arg, i) => !arg.startsWith('--') && !values.has(i))
   const ud = flag('--ud'), praefFil = flag('--praef')
