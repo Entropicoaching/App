@@ -1,7 +1,7 @@
 // u8-push samlet til én fil (U8, ordre 78). UDKAST, ikke deployet. Ret ikke her:
 // ret kilden i supabase/functions-udkast/u8-push/ og kør node scripts/u8-push-bundle.mjs.
 var defaults = () => ({
-	push: true,
+	push: false,
 	send: true
 });
 function u8Enabled(part, value) {
