@@ -609,7 +609,7 @@ const device = () => { try { return typeof localStorage === 'undefined' ? null :
 // skjules kun. Valget huskes pr. atlet på enheden. Uden en skrivbar dag i dag
 // (fremtidig dato, anden dag) vises laget åbent som før.
 export function KostLag({ quick, preview, athleteId, date, checkin, controller, planHenter = false, weight, foodEntry, foodGate, trackerFold, water,
-  noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, children }) {
+  noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, ugeOverblik = null, children }) {
   const [details, setDetails] = useState(() => ({ athleteId, open: laesDetaljer(device(), athleteId) }))
   const detailsOpen = details.athleteId === athleteId ? details.open : laesDetaljer(device(), athleteId)
   const [custom, setCustom] = useState(0)
@@ -659,6 +659,8 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
     quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge,
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
+    // 4101: Ugen (alle ugens måltider på ét blik) står øverst i Kost, uden for laget.
+    ugeOverblik,
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
         onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Uge og indkøb')),

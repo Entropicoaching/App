@@ -3,6 +3,7 @@ import * as React from 'react'
 import PlanActivation from './activation.mjs'
 import MealDraftImport from './MealDraftImport.mjs'
 import PlanDayOverview from './PlanDayOverview.mjs'
+import UgeOverblik from '../atlet/UgeOverblik.mjs'
 import ClaudeWeek from './ClaudeWeek.mjs'
 import UgeOpskrifter from './UgeOpskrifter.mjs'
 import { openPortalPlan } from './portalModel.mjs'
@@ -163,7 +164,7 @@ function ScopedPortalPlan(props) {
     date !== props.date && h('p', null, `Koststatus og registrering nedenfor gælder ${props.date}, ikke den valgte plandato.`),
     h(ActiveReport, { ...props, enabled: true, refresh, draftVisible: opened && expanded && (!week || retOpen), foldReport: Boolean(week) })]
   return React.createElement('div', { ref: node => { current.current = node !== null } },
-    ...(week ? [...status, week, h(UgeOpskrifter, { client: props.weekClient, athlete: props.athlete, today: props.date, mealLogs: props.nutritionRead?.state === 'ready' && props.nutritionRead.complete === true && props.nutritionRead.athleteId === props.athlete.id
+    ...(week ? [...status, week, h(UgeOverblik, { key: 'uge-overblik', athleteId: props.athlete.id, date: props.date, client: props.weekClient }), h(UgeOpskrifter, { client: props.weekClient, athlete: props.athlete, today: props.date, mealLogs: props.nutritionRead?.state === 'ready' && props.nutritionRead.complete === true && props.nutritionRead.athleteId === props.athlete.id
         ? props.nutritionRead.mealLogs?.filter(row => row?.athlete_id === props.athlete.id) : undefined }), h('details', { 'data-ret': true, ref: retRef, style: { marginTop: 16, textAlign: 'left' }, onToggle: event => setRetOpen(event.currentTarget.open) },
       h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Ret'), ...builder)]
       : [...status, ...builder]))
