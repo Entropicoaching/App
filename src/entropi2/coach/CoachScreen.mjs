@@ -274,6 +274,8 @@ export function CoachView(input = {}) {
     const signal = props.checkinSignaler?.[id]
     return signal ? checkinVigtigt(signal, checkinLogTal(id, signal, model.calendarReady ? model.plans?.[id] : null, model.logs)) : null
   }
+  // Ordre 3977: forsiden bruger samme check-in-tekst som Indbakken ("Check-in uge 50 · smerte 6/10").
+  const checkinTekstFor = id => checkinFor(id)?.tekst ?? null
   const rowButton = (row, index, plain = false, kompakt = false) => {
     const fjernbar = kanFjerne && (inbox || kompakt)
     const prikker = kompakt && Boolean(rowDetailParts(row, false, true))
@@ -341,8 +343,8 @@ export function CoachView(input = {}) {
   const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet)
   const idagRows = idagVisible(idagAlle)
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag. Ordre 3936: også når atleten allerede har en anden række.
-  const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && checkinTekst(props.checkinSignaler?.[row.athlete.id]))
-    .map(row => ({ athlete: row.athlete, text: checkinTekst(props.checkinSignaler[row.athlete.id]) }))
+  const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && checkinTekstFor(row.athlete.id))
+    .map(row => ({ athlete: row.athlete, text: checkinTekstFor(row.athlete.id) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = idagAlle.slice(IDAG_MAX)
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
@@ -454,10 +456,11 @@ export function CoachView(input = {}) {
           idagRows.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRows.map((row, index) => rowButton(row, index, true, true))) :
             calm && !checkinIdag.length && h('p', { 'data-coach-idag-tom': true }, 'Ingen kræver dig i dag.'),
           checkinIdag.length > 0 && h('ul', { 'data-coach-checkin-idag': true, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...checkinIdag.map(({ athlete, text }) =>
-            h('li', { key: athlete.id }, h('strong', null, athlete.name), h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '4px 4px 8px' } },
+            h('li', { key: athlete.id }, h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '4px 4px 8px' } },
               h('button', { type: 'button', 'data-coach-checkin': athlete.id, disabled: !available,
                 'aria-label': `${text} fra ${athlete.name}, åbn Oversigt`, style: { ...button, minHeight: 44, paddingBlock: 8, display: 'block' },
-                onClick: available ? () => props.openProfile(athlete, 'oversigt', 'forside') : undefined }, text),
+                onClick: available ? () => props.openProfile(athlete, 'oversigt', 'forside') : undefined },
+                h('strong', null, athlete.name), ' · ', text),
               kanFjerne && fjernKnap(`checkin-${athlete.id}`, `Fjern ${text} fra ${athlete.name}`, () => fjernCheckin(athlete.id), { flex: 'none' }))))),
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
             h('summary', { style: foldSummary }, arrow, `Vis alle (${idagRows.length + idagRest.length})`),
