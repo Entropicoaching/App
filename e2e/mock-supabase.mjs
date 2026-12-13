@@ -592,6 +592,15 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       row.resolved_at = new Date().toISOString()
       return true
     },
+    // ORDRE 4027: som produktionens claim_athlete_profile_v3. En athletes-raekke med brugerens mail og user_id null
+    // kobles og id'et returneres; ellers raiser funktionen P0001 (src/athlete/laesninger.js claimUdenKobling).
+    claim_athlete_profile_v3: (args, ctx) => {
+      const email = String(usersById.get(ctx.userId)?.email || '').toLowerCase()
+      const raekke = email && db.athletes?.find(a => a.user_id == null && String(a.email || '').toLowerCase() === email)
+      if (!raekke) throw Object.assign(new Error('rpc'), { rpcError: { code: 'P0001', message: 'No unclaimed athlete profile matches this login' } })
+      raekke.user_id = ctx.userId
+      return raekke.id
+    },
     complete_athlete_onboarding_v1: (args, ctx) => {
       const athlete = db.athletes?.find(a => a.user_id === ctx.userId)
       if (athlete) athlete.onboarding_completed_at = new Date().toISOString()
@@ -605,7 +614,11 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
     const jwt = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '')
     const ctx = { userId: tokensToUser.get(jwt) }
     const handler = rpcHandlers[name]
-    const data = handler ? handler(args, ctx) : []
+    let data
+    try { data = handler ? handler(args, ctx) : [] } catch (err) {
+      if (err?.rpcError) return sendJson(res, 400, err.rpcError)
+      throw err
+    }
     // .single() beder om ét objekt; som PostgREST giver nul eller flere rækker 406.
     if ((req.headers['accept'] || '') === 'application/vnd.pgrst.object+json' && Array.isArray(data)) {
       return data.length === 1 ? sendJson(res, 200, data[0]) : sendJson(res, 406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' })
