@@ -109,7 +109,7 @@ test('lav-uge -> skriv-forslag --send: generatorens uge ender sendt i prøvedata
   const { lavUge } = await import('./lav-uge.mjs')
   const { ugeplan: plan, tekst } = lavUge({ athleteId: ATHLETES.mine, goal: 'vedligehold', intensity: 0.5,
     rationale: 'Syntetisk testuge fra generatoren.', basisAsOf: today,
-    targets: { kcal: 2800, protein: 180, as_of: today }, carb: 330, fat: 80, start: today,
+    targets: { kcal: 2800, protein: 180, as_of: today }, carb: 305, fat: 95, start: today,
     dagtyper: [
       [{ name: 'Morgenmad', items: ['Havregryn', 'Skyr naturel', 'Banan', 'Blåbær'] }, { name: 'Frokost', items: ['Rugbrød', 'Kyllingebryst', 'Agurk', 'Tomat'] },
         { name: 'Mellemmåltid', items: ['Skyr naturel', 'Mandler', 'Æble'] }, { name: 'Aftensmad', items: ['Ris kogt', 'Laks fersk', 'Broccoli', 'Olivenolie'] },

@@ -14,9 +14,11 @@ const type1 = [{ name: 'Morgenmad', items: ['Havregryn', 'Skyr naturel', 'Banan'
 const type2 = [{ name: 'Morgenmad', items: ['Æg helt', 'Rugbrød', 'Ost 30+', 'Æble'] }, { name: 'Frokost', items: ['Kartofler kogte', 'Laks fersk', 'Broccoli', 'Rapsolie'] },
   { name: 'Mellemmåltid', items: ['Hytteost', 'Banan', 'Valnødder'] }, { name: 'Aftensmad', items: ['Ris kogt', 'Kyllingebryst', 'Tomat', 'Olivenolie'] },
   { name: 'Aftensnack', items: ['Skyr naturel', 'Knækbrød'] }]
+// 4096: carb og fat følger kcal (30 % fedt), ellers kan generatoren efter 3227 ikke justere uden at ramme fedt/kulhydrat-tolerancen.
+const fedtG = (kcal, protein = 160) => { const fat = Math.round(0.3 * kcal / 9 / 5) * 5; return { fat, carb: Math.round((kcal - 4 * protein - 9 * fat) / 4 / 5) * 5 } }
 const ind = (kcal = 2600, patch = {}) => ({ athleteId: '33333333-3333-4333-8333-333333333333', goal: 'vedligehold', intensity: 0.5,
   rationale: 'Syntetisk kostklient.', basisAsOf: '2026-11-25', targets: { kcal, protein: 160, as_of: '2026-11-25' },
-  carb: 300, fat: 75, start: '2026-12-01', dagtyper: [type1, type2], ...patch })
+  ...fedtG(kcal), start: '2026-12-01', dagtyper: [type1, type2], ...patch })
 
 test('2362 stop 7: ingen måltid over 450 g, ingen vare over 300 g, højst 15 g olie pr. måltid', () => {
   const { ugeplan } = lavUge(ind())
