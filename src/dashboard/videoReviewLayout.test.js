@@ -32,12 +32,17 @@ test('Flag er fra som standard og kraever eksakt 1 i egen storage-noegle', () =>
   assert.equal(readVideoReviewFlag({ getItem(key) { assert.equal(key, VIDEO_REVIEW_FLAG); return '1' } }), true)
 })
 
-test('Flag fra bevarer alle originale sektioner i samme raekkefoelge og identitet', () => {
+test('Flag fra: svar og handling foerst (3991), maaling, pakke og grundlag bag Vis analyse, intet dubleret', () => {
   const { parts } = fixture()
   for (const enabled of [undefined, false, null, 'true', 1]) {
     const tree = renderVideoReviewLayout(h, Fragment, parts, enabled)
-    assert.deepEqual(tree.children, ['measurement', 'packageReview', 'athleteNote', 'evidence', 'feedback', 'actions'].map(key => parts[key]))
-    assert.equal(all(tree).some(n => n.tag === 'details'), false)
+    assert.deepEqual(tree.children.slice(0, 3), [parts.athleteNote, parts.feedback, parts.actions])
+    const details = tree.children[3]
+    assert.equal(details.tag, 'details')
+    assert.equal(details.props.open, undefined)
+    assert.equal(details.children[0].children[0], 'Vis analyse')
+    assert.deepEqual(details.children.slice(1), [parts.measurement, parts.packageReview, parts.evidence])
+    for (const key of ['measurement', 'packageReview', 'athleteNote', 'evidence', 'feedback', 'actions']) assert.equal(all(tree).filter(n => n === parts[key]).length, 1, key)
   }
 })
 

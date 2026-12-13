@@ -26,6 +26,15 @@ export function gemOgNaesteKlar(athleteId) { return klar(athleteId, 'message') }
 // Ordre 3974: en videorække åbnet fra tråden får samme næste-vej; tråden viser stadig kun knappen for beskeder.
 export function gemOgNaesteVideoKlar(athleteId) { return klar(athleteId, 'video') }
 
+// Ordre 3991: er der en videorække at gå videre til? Samme kø og udelukkelser som efterSvar; ændrer intet.
+export function harNaesteVideo(athleteId) {
+  if (!klar(athleteId, 'video')) return false
+  const completed = new Set(run.completed).add(run.open.key)
+  for (const item of run.items) if (item?.athlete?.id === athleteId && item.key) completed.add(item.key)
+  const koe = saveNextItems(run.items, run.coachId, 'message').filter(item => item?.athlete?.id !== athleteId)
+  return Boolean(nextInboxReply(koe, run.open.key, completed))
+}
+
 // Kaldes, når svaret er bekræftet gemt (video: efterVideoSvar). Åbner næste række og returnerer 'aabnet', eller 'ingen' når køen er tom.
 export const efterSvar = (athleteId, kind = 'message') => {
   if (!klar(athleteId, kind)) return null

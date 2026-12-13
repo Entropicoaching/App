@@ -31,17 +31,21 @@ function reviewState({ status, dirty, quality, updating }) {
 // De eksisterende elementer flyttes uden nye handlers eller kopier af kontroller.
 export function renderVideoReviewLayout(h, Fragment, parts, enabled = DEFAULT_VIDEO_REVIEW) {
   const { measurement, packageReview, athleteNote, evidence, feedback, actions, conclusion } = parts
-  if (enabled !== true) return h(Fragment, null, measurement, packageReview, athleteNote, evidence, feedback, actions)
+  // Ordre 3991: svarfeltet og Send staar oeverst; maaling, analysepakke og grundlag foldes bag én knap.
+  if (enabled !== true) return h(Fragment, null, athleteNote, feedback, actions, analyseFold(h, measurement, packageReview, evidence))
   return h(Fragment, null,
     h('section', { 'aria-label': 'Konklusion', style: { borderLeft: '2px solid #67dff5', padding: '0.7rem 0.8rem', color: '#edeae2', overflowWrap: 'anywhere' } },
       h('h2', { style: { fontSize: '1rem', margin: '0 0 0.4rem' } }, 'Konklusion'),
       h('p', null, conclusion.title),
       h('p', { style: { whiteSpace: 'pre-wrap' } }, h('strong', null, 'Atletens fokus: '), conclusion.focus),
       h('p', null, h('strong', null, 'Næste handling: '), conclusion.next)),
-    athleteNote, feedback, actions,
-    h('details', { style: { marginTop: '1rem' } },
-      h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2', display: 'list-item', padding: '0.65rem', boxSizing: 'border-box' } }, 'Måling, grafer og grundlag'),
-      measurement, packageReview, evidence))
+    athleteNote, feedback, actions, analyseFold(h, measurement, packageReview, evidence))
+}
+
+function analyseFold(h, measurement, packageReview, evidence) {
+  return h('details', { style: { marginTop: '1rem' } },
+    h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2', display: 'list-item', padding: '0.65rem', boxSizing: 'border-box' } }, 'Vis analyse'),
+    measurement, packageReview, evidence)
 }
 
 // Ordre 2924: dialogen lukker, naar en gennemgang gaar fra kladde/godkendt til delt (Gem, godkend og del, Send svar).

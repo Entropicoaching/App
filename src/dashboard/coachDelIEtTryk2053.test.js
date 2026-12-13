@@ -13,6 +13,8 @@ test('Én knap Send til atleten deler felter og svar i ét kald (ordre 3922)', (
   const source = read('./VideoReviewModal.jsx')
   assert.ok(source.includes("onClick={sendToAthlete}"))
   assert.ok(source.includes('saveApproveShareVideoAnalysis(analysis)'))
-  for (const gammel of ['Gem, godkend og del feedback', "'Send svar'", 'Gem og næste</button>']) assert.ok(!source.includes(gammel), gammel)
+  for (const gammel of ['Gem, godkend og del feedback', "'Send svar'"]) assert.ok(!source.includes(gammel), gammel)
+  // Ordre 3991: Gem og næste er tilbage som knap, men kun bag gemOgNaesteSynlig og med samme sendToAthlete.
+  assert.match(source, /gemOgNaesteSynlig && <button[^>]*onClick=\{sendToAthlete\}[^>]*>Gem og næste<\/button>/)
   assert.ok(!source.includes('DEFAULT_VIDEOCOACH_FORENKL4'))
 })
