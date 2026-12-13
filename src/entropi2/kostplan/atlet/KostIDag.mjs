@@ -435,14 +435,11 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         'aria-label': `${meal.name}: spist som planlagt`,
         onClick: () => spisPlan(meal) },
       busy(meal.name) ? `Gemmer ${meal.name}…` : `${meal.name} som planlagt`),
-      // 3946: måltid med opskrift logges med ét tryk mod opskriften (planens gram og makroer, samme række).
-      meal.opskriftId && typeof controller?.markEatenAsRecipe === 'function' && h('button', { type: 'button', style: control,
-        disabled: busy(meal.name) || meal.canSave === false, 'data-spist-opskrift': meal.opskriftId,
-        'aria-label': `${meal.name}: spist som opskriften`, onClick: () => spisPlan(meal, true) }, 'Spist som opskriften'),
       // 2369: hvad der skal spises, uden at åbne Vis detaljer.
       (harOpskrift(meal) ? kcalProteinLinje(meal) : planVarerLinje(meal)) && h('small', { style: { opacity: 0.75, fontSize: 12, lineHeight: 1.3 } }, harOpskrift(meal) ? kcalProteinLinje(meal) : planVarerLinje(meal)),
       // 3955 (fund 5): "Se opskrift" ved måltidet, når planen har opskrift_id; ukendt id viser ingenting.
-      meal.opskriftId && h(MealRecipe, { meal }))),
+      meal.opskriftId && h(MealRecipe, { meal, disabled: busy(meal.name) || meal.canSave === false,
+        onSpistOpskrift: typeof controller?.markEatenAsRecipe === 'function' ? () => spisPlan(meal, true) : undefined }))),
       // 2156: ét tryk for resten af dagens åbne planmåltider; samme markEaten pr. måltid, ét Fortryd for gruppen.
       // Ordre 2370 (fund 4): Alt som planlagt er den ene primære knap og står øverst; de enkelte måltider er sekundære.
       open.length > 1 && h('button', { type: 'button', style: { ...primary, order: -1, width: '100%' }, disabled: pending.length > 0 || open.some(meal => meal.canSave === false),

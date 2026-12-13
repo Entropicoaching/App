@@ -9,11 +9,15 @@ const ALLE = opskrifter.ALLE_OPSKRIFTER ?? opskrifter.HUSSTAND_OPSKRIFTER
 const control = { minHeight: 44, paddingBlock: 12, cursor: 'pointer', font: 'inherit', boxSizing: 'border-box' }
 const number = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 
-export default function MealRecipe({ meal }) {
+export default function MealRecipe({ meal, onSpistOpskrift, disabled }) {
   const recipe = meal?.opskriftId && ALLE.find(item => item.id === meal.opskriftId)
   if (!recipe) return null
   return h('details', { 'data-opskrift': recipe.id, style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } },
     h('summary', { style: control, 'aria-label': `${meal.name}: Se opskrift` }, 'Se opskrift'),
+    // 3992: kun når gramene er rettet, logger opskriften noget andet end "Spist som planlagt"; ellers er der kun én knap.
+    meal.adjusted && typeof onSpistOpskrift === 'function' && h('button', { type: 'button', style: control, disabled,
+      'data-spist-opskrift': recipe.id, 'aria-label': `${meal.name}: spist som opskriften`, onClick: onSpistOpskrift },
+      `Spist som opskriften (${number(meal.planGrams)} g)`),
     h('h3', null, recipe.name),
     h('p', null, `${recipe.minutter} minutter · 1 portion (din egen)`),
     h('h4', null, 'Ingredienser i din portion'),
