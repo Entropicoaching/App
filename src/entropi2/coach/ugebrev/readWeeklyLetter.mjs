@@ -39,6 +39,27 @@ export async function readWeeklyLetter(options = {}) {
   })
   const recoveryDays = result.data.map(row => ({ day: row.logged_date, source: 'athlete_manual',
     energy: row.energy, motivation: row.motivation, stress: row.stress, sorenessLevel: row.soreness_level }))
+  // Ordre 4013: ugens check-in og dagsregistreringer. Mangler tabellerne eller fejler læsningen,
+  // opfører brevet sig som før (checkin udelades).
+  let checkin
+  try {
+    const week = await database.from('weekly_checkin_v1').select('athlete_id,week_start,sleep_hours,energy,stress,pain,comment,sent_at')
+      .eq('athlete_id', initial.athleteId).gte('week_start', addCalendarDays(from, -6)).lte('week_start', asOf)
+      .order('week_start', { ascending: false }).limit(1)
+    const row = !week?.error && Array.isArray(week?.data) ? week.data[0] : null
+    if (row && row.athlete_id === initial.athleteId && calendarDay(row.week_start) === row.week_start) {
+      let dailyRows = []
+      try {
+        const d = await database.from('tracking_daily_v1').select('athlete_id,logged_date,sleep_quality,pain')
+          .eq('athlete_id', initial.athleteId).gte('logged_date', from).lte('logged_date', asOf).order('logged_date').limit(8)
+        if (!d?.error && Array.isArray(d?.data) && d.data.length <= 7) dailyRows = d.data.filter(r => r?.athlete_id === initial.athleteId)
+      } catch {}
+      checkin = { weekStart: row.week_start, sleepHours: row.sleep_hours, energy: row.energy, stress: row.stress,
+        pain: row.pain, comment: row.comment, sentAt: row.sent_at,
+        daily: { sleepQuality: dailyRows.map(r => r.sleep_quality), pain: dailyRows.map(r => r.pain) } }
+    }
+  } catch {}
+  current()
   // Ordre 1886: en fejlet eller ubrugelig kostlæsning tager aldrig resten af brevet med.
   // Brevet dannes uden kost og siger det selv (nutritionUnavailable).
   let nutritionRead, nutritionUnavailable = false
@@ -47,7 +68,7 @@ export async function readWeeklyLetter(options = {}) {
   }
   current()
   const data = { state: 'ready', complete: true, athleteId: initial.athleteId, coachId: initial.ownerId,
-    asOf, daily, recoveryDays }
+    asOf, daily, recoveryDays, ...(checkin ? { checkin } : {}) }
   let letter = createWeeklyLetter({ enabled: true, data: { ...data, nutritionRead } })
   if (letter.state === 'error' && nutritionRead !== undefined) {
     nutritionUnavailable = true

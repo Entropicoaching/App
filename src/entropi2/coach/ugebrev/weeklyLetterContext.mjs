@@ -36,6 +36,32 @@ function recoveryContext(data, from, asOf, sleepThin = false) {
     metrics, text: `Om din restitution har du registreret ${observations.join('; ')} (${from} – ${asOf}). Det er observationer, ikke en samlet vurdering af din restitution.` }
 }
 
+// Ordre 4013: atletens ugentlige check-in (weekly_checkin_v1) og dagsregistreringerne fra
+// tracking_daily_v1 er også grundlag. Kun atletens egne tal og ord; ingen vurdering.
+const scale = (v, lo, hi) => v == null || (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi)
+function checkinContext(data) {
+  const c = data.checkin
+  if (c == null) return null
+  const d = c.daily ?? {}
+  if (!day(c.weekStart) || !scale(c.sleepHours, 0, 24) || !scale(c.energy, 1, 5) || !scale(c.stress, 1, 5)
+    || !scale(c.pain, 0, 10) || (c.comment != null && typeof c.comment !== 'string')
+    || ![d.sleepQuality ?? [], d.pain ?? []].every(a => Array.isArray(a) && a.length <= 7)
+    || (d.sleepQuality ?? []).some(v => !scale(v, 1, 5)) || (d.pain ?? []).some(v => !scale(v, 0, 10))) throw Error('Ugyldigt check-in')
+  const parts = [c.sleepHours != null && `søvn ${number(c.sleepHours)} t`, c.energy != null && `energi ${c.energy}/5`,
+    c.stress != null && `stress ${c.stress}/5`, c.pain != null && `smerte ${c.pain}/10`].filter(Boolean)
+  const comment = typeof c.comment === 'string' ? c.comment.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
+  const quality = (d.sleepQuality ?? []).filter(v => v != null), pains = (d.pain ?? []).filter(v => v != null)
+  const extra = [quality.length && `søvnkvalitet ${number(quality.reduce((a, b) => a + b, 0) / quality.length)}/5 i gennemsnit på ${quality.length}/7 dage`,
+    pains.length && `højeste dagssmerte ${Math.max(...pains)}/10 på ${pains.length}/7 dage`].filter(Boolean)
+  if (!parts.length && !comment && !extra.length) return null
+  const sentences = [parts.length && `Dit ugentlige check-in (uge fra ${c.weekStart}) siger ${parts.join(', ')}.`,
+    comment && `Du skrev: "${comment}"`, extra.length && `Dine dagsregistreringer viser ${extra.join('; ')}.`].filter(Boolean)
+  return { id: 'checkin', title: 'Ugentligt check-in', from: c.weekStart, to: data.asOf,
+    source: 'weekly_checkin_v1 og tracking_daily_v1: atletens egne registreringer',
+    sleepHours: c.sleepHours ?? null, energy: c.energy ?? null, stress: c.stress ?? null, pain: c.pain ?? null,
+    text: sentences.join(' ') }
+}
+
 function nutritionContext(data) {
   const receipt = data.nutritionRead
   // Use only the existing complete, coach/athlete/day-bound report contract.
@@ -87,6 +113,8 @@ export function weeklyLetterContext(data, evaluation) {
   }
   const recovery = recoveryContext(data, from, asOf, contexts.length > 0 && contexts[0].value === null), nutrition = nutritionContext(data)
   if (recovery) contexts.push(recovery)
+  const checkin = checkinContext(data)
+  if (checkin) contexts.push(checkin)
   if (nutrition) contexts.push(nutrition)
   return contexts
 }
