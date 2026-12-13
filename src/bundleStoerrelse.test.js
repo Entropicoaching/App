@@ -67,7 +67,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3938: runde 2 (3933 til 3937) flettet i samlegrenen; samlet maalt 1061287; tallet haeves 1010000 -> 1011000 (maalt/1,05 rundet op); dashboardGzip 160000 er nok.
 // ORDRE 3941: opskrifterne (trin og ingredienser, ca. 8 kB gzip) kommer med i atletens kostvisning; maalt 1060583, tallet haeves 1003000 -> 1011000 (maalt/1,05 rundet op).
 // ORDRE 3942p: samlet-3942p (coach-samlet, 3939, 3940, 3941) maaltes til 1071574; tallet haeves 1011000 -> 1021000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1021000, dashboardGzip: 160000, athleteViewGzip: 99446 }
+// ORDRE 4101: Ugen (kost-ugeoverblik, ca. 1,9 kB gzip) i atletens og coachens Kost; maalt 1073484, tallet haeves 1021000 -> 1023000 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1023000, dashboardGzip: 160000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
