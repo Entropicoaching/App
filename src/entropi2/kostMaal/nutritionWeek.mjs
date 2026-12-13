@@ -138,26 +138,28 @@ export function nutritionGoalWeek(props = {}, basis = nutritionBasis(props)) {
   const today = props.today, iPlan = planDates.has(today)
   const af = (key, of, mod) => of - (iDagIkkeVurderet(today, today, mod ? !iPlan || plan[key].get(today)
     : iPlan || rest.has(today) && ramt[key](rest.get(today))) ? 1 : 0)
-  const part = (kcalCount, proteinCount, days, mod) => [['energi', kcalCount, af('kcal', days, mod)], ['protein', proteinCount, af('protein', days, mod)]]
-    .filter(([, n, of]) => n !== null && of > 0).map(([label, n, of]) => `${label} ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}`).join(' · ')
-  const logged = `${days.size} ${antalOrd(days.size, 'logget dag', 'loggede dage')}`
+  // 3972: én kort sætning pr. mål ("Energi mod profilens mål: ramt 0 af 3 dage."); blokke uden loggede dage vises ikke.
+  const part = (kcalCount, proteinCount, days, mod, where) => [['Energi', kcalCount, af('kcal', days, mod)], ['Protein', proteinCount, af('protein', days, mod)]]
+    .filter(([, n, of]) => n !== null && of > 0)
+    .map(([label, n, of]) => `${label} ${where}: ramt ${n} af ${of} ${antalOrd(of, 'dag', 'dage')}.`).join(' ')
   if (!planDates.size) {
-    if (kcal === null && protein === null) return null
-    return { days: days.size, kcal, protein, text: `Seneste 7 dage mod profilens mål: ${part(kcal, protein, 7)} (${logged}).` }
+    if (days.size === 0 || kcal === null && protein === null) return null
+    return { days: days.size, kcal, protein, text: part(kcal, protein, 7, 0, 'mod profilens mål') }
   }
   const hits = map => [...map.values()].filter(Boolean).length
-  const planPart = part(hits(plan.kcal), hits(plan.protein), planDates.size, 1) || 'i dag ikke nået endnu'
+  const planLogged = [...planDates].some(date => days.has(date))
+  const planPart = planLogged ? part(hits(plan.kcal), hits(plan.protein), planDates.size, 1, 'mod kostplanen') || 'Kostplanen: i dag ikke nået endnu.' : ''
   const restDays = 7 - planDates.size
-  const restPart = restDays > 0 ? part(kcal, protein, restDays) : ''
+  const restPart = restDays > 0 && rest.size > 0 ? part(kcal, protein, restDays, 0, 'mod profilens mål på øvrige dage') : ''
   // 3171: uden profilmål forsvandt loggede dage uden plan stille; coachen får at vide, at de ikke vurderes.
   const uvurderet = restDays > 0 && model.kcal === null && model.protein === null && rest.size > 0
-    ? `; ${rest.size} ${antalOrd(rest.size, 'logget dag', 'loggede dage')} uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat` : ''
+    ? `${rest.size} ${antalOrd(rest.size, 'logget dag', 'loggede dage')} uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat.` : ''
   // 2137: med en fri pulje i ugen kommer basemåltider fulgt og dage med puljen holdt (kun plandage med niveau over 0 %).
   const fri = friUge({ dage: props.planDays, raekker: props.coachNutrition.rows.filter(row => row?.athlete_id === props.athlete.id) })
-  const friPart = fri ? ` Basemåltider fulgt: ${fri.basis} af ${fri.basisAf}. Fri pulje holdt: ${fri.holdt} af ${fri.vurderede} ${antalOrd(fri.vurderede, 'logget dag', 'loggede dage')}.` : ''
-  return { days: days.size, mod: 'plan', kcal: hits(plan.kcal), protein: hits(plan.protein), ...(fri ? { fri } : {}),
-    text: `Seneste 7 dage mod kostplanen: ${planPart}` +
-      (restPart ? `; øvrige ${restDays} ${antalOrd(restDays, 'dag', 'dage')} mod profilens mål: ${restPart}` : uvurderet) + ` (${logged}).` + friPart }
+  const friPart = fri ? `Basemåltider fulgt: ${fri.basis} af ${fri.basisAf}. Fri pulje holdt: ${fri.holdt} af ${fri.vurderede} ${antalOrd(fri.vurderede, 'logget dag', 'loggede dage')}.` : ''
+  const text = [planPart, restPart || uvurderet, friPart].filter(Boolean).join(' ')
+  if (!text) return null
+  return { days: days.size, mod: 'plan', kcal: hits(plan.kcal), protein: hits(plan.protein), ...(fri ? { fri } : {}), text }
 }
 
 // Seneste logdags måltider (navn, kcal og makroer) ud fra samme kvittering og samme gyldighed som

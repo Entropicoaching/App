@@ -83,7 +83,7 @@ test('invalid-only days do not count and warning remains below display threshold
   const p = fixture(2)
   p.coachNutrition.rows.forEach(row => { row.protein = 'invalid' })
   assert.equal(nutritionWeek(p), null)
-  assert.equal(nutritionGoalWeek(p).days, 0)
+  assert.equal(nutritionGoalWeek(p), null)
   const tree = render(p)
   assert.match(text(tree), /2 ugyldige måltider er udeladt/)
   assert.doesNotMatch(text(tree), /mindst 4 kostdage/)

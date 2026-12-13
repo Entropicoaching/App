@@ -24,7 +24,7 @@ function meal(p, date, kcal, protein) {
   p.coachNutrition.rows.push({ id: `meal-${p.coachNutrition.rows.length}`, athlete_id: p.athlete.id, date, kcal, protein, meal: 'Synthetic meal' })
 }
 const line = p => {
-  const found = nodes(mount(KostMaal, p).render(), n => n.type === 'p' && /^Seneste 7 dage mod (kostplanen|profilens mål):/.test(text(n)))
+  const found = nodes(mount(KostMaal, p).render(), n => n.type === 'p' && /^(Energi|Protein) mod (kostplanen|profilens mål)|^Kostplanen: i dag/.test(text(n)))
   assert.equal(found.length, 1); return text(found[0])
 }
 const planDays = targets => [...DAYS, today].map(date => ({ date, state: 'approved', targets }))
@@ -39,29 +39,29 @@ test('profilens mål: halvt logget i dag tæller ikke som ikke nået', () => {
   const p = fixture()
   for (const date of DAYS) meal(p, date, 2000, 150)
   meal(p, today, 600, 40)
-  assert.equal(line(p), 'Seneste 7 dage mod profilens mål: energi 6 af 6 dage · protein 6 af 6 dage (7 loggede dage).')
+  assert.equal(line(p), 'Energi mod profilens mål: ramt 6 af 6 dage. Protein mod profilens mål: ramt 6 af 6 dage.')
 })
 
 test('profilens mål: ikke logget i dag tæller heller ikke som ikke nået', () => {
   const p = fixture()
   for (const date of DAYS) meal(p, date, 2000, 150)
-  assert.equal(line(p), 'Seneste 7 dage mod profilens mål: energi 6 af 6 dage · protein 6 af 6 dage (6 loggede dage).')
+  assert.equal(line(p), 'Energi mod profilens mål: ramt 6 af 6 dage. Protein mod profilens mål: ramt 6 af 6 dage.')
 })
 
 test('profilens mål: når i dag når målet, tæller den med som dag syv', () => {
   const p = fixture()
   for (const date of DAYS) meal(p, date, 2000, 150)
   meal(p, today, 600, 40); meal(p, today, 1400, 110)
-  assert.equal(line(p), 'Seneste 7 dage mod profilens mål: energi 7 af 7 dage · protein 7 af 7 dage (7 loggede dage).')
+  assert.equal(line(p), 'Energi mod profilens mål: ramt 7 af 7 dage. Protein mod profilens mål: ramt 7 af 7 dage.')
 })
 
 test('kostplanen: halvt logget i dag tæller ikke som ikke nået; kun protein nået giver hver sin nævner', () => {
   const p = fixture(); p.planDays = planDays({ kcal: 2500, protein: 160 })
   for (const date of DAYS) meal(p, date, 2500, 160)
   meal(p, today, 900, 60)
-  assert.equal(line(p), 'Seneste 7 dage mod kostplanen: energi 6 af 6 dage · protein 6 af 6 dage (7 loggede dage).')
+  assert.equal(line(p), 'Energi mod kostplanen: ramt 6 af 6 dage. Protein mod kostplanen: ramt 6 af 6 dage.')
   meal(p, today, 400, 110)
-  assert.equal(line(p), 'Seneste 7 dage mod kostplanen: energi 6 af 6 dage · protein 7 af 7 dage (7 loggede dage).')
+  assert.equal(line(p), 'Energi mod kostplanen: ramt 6 af 6 dage. Protein mod kostplanen: ramt 7 af 7 dage.')
 })
 
 test('kostplan kun i dag og ikke nået endnu: ingen 0 af 0, profilens dage står som før', () => {
@@ -69,5 +69,5 @@ test('kostplan kun i dag og ikke nået endnu: ingen 0 af 0, profilens dage står
   p.planDays = [{ date: today, state: 'approved', targets: { kcal: 2500, protein: 160 } }]
   for (const date of DAYS) meal(p, date, 2000, 150)
   meal(p, today, 900, 60)
-  assert.equal(line(p), 'Seneste 7 dage mod kostplanen: i dag ikke nået endnu; øvrige 6 dage mod profilens mål: energi 6 af 6 dage · protein 6 af 6 dage (7 loggede dage).')
+  assert.equal(line(p), 'Kostplanen: i dag ikke nået endnu. Energi mod profilens mål på øvrige dage: ramt 6 af 6 dage. Protein mod profilens mål på øvrige dage: ramt 6 af 6 dage.')
 })
