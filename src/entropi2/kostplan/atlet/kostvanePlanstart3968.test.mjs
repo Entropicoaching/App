@@ -10,7 +10,9 @@ test('3968: godkendt plan før start giver 7 dage i stedet for 4', () => {
   const v = kostvane(soendag, false, { planKommende: 7 })
   assert.equal(v.maal, 7)
   assert.match(v.uge, /^0 af 7 kostdage/)
-  assert.match(v.uge, /7 dage mere til ugens mål/)
+  // 4001: en søndag kan ikke nå 7 dage mere i denne uge; mandag kan.
+  assert.match(v.uge, /Ugen slutter søndag, og målet starter forfra mandag/)
+  assert.match(kostvane(mandag, false, { planKommende: 7 }).uge, /7 dage mere til ugens mål/)
   assert.doesNotMatch(v.uge, /4/)
 })
 
@@ -18,7 +20,8 @@ test('3968: uden plan er teksten uændret 0 af 4', () => {
   assert.equal(maalFoerStart(undefined, undefined), KOSTDAGE_MAAL)
   const v = kostvane(soendag)
   assert.match(v.uge, /^0 af 4 kostdage/)
-  assert.match(v.uge, /4 dage mere til ugens mål/)
+  assert.match(v.uge, /Ugen slutter søndag/)
+  assert.match(kostvane(mandag).uge, /4 dage mere til ugens mål/)
 })
 
 test('3968: kørende plan (planDage) går forud, og ugyldig planKommende falder tilbage', () => {

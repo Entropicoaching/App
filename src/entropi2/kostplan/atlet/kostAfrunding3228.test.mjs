@@ -25,8 +25,8 @@ const snap = (totals, targets) => ({ loaded: true, totals, targets, logs: [] })
 test('3228: kort og plan siger det samme om "nået" og "mangler"', () => {
   const s = snap({ kcal: 2000, protein: 176 }, { kcal: 2000, protein: 176.4 })
   const kort = manglerLinje(s)
-  assert.doesNotMatch(kort, /nået/, 'kortet må ikke sige nået, mens planen mangler 0,4 g')
-  assert.match(kort, /1 g protein mangler/) // 3967: hele tal, en rest under 0,5 vises som 1
+  // 4001: planens "Tilbage i dag" viser hele tal (3967), altså 0 g; kortet siger det samme og ikke "1 g mangler" under "176 af 176 g".
+  assert.match(kort, /nået/, 'kortet og planen (0 g tilbage) siger det samme')
   assert.equal(displayNumber(remainingToday(s.totals, s.targets).protein), '0,4')
   assert.equal(manglerLinje(snap({ kcal: 2000, protein: 176.4 }, { kcal: 2000, protein: 176.4 })), 'Dagens kcal og protein er nået.')
   assert.match(statusLinje(s), /176 af 176 g protein/)

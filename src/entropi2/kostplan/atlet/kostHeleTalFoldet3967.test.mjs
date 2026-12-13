@@ -16,8 +16,9 @@ test('3967 mangler-linjen viser hele tal, regnet uafrundet', () => {
   assert.doesNotMatch(manglerLinje(snap(10.04, 3.3)), /,/)
 })
 
-test('3967 nået afgøres uafrundet; en rest under 0,5 vises som 1 g', () => {
-  assert.equal(manglerLinje(snap(2000, 176, { kcal: 2000, protein: 176.4 })), '1 g protein mangler.')
+test('3967/4001 nået afgøres på de hele tal, statuslinjen viser; en rest under 0,5 er nået', () => {
+  assert.match(manglerLinje(snap(2000, 176, { kcal: 2000, protein: 176.4 })), /nået/)
+  assert.equal(manglerLinje(snap(2000, 175.4, { kcal: 2000, protein: 176.4 })), '1 g protein mangler.')
   assert.match(manglerLinje(snap(2000, 176.4, { kcal: 2000, protein: 176.4 })), /nået/)
 })
 

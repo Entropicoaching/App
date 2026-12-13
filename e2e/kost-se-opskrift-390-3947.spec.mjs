@@ -81,7 +81,10 @@ async function main() {
     await page.getByRole('region', { name: 'Kost i dag' }).waitFor({ state: 'visible', timeout: 20000 })
     await page.getByRole('button', { name: 'Uge og indkøb', exact: true }).click({ timeout: 15000 })
 
-    // 1. Uge og indkøb, dagens plan.
+    // 1. Uge og indkøb, dagens plan. 3967 folder dagens plan som standard; 4001: åbn den først.
+    const visPlan = page.locator('details[aria-label="Dagens plan"] > summary')
+    await visPlan.waitFor({ timeout: 20000 })
+    if (!(await page.locator('details[aria-label="Dagens plan"]').evaluate(n => n.open))) await visPlan.click()
     await page.locator('section[aria-label="Morgenmad"]:visible').first().waitFor({ timeout: 20000 })
     await tjekMaaltid(page, 'Morgenmad', OPSKRIFT_A, GRAM.morgen, 'Uge og indkøb Morgenmad', '1-uge-og-indkoeb.png')
     await tjekMaaltid(page, 'Frokost', OPSKRIFT_B, GRAM.frokost, 'Uge og indkøb Frokost', null)
