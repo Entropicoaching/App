@@ -20,7 +20,7 @@ function meal(p, date, kcal, protein, id = `meal-${p.coachNutrition.rows.length}
   p.coachNutrition.rows.push({ id, athlete_id: p.athlete.id, date, kcal, protein, meal: 'Synthetic meal' })
 }
 const render = p => mount(KostMaal, p).render()
-const lines = tree => nodes(tree, n => n.type === 'p' && text(n).startsWith('Seneste 7 dage mod profilens mål:'))
+const lines = tree => nodes(tree, n => n.type === 'p' && /^(Energi|Protein) mod profilens mål:/.test(text(n)))
 function line(p) { const result = lines(render(p)); assert.equal(result.length, 1); return text(result[0]) }
 
 test('counts daily sums independently, exact targets and unrounded decimals; includes day seven', () => {
@@ -31,7 +31,7 @@ test('counts daily sums independently, exact targets and unrounded decimals; inc
   meal(p, '2026-10-27', 2300, 160)
   const before = structuredClone(p), tree = render(p), result = lines(tree)
   assert.equal(result.length, 1)
-  assert.equal(text(result[0]), 'Seneste 7 dage mod profilens mål: energi 3 af 7 dage · protein 3 af 7 dage (4 loggede dage).')
+  assert.equal(text(result[0]), 'Energi mod profilens mål: ramt 3 af 7 dage. Protein mod profilens mål: ramt 3 af 7 dage.')
   assert.equal(result[0].props.role, undefined); assert.equal(result[0].props.style, undefined)
   assert.ok(text(tree).indexOf(text(result[0])) > text(tree).indexOf('Protein'))
   assert.ok(text(tree).indexOf(text(result[0])) < text(tree).indexOf('Rediger'))
@@ -42,21 +42,22 @@ test('zero, one and two logged days are shown without inventing unlogged attainm
   for (const count of [0, 1, 2]) {
     const p = fixture()
     for (let i = 0; i < count; i++) meal(p, `2026-11-0${2-i}`, 2100, 160)
-    assert.equal(line(p), `Seneste 7 dage mod profilens mål: energi ${count} af ${count ? 7 : 6} dage · protein ${count} af ${count ? 7 : 6} dage (${count === 1 ? '1 logget dag' : `${count} loggede dage`}).`)
+    if (count === 0) { assert.equal(lines(render(p)).length, 0); continue }
+    assert.equal(line(p), `Energi mod profilens mål: ramt ${count} af 7 dage. Protein mod profilens mål: ramt ${count} af 7 dage.`)
   }
   const p = fixture(); meal(p, today, 0, 0)
-  assert.match(line(p), /energi 0 af 6 dage · protein 0 af 6 dage \(1 logget dag\)/)
+  assert.match(line(p), /Energi mod profilens mål: ramt 0 af 6 dage. Protein mod profilens mål: ramt 0 af 6 dage/)
 })
 
 test('missing or invalid goals are independent and follow existing integer target contract', () => {
   for (const invalid of [undefined, null, '', 0, -1, NaN, Infinity, true, 'oops', '2000,5']) {
     const p = fixture(); meal(p, today, 2100, 160)
     p.athlete.kcal_target = invalid
-    assert.match(line(p), /mål: protein 1 af 7 dage/)
+    assert.match(line(p), /^Protein mod profilens mål: ramt 1 af 7 dage/)
     p.athlete.protein_target = invalid
     assert.equal(lines(render(p)).length, 0)
     p.athlete.kcal_target = '2000'
-    assert.match(line(p), /mål: energi 1 af 7 dage/)
+    assert.match(line(p), /^Energi mod profilens mål: ramt 1 af 7 dage/)
   }
 })
 
@@ -66,7 +67,7 @@ test('metadata adds no day and other roster athletes add no attainment', () => {
   meal(p, '2026-11-01', NaN, null); p.coachNutrition.rows[1].meal = ' [appData2-day-v1][]'
   p.readContext.athleteIds.push('synthetic-other'); p.coachNutrition.athleteIds.push('synthetic-other')
   p.coachNutrition.rows.push({ id: 'other', athlete_id: 'synthetic-other', date: '2026-10-27', kcal: 9000, protein: 900, meal: 'Synthetic meal' })
-  assert.match(line(p), /energi 1 af 7 dage · protein 1 af 7 dage \(1 logget dag\)/)
+  assert.match(line(p), /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/)
 })
 
 test('untrusted, stale, malformed and out-of-period receipts stay hidden', () => {
@@ -95,7 +96,7 @@ test('switching athletes or receipt state removes prior counts; draft edits do n
   let calls = 0
   Object.assign(p, { editing: 'setup', editData: { kcal_target: 9000, protein_target: 900 },
     startEdit() { calls++ }, setEditData() { calls++ }, setEditing() { calls++ }, saveEdit() { calls++ } })
-  assert.match(line(p), /energi 1 af 7 dage · protein 1 af 7 dage/)
+  assert.match(line(p), /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/)
   assert.equal(calls, 0)
 })
 
@@ -114,7 +115,7 @@ test('three decimal meals exactly on each goal survive floating point accumulati
     const p = fixture()
     p.athlete.kcal_target = p.athlete.protein_target = 150
     for (const value of values) meal(p, today, value, value)
-    assert.match(line(p), /energi 1 af 7 dage · protein 1 af 7 dage/)
+    assert.match(line(p), /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/)
   }
 })
 
@@ -127,8 +128,8 @@ test('three decimal meals 0.01 below each goal remain below independently', () =
         value - (key === 'protein' && index === 2 ? 0.01 : 0))
     // 3740: 0,01 kcal under målet er inden for 10 %; kun protein har stadig den nøjagtige grænse.
     assert.match(line(p), key === 'kcal'
-      ? /energi 1 af 7 dage · protein 1 af 7 dage/
-      : /energi 1 af 7 dage · protein 0 af 6 dage/)
+      ? /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/
+      : /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 0 af 6 dage/)
   }
 })
 
@@ -137,8 +138,8 @@ test('comma text with three decimal meals reaches both goals without rounding up
     const p = fixture()
     for (const [kcal, protein] of [['19,2', '19,2'], ['1965,6', '115,6'],
       under ? ['15,19', '15,19'] : ['15,2', '15,2']]) meal(p, today, kcal, protein)
-    assert.match(line(p), under ? /energi 1 af 7 dage · protein 0 af 6 dage/
-      : /energi 1 af 7 dage · protein 1 af 7 dage/)
+    assert.match(line(p), under ? /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 0 af 6 dage/
+      : /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/)
   }
 })
 
@@ -164,8 +165,8 @@ test('300 reproducible random exact triples reach energy and protein goals; 0.01
           .toFixed(2).replace('.', iteration % 2 ? ',' : '.')
         meal(p, today, format(energy[i]), format(protein[i]))
       }
-      assert.match(line(p), under ? /energi 1 af 7 dage · protein 0 af 6 dage/
-        : /energi 1 af 7 dage · protein 1 af 7 dage/, `triple ${iteration}, under=${under}`)
+      assert.match(line(p), under ? /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 0 af 6 dage/
+        : /Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage/, `triple ${iteration}, under=${under}`)
     }
   }
 })
@@ -179,7 +180,7 @@ test('goal counts retain seven civil days across DST and year boundaries', () =>
       const date = new Date(Date.parse(day + 'T00:00:00Z') - i * 86400000).toISOString().slice(0, 10)
       meal(p, date, 2000, 150)
     }
-    assert.match(line(p), /energi 7 af 7 dage · protein 7 af 7 dage \(7 loggede dage\)/)
+    assert.match(line(p), /Energi mod profilens mål: ramt 7 af 7 dage. Protein mod profilens mål: ramt 7 af 7 dage/)
   }
 })
 
@@ -188,24 +189,24 @@ const DAYS = ['2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-3
 const planDays = (from, targets = { kcal: 2550, protein: 170 }) =>
   DAYS.map(date => ({ date, state: date >= from ? 'approved' : 'unknown', targets: date >= from ? targets : undefined }))
 const planLine = p => text(lines2(render(p))[0])
-const lines2 = tree => nodes(tree, n => n.type === 'p' && /^Seneste 7 dage mod (kostplanen|profilens mål):/.test(text(n)))
+const lines2 = tree => nodes(tree, n => n.type === 'p' && /^(Energi|Protein) mod (kostplanen|profilens mål)|^Kostplanen: i dag/.test(text(n)))
 
 test('aktiv plan: alle syv dage tælles mod planens mål, ikke profilens (2029-målingen)', () => {
   const p = fixture(); p.athlete.kcal_target = 2800; p.athlete.protein_target = 180
   const eaten = [[2600, 172], [2100, 150], [2500, 168], [2900, 181], [2550, 171], [2000, 120], [2560, 150]]
   DAYS.forEach((date, i) => meal(p, date, eaten[i][0], eaten[i][1]))
   p.planDays = planDays(DAYS[0])
-  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 4 af 7 dage · protein 4 af 6 dage (7 loggede dage).')
+  assert.equal(planLine(p), 'Energi mod kostplanen: ramt 4 af 7 dage. Protein mod kostplanen: ramt 4 af 6 dage.')
   delete p.planDays
-  assert.equal(planLine(p), 'Seneste 7 dage mod profilens mål: energi 4 af 7 dage · protein 1 af 6 dage (7 loggede dage).')
+  assert.equal(planLine(p), 'Energi mod profilens mål: ramt 4 af 7 dage. Protein mod profilens mål: ramt 1 af 6 dage.')
 })
 
 test('uden godkendt plan eller med arkiverede dage er teksten mod profilens mål', () => {
   const p = fixture(); meal(p, today, 2100, 160)
   p.planDays = planDays('2999-01-01')
-  assert.equal(planLine(p), 'Seneste 7 dage mod profilens mål: energi 1 af 7 dage · protein 1 af 7 dage (1 logget dag).')
+  assert.equal(planLine(p), 'Energi mod profilens mål: ramt 1 af 7 dage. Protein mod profilens mål: ramt 1 af 7 dage.')
   p.planDays = []
-  assert.match(planLine(p), /^Seneste 7 dage mod profilens mål:/)
+  assert.match(planLine(p), /^Energi mod profilens mål:/)
 })
 
 test('plan der starter midt i ugen: dage før start tælles mod profilens mål, hver for sig', () => {
@@ -213,7 +214,7 @@ test('plan der starter midt i ugen: dage før start tælles mod profilens mål, 
   meal(p, '2026-10-30', 2100, 160); meal(p, '2026-10-31', 1900, 100)
   meal(p, '2026-11-01', 2550, 170); meal(p, today, 2000, 100)
   p.planDays = planDays('2026-11-01')
-  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 1 dag · protein 1 af 1 dag; øvrige 5 dage mod profilens mål: energi 2 af 5 dage · protein 1 af 5 dage (4 loggede dage).')
+  assert.equal(planLine(p), 'Energi mod kostplanen: ramt 1 af 1 dag. Protein mod kostplanen: ramt 1 af 1 dag. Energi mod profilens mål på øvrige dage: ramt 2 af 5 dage. Protein mod profilens mål på øvrige dage: ramt 1 af 5 dage.')
 })
 
 // Ordre 3171: ny kostklient uden profilmål, plan fra i dag og log i går og i dag.
@@ -222,7 +223,7 @@ test('3171: ny klient uden profilmål: dag uden plan forsvinder ikke stille, og 
   const p = fixture(); p.athlete.kcal_target = null; p.athlete.protein_target = null
   meal(p, '2026-11-01', 2400, 150); meal(p, today, 2600, 170)
   p.planDays = planDays(today, { kcal: 2600, protein: 156 })
-  assert.equal(planLine(p), 'Seneste 7 dage mod kostplanen: energi 1 af 1 dag · protein 1 af 1 dag; 1 logget dag uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat (2 loggede dage).')
+  assert.equal(planLine(p), 'Energi mod kostplanen: ramt 1 af 1 dag. Protein mod kostplanen: ramt 1 af 1 dag. 1 logget dag uden kostplan vurderes ikke, fordi profilens kostmål ikke er sat.')
   assert.equal(text(profilLinje(render(p))[0]), 'Tallene er dagens mål fra kostplanen. Profilens mål er ikke sat (bruges på dage uden kostplan).')
 })
 test('3171: efter Ret mål ses profilens nye mål ved siden af planens tal', () => {
@@ -230,7 +231,7 @@ test('3171: efter Ret mål ses profilens nye mål ved siden af planens tal', () 
   meal(p, '2026-11-01', 2400, 150); meal(p, today, 2600, 170)
   p.planDays = planDays(today, { kcal: 2600, protein: 156 })
   assert.equal(text(profilLinje(render(p))[0]), 'Tallene er dagens mål fra kostplanen. Profilens mål: 2.500 kcal · 150 g protein (bruges på dage uden kostplan).')
-  assert.match(planLine(p), /energi 1 af 1 dag · protein 1 af 1 dag; øvrige 6 dage mod profilens mål: energi 1 af 6 dage · protein 1 af 6 dage/)
+  assert.match(planLine(p), /Energi mod kostplanen: ramt 1 af 1 dag. Protein mod kostplanen: ramt 1 af 1 dag. Energi mod profilens mål på øvrige dage: ramt 1 af 6 dage. Protein mod profilens mål på øvrige dage: ramt 1 af 6 dage./)
   delete p.planDays
   assert.equal(profilLinje(render(p)).length, 0)
 })
@@ -240,5 +241,5 @@ test('energy reached is within 10 percent over and under, protein stays at or ab
   const p = fixture()
   meal(p, today, 2200, 150); meal(p, '2026-11-01', 1800, 150)
   meal(p, '2026-10-31', 2201, 150); meal(p, '2026-10-30', 1799, 150); meal(p, '2026-10-29', 3500, 150)
-  assert.match(line(p), /energi 2 af 7 dage · protein 5 af 7 dage \(5 loggede dage\)/)
+  assert.match(line(p), /Energi mod profilens mål: ramt 2 af 7 dage. Protein mod profilens mål: ramt 5 af 7 dage/)
 })
