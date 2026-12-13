@@ -48,7 +48,11 @@ export function ugeLinje(dage, date, maal = KOSTDAGE_MAAL) {
   return `${count} af ${maal} kostdage i denne uge.${today ? '' : ' I dag tæller med, når du logger et måltid.'} ${rest === 1 ? 'Én dag mere' : `${rest} dage mere`} til ugens mål.`
 }
 
-export function kostvane(snapshot, done = false, { udenEnergi = false, planDage } = {}) {
+// 3968: en godkendt plan, der endnu ikke er startet, har ingen måltider i dag og giver derfor ikke planDage.
+// Kender kalderen planens dage (planKommende), bruges de før planstart; uden plan er målet uændret 4.
+export const maalFoerStart = (planDage, planKommende) => maalForPlan(Number.isInteger(planDage) && planDage > 0 ? planDage : planKommende)
+
+export function kostvane(snapshot, done = false, { udenEnergi = false, planDage, planKommende } = {}) {
   // 3817: uden net ved kold start fejler læsningen; kortet må ikke stå på "Henter" for evigt.
   if (!snapshot?.loaded) return { phase: snapshot?.phase === 'load-error' ? 'load-error' : 'loading' }
   const date = snapshot.date
@@ -57,7 +61,7 @@ export function kostvane(snapshot, done = false, { udenEnergi = false, planDage 
   const dage = kostdageIUgen(rows, date)
   const step = today === 0 ? 1 : done ? 3 : 2
   return { phase: 'ready', date, step, mealsToday: today, yesterday: snapshot.yesterday ?? [],
-    feedback: today ? feedbackLinje(snapshot, { udenEnergi }) : '', dage, uge: ugeLinje(dage, date, maalForPlan(planDage)), maal: maalForPlan(planDage), done: done && today > 0,
+    feedback: today ? feedbackLinje(snapshot, { udenEnergi }) : '', dage, uge: ugeLinje(dage, date, maalFoerStart(planDage, planKommende)), maal: maalFoerStart(planDage, planKommende), done: done && today > 0,
     busy: snapshot.pending === true }
 }
 
