@@ -69,11 +69,12 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 3942p: samlet-3942p (coach-samlet, 3939, 3940, 3941) maaltes til 1071574; tallet haeves 1011000 -> 1021000 (maalt/1,05 rundet op).
 // ORDRE 3963: samlegren kost-coach-samlet-20261213 (16 grene) maaltes til 1076969; tallet haeves 1021000 -> 1026000 (maalt/1,05 rundet op).
 // ORDRE 3982: samlegren b (3963 plus 8 grene) maaltes til 1077325; tallet haeves 1026000 -> 1030000, dashboardGzip 160000 -> 160100 (maalt 168009).
+// ORDRE 4094: samlegren g-coach (f plus 4001 og coachgrene 4011 til 4023) maaltes til 1081793; tallet haeves 1030000 -> 1032000 (graense 1083600).
 // ORDRE 3987: samlegren c (b plus 3979, 3980, 3983, 3985) maaltes dashboardGzip 168194; tallet haeves 160100 -> 160200 (sum af de fire grenes smaa tilvaekster).
 // ORDRE 3991: videomodalen faar Gem og naeste og folden Vis analyse; dashboardGzip 168333 maaltes, tallet haeves 160200 -> 160400.
 // ORDRE 4091: Noter-knap paa coachens forside (NoterKnap4091.mjs); dashboardGzip maalt 168536; tallet haeves 160400 -> 160600 (maalt/1,05 rundet op).
 // ORDRE 4011: coachens Hjem-kort taeller pas efter atletens regel (laesning i HubTab, regnestykket lazy i pasKlaret4011.mjs); dashboardGzip maalt 168744; tallet haeves 160600 -> 160800 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1030000, dashboardGzip: 160800, athleteViewGzip: 99446 }
+const TAL = { samletGzipJs: 1032000, dashboardGzip: 160800, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
