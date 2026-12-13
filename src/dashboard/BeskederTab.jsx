@@ -5,6 +5,8 @@ import { markerReplyPreview } from '../videoMarkerReplies.mjs'
 import { s } from '../dashboardShared'
 import { useState, useEffect } from 'react'
 import { threadOf, trackOf, sendKeyAction } from './coachEnTraad.mjs'
+// Ordre 3976: samme to ord som laestStatus.mjs (LAEST, IKKE_LAEST). Ingen import her, så prøveharnesserne, der stubber imports, ikke blokeres.
+const laestLabel = readAt => readAt ? 'Læst' : 'Ikke læst endnu'
 
 export default function BeskederTab({
   a, coachMsgTrack, fetchMessages, formatMsgTime, messageInput, messages,
@@ -16,6 +18,7 @@ export default function BeskederTab({
   useEffect(() => { import('./CoachQuickReplies.mjs').then(m => setQuickReplies(() => m.default), () => {}) }, [])
               // Ordre 3923: én tråd pr. atlet; den valgte fane og indlæggenes mærke bestemmer kun, i hvilket spor svaret sendes.
               const thread = threadOf(messages)
+              const sidsteCoachId = [...thread].reverse().find(({ msg }) => msg.sender_role === 'coach')?.msg.id
               const pinnedMsgs = messages.filter(m => m.pinned)
               const beskedUnread = messages.filter(m => trackOf(m) === 'besked' && m.sender_role === 'athlete' && !m.read_by_coach).length
               const teknikUnread = messages.filter(m => trackOf(m) === 'teknik' && m.sender_role === 'athlete' && !m.read_by_coach).length
@@ -88,7 +91,7 @@ export default function BeskederTab({
                         <div style={{ maxWidth: '72%' }}>
                           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.2rem', textAlign: isCoach ? 'right' : 'left' }}>
                             <button type="button" data-spor-maerke={track} disabled={sendingMessage} title="Svar i dette spor" onClick={() => { setCoachMsgTrack(track); setMessageSendError(null) }} style={{ background: 'none', border: `1px solid ${track === 'teknik' ? 'rgba(200,146,58,0.4)' : 'rgba(237,234,226,0.14)'}`, color: track === 'teknik' ? '#c8923a' : '#7a7770', fontFamily: 'inherit', fontSize: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', padding: '0 0.3rem', marginRight: '0.4rem', cursor: sendingMessage ? 'default' : 'pointer' }}>{track === 'teknik' ? 'Teknik' : 'Besked'}</button>
-                            {formatMsgTime(msg.created_at)}{isCoach && msg.read_at ? ' · Læst' : ''}
+                            {formatMsgTime(msg.created_at)}{isCoach && msg.id !== sidsteCoachId && msg.read_at ? ` · ${laestLabel(msg.read_at)}` : ''}
                           </div>
                           <div style={{
                             whiteSpace: 'pre-wrap',
@@ -101,6 +104,7 @@ export default function BeskederTab({
                           }}>
                             {markerReplyPreview(msg)}
                           </div>
+                          {msg.id === sidsteCoachId && <div data-laest-status={msg.read_at ? 'laest' : 'ikke'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.46rem', color: msg.read_at ? '#7a9f78' : '#c8923a', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.2rem', textAlign: 'right' }}>{laestLabel(msg.read_at)}</div>}
                         </div>
                         <button
                           onClick={() => togglePin(msg.id, msg.pinned)}
