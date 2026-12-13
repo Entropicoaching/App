@@ -66,7 +66,7 @@ export default function HubTab({ coachRyd = false,
                   {/* Sektionsgitter */}
 
 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', gap: '1rem' }}>
-                    {HUB_SECTIONS.map(sec => (
+                    {HUB_SECTIONS.filter(sec => !(coachRyd && ['program', 'log', 'beskeder'].includes(sec.key))).map(sec => (
                       <button
                         key={sec.key}
                         onClick={() => { setActiveTab(sec.key); setEditing(null) }}
