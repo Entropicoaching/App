@@ -936,6 +936,7 @@
     border:0; border-radius:7px; color:var(--vc-muted); font-size:9px; }
   #vcWorkspaceTabs button[aria-selected="true"] { color:var(--text);
     background:var(--vc-surface-2); box-shadow:inset 0 0 0 1px rgba(200,146,58,.28); }
+  #vcWorkspaceTabs button[hidden] { display:none; }
   #vcWorkspaceTabs button:disabled { opacity:.36; cursor:not-allowed; }
   #vcSystemState { display:flex; align-items:center; gap:7px; min-width:118px;
     color:var(--vc-muted); font-size:9px; white-space:nowrap; }
@@ -1495,6 +1496,9 @@ function vcSyncSystem() {
   const view = document.body.dataset.vcWorkspace || 'video';
   document.getElementById('vcTabReview').disabled = !path;
   document.getElementById('vcTabExport').disabled = !path;
+  // 4017: atleten ser først BANE og EKSPORT, når der findes en analyseret bane.
+  document.getElementById('vcTabReview').hidden = ATHLETE && !path;
+  document.getElementById('vcTabExport').hidden = ATHLETE && !path;
   const status = document.getElementById('vcSystemState');
   const stateCopy = tracking || state === 'analyzing' ? ['Følger stangen','']
     : path ? ['Analyse klar','good']
@@ -12260,8 +12264,8 @@ if (ATHLETE) {
       '<span class="athKicker">Film et sæt</span>' +
       '<strong>Se svaret med det samme</strong>' +
       '<span class="athCopy">Du ser reps, bane og afvigelse med det samme. Det er ingen dom over din teknik. Videoen sendes først, når du selv trykker Send video til coach.</span>' +
-      '<div id="athFilmGuide"></div>' +
-      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Optag eller vælg video</button>';
+      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Optag eller vælg video</button>' +
+      '<div id="athFilmGuide"></div>';
   } else {
     dropHint.innerHTML =
       '<span class="athKicker">Din VideoCoach</span>' +
@@ -12833,7 +12837,7 @@ bindInstantSend({
 mountUploadFilmGuide(document, () => ({
   getItem: key => window.localStorage.getItem(key),
   setItem: () => {},
-}));
+}), { foldedByDefault: VC_ATHLETE_INSTANT });
 window.vcMarkFilmGuideSeen = () => { try { window.localStorage.setItem(FILM_GUIDE_KEY, '1'); } catch { /* best effort */ } };
 
 AppData2Video.mountQualityControls(document, () => {
