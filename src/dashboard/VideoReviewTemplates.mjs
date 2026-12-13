@@ -1,5 +1,5 @@
 import { createElement as h, useState } from 'react'
-import { readCoachTemplates, fillCoachTemplate } from './coachTemplateMessages.mjs'
+import { readCoachTemplates, fillCoachTemplate, withStarterTemplates } from './coachTemplateMessages.mjs'
 
 export const DEFAULT_VIDEO_REVIEW_TEMPLATES = 'hurtig'
 const button = { minHeight: 44, margin: '4px 8px 4px 0' }
@@ -42,9 +42,9 @@ export function ReviewTemplatePicker({ coachId, athleteName, focus, updating, on
 }
 
 // Ordre 2507: hurtigvalg. Coachens egne skabeloner står som knapper; ét tryk lægger teksten i Atletens fokus.
-// Intet at vise uden skabeloner. Intet gemmes eller deles; kladden kan rettes bagefter.
+// Ordre 3975: egne skabeloner plus startsvarene. Intet gemmes eller deles; kladden kan rettes bagefter.
 function QuickTemplates({ coachId, athleteName, updating, onApply, storage = () => globalThis.localStorage }) {
-  const [rows] = useState(() => { try { return readCoachTemplates(storage(), coachId) } catch { return [] } })
+  const [rows] = useState(() => { try { return withStarterTemplates(readCoachTemplates(storage(), coachId)) } catch { return [] } })
   const usable = rows.filter(row => fillCoachTemplate(row.text, athleteName || '').length <= 600)
   if (!usable.length) return null
   return h('div', { role: 'group', 'aria-label': 'Skabeloner til Atletens fokus' },

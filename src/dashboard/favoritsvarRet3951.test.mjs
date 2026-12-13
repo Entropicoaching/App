@@ -46,8 +46,8 @@ test('genindlæs: et nyt lager-opslag og begge favoritrækker viser de rettede s
   const row = () => renderToStaticMarkup(h(CoachQuickReplies, { coachId: 'coach-x', onPick() {}, storage: () => s }))
   for (const html of [row(), row()]) {
     assert.match(html, />Mit eget svar</)
-    assert.doesNotMatch(html, /Godt gået/)
-    assert.equal((html.match(/<button/g) || []).length, 2)
+    assert.match(html, /Godt gået/) // 3979: egne svar plus startsvar
+    assert.equal((html.match(/<button/g) || []).length, 7)
   }
   f.remove(0)
   assert.equal((row().match(/<button/g) || []).length, 6)
