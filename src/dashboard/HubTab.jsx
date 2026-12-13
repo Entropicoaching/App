@@ -6,6 +6,9 @@ import { calendarDay, weeksToCompetition } from '../calendarDate.js'
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
 import { readinessSignal, s } from '../dashboardShared.js'
 import { HUB_SECTIONS } from './hubSektioner.jsx'
+import { supabase } from '../supabase.js'
+import { useEffect, useState } from 'react'
+import { hentPasKlaret, pasKlaretKort } from './pasKlaret4011.mjs'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -16,19 +19,28 @@ function coachTabState(value, athleteId, enabled) {
 
 export default function HubTab({ coachRyd = false,
   coachTabCleanup = false, a, athleteReadiness, isMobile, plannedPas, setActiveTab, setEditing, unreadCounts,
-  videoAnalyses, weeklyActivity,
+  videoAnalyses, weeklyActivity, pasKlaret = undefined,
 }) {
+  // Ordre 4011: pas klaret efter atletens regel; pasKlaret kan gives udefra (prøver), ellers læses ugen her.
+  const [laest, setLaest] = useState({ id: null, tal: null })
+  useEffect(() => {
+    if (pasKlaret !== undefined) return undefined
+    let ignore = false
+    hentPasKlaret({ client: supabase, athleteId: a.id }).then(tal => { if (!ignore) setLaest({ id: a.id, tal }) })
+    return () => { ignore = true }
+  }, [a.id, pasKlaret])
+  const pasTal = pasKlaret !== undefined ? pasKlaret : laest.id === a.id ? laest.tal : null
+  const pasKort = pasKlaretKort(pasTal, plannedPas)
               const todayStr = calendarDay()
               const todayR = coachTabState(athleteReadiness, a.id, coachTabCleanup) !== 'ready' ? null : athleteReadiness.find(r => r.logged_date === todayStr)
               const sig = todayR && todayR.readiness_score != null ? readinessSignal(todayR.readiness_score) : null
-              const trainings = weeklyActivity[a.id]?.sessions ?? 0
               const unread = unreadCounts[a.id] ?? 0
               const pendingVideoCount = videoAnalyses.filter(item => item.status === 'draft').length
               const compDate = a.competition_date
               const weeksToComp = compDate ? weeksToCompetition(compDate) : null
               const stat = [
                 sig && { label: 'Parathed i dag', value: todayR.readiness_score, sub: sig.text, color: sig.color },
-                (!coachTabCleanup || Object.hasOwn(weeklyActivity, a.id)) && { label: 'Træninger denne uge', value: plannedPas != null ? `${trainings} af ${plannedPas}` : trainings, sub: weeklyActivity[a.id]?.sets ? `${weeklyActivity[a.id].sets} sæt` : 'logget', color: '#edeae2' },
+                (!coachTabCleanup || pasTal || Object.hasOwn(weeklyActivity, a.id)) && { label: 'Pas klaret', value: pasKort.value, sub: pasKort.sub, color: '#edeae2' },
                 (!coachTabCleanup || unread > 0) && { label: 'Ulæste beskeder', value: unread, sub: unread > 0 ? 'fra atleten' : 'ingen nye', color: unread > 0 ? '#c8923a' : '#7a7770' },
                 pendingVideoCount > 0 && { label: 'Målinger til review', value: pendingVideoCount, sub: 'afventer dig', color: '#67dff5' },
                 weeksToComp != null && { label: 'Til stævne', value: weeksToComp > 0 ? weeksToComp : '0', sub: weeksToComp > 0 ? 'uger' : 'passeret', color: '#c8923a' },
