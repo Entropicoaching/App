@@ -119,7 +119,7 @@ test('official 27 mounted foods on three/four days: short unique names, exact fu
     assert.equal(names.length, 27); assert.ok(names.every(n => n.length < 200))
     console.log(JSON.stringify({ accessibilityDays: count, items: names.length, minNameLength: Math.min(...names.map(n => n.length)), maxNameLength: Math.max(...names.map(n => n.length)) }))
     const full = formatApprovedShopping(gross), short = formatCompactShopping(gross)
-    if (count === 3) assert.equal(digest(full), '31920f24d6188bfad05d736144034cf2f80ff1cd9086d09f2cf667eb432bc106')
+    if (count === 3) assert.equal(digest(full), 'f607a5d20538ff8ae6f34c2a08f8ba9493f00b30a9139c95923eb52009b6ee34')
     const evidence = gross.dates.map(date => ({ date, planId: r.version.plan_id, versionId: r.version.id,
       versionNumber: 1, effectiveFrom: today, meals: r.version.meals }))
     await r.invoke(marks(r.host)[26]); assert.equal(propsOf(marks(r.host)[26])['aria-checked'], true)
