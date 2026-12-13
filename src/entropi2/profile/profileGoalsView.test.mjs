@@ -21,7 +21,7 @@ test('goals view shows existing values and hides absent summary rows', () => {
   const tree = render()
   assert.match(text(tree), /Mit mål Opbygning/); assert.match(text(tree), /Vægtklasse 83 kg/)
   assert.match(text(tree), /Næste stævne 14.03.2027/); assert.equal(walk(tree).filter(n => n.type === 'dt').length, 3)
-  assert.match(text(tree), /kun på denne enhed/); assert.match(text(tree), /bruges ikke automatisk i kostplan eller prognose/)
+  assert.match(text(tree), /Vil du have din coach med, så skriv dem i Beskeder/)
   const values = athleteGoals(null)
   const empty = render(initial({ values, draft: goalDraft(values) }))
   assert.equal(walk(empty).filter(n => n.type === 'dl').length, 0)
@@ -105,7 +105,7 @@ test('legacy free text remains an escaped text child and the host can suppress d
 test('local save wording covers all four fields and retained coach text is visible only when different', () => {
   const saved = render(initial({ coachGoal: 'Stærkere', message: 'Gemt på denne enhed; din coach ser det ikke endnu',
     localFields: ['goal', 'weight_class', 'competition_date', 'target_weight'] }))
-  assert.match(text(saved), /Alle fire felter gemmes kun på denne enhed/)
+  assert.match(text(saved), /Dine mål gemmes på denne telefon/)
   assert.match(text(saved), /Gemt på denne enhed; din coach ser det ikke endnu/)
   assert.match(text(saved), /Coachens mål: Stærkere/)
   assert.doesNotMatch(text(render(initial({ coachGoal: 'bulk' }))), /Coachens mål:/)
