@@ -11,10 +11,10 @@ export const fjernAftryk = row => [row?.item?.createdAt ?? '', row?.item?.count 
 
 // Ordre 3994: en række i Kræver dig i dag samler flere grunde (grunde) med hver sin nøgle (besked pr. atlet og spor,
 // video pr. id). Alle grundenes nøgler fjernes og huskes; rækken er fjernet, når hver grund er det. En ny grund vises igen.
-const grundeAf = row => row?.grunde?.length ? row.grunde : [row]
+export const grundeAf = row => row?.grunde?.length ? row.grunde : [row]
 export const erFjernet = (fjernet, row) => grundeAf(row).every(g => g?.key && fjernet?.[g.key] === fjernAftryk(g))
 // En række i indbakken kan samle flere opgaver for samme atlet (andre); alle fjernes sammen.
-const medAndre = rows => rows.flatMap(row => [row, ...(row?.andre ?? [])])
+export const medAndre = rows => rows.flatMap(row => [row, ...(row?.andre ?? [])])
 export function udenFjernede(rows, fjernet) {
   return Array.isArray(rows) ? rows.filter(row => !erFjernet(fjernet, row)) : []
 }
