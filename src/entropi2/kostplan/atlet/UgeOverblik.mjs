@@ -7,9 +7,9 @@ const { useEffect, useState } = React
 
 // 4101 (Marc 13. dec.): ugens måltider på ét blik. Ugedage som rækker, måltidstyper som kolonner;
 // på telefonbredde vælges typen med faneknapper. Uden plan vises intet. Kun læsning.
-const card = { margin: 16, padding: 16, borderRadius: 12, background: '#24241f', border: '1px solid #414139', color: '#edeae2', textAlign: 'left', overflowWrap: 'anywhere' }
+const card = { margin: 16, padding: 16, borderRadius: 12, background: '#24241f', border: '1px solid #414139', color: '#edeae2', textAlign: 'left', overflowWrap: 'break-word' }
 const knap = { minHeight: 44, minWidth: 44, font: 'inherit', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
-const BRED = 640
+const BRED = 1024
 const bredde = () => (typeof window === 'undefined' || !Number.isFinite(window.innerWidth) ? 0 : window.innerWidth)
 
 function useBred() {
@@ -41,8 +41,8 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
   }
   const iDag = r => r.date === today
   const raekke = r => h('tr', { key: r.date, 'data-dag': r.date, ...(iDag(r) ? { 'aria-current': 'date', 'data-i-dag': '' } : {}),
-    style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600 } : undefined },
-  h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date)),
+    style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600, boxShadow: 'inset 4px 0 0 #f2c14e' } : undefined },
+  h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date), iDag(r) && h('span', { style: { display: 'block', fontSize: 12, fontWeight: 700, color: '#f2c14e' } }, 'I dag')),
   ...typer.map(t => h('td', { key: t.id, style: { padding: '2px 4px', verticalAlign: 'top' } }, celle(r, t))))
   return h('section', { 'aria-label': 'Ugen', 'data-uge-overblik': '', style: card },
     h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),

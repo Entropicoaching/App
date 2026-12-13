@@ -30,6 +30,14 @@ export function maaltidsType(name) {
   if (n.includes('morgen')) return 'morgen'
   if (n.includes('frokost')) return 'frokost'
   if (n.includes('aften')) return 'aften'
+  // Uden typeord i navnet: klokkeslættet ("Kl. 18:30"), ellers mellemmåltid.
+  const kl = /^\s*kl\.?\s*(\d{1,2})[.:]\d{2}/.exec(n)
+  if (kl) {
+    const hour = Number(kl[1])
+    if (hour >= 5 && hour < 10) return 'morgen'
+    if (hour >= 11 && hour < 14) return 'frokost'
+    if (hour >= 17 && hour < 22) return 'aften'
+  }
   return 'mellem'
 }
 

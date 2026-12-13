@@ -23,6 +23,8 @@ test('ugen er mandag til søndag og måltider får type og rettens navn', () => 
   assert.equal(maaltidsType('Kl. 18:30 · Aftensmad'), 'aften')
   assert.equal(maaltidsType('Aftenmåltid'), 'aften')
   assert.equal(maaltidsType('Efter træning & restitution'), 'mellem')
+  assert.equal(maaltidsType('Kl. 18:30 · Kyllingeskål'), 'aften')
+  assert.equal(maaltidsType('Kyllingeskål'), 'mellem')
   assert.equal(rettensNavn({ name: 'Kl. 18:30 · Aftensmad', foods: [food('x', 'Laks', 1), food('y', 'Ris', 1), food('z', 'Salat', 1)] }), 'Laks og Ris')
   assert.equal(rettensNavn({ name: 'Kl. 18:30 · Kyllingeskål', foods: [] }), 'Kyllingeskål')
   assert.equal(rettensNavn({ name: 'Frokost', opskriftId: recipe.id }), recipe.name)
