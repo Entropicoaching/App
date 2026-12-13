@@ -23,7 +23,8 @@ export function ProfileGoalsView({ state, onChange, onSave, onReset, onRetry }) 
       h('dt', { style: s.label }, goalLabels[key]),
       h('dd', { style: s.value }, display[key], state.localFields.includes(key) && ' · kun på denne enhed')))),
     state.coachGoal && state.coachGoal !== state.values.goal && h('p', { style: s.label }, `Coachens mål: ${state.coachGoal}`),
-    h('p', { style: s.label }, 'Dine mål gemmes på denne telefon. Vil du have din coach med, så skriv dem i Beskeder.'),
+    h('p', { style: s.label }, state.remote ? 'Dine mål gemmes i appen, så din coach kan se dem.'
+      : 'Dine mål gemmes på denne telefon. Vil du have din coach med, så skriv dem i Beskeder.'),
     state.phase === 'loading' && h('p', { role: 'status' }, 'Henter dine mål…'),
     state.message && h('p', { role: ['error', 'load-error'].includes(state.phase) ? 'alert' : 'status' }, state.message),
     state.phase === 'load-error' && h('button', { type: 'button', style: s.button, onClick: onRetry }, 'Prøv igen'),

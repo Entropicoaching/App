@@ -68,3 +68,54 @@ export function writeProfileGoals(scope, fields, storage, options = {}) {
   store.setItem(key, raw)
   return raw
 }
+
+// Ordre 4108: atletens mål i athlete_goals_v1, så coachen ser dem. Findes tabellen ikke (som i produktion
+// før migrationen), giver alle kald state 'missing', og telefonens localStorage bruges uændret.
+export const GOALS_TABLE = 'athlete_goals_v1'
+const GOALS_COLUMNS = 'athlete_id, ' + goalFields.join(', ') + ', updated_at'
+const remoteMissing = error => ['42P01', 'PGRST205'].includes(error?.code) ||
+  /does not exist|could not find the table/i.test(typeof error?.message === 'string' ? error.message : '')
+const remoteState = error => remoteMissing(error) ? 'missing' : 'error'
+
+export function remoteGoalFields(row) {
+  if (!row || typeof row !== 'object') return null
+  const goal = typeof row.goal === 'string' && row.goal.trim() ? row.goal.trim() : null
+  const date = typeof row.competition_date === 'string' ? row.competition_date.slice(0, 10) : row.competition_date
+  return { goal, weight_class: goalWeight(row.weight_class) ?? null, competition_date: goalDate(date) ?? null,
+    target_weight: goalWeight(row.target_weight) ?? null }
+}
+
+export async function readRemoteGoals(client, athleteId) {
+  if (!client || typeof client.from !== 'function' || !validId(athleteId)) return { state: 'error', fields: null }
+  try {
+    const { data, error } = await client.from(GOALS_TABLE).select(GOALS_COLUMNS).eq('athlete_id', athleteId).limit(1)
+    if (error) return { state: remoteState(error), fields: null }
+    const row = Array.isArray(data) ? data[0] : data
+    return { state: 'ready', fields: remoteGoalFields(row), updatedAt: row?.updated_at ?? null }
+  } catch { return { state: 'error', fields: null } }
+}
+
+export async function writeRemoteGoals(client, athleteId, fields) {
+  if (!client || typeof client.from !== 'function' || !validId(athleteId)) return { state: 'error' }
+  const checked = checkedFields(fields)
+  try {
+    const { error } = await client.from(GOALS_TABLE)
+      .upsert({ athlete_id: athleteId, ...checked, updated_at: new Date().toISOString() }, { onConflict: 'athlete_id' })
+    return { state: error ? remoteState(error) : 'ready' }
+  } catch { return { state: 'error' } }
+}
+
+// Læser tabellen. Har atleten ingen række endnu, men lokale mål på telefonen, flyttes de op én gang,
+// og den lokale post fjernes først, når skrivningen lykkedes. Returnerer null uden tabel eller ved fejl.
+export async function syncProfileGoals({ client, scope, athlete, storage, isCurrent = () => true } = {}) {
+  if (!ownGoalScope(scope) || athlete?.id !== scope.athleteId || athlete?.user_id !== scope.ownerId) return null
+  const remote = await readRemoteGoals(client, scope.athleteId)
+  if (!isCurrent() || remote.state !== 'ready') return null
+  if (remote.fields) return { values: remote.fields, moved: false }
+  const local = readProfileGoals({ enabled: true, scope, athlete, storage, isCurrent })
+  if (!local || !Object.keys(local.local).length) return { values: local?.values ?? athleteGoals(athlete), moved: false }
+  const written = await writeRemoteGoals(client, scope.athleteId, local.values)
+  if (!isCurrent() || written.state !== 'ready') return null
+  try { storage?.()?.removeItem?.(goalStorageKey(scope)) } catch { /* den lokale kopi ignoreres, når rækken findes */ }
+  return { values: local.values, moved: true }
+}
