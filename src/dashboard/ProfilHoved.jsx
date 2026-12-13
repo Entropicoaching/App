@@ -242,8 +242,10 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                 {!isMobile && <div style={{ fontSize: '0.8rem', color: '#7a7770', marginTop: '0.2rem' }}>{a.email}{a.age ? ' · ' + a.age + ' år' : ''}</div>}
                 {coachTabCleanup ? <details style={{ marginTop: '0.3rem', color: '#7a7770', fontSize: '0.75rem' }}>
                   <summary>Supportoplysninger</summary>
-                  <button style={s.btnGhost} onClick={kopierAtletId}>Kopiér atlet-ID</button>
-                  <div style={{ wordBreak: 'break-all' }}>{a.id}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }}>
+                    <button style={{ ...s.btnGhost, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={kopierAtletId}>Kopiér atlet-ID</button>
+                    <span data-atlet-id-kort title={a.id} style={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{String(a.id).slice(0, 8)}…</span>
+                  </div>
                 </details> : <>
                 {/* Det lange atlet-ID er skjult på mobil — det bruges kun til scripts på desktop */}
                 {!isMobile && <div
