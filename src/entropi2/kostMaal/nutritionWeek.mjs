@@ -89,7 +89,7 @@ export function nutritionLastLog(props = {}, basis = nutritionBasis(props)) {
 // Dækning af 7-dages vinduet: kun når færre end 7 dage er logget (ellers intet at sige).
 export function dageLoggetTekst(days) {
   if (!Number.isInteger(days) || days < 1 || days > 6) return null
-  return `${days} af 7 dage logget`
+  return `${days} af 7 dage med log`
 }
 
 export function nutritionWeek(props = {}, basis = nutritionBasis(props)) {
