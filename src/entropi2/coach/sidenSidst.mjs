@@ -9,7 +9,11 @@ export const GENOPEN_MIN = 30
 const PREFIX = 'entropi2:coach-sidst:'
 const MAX_RAEKKER = 1000
 const lager = storage => storage ?? (typeof window !== 'undefined' ? window.localStorage : null)
-const raekker = result => !result || result.error || !Array.isArray(result.data) || result.data.length > MAX_RAEKKER ? null : result.data
+const raekker = result => !result || result.error || !Array.isArray(result.data) ? null : result.data
+// Ordre 3980: kostdato og træningsdag sammenlignes som lokal dato, ikke UTC-dato.
+const DAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Copenhagen' })
+export const lokalDag = iso => Number.isFinite(stamp(iso)) ? DAG.format(new Date(iso)) : ''
+export const AFKORTET_TEKST = 'Over 1000 rækker: tallene kan være højere.'
 const stamp = value => typeof value === 'string' ? Date.parse(value) : NaN
 
 // { since, seenAt } (ISO). since er tidspunktet, der tælles fra; seenAt er sidste åbning.
@@ -48,21 +52,23 @@ const TAELLERE = [
 ]
 
 // { [athleteId]: { besked?, video?, kost?, traening?, checkin? } } med antal rækker siden since (træning: antal dage). Ét opslag pr. tabel.
-export async function laesSidst(client, athleteIds, since) {
+export async function laesSidst(client, athleteIds, since, info) {
   const ids = Array.isArray(athleteIds) ? athleteIds.filter(id => typeof id === 'string' && id) : []
   if (!client || typeof client.from !== 'function' || !ids.length || !Number.isFinite(stamp(since))) return {}
   const out = {}
   await Promise.all(TAELLERE.map(async ({ key, table, cols, time, ok, dag }) => {
     try {
-      const data = raekker(await client.from(table).select(cols).in('athlete_id', ids)
-        .gte(time, time === 'date' ? since.slice(0, 10) : since).limit(MAX_RAEKKER + 1))
+      const sinceDag = lokalDag(since)
+      let data = raekker(await client.from(table).select(cols).in('athlete_id', ids)
+        .gte(time, time === 'date' ? sinceDag : since).limit(MAX_RAEKKER + 1))
+      if (data && data.length > MAX_RAEKKER) { if (info) info.afkortet = true; data = data.slice(0, MAX_RAEKKER) }
       const dage = new Set()
       for (const row of data ?? []) {
         // Kostlog har kun dato: tæl kun dage efter den dag, coachen sidst så.
-        if (time === 'date' && String(row.date) <= since.slice(0, 10)) continue
+        if (time === 'date' && String(row.date) <= sinceDag) continue
         if (ok && !ok(row)) continue
         // Træning tælles i dage, ikke sæt.
-        if (dag) { const id = `${row.athlete_id}:${String(row[time]).slice(0, 10)}`; if (dage.has(id)) continue; dage.add(id) }
+        if (dag) { const id = `${row.athlete_id}:${lokalDag(row[time])}`; if (dage.has(id)) continue; dage.add(id) }
         ;(out[row.athlete_id] ??= {})[key] = (out[row.athlete_id][key] ?? 0) + 1
       }
     } catch { /* en del, der ikke kan læses, vises ikke */ }
@@ -79,23 +85,35 @@ export function sidstNote(tal) {
   return dele.length ? `Nyt: ${dele.join(', ')}` : null
 }
 
+// Ordre 3980: sidste besøg læses og gemmes én gang pr. åbning (pr. coach), ikke igen når atletlisten ændrer sig.
+const aabninger = new Map()
+export const nulstilAabninger = () => aabninger.clear()
+export function aabningFor(coachId, nowIso, storage) {
+  let a = aabninger.get(coachId)
+  if (!a) {
+    const { since, store, mode } = nextSidst(indlaesSidst(coachId, storage), nowIso)
+    gemSidst(coachId, store, storage)
+    aabninger.set(coachId, a = { since, mode })
+  }
+  return a
+}
+
 export function useSidenSidst({ client, coachId, athleteIds }) {
   const [result, setResult] = useState(null)
-  const [forklaring, setForklaring] = useState(null)
   const ids = Array.isArray(athleteIds) ? [...athleteIds].sort() : []
   const key = client && coachId && ids.length ? JSON.stringify([coachId, ids]) : null
   useEffect(() => {
     setResult(null)
-    setForklaring(null)
     if (!key) return undefined
     let active = true
     const [id, keyIds] = JSON.parse(key)
-    const { since, store, mode } = nextSidst(indlaesSidst(id), new Date().toISOString())
-    gemSidst(id, store)
-    setForklaring(sidstForklaring(mode))
-    if (!since) return undefined
-    laesSidst(client, keyIds, since).then(set => { if (active) setResult({ key, set }) }, () => {})
+    const { since, mode } = aabningFor(id, new Date().toISOString())
+    if (!since) { setResult({ key, set: null, mode }); return undefined }
+    const info = {}
+    laesSidst(client, keyIds, since, info).then(set => { if (active) setResult({ key, set, mode, afkortet: !!info.afkortet }) }, () => {})
     return () => { active = false }
   }, [key, client])
-  return { set: result?.key === key ? result.set : null, forklaring: key ? forklaring : null }
+  const ready = key && result?.key === key
+  const forklaring = ready ? [sidstForklaring(result.mode), result.afkortet ? AFKORTET_TEKST : null].filter(Boolean).join(' ') || null : null
+  return { set: ready ? result.set : null, forklaring }
 }
