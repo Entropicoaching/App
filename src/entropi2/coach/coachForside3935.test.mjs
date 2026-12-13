@@ -46,7 +46,7 @@ test('3: Også-linjen siger tallet én gang og gentager ikke', () => {
   assert.equal(alsoLine(['1 ulæst besked', '1 ulæst teknikbesked', 'Video venter på feedback', 'Video venter på feedback']),
     'Også: 1 ulæst teknikbesked, 2 videoer venter på feedback')
   assert.equal(alsoLine(['1 ulæst besked', 'Video venter på feedback']), 'Også: video venter på feedback')
-  assert.equal(alsoLine(['Video venter på feedback', 'Video venter på feedback']), 'Også: 1 video mere')
+  assert.equal(alsoLine(['Video venter på feedback', 'Video venter på feedback']), null)
   assert.equal(alsoLine(['Check-in stoppet', 'Protein under målet', 'Protein under målet']), 'Også: protein under målet')
   assert.equal(alsoLine(['Kun én']), null)
 })
