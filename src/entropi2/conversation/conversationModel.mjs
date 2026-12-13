@@ -95,11 +95,27 @@ export function videoSetLine(row) {
   const load = [kg > 0 ? `${String(kg).replace('.', ',')} kg` : '', reps > 0 ? `× ${reps}` : ''].filter(Boolean).join(' ')
   return [SET_LIFT[row?.lift] || '', load, rpe !== null && rpe >= 0 && rpe <= 10 ? `RPE ${String(rpe).replace('.', ',')}` : ''].filter(Boolean).join(' · ')
 }
+// Ordre 4019: valglisten skelner klip med løft, dato, klokkeslæt og kg × reps, fx "Squat · 13. dec. kl. 07.52 · 80 kg × 3".
+const videoClock = new Intl.DateTimeFormat('da-DK', {
+  timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
 export function videoLabel(row) {
   const lift = typeof row?.lift === 'string' && row.lift.trim() ? row.lift.trim() : ''
-  const title = lift ? `${lift[0].toLocaleUpperCase('da-DK')}${lift.slice(1)}-video` : 'Video'
   const date = conversationDate(row?.created_at)
-  return date ? `${title} ${videoDate.format(date)}` : title
+  const load = videoSetLine({ load_kg: row?.load_kg, reps_count: row?.reps_count })
+  if (!date && !load) return lift ? `${lift[0].toLocaleUpperCase('da-DK')}${lift.slice(1)}-video` : 'Video'
+  const name = SET_LIFT[lift] || (lift ? `${lift[0].toLocaleUpperCase('da-DK')}${lift.slice(1)}` : 'Video')
+  const when = date ? `${videoDate.format(date)} kl. ${videoClock.format(date).replace(':', '.')}` : ''
+  return [name, when, load].filter(Boolean).join(' · ')
+}
+// Samme tekst til flere klip får "(2)", "(3)" osv. i rækkefølge; rækkefølgen af rækker bevares.
+export function videoLabels(rows) {
+  const seen = new Map()
+  return (Array.isArray(rows) ? rows : []).map(row => {
+    const label = videoLabel(row), n = (seen.get(label) || 0) + 1
+    seen.set(label, n)
+    return n > 1 ? `${label} (${n})` : label
+  })
 }
 const videoSeconds = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 2 })
 

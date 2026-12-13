@@ -10,7 +10,7 @@ test('display reuses the timestamp producer and ID contract without changing sto
     assert.equal(validId(id), true)
     const content = timestampContent({ id, lift: 'squat', created_at: '2026-11-02T08:00:00Z' }, 3.5, 'Hold brystet oppe.')
     const value = row(content)
-    assert.equal(messageText(value), 'Squat-video 2. nov. ved 3,5 s\nHold brystet oppe.')
+    assert.equal(messageText(value), 'Squat · 2. nov. kl. 09.00 ved 3,5 s\nHold brystet oppe.')
     assert.equal(value.content, content)
   }
 })

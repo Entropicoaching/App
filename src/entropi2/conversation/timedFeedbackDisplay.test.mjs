@@ -7,7 +7,7 @@ import { fixture, find, row, deferred } from './accessibilityFixture.mjs'
 
 const video = { id: 'synthetic-video', athlete_id: 'synthetic', lift: 'squat',
   created_at: '2026-11-02T08:00:00Z', status: 'shared' }
-const visible = 'Squat-video 2. nov. ved 3,5 s\nHold brystet oppe.'
+const visible = 'Squat · 2. nov. kl. 09.00 ved 3,5 s\nHold brystet oppe.'
 const content = timestampContent(video, 3.5, 'Hold brystet oppe.')
 const message = overrides => ({ id: 'timed', athlete_id: 'synthetic', sender_role: 'coach',
   category: 'teknik', created_at: '2026-11-02T09:00:00Z', content, ...overrides })

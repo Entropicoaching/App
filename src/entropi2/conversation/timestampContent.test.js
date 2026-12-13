@@ -17,7 +17,7 @@ test('R11: to squatvideoer samme dag giver forskellige gemte referencer', () => 
 test('R11: beskeden har etiket, tidspunkt, tekst og video-id i fast rækkefølge', () => {
   const lines = timestampContent(a, 3.5, '  Hold brystet oppe i bunden.  ').split('\n')
   assert.equal(lines.length, 3)
-  assert.match(lines[0], /^Squat-video 2\. nov\.? ved 3,5 s$/)
+  assert.match(lines[0], /^Squat · 2\. nov\.? kl\. 09\.00 ved 3,5 s$/)
   assert.equal(lines[1], 'Hold brystet oppe i bunden.')
   assert.equal(lines[2], 'Video-id: syn-analyse-a')
 })
