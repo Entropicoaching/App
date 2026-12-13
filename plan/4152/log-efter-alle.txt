@@ -1,0 +1,4 @@
+== mandag-morgen exit 0
+== traeningsdag exit 0
+== aften exit 0
+== soendag exit 0

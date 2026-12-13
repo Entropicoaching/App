@@ -1,0 +1,76 @@
+✔ 4152: kostTalLinje er måltider, kcal og protein mod planen; uden plan null (6.8237ms)
+✖ 4152: med plan og ét logget måltid står kosttallet på Hjem, og Se ugens måltider åbner Kost med signal (94.0955ms)
+✖ 4152: alt logget: kosttallet og Se ugens måltider står stadig på Hjem (74.0118ms)
+✔ 4152: uden plan står hverken kosttal eller Se ugens måltider (68.2217ms)
+✔ signalet gælder én gang og højst 30 sekunder (0.9302ms)
+✔ rulTilUgen ruller til Ugen, når den findes, ellers intet (1.1035ms)
+✖ Ugen ruller sig frem én gang, når Hjem har bestilt det, ellers ikke (31.3305ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 4
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 468.0981
+
+✖ failing tests:
+
+test at src\entropi2\home\today\hjemKostTal4152.react.test.mjs:71:1
+✖ 4152: med plan og ét logget måltid står kosttallet på Hjem, og Se ugens måltider åbner Kost med signal (94.0955ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + null
+  - '1 af 3 måltider · 650 af 1.696 kcal · 45 af 139 g protein'
+  
+      at TestContext.<anonymous> (file:///C:/Users/nugga/Hara-worker-worktrees/4152/src/entropi2/home/today/hjemKostTal4152.react.test.mjs:74:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: '1 af 3 måltider · 650 af 1.696 kcal · 45 af 139 g protein',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src\entropi2\home\today\hjemKostTal4152.react.test.mjs:85:1
+✖ 4152: alt logget: kosttallet og Se ugens måltider står stadig på Hjem (74.0118ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + null
+  - '3 af 3 måltider · 1.950 af 1.696 kcal · 135 af 139 g protein'
+  
+      at TestContext.<anonymous> (file:///C:/Users/nugga/Hara-worker-worktrees/4152/src/entropi2/home/today/hjemKostTal4152.react.test.mjs:88:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: '3 af 3 måltider · 1.950 af 1.696 kcal · 135 af 139 g protein',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src\entropi2\kostplan\atlet\seUgen4152.react.test.mjs:41:1
+✖ Ugen ruller sig frem én gang, når Hjem har bestilt det, ellers ikke (31.3305ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   true
+  - ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/nugga/Hara-worker-worktrees/4152/src/entropi2/kostplan/atlet/seUgen4152.react.test.mjs:48:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
