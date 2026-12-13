@@ -204,18 +204,17 @@ export function attentionCandidates({ athlete, day, attention, weeks, nutritionS
   return out
 }
 
-// Ordre 3935: samme grund flere gange siges ét sted med tal ("2 videoer venter på feedback"); en video, der ligner rækkens
-// egen grund, står som "1 video mere". Resten står med lille begyndelsesbogstav, uden gentagelse.
+// Ordre 3935: samme grund flere gange siges ét sted med tal ("2 videoer venter på feedback"); rækkens egen grund gentages ikke (3998). Resten står med lille begyndelsesbogstav, uden gentagelse.
 const lille = r => r.charAt(0).toLocaleLowerCase('da') + r.slice(1)
 const VIDEO_VENTER = 'Video venter på feedback'
 export const alsoLine = reasons => {
   if (reasons.length < 2) return null
-  const rest = reasons.slice(1), dele = []
+  // Ordre 3998: rækkens egen grund (den første) gentages ikke; er der intet andet tilbage, vises ingen linje.
+  const rest = reasons.slice(1).filter(r => r !== reasons[0]), dele = []
   const videoer = rest.filter(r => r === VIDEO_VENTER).length
   for (const r of rest) if (r !== VIDEO_VENTER && !dele.includes(lille(r))) dele.push(lille(r))
-  if (videoer) dele.push(reasons[0] === VIDEO_VENTER ? `${videoer} ${videoer === 1 ? 'video' : 'videoer'} mere`
-    : videoer === 1 ? 'video venter på feedback' : `${videoer} videoer venter på feedback`)
-  return `Også: ${dele.join(', ')}`
+  if (videoer) dele.push(videoer === 1 ? 'video venter på feedback' : `${videoer} videoer venter på feedback`)
+  return dele.length ? `Også: ${dele.join(', ')}` : null
 }
 
 // Ordre 2925 (2916 fund 4): Indbakken viser én række pr. atlet. Rækkerne kommer sorteret, mest presserende først;
