@@ -31,7 +31,8 @@ test('React: coach sends timed feedback and athlete sees lift/date/time without 
     assert.equal(writes.length, 0)
     await act(async () => { ref.current.draft('Hold brystet oppe.') })
     const select = find(f.host, 'select')[0]
-    assert.equal(select.children[2].textContent, 'Squat · 2. nov. kl. 09.00')
+    assert.equal(select.children[1].textContent, 'Squat · 2. nov. kl. 09.00')
+    assert.equal(select.children[2].textContent, 'Squat · 2. nov. kl. 09.00 (2)')
     select.value = 'synthetic-selected'
     find(f.host, 'input').find(n => n.attributes['aria-label'] === 'Tidspunkt i sekunder').value = '3.5'
     await act(async () => { await find(f.host, 'button').find(n => n.textContent === 'Send tidsfeedback').click() })
