@@ -244,7 +244,7 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
                   <summary>Supportoplysninger</summary>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }}>
                     <button style={{ ...s.btnGhost, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={kopierAtletId}>Kopiér atlet-ID</button>
-                    <span data-atlet-id-kort title={a.id} style={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{String(a.id).slice(0, 8)}…</span>
+                    <span data-atlet-id-kort title={a.id} style={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', flexShrink: 0 }}>{String(a.id).slice(0, 8)}…</span>
                   </div>
                 </details> : <>
                 {/* Det lange atlet-ID er skjult på mobil — det bruges kun til scripts på desktop */}
