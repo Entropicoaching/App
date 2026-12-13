@@ -62,7 +62,7 @@ export default function BibliotekView({
               )}
 
               {libCategories.length === 0 ? (
-                <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '3rem 0' }}>{exerciseLibrary.laesefejl ? 'Øvelsesbiblioteket kunne ikke hentes' : 'Ingen øvelser matcher søgningen'}</div>
+                <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '3rem 0' }}>{exerciseLibrary.laesefejl ? 'Øvelsesbiblioteket kunne ikke hentes' : exerciseLibrary.length === 0 ? 'Biblioteket er tomt. Tilføj din første øvelse med + Tilføj øvelse.' : 'Ingen øvelser matcher søgningen'}</div>
               ) : libCategories.map(cat => (
                 <div key={cat} style={{ ...s.card, marginBottom: '1rem' }}>
                   <div style={s.cardLabel}>{cat} <span style={{ color: '#4a4844', fontWeight: 400 }}>{filteredLib.filter(e => (e.category || 'Andet') === cat).length}</span></div>
