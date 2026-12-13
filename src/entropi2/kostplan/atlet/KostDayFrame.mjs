@@ -5,7 +5,7 @@ import KostvaneCheckin from './KostvaneCheckin.mjs'
 import VaegtMaal from './VaegtMaal.mjs'
 import DinUge from './DinUge.mjs'
 import { KostLag } from './KostIDag.mjs'
-import { previewDates } from './upcomingPlanModel.mjs'
+import { previewDates, readNextPlanStart } from './upcomingPlanModel.mjs'
 import { calendarDay } from '../../../calendarDate.js'
 
 const { useState, useSyncExternalStore } = React
@@ -65,6 +65,14 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     foodGate.current = null
     setSelection({ athleteId, today: date, client, date: start, planStart: start })
   }
+  // 3978: en godkendt plan, der starter senere, giver kostvanekortet planens 7 dage før planstart (3968).
+  const [kommende, setKommende] = useState(null)
+  React.useEffect(() => {
+    let active = true
+    readNextPlanStart({ client, athleteId, today: date }).then(start => { if (active) setKommende({ athleteId, date, start }) }, () => {})
+    return () => { active = false }
+  }, [client, athleteId, date])
+  const planKommende = kommende && kommende.athleteId === athleteId && kommende.date === date && kommende.start ? 7 : undefined
   const s = useSyncExternalStore(controller?.subscribe || subscribe, controller?.snapshot || snapshot, controller?.snapshot || snapshot)
   const loading = ['idle', 'loading'].includes(s.phase)
   const failed = s.phase === 'load-error'
@@ -89,7 +97,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
     // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.
-    ...(foodDayAvailable && checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, udenTrin: true, planDage: mealsShown ? 7 : undefined, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
+    ...(foodDayAvailable && checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, udenTrin: true, planDage: mealsShown ? 7 : undefined, planKommende, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
     dates.length > 1 && React.createElement('label', { key: 'plandato', style: { display: 'block', padding: 16 } }, 'Vælg plandato',
       React.createElement('select', { value: selected, 'aria-label': 'Vælg plandato', style: { ...control, display: 'block', marginTop: 8, maxWidth: '100%' },
         onChange: selectDate }, ...dates.map(day => React.createElement('option', { key: day, value: day },
