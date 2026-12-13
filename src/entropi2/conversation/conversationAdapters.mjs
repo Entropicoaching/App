@@ -2,6 +2,11 @@ import { readCoachTemplates, fillCoachTemplate, withStarterTemplates } from '../
 import { coachBriefingPointKey } from '../../coachBriefingSeen.js'
 import { validId, rensDeltVideo } from './conversationModel.mjs'
 
+// Ordre 3985: samme klip kan have flere analyser (nyt id, samme video_path eller client_analysis_id);
+// tråden viser én række pr. klip med den nyeste analyse. Rækker uden klipnøgle står alene.
+export const enPrKlip = rows => [...new Map(rows.sort((a, b) => (a.shared_at || a.analyzed_at || a.created_at) < (b.shared_at || b.analyzed_at || b.created_at) ? -1 : 1)
+  .map(r => [r.video_path || r.client_analysis_id || r.id, r])).values()]
+
 // Inject the existing database capability; never import a configured backend client.
 export function createConversationAdapters({ enabled = false, database, getScope,
   openUpload, openVideoAnalysisReview, openAwaitingAnalysisVideo, openFeedback,
@@ -93,7 +98,7 @@ export function createConversationAdapters({ enabled = false, database, getScope
       current(s)
       const received = s.role === 'coach' ? await Promise.all(analyses.map(async row => ({ ...row,
         conversationCoachSeenAt: row.source_mode === 'athlete_submission' ? await coachReceipt(s, row) : null }))) : analyses
-      current(s); return { messages, analyses: received }
+      current(s); return { messages, analyses: enPrKlip(received) }
     },
     async readAthleteVideos(s) {
       const rows = new Map()
