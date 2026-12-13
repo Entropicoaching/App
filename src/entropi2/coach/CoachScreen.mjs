@@ -1,4 +1,4 @@
-import { createElement as h, Fragment, useEffect, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { s, initials } from '../../dashboardShared.js'
 import WeeklyReport, { weeklyReportLines } from './WeeklyReport.mjs'
 import { weeklyReportModel, hasWeeklyReportData } from './weeklyReportModel.mjs'
@@ -35,7 +35,8 @@ import { attentionDraft } from '../u6/coachDraft.mjs'
 import { offerCoachDraft } from '../u6/draftHandoff.mjs'
 import HeavyWeekLine from '../u6/HeavyWeekLine.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
-import { beskedRaekker, gemFjernet, indlaesFjernet, markerBeskederLaest, medFjernet, udenFjernede } from './coachFjern.mjs'
+import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede } from './coachFjern.mjs'
+import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedId } from './fortrydFjern4104.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 
@@ -102,11 +103,41 @@ function ClockedCoach(props) {
   // Ordre 3914: fjernede notifikationer pr. coach. Beskeder markeres også læst i databasen; check-in bruger checkinSet.
   const [fjernet, setFjernet] = useState(() => indlaesFjernet(coachId))
   useEffect(() => { setFjernet(indlaesFjernet(coachId)) }, [coachId])
+  // Ordre 4104: "Fjernet. Fortryd" i 8 sekunder. Alt, der fjernes i samme tryk (rækker, beskeder, check-in), samles i én batch.
+  const batchRef = useRef(null)
+  const [fortrydBatch, setFortrydBatch] = useState(null)
+  const startBatch = () => {
+    if (batchRef.current?.samler) return batchRef.current
+    const batch = { start: Date.now(), foer: {}, beskeder: [], checkins: {}, samler: true }
+    batchRef.current = batch
+    setTimeout(() => { batch.samler = false }, 0)
+    setFortrydBatch(batch)
+    return batch
+  }
+  useEffect(() => {
+    if (!fortrydBatch) return undefined
+    const timer = setTimeout(() => setFortrydBatch(null), FORTRYD_MS)
+    return () => clearTimeout(timer)
+  }, [fortrydBatch])
   const fjern = rows => {
     const liste = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
     if (!liste.length) return
+    const batch = startBatch()
+    for (const [key, value] of Object.entries(huskFoer(fjernet, liste))) if (!(key in batch.foer)) batch.foer[key] = value
     setFjernet(old => { const next = medFjernet(old, liste); gemFjernet(coachId, next); return next })
-    for (const row of beskedRaekker(liste)) markerBeskederLaest(props.notesClient, row.athlete.id, row.item.track)
+    for (const row of beskedRaekker(liste)) batch.beskeder.push(markerBeskederLaestMedId(props.notesClient, row.athlete.id, row.item.track))
+  }
+  const fjernCheckinMedFortryd = athleteId => {
+    if (checkins[athleteId]) startBatch().checkins[athleteId] = checkins[athleteId]
+    checkinSet(athleteId)
+  }
+  const fortryd = async () => {
+    const batch = fortrydBatch
+    if (!batch) return
+    setFortrydBatch(null)
+    setFjernet(old => { const next = gendanFjernet(old, batch.foer); gemFjernet(coachId, next); return next })
+    await fortrydDb({ batch, coachId, client: props.notesClient })
+    if (Object.keys(batch.checkins).length) setCheckins(old => ({ ...old, ...batch.checkins }))
   }
   // Ordre 3933: køen og "åbn række" gives videre til Gem og næste i tråden (kun læsning; ingen skrivning her).
   useEffect(() => { registrerKoe({ items: props.coachPriorityItems, coachId, openItem: props.openCoachPriorityItem }) }, [props.coachPriorityItems, coachId, props.openCoachPriorityItem])
@@ -137,7 +168,8 @@ function ClockedCoach(props) {
   const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
-    fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? checkinSet,
+    fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? fjernCheckinMedFortryd,
+    fortryd: props.fortryd !== undefined ? props.fortryd : fortrydBatch ? { onFortryd: fortryd } : null,
     smerteKvittering: props.smerteKvittering ?? kvitteringer, onKvitterSmerte: props.onKvitterSmerte ?? kvitterSmerte,
     athleteQuery: props.athleteQuery ?? athleteQuery,
     onAthleteQueryChange: props.onAthleteQueryChange ?? setAthleteQuery,
@@ -409,6 +441,11 @@ export function CoachView(input = {}) {
     // både her og i menuen (Forside og Coach Briefing). Menuen bærer dem nu alene. På forsiden står
     // Kræver dit blik øverst uden en overskrift over sig; indbakken beholder sin.
     h('p', { style: { marginTop: 0, marginBottom: 0, color: '#b9b4a8' } }, `Coach · ${coachDay(model.day)}`),
+    // Ordre 4104: kort linje efter Fjern og Fjern alle; Fortryd giver de fjernede notifikationer tilbage.
+    props.fortryd && typeof props.fortryd.onFortryd === 'function' && h('p', { role: 'status', 'data-coach-fortryd': true,
+      style: { display: 'flex', alignItems: 'center', gap: 12, margin: '8px 0', padding: '4px 4px 4px 12px', border: '1px solid #3a3a2e', borderRadius: 10, background: '#1c1c16' } },
+      'Fjernet.', h('button', { type: 'button', 'data-coach-fortryd-knap': true, onClick: props.fortryd.onFortryd,
+        style: { ...button, minHeight: 44, paddingBlock: 8, margin: 0 } }, 'Fortryd')),
     inbox && h('h1', { style: { fontFamily: 'Georgia, serif', fontSize: 36, lineHeight: 1.15 } }, 'Indbakke'),
     !available && h('p', { role: 'alert' }, 'Navigationen er ikke tilsluttet.'),
     inbox ? h('section', { 'aria-label': 'Ulæste beskeder og indsendelser' },
