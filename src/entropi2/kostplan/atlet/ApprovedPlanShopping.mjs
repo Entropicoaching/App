@@ -35,7 +35,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   }, [scope, athleteId, today, client, storage])
   const matches = record?.scope === scope && currentDayMatches(scope)
   const controller = matches ? record.controller : null, s = controller ? record.snapshot : null
-  const dates = shoppingWindow(today).filter(date => !s?.outside?.includes(date))
+  // 3966: knapperne bygges af samme base som controlleren (planugens første dag, hvis den starter efter i dag).
+  const dates = shoppingWindow(s?.base ?? today).filter(date => !s?.outside?.includes(date))
   // Ordre 1546: uden aktiv kostplan står beskeden kun øverst på Kost; indkøb foldes ind.
   const foldet = s?.phase === 'no-plan'
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
