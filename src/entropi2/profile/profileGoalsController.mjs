@@ -1,7 +1,8 @@
 import { athleteGoals, goalChoices, goalDraft, goalFields, validateGoalDraft } from './profileGoalsModel.mjs'
-import { ownGoalScope, readProfileGoals, writeProfileGoals } from './profileGoalsStore.mjs'
+import { ownGoalScope, readProfileGoals, syncProfileGoals, writeProfileGoals, writeRemoteGoals } from './profileGoalsStore.mjs'
 
 const savedMessage = 'Gemt på denne enhed; din coach ser det ikke endnu'
+const remoteMessage = 'Gemt. Din coach kan se dine mål.'
 
 export function createProfileGoals(options = {}) {
   if (options.enabled !== true) return null
@@ -13,6 +14,8 @@ export function createProfileGoals(options = {}) {
     ? athlete.goal.trim() : null
   let saved = athleteGoals(athlete), local = {}, draft = goalDraft(saved), raw = null
   let phase = 'loading', errors = {}, message = '', pending = false, disposed = false
+  // Ordre 4108: med klient og tabellen athlete_goals_v1 gemmes målene i databasen; ellers som før på telefonen.
+  let remote = false, syncing = false
   const listeners = new Set()
   const current = () => {
     if (disposed) return false
@@ -21,7 +24,7 @@ export function createProfileGoals(options = {}) {
   }
   const emit = () => { if (current()) for (const listener of listeners) listener() }
   const snapshot = () => ({ phase, values: { ...saved }, localFields: Object.keys(local), draft: { ...draft },
-    coachGoal, errors: { ...errors }, message, pending })
+    coachGoal, errors: { ...errors }, message, pending, remote })
   const api = {
     snapshot,
     subscribe(fn) { if (!current()) return () => {}; listeners.add(fn); return () => listeners.delete(fn) },
@@ -31,7 +34,8 @@ export function createProfileGoals(options = {}) {
         const result = readProfileGoals({ enabled: true, scope, athlete, storage, isCurrent: current })
         if (!current()) return false
         saved = result.values; local = result.local; raw = result.raw; draft = goalDraft(saved)
-        phase = 'ready'; message = Object.keys(local).length ? savedMessage : ''; errors = {}; emit(); return true
+        if (options.goalsClient) { api.syncRemote(); return true }
+        phase = 'ready'; message = Object.keys(local).length && !remote ? savedMessage : ''; errors = {}; emit(); return true
       } catch {
         if (current()) {
           phase = 'load-error'; message = 'Dine lokale mål kunne ikke læses. Prøv igen, før du redigerer.'; emit()
@@ -40,6 +44,21 @@ export function createProfileGoals(options = {}) {
       }
     },
     refresh() { return api.load() },
+    // Holder formularen i 'loading', til tabellen er læst; uden tabel eller ved fejl vises de lokale mål som før.
+    async syncRemote() {
+      if (syncing) return false
+      syncing = true; phase = 'loading'
+      try {
+        const result = await syncProfileGoals({ client: options.goalsClient, scope, athlete, storage, isCurrent: current })
+        if (!current()) return false
+        remote = Boolean(result)
+        if (result) { saved = { ...result.values }; local = {}; raw = null; draft = goalDraft(saved) }
+        phase = 'ready'; errors = {}; message = Object.keys(local).length ? savedMessage : ''; emit(); return Boolean(result)
+      } catch {
+        if (current()) { phase = 'ready'; message = Object.keys(local).length ? savedMessage : ''; emit() }
+        return false
+      } finally { syncing = false }
+    },
     change(key, value) {
       if (!current() || pending || phase === 'loading' || phase === 'load-error' || !goalFields.includes(key)) return false
       draft = { ...draft, [key]: value }; errors = {}; phase = 'ready'; message = ''; emit(); return true
@@ -57,6 +76,13 @@ export function createProfileGoals(options = {}) {
       try {
         // One local record contains all four fields, including explicit clears.
         // Neither the host athlete nor any coach-owned database field is written.
+        if (remote) {
+          const written = await writeRemoteGoals(options.goalsClient, scope.athleteId, checked.values)
+          if (!current()) return false
+          if (written.state !== 'ready') throw Error('remote')
+          saved = { ...checked.values }; draft = goalDraft(saved)
+          phase = 'saved'; message = remoteMessage; return true
+        }
         const nextRaw = writeProfileGoals(scope, checked.values, storage, { isCurrent: current, expectedRaw: raw, base: athleteGoals(athlete) })
         if (!current()) return false
         raw = nextRaw; local = { ...checked.values }; saved = { ...checked.values }; draft = goalDraft(saved)

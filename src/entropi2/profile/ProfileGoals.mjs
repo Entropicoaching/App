@@ -21,7 +21,7 @@ function ActiveProfileGoals(props) {
     return { phase: 'loading', values, draft: goalDraft(values), localFields: [], errors: {}, message: '', pending: false }
   })
   useEffect(() => {
-    const instance = createProfileGoals({ enabled: true, athlete: props.athlete,
+    const instance = createProfileGoals({ enabled: true, athlete: props.athlete, goalsClient: props.client,
       storage: () => props.storage ? props.storage() : globalThis.localStorage,
       getScope: () => {
         const current = live.current

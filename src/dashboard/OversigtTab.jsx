@@ -12,6 +12,7 @@ import { shouldShowPainHistory } from '../entropi2/tracking/smerte/painRead.mjs'
 import { dayPainOn, dayNumbersOn } from '../entropi2/u7/coachDayPain.mjs'
 import CoachWeeklyCheckin from '../entropi2/checkin/CoachWeeklyCheckin.mjs'
 import NaesteUgeLinje from '../entropi2/checkin/NaesteUgeLinje.mjs'
+import AtletMaalLinje from '../entropi2/coach/AtletMaalLinje4108.mjs'
 
 // Dansk dato for seneste check-in: "i går" eller "fre. 14. nov." (dato uden klokkeslæt, regnet som kalenderdag).
 function senesteCheckinDato(day, todayStr) {
@@ -295,6 +296,8 @@ export default function OversigtTab({
                 </div>
               </div>
 
+              {/* Ordre 4108: atletens egne mål og stævne fra appen, kun når tabellen og en række findes. */}
+              <AtletMaalLinje key={`maal-${a.id}`} athleteId={a.id} />
               {/* Competition date card */}
               {coachTabCleanup && !a.competition_date && editing !== 'competition' ? <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>
                 <button style={s.btnGhost} onClick={() => startEdit('competition', { competition_date: '' })}>Tilføj stævnedato</button>
