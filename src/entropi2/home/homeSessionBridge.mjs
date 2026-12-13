@@ -1,4 +1,5 @@
 import { homeModel } from './homeModel.mjs'
+import { gemFilmSaet, sendteSaet, sendtTekst } from '../session/filmSendt4154.mjs'
 
 const stamp = p => JSON.stringify([p.athlete?.id, p.allWeeks, p.currentWeek])
 // The reviewed controller has no select(sessionId) API. Its read-only week
@@ -7,6 +8,7 @@ const stamp = p => JSON.stringify([p.athlete?.id, p.allWeeks, p.currentWeek])
 export function mountHomeSession(root, latest, {
   loadSession = () => import('../session/sessionView.mjs'), onLoadingChange = () => {},
   watchVideoCoach = watchVideoCoachClosed,
+  filmStorage = () => { try { return root.ownerDocument?.defaultView?.localStorage ?? null } catch { return null } },
 } = {}) {
   let selection = null, dead = false, view = null, pending = null, notice = null, stopWatch = null
   function choice(sessionId, weekId) {
@@ -57,8 +59,10 @@ export function mountHomeSession(root, latest, {
     // Ordre 3079: "Film sættet" lukker passet, så videocoachen kan åbne; når videocoachen lukkes igen,
     // åbnes passet på ny på samme valg (det filmede sæt er stadig det første, der ikke er logget).
     // Forlod atleten Hjem imens (fx til Beskeder), åbnes intet.
-    const film = valid && typeof p.onFilmSet === 'function' ? () => {
+    // Ordre 4154: sættet skrives til videosiden (øvelsen forvælges), og et sendt klip vises ved øvelsen.
+    const film = valid && typeof p.onFilmSet === 'function' ? saet => {
       const again = { sessionId: selection.sessionId, weekId: selection.weekId }
+      if (saet?.exerciseId) gemFilmSaet(filmStorage(), { ...saet, athleteId: p.athlete?.id, sessionId: again.sessionId })
       stopWatch?.()
       const reopen = () => { if (!dead && root.isConnected !== false) bridge.start(again.sessionId, again.weekId) }
       stopWatch = watchVideoCoach(root.ownerDocument, () => { stopWatch = null; reopen() },
@@ -66,7 +70,9 @@ export function mountHomeSession(root, latest, {
         () => { if (!dead && !pending && !view?.controller.state().open) showNotice('Videoen er ved at åbne.', 'Åbn passet igen', () => { stopWatch?.(); stopWatch = null; reopen() }) })
       p.onFilmSet()
     } : p.onFilmSet
-    return { ...p, enabled: !!valid, onFilmSet: film, athleteId: p.athlete?.id,
+    const filmSendt = valid ? exerciseId => sendtTekst(sendteSaet(filmStorage(),
+      { athleteId: p.athlete?.id, sessionId: selection.sessionId, exerciseId })) : undefined
+    return { ...p, enabled: !!valid, onFilmSet: film, filmSendt, athleteId: p.athlete?.id,
       allWeeks: valid ? p.allWeeks.map(w => w === week ? scoped : w) : [], currentWeek: scoped }
   }
   const bridge = {
