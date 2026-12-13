@@ -21,7 +21,7 @@ test('F1 before FAIL after PASS: home status cards and grid are in one closed fo
  const Final=await load('HubTab.jsx'),Before=await base('HubTab.jsx')
  for(const isMobile of [false,true]) {
   const p={...common,isMobile,coachRyd:true}
-  const check=tree=>assert.ok(folded(tree,'Træninger denne uge'))
+  const check=tree=>assert.ok(folded(tree,'Pas klaret'))
   assert.throws(()=>check(Before(p)),assert.AssertionError);check(Final(p))
   assert.equal(nodes(Final(p)).filter(n=>n.type==='details').length,1)
  }
