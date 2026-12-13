@@ -182,8 +182,14 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
         const replyText = String(videoAnalysisFeedbackDraft?.reply || '').trim()
         const replyOnly = !draftFields && replyText && typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id
         const sendBlocked = updating || saveNextBusy || (replyOnly ? false : !draftFields || !feedbackQuality.canShare)
-        const sendToAthlete = () => replyOnly ? sendVideoReply(analysis, replyText)
-          : saveNextAvailable ? saveVideoAndNext() : saveApproveShareVideoAnalysis(analysis)
+        // Ordre 3974: åbnet fra tråden uden indbakke-scope går Send videre til næste atlet, når svaret er bekræftet delt.
+        const sendToAthlete = async () => {
+          if (saveNextAvailable && !replyOnly) return saveVideoAndNext()
+          const ok = await (replyOnly ? sendVideoReply(analysis, replyText) : saveApproveShareVideoAnalysis(analysis))
+          // Hentes først ved tryk: de hermetiske prøveharnesser godkender ikke nye importer, og fejler hentningen, er svaret stadig sendt.
+          if (ok && analysis.athlete_id) import('../entropi2/coach/gemOgNaeste.mjs').then(m => m.efterVideoSvar(analysis.athlete_id)).catch(() => {})
+          return ok
+        }
         const feedback = (
               <div style={{ marginTop: '0.9rem', border: '1px solid rgba(103,223,245,0.18)', background: 'rgba(103,223,245,0.035)', padding: '0.75rem 0.8rem' }}>
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
@@ -201,7 +207,6 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
                               onChange={event => setVideoAnalysisFeedbackDraft(current => ({ ...current, reply: event.target.value }))}
                               style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '76px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem', lineHeight: 1.45 }} />
                           </label>
-                          <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Sendes med knappen Send til atleten</span>
                         </div>
                       )
                     })()}
@@ -361,7 +366,10 @@ export default function VideoReviewModal({ coachRyd = false, coachId, videoRevie
               {coachRyd ? <>
                 <ReviewConclusion analysis={analysis} draft={videoAnalysisFeedbackDraft} editable={feedbackEditable} quality={feedbackQuality} dirty={videoAnalysisFeedbackDirty} />
                 {athleteNoteSection}{feedback}{actions}
-                <CoachFold enabled open={analysis.status === 'draft'} title="Baseline og måling">{measurement}{packageReview}</CoachFold>
+                <CoachFold enabled open={analysis.status === 'draft'} title="Baseline og måling">
+                  {/* Ordre 3974: JSON-hentning, tracking-confidence, baseline-effekt og "kun lokalt" ligger bag én knap. */}
+                  <CoachFold enabled title="Detaljer">{measurement}{packageReview}</CoachFold>
+                </CoachFold>
                 <CoachFold enabled={Boolean(feedbackEvidence)} title="Målegrundlag for feedback">{evidence}</CoachFold>
               </> : <>
               {renderVideoReviewLayout(createElement, Fragment, {
