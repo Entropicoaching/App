@@ -40,7 +40,7 @@ export function idagRow(list) {
   if (!list.length) return null
   const sorted = [...list].sort(idagOrder)
   const smerte = sorted.find(c => c.smerte)?.smerte
-  return { ...sorted[0], reasons: sorted.map(c => c.reason), ...(smerte ? { smerte } : {}) }
+  return { ...sorted[0], reasons: sorted.map(c => c.reason), grunde: sorted, ...(smerte ? { smerte } : {}) }
 }
 
 export const idagVisible = rows => Array.isArray(rows) ? rows.slice(0, IDAG_MAX) : []
