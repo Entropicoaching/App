@@ -1,7 +1,7 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { ulaesteTalTraad } from '../coach/ulaesteTal.mjs'
 import { taelCoachBeskeder } from '../coach/ulaesteEnTaelling.mjs'
-import { feedbackText, videoLabel, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
+import { feedbackText, videoLabels, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
@@ -281,9 +281,11 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const selected = videoSelect.value
     videoSelect.replaceChildren(node('option', 'Vælg video'))
     videoSelect.children[0].value = ''
-    for (const item of state.thread.filter(item => item.kind === 'video')) {
-      const option = node('option', videoLabel(item.value)); option.value = item.value.id; videoSelect.append(option)
-    }
+    const videoItems = state.thread.filter(item => item.kind === 'video')
+    const labels = videoLabels(videoItems.map(item => item.value))
+    videoItems.forEach((item, index) => {
+      const option = node('option', labels[index]); option.value = item.value.id; videoSelect.append(option)
+    })
     videoSelect.value = selected
     const isUnread = item => Boolean(state.role === 'athlete' ? item.unreadAthlete : item.unreadCoach && state.thread.indexOf(item) > lastCoachIndex)
     const question = state.role === 'athlete' && state.loaded && !state.loading && !state.error
