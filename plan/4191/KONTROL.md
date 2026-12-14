@@ -1,0 +1,14 @@
+PASS
+Prøvet (commit 83e34752): hele familievejen i mock på egne porte 5499/8499 (første forsøg på 5498 timede ud under koldstart, andet forsøg gik rent igennem, 53 tryk, ingen sidefejl), 103 prøver, lint, migrationen læst, kildekoden til første uge læst, regnemodellen kørt direkte for A.
+Fund, alvorligste først (ingen stopper en familie, coachen eller sikkerheden):
+1. foersteUgeModel.mjs:59-70: de 7 dage skrives én ad gangen. Fejler en midtvejs, ligger der delvise udkast, og næste forsøg stoppes af "Der ligger allerede en plan" (linje 51). Beskeden siger "Hent ugen igen", ikke at udkastene skal arkiveres. Sjældent, og intet sendes.
+2. Begrundelsen "Første uge ud fra kostønskerne ... Ret dagene og send ugen." står stadig på ugen efter afsendelse (c-1280-sendt-a.png), så atleten kan se coach-sproget.
+3. KostFamilie.mjs:123: dobbelt punktum "i dag 14.12.." (ikke rørt af 4191).
+4. Fælles ligger stadig nederst under Kost; man skal rulle (kendt grænse i VEJEN.md).
+Sikkerhed: kun status forslag, version 1, aldrig godkendelse; mål læses fra athletes.kcal_target/protein_target og ændres aldrig; manglende mål eller negativ kulhydrat stopper med besked. Optaget dag (ikke arkiveret) blokerer før noget skrives, så ingen dobbelte planer; startdag før i dag afvises; dobbelttryk spærret af arbejder-flaget. Regnemodelfejl (fx budget delt på 3 giver "Budgettet holder ikke ... 786 kr mod 600 kr") fanges og vises før noget skrives.
+Migration: RLS slået til, revoke fra public/anon, grant kun til authenticated; række læses/skrives kun af atleten selv eller atletens coach (security definer, search_path tom); ord_ok og allergier_ok findes i 20261213170000 (linje 16 og 21); coach_oversigt giver kun egne klienter, antal medlemmer og børn og budget, ingen børnenavne eller allergier. PGlite-prøven er grøn. Ikke kørt.
+Skærmbilleder 390 px: seks spørgsmål er der (1 kan lide, 2 kan ikke lide, 3 allergier, 4 budget, 5 tid, 6 4 eller 5 måltider), tekster forståelige uden hjælp, tom tilstand "Sådan kommer I i gang" peger på næste trin, ingen vandret rulning (bredde 390), knapper ca. 49 px eller højere. Ved 1280: Familie-mærke på begge, "Husstand med Forælder B · 2 børn" på coachens forside, udkast og sendt-tilstand læsbare, ét tryk sender.
+Ugen: A 2.382 til 2.411 kcal mod mål 2.400 (højst 0,8 % fra), B 1.883 til 1.917 mod 1.900; ingen fisk i A's uge (kontrolleret i selve ugeplanen).
+Prøver: 103 pass, 0 fail. Rød før: startTrin findes ikke i KostFaelles.mjs før 4191 (0 forekomster i HEAD~2), og praefKlient.mjs findes ikke, så de nye prøver ville fejle på import.
+Lint: ren. AthleteView.jsx og Dashboard.jsx: git diff 525f5153..HEAD tom.
+Marc kan se: coachen udfylder de seks spørgsmål, trykker Lav første uge og derefter Send, og familien kan invitere, koble partner, tilføje børn og lave fælles indkøbsliste, alt på skærmbillederne i plan/4191/kontrol/.
