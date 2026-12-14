@@ -1,10 +1,12 @@
-import test from 'node:test'
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRegistry } from '../testModuleRegistry.mjs'
 import { install } from './analyseConclusionLoader.mjs'
 import { mount, nodes, text, one } from './analyseTestDom.mjs'
 install()
+// Fast klokkeslaet (efter kl. 12 lokalt), saa varmekortets i-dag-celle ikke afhaenger af tidspunktet paa doegnet (ordre 4160).
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 14, 15, 0, 0) })
 const { default: AnalyseTab } = await import('./AnalyseTab.jsx')
 const { default: Baseline } = await import('./analyseConclusionBaseline.jsx')
 const { default: Conclusion, DEFAULT_ANALYSE_CONCLUSION } = await import('./analyseConclusion.mjs')

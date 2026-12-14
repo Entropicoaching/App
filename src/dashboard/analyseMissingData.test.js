@@ -1,10 +1,12 @@
-import test from 'node:test'
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { install } from './analyseConclusionLoader.mjs'
 import { createRegistry } from '../testModuleRegistry.mjs'
 import { mount, nodes, one, text } from './analyseTestDom.mjs'
 install()
+// Fast klokkeslaet (efter kl. 12 lokalt), saa varmekortets i-dag-celle ikke afhaenger af tidspunktet paa doegnet (ordre 4160).
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 14, 15, 0, 0) })
 const { default: Missing } = await import('./analyseMissingData.mjs')
 const { MISSING_REQUIREMENTS, missingRequirement } = await import('../dataMissing.mjs')
 const { DATA_MESSAGES, hasEnoughData, dataEnoughEnabled: sharedEnabled, dataAllowed: sharedAllowed, dataMessage: sharedMessage } = await import('../dataEnough.mjs')
