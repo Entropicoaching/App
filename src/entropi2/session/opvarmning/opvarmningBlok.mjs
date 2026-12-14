@@ -56,6 +56,10 @@ export function withWarmupBlocks(props) {
   const allWeeks = splitWeeks(props.allWeeks), currentWeek = splitWeek(props.currentWeek)
   return allWeeks === props.allWeeks && currentWeek === props.currentWeek ? props : { ...props, allWeeks, currentWeek }
 }
+// Ordre 4168: atletens Program-fane (lukkede prøve-loadere, ingen ny import) henter samme hjælpere herfra.
+// HomeSession indlæser modulet via athleteEntry, før AthleteView viser Program.
+export const PROGRAM_OPVARMNING_GLOBAL = '__entropiOpvarmning4168'
+try { globalThis[PROGRAM_OPVARMNING_GLOBAL] = { withWarmupBlocks, warmupName } } catch { /* intet */ }
 
 // Afkrydsningen er atletens egen huskeseddel på telefonen. Den skriver intet i sæt-loggen,
 // så opvarmning aldrig tæller i volumen, tonnage, top set eller fremgang.

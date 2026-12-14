@@ -371,6 +371,14 @@ export function seUgenIndeks(allWeeks, storage = typeof sessionStorage === 'unde
   return weekId === null || !Array.isArray(allWeeks) ? -1 : allWeeks.findIndex(w => String(w?.id) === weekId)
 }
 
+// Ordre 4168: coachens opvarmning (4162-hjælperen, lagt i hukommelsen af opvarmningBlok.mjs) flyttes til session.opvarmning,
+// så den står som egen blok uden "Opvarmning:" og ikke tæller i passets øvelser, sæt eller logger. Uden hjælperen er alt som før.
+const OPVARMNING_PROGRAM_GLOBAL = '__entropiOpvarmning4168'
+function programOpvarmning() {
+  const opv = globalThis[OPVARMNING_PROGRAM_GLOBAL]
+  return typeof opv?.withWarmupBlocks === 'function' && typeof opv.warmupName === 'function' ? opv : null
+}
+
 // Ordre 3190: enkel visning (atletens valg under Mig) viser ugens pas som en ren liste med "Pas lavet"; "Ret" åbner denne
 // almindelige visning. Hjem lægger valget i hukommelsen (markerEnkelProgram i src/enkelVisning.js), så Program hverken læser
 // lageret eller får nye hooks, når valget er slået fra. Listen hentes først, når valget er slået til; fejler det, er alt som før.
@@ -411,6 +419,8 @@ function ProgramTabFuld({
   skipSet, suggestNextWeight, suggestWarmupOverride, unskipSet, viewingWeekIdx, warmupChecked,
   warmupOverrideTick, warmupSetEditing, weekStartDate, vaerdF6 = false, entropi2 = DEFAULT_ENTROPI2,
 }) {
+  const opvarmning = programOpvarmning()
+  if (opvarmning) ({ allWeeks, currentWeek } = opvarmning.withWarmupBlocks({ enabled: true, allWeeks, currentWeek }))
           // Følg den aktive uge der blev ankret i fetchProgram (kan være rykket
           // frem til næste uge når den aktuelle er fuldt logget). Fald tilbage til
           // den rene dato-beregning hvis ankeret ikke findes.
@@ -929,7 +939,18 @@ function ProgramTabFuld({
                         {isOpen && (
                           <div {...a11y({ id: panelId })} style={{ background: '#181816', border: '1px solid rgba(237,234,226,0.07)', borderTop: 'none', padding: '1rem', ...(programAppearanceOn ? { borderColor: programColors.border, borderRadius: '0 0 12px 12px', minWidth: 0 } : {}) }}>
 
-
+                            {opvarmning && session.opvarmning?.length > 0 && (
+                              <section data-program-opvarmning={session.id} aria-label={`Opvarmning · ${sessionContext}`} style={{ marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid rgba(237,234,226,0.06)' }}>
+                                <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.8rem', fontWeight: 500, color: programAppearanceOn ? programColors.muted : '#7a7770', ...(programAppearanceOn ? programLayout.label : {}) }}>Opvarmning</h3>
+                                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: '0.25rem' }}>
+                                  {session.opvarmning.map(ex => (
+                                    <li key={ex.id} style={{ color: programAppearanceOn ? programColors.text : '#edeae2', fontSize: '0.95rem', overflowWrap: 'anywhere' }}>
+                                      {opvarmning.warmupName(ex.name)}{ex.sets ? ` · ${ex.sets} sæt${ex.reps ? ` × ${ex.reps}` : ''}` : ''}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </section>
+                            )}
                             {!readOnly && opvarmStige === true && isCurrentWeek && !upcomingPreview && createElement(OpvarmStige, { enabled: true, exercises: session.exercises, scope: `${athlete?.id}|${viewedWeek.id}|${session.id}` })}
                             {exerciseViewRows(session.exercises).map(({ ex, name, label, startsGroup, endsGroup, showPrescription }, exIdx) => {
                               const exerciseContext = `${sessionContext}, ${name || 'Øvelse'}, øvelse ${exIdx + 1}`
