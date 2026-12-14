@@ -53,22 +53,30 @@ export function createApprovedShopping(options = {}) {
       let gone = [], known = false, failed = false, sentEnd = null
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
-          .order('valid_from', { ascending: false }).limit(7)
+          .order('valid_from', { ascending: false }).limit(14)
         if (!alive() || token !== attempt) return false
         failed = Boolean(response?.error) || !Array.isArray(response?.data)
         if (!failed && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
-          sentEnd = weekEnd(froms); known = sentEnd !== null
+          sentEnd = weekEnd(froms.slice(0, 7)); known = sentEnd !== null
           // 3953: før planstart (fx søndag aftenen før) er vinduet hele planugen, ikke en rullende uge fra i dag.
           const start = known ? new Date(Date.parse(sentEnd + 'T00:00:00Z') - 6 * 86400000).toISOString().slice(0, 10) : null
-          const rebase = known && today < start ? start : today
+          // 4181: er næste uge allerede sendt, og i dag ligger i en igangværende uge, er listen resten af den uge.
+          // Ugen slutter på sin sidste dag (7 dage i træk) eller dagen før næste uge (en plan gælder til den næste kommer).
+          // På den igangværende uges sidste dag springes som 3953 frem til den nye uge.
+          const earlier = known ? froms.filter(d => d < start) : []
+          const nu = earlier.some(d => d <= today)
+            ? weekEnd(earlier) ?? new Date(Date.parse(start + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10) : null
+          const igang = known && today < start && nu !== null && today < nu
+          if (igang) sentEnd = nu
+          const rebase = known && today < start && !igang ? start : today
           if (rebase !== base) {
             base = rebase
             const fresh = shoppingWindow(base), kept = selected.filter(d => fresh.includes(d))
             selected.splice(0, selected.length, ...(defaulted || !kept.length ? fresh : kept)); dates = [...selected]
             if (defaulted || !kept.length) wholeWeek = true
           }
-          gone = datesAfterWeek(shoppingWindow(base), froms)
+          gone = igang ? shoppingWindow(base).filter(d => d > nu) : datesAfterWeek(shoppingWindow(base), froms)
         }
       } catch { if (!alive() || token !== attempt) return false; failed = true }
       // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
