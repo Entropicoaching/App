@@ -112,6 +112,8 @@ const TAL = { samletGzipJs: 1073700, dashboardGzip: 162900, athleteViewGzip: 994
 // ORDRE 4197: Generer naeste uge viser dage, oevelser, saet og kg og danske fejltekster (naesteUgeUdkast.js og udkastpanelet i ProgramTab.jsx); q maaltes samlet 1105425, med 4197 1106172 (+747); samletGzipJs 1052800 -> 1053500 (maalt/1,05 rundet op, graense 1106175), dashboardGzip uaendret.
 // ORDRE 4198: q plus Ret denne dag ved dagen (retDag.mjs, dagens editor i ClaudeWeek) maaltes samlet 1106630; samletGzipJs 1052800 -> 1054000 (maalt/1,05 rundet op, graense 1106700), dashboardGzip uaendret.
 // ORDRE 4198 (KONTROL fund): den udfyldte editor bag Flere rettelser gendannet i PortalPlan; maaltes samlet 1107061; samletGzipJs 1054000 -> 1054400 (maalt/1,05 rundet op, graense 1107120).
+// ORDRE 4205: kostens uge som dagknapper, maaltidskort og maaltidet i dybden (UgeDage.mjs) maaltes samlet 1122323 (+2182 fra r); samletGzipJs 1066900 -> 1068900 (maalt/1,05 rundet op, graense 1122345).
+// ORDRE 4206: rigtige opskrifter paa coachens 24 maaltider (tid, portioner, trin), opslag via foedevarer og 21 nye Frida-raekker; samlet maalt 1124795 (+2472); samletGzipJs 1068900 -> 1071300 (maalt/1,05 rundet op).
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

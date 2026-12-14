@@ -11,7 +11,8 @@ import { UgeOverblikView } from './UgeOverblik.mjs'
 const food = (id, name, grams, kcal100, protein100, carb100, fat100) => ({ id, name, grams, kcal100, protein100, carb100, fat100 })
 const morgen = { id: 'm1', name: 'Morgenmad', foods: [
   food('f1', 'Æg helt', 120, 143, 13, 1, 10), food('f2', 'Rugbrød', 100, 220, 8, 40, 3), food('f3', 'Tomat', 100, 18, 1, 4, 0)] }
-const frokost = { id: 'm2', name: 'Frokost', foods: [food('f4', 'Hummus', 60, 166, 8, 14, 10), food('f5', 'Rugbrød', 100, 220, 8, 40, 3)] }
+// 4206: Hummus har nu en nærmeste Frida-række; Quinoa kogt er fødevaren uden række.
+const frokost = { id: 'm2', name: 'Frokost', foods: [food('f4', 'Quinoa kogt', 60, 120, 4, 21, 2), food('f5', 'Rugbrød', 100, 220, 8, 40, 3)] }
 const tekst = html => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 test('måltidets fødevaredata: gram, kcal, protein, kulhydrat, fedt og fibre pr. ingrediens og i alt', () => {
@@ -27,8 +28,11 @@ test('måltidets fødevaredata: gram, kcal, protein, kulhydrat, fedt og fibre pr
 
 test('en fødevare uden Frida-række nævnes ved navn, resten regnes', () => {
   const t = tekst(renderToStaticMarkup(h(MealFoodData, { meal: frokost })))
-  assert.match(t, /Hummus findes ikke i Frida/)
+  assert.match(t, /† Quinoa kogt findes ikke i Frida/)
   assert.match(t, /Jern\|mindst 1,6 mg · mindst \d+ %/)
+  // 4206: hummus vises med den nærmeste række og kilden ved tallet.
+  const t3 = tekst(renderToStaticMarkup(h(MealFoodData, { meal: { ...frokost, foods: [food('f6', 'Hummus', 60, 166, 8, 14, 10)] } })))
+  assert.match(t3, /\* Hummus findes ikke i Frida; tallene er den nærmeste række: Kikærter, lyse, kogte, konserves\./)
 })
 
 test('dagens vitaminer: tal, anbefaling, procent og lav markering', () => {
@@ -45,7 +49,7 @@ test('dagens vitaminer: tal, anbefaling, procent og lav markering', () => {
   const t2 = tekst(html2)
   assert.match(t2, /Jern\|mindst 5,5 mg\|15 mg\|≥ 37 %/)
   assert.equal((html2.match(/data-lav/g) ?? []).length, 0)
-  assert.match(t2, /Mangler data i Frida: Hummus \(alle stoffer\)/)
+  assert.match(t2, /Mangler data i Frida: Quinoa kogt \(alle stoffer\)/)
 })
 
 test('ugens vitaminer i ugeoverblikket er et snit pr. plandag', () => {

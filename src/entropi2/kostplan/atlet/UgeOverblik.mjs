@@ -3,6 +3,7 @@ import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverb
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
+import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider } from './UgeDage.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState } = React
@@ -29,9 +30,13 @@ function useBred() {
 // og vokser, så der rulles igen et par gange det første par sekunder (rulTilUgenSnart, uafhængigt af gentegning).
 const rulFrem = () => rulTilUgen()
 
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen }) {
+// 4205: dage (kun atletens Kost) viser ugen som 7 dagknapper og måltidskort; tabellen pr. måltidstype foldes væk.
+// Uden dage (coachens portal) er visningen uændret.
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
+  const [dagValg, setDagValg] = useState(null)
+  const [aaben, setAaben] = useState(null)
   const sektion = useRef(null)
   const harRaekker = !!(raekker && raekker.length)
   useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
@@ -56,21 +61,37 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
     style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600, boxShadow: 'inset 4px 0 0 #f2c14e' } : undefined },
   h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date), iDag(r) && h('span', { style: { display: 'block', fontSize: 12, fontWeight: 700, color: '#f2c14e' } }, 'I dag')),
   ...typer.map(t => h('td', { key: t.id, style: { padding: '2px 4px', verticalAlign: 'top' } }, celle(r, t))))
-  return h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
-    h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
-    !bred && h('div', { role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
+  const indhold = [
+    !bred && h('div', { key: 'faner',  role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
       ...planTyper.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': aktiv === t.id,
         style: { ...knap, ...(aktiv === t.id ? { background: '#edeae2', color: '#1c1c18' } : {}) },
         onClick: () => { setFane(t.id); setValgt(null) } }, t.navn))),
-    h('table', { style: { width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' } },
+    h('table', { key: 'tabel',  style: { width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' } },
       bred && h('thead', null, h('tr', null, h('th', { scope: 'col', style: { textAlign: 'left' } }, 'Dag'),
         ...planTyper.map(t => h('th', { key: t.id, scope: 'col', style: { textAlign: 'left' } }, t.navn)))),
       h('tbody', null, ...raekker.map(raekke))),
-    valgt && h('div', { 'data-valgt-ret': '', style: { marginTop: 12 } },
+    valgt && h('div', { key: 'valgt', 'data-valgt-ret': '', style: { marginTop: 12 } },
       h('p', { style: { margin: '0 0 4px', fontWeight: 600 } }, valgt.titel),
       h(MealRecipe, { key: valgt.id, meal: valgt.meal, open: true }),
       !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
-        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))),
+        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`))))]
+  const ramme = (...boern) => h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
+    h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'), ...boern)
+  if (!dage) return ramme(...indhold, ugensMikro(raekker, koen))
+  // 4205: valgt dag (i dag fra start); Tilbage fra et måltid fører til samme dag.
+  const dagNu = raekker.find(r => r.date === dagValg?.date && dagValg.today === today) ?? raekker.find(iDag) ?? raekker[0]
+  const iDagSpist = dagNu.date === today && spist instanceof Set ? spist : null
+  const maaltid = aaben && aaben.date === dagNu.date ? dagensMaaltider(dagNu).find(meal => meal.id === aaben.id) : null
+  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, onTilbage: () => setAaben(null) }))
+  const meals = dagensMaaltider(dagNu)
+  return ramme(
+    h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
+    h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
+    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id),
+      onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
+      : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
+    h('details', { key: 'tabel', 'data-uge-tabel': '', open: bred || undefined, style: { marginTop: 16 } },
+      h('summary', { style: { ...knap, display: 'flex', alignItems: 'center' } }, 'Ugen pr. måltid'), ...indhold),
     ugensMikro(raekker, koen))
 }
 
@@ -80,7 +101,7 @@ function ugensMikro(raekker, koen) {
   return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, koen, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
 }
 
-export default function UgeOverblik({ athleteId, date, client, koen }) {
+export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
   useEffect(() => {
@@ -92,5 +113,5 @@ export default function UgeOverblik({ athleteId, date, client, koen }) {
   }, [athleteId, date, client])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist })
 }
