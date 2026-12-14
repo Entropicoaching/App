@@ -35,6 +35,7 @@ import { createSessionRating } from './afslut/sessionRatingDom.mjs'
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
 const given = v => v != null && String(v).trim() !== ''
 // Ordre 2980: sprungne sæt tælles for sig; kun bekræftede sæt er klaret.
+export const netWaitText = n => `${n} sæt venter på net. ${n === 1 ? 'Det' : 'De'} er gemt på telefonen og sendes, når der er net igen.`
 const countText = summary => summary.skipped > 0 ? `${summary.done} klaret · ${summary.skipped} sprunget over`
   : `${summary.done} af ${summary.total} sæt klaret`
 const messages = { saving: 'Gemmer sættet. Vent på svar.', waiting: 'Afventer bekræftelse. Sættet er endnu ikke bekræftet gemt.',
@@ -149,6 +150,9 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       : [`${s.done} af ${s.total} sæt bekræftet`, messages[s.phase]].filter(Boolean).join('. ')
     errorStatus.textContent = s.error
     if (s.skip.message) announcement.textContent += `. ${s.skip.message}`
+    // Ordre 4155: sæt i telefonens kø står synligt, til serveren har dem.
+    const netWait = s.waitingForNet > 0 && (summary || s.phase !== 'queued')
+    if (netWait) announcement.textContent += `. ${netWaitText(s.waitingForNet)}`
     // Marc 3. nov.: opsummeringskortet viser selv antallet; statuslinjen bliver kun for skaermlaesere.
     announcement.setAttribute('data-summary', summary ? '1' : '0')
     // Ordre 2879: er der ingen besked, er tællingen kun for skærmlæsere; "Sæt N af M" ved knappen er den ene synlige tælling.
@@ -226,6 +230,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
     if (summary) {
       const card = el('section', null, { class: 'card', 'aria-label': 'Opsummering', 'data-session-summary': '' })
       card.append(el('p', countText(summary)))
+      if (s.waitingForNet > 0) card.append(el('p', netWaitText(s.waitingForNet), { role: 'status', 'data-venter-paa-net': '' }))
       const records = new Map()
       for (const item of p.sessionRecordReceipts || []) {
         const valid = sessionRecordReceipt(p, s, item)
@@ -294,6 +299,9 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       const setLine = el('p', `Sæt ${n.setNumber} af ${n.totalSets}`, { class: 'muted' })
       const setRow = el('div', null, { class: 'set-row' })
       setRow.append(setLine); body.append(setRow)
+      // Ordre 4155: mærket står under "Sæt N af M", så længe der er sæt i telefonens kø.
+      const waiting = Math.max(s.waitingForNet || 0, s.phase === 'queued' ? 1 : 0)
+      if (waiting) body.append(el('p', netWaitText(waiting), { class: 'hint', role: 'status', 'data-venter-paa-net': '' }))
       const groupView = mountSupersetView(body, { enabled: true, exercises: s.session.exercises,
         compact: true, currentExerciseId: ex.id })
       cleanBlocks.push(() => groupView.dispose())
@@ -403,7 +411,6 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         })
         form.append(createSetNote(doc, { value: s.note, disabled: busy,
           onChange: action(value => controller.editNote(key, value, s.selection.stamp)) }), approve)
-        if (s.phase === 'queued') form.append(el('p', 'Sættet er gemt på telefonen og sendes, når der er net igen.', { class: 'hint', role: 'status' }))
         // U11: film sættet direkte fra passet. Passet er en modal dialog i browserens øverste lag, så
         // intet kan ligge over den; passet lukkes først (sættene er gemt) og åbnes igen med ét tryk.
         // Ordre 1610v (Marc 17. nov.: "mangler en tydeligere måde"): knappen står ved øvelsen, lige

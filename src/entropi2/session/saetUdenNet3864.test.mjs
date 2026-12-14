@@ -37,14 +37,16 @@ function setup(t, online = true) {
   return { root, p, ex, view, storage, handlers, approve, values }
 }
 
-const TEKST = 'Sættet er gemt på telefonen og sendes, når der er net igen.'
+// Ordre 4155: mærket tæller sættene i køen, og passet går videre til næste sæt (før stod det fast i koe-fasen).
+const TEKST = '1 sæt venter på net. Det er gemt på telefonen og sendes, når der er net igen.'
 const hint = f => f.root.querySelectorAll('p').filter(n => n.textContent === TEKST)
 
 test('saet uden net: koe-fasen siger, at saettet er gemt paa telefonen, knappen er uaendret', async t => {
   const f = setup(t, false)
   assert.equal(hint(f).length, 0)
   await f.approve()
-  assert.equal(f.view.controller.state().phase, 'queued')
+  assert.equal(f.view.controller.state().phase, 'idle')
+  assert.equal(f.view.controller.state().next.setNumber, 2)
   const note = hint(f)
   assert.equal(note.length, 1)
   assert.equal(note[0].getAttribute('role'), 'status')
