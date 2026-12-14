@@ -12,6 +12,20 @@ import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 export const FORTRYD_SEKUNDER = 10
 const tekstEllerNul = v => typeof v === 'string' && v.trim() ? v.trim() : null
 
+// Ordre 4179: coachens opvarmning (session.opvarmning fra 4162-hjælperen) som én blok øverst i passet, navne uden
+// "Opvarmning:". Den er kun til at læse; "Pas lavet" og tællingerne bruger kun session.exercises.
+function opvarmningBlok(session) {
+  const liste = Array.isArray(session?.opvarmning) ? session.opvarmning : []
+  if (liste.length === 0) return null
+  const navn = globalThis.__entropiOpvarmning4168?.warmupName
+  return h('div', { 'data-enkel-opvarmning': '', style: { margin: '0 0 12px', padding: '8px 12px', border: '1px solid #2c2c26', borderRadius: 10 } },
+    h('p', { style: { ...s.eyebrow, margin: '0 0 4px' } }, 'Opvarmning'),
+    h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...liste.map((ex, i) =>
+      h('li', { key: ex.id ?? i, style: { ...s.text, padding: '2px 0' } },
+        typeof navn === 'function' ? navn(ex.name) : ex.name || 'Opvarmning',
+        ex.sets ? ` · ${ex.sets} sæt${ex.reps ? ` × ${ex.reps}` : ''}` : ''))))
+}
+
 export default function EnkelUge(props) {
   const latest = useRef(props); latest.current = props
   const [, setTick] = useState(0)
@@ -68,7 +82,8 @@ export default function EnkelUge(props) {
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
       dag === 'idag' && h('p', { 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
-      h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
+      opvarmningBlok(session),
+      h('ul', { 'data-enkel-pas-liste': '', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
         h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
           h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
           h('br'), planLinje(ex, parsePlannedRpe, props.exerciseHistory),
