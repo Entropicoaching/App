@@ -5,26 +5,74 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { senesteBeskedLinjer } from './senesteBesked.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
-import { lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planLinje, planlagteSaet } from './enkelPas.mjs'
+import { fremhaevning, kortData, lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planLinje, planlagteSaet } from './enkelPas.mjs'
 import { ikkeLavetSaet, gemEllerSpring } from './ikkeLavet.mjs'
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
 
 export const FORTRYD_SEKUNDER = 10
+export const SAET_SEKUNDER = 3
 const tekstEllerNul = v => typeof v === 'string' && v.trim() ? v.trim() : null
 
 // Ordre 4179: coachens opvarmning (session.opvarmning fra 4162-hjælperen) som én blok øverst i passet, navne uden
 // "Opvarmning:". Den er kun til at læse; "Pas lavet" og tællingerne bruger kun session.exercises.
+// Ordre 4202: blokken er foldet sammen som standard, én linje "Opvarmning · 3 øvelser"; ét tryk folder den ud.
 function opvarmningBlok(session) {
   const liste = Array.isArray(session?.opvarmning) ? session.opvarmning : []
   if (liste.length === 0) return null
   const navn = globalThis.__entropiOpvarmning4168?.warmupName
-  return h('div', { 'data-enkel-opvarmning': '', style: { margin: '0 0 12px', padding: '8px 12px', border: '1px solid #2c2c26', borderRadius: 10 } },
-    h('p', { style: { ...s.eyebrow, margin: '0 0 4px' } }, 'Opvarmning'),
-    h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...liste.map((ex, i) =>
+  return h('details', { 'data-enkel-opvarmning': '', style: { margin: '0 0 12px', padding: '0 12px', border: '1px solid #2c2c26', borderRadius: 10 } },
+    h('summary', { 'data-enkel-opvarmning-linje': '', style: { ...s.eyebrow, margin: 0, padding: '12px 0', minHeight: 20, cursor: 'pointer' } },
+      `Opvarmning · ${liste.length} ${liste.length === 1 ? 'øvelse' : 'øvelser'}`),
+    h('ul', { style: { listStyle: 'none', padding: 0, margin: '0 0 8px' } }, ...liste.map((ex, i) =>
       h('li', { key: ex.id ?? i, style: { ...s.text, padding: '2px 0' } },
         typeof navn === 'function' ? navn(ex.name) : ex.name || 'Opvarmning',
         ex.sets ? ` · ${ex.sets} sæt${ex.reps ? ` × ${ex.reps}` : ''}` : ''))))
 }
+
+const GULD = '#d9993f'
+const felt = { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', minWidth: 44, padding: '4px 8px', border: '1px solid #414139', borderRadius: 8 }
+const feltTal = { fontSize: 22, fontWeight: 700, lineHeight: 1.1, color: '#edeae2' }
+const feltOrd = { fontSize: 11, lineHeight: 1.2, color: '#8f8b80' }
+const boksStil = tilstand => ({ width: 44, height: 44, borderRadius: 8, fontSize: 20, fontWeight: 700, lineHeight: 1, padding: 0, cursor: 'pointer', fontFamily: 'inherit',
+  border: `2px solid ${tilstand === 'lavet' ? '#6cba6c' : tilstand === 'venter' ? GULD : tilstand === 'fejl' ? '#e0795f' : '#57574d'}`,
+  background: tilstand === 'lavet' ? 'rgba(108,186,108,0.18)' : 'transparent', color: tilstand === 'lavet' ? '#6cba6c' : tilstand === 'venter' ? GULD : '#8f8b80' })
+
+// Ordre 4202: én øvelse som kort. Navn stort, kg som det største tal, sæt × gentagelser som felter, RPE som mærke med
+// forklaring ved tryk, pause som lille ur. planLinje står stadig som skjult tekst til skærmlæsere.
+function oevelseKort({ ex, data, fremhaev, linje, rpeAaben, skiftRpe, bokse }) {
+  const rpe = data.intensitet
+  return h('li', { key: ex.id, 'data-enkel-kort': ex.id, 'data-enkel-fremhaevet': fremhaev || undefined,
+    style: { position: 'relative', padding: '12px 0', borderBottom: '1px solid #2c2c26', ...(fremhaev ? { borderLeft: `3px solid ${GULD}`, paddingLeft: 10, marginLeft: -13 } : null) } },
+    h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }, 'data-enkel-plan-tekst': '' },
+      `${data.navn}: ${linje}. ${pauseLinje(ex)}`),
+    h('div', { 'aria-hidden': 'true' },
+      fremhaev && h('p', { 'data-enkel-top': '', style: { ...s.eyebrow, margin: '0 0 2px', color: GULD } }, fremhaev),
+      h('div', { style: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, color: '#edeae2' } }, data.navn),
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 6 } },
+        data.kg != null ? h('div', { 'data-enkel-kg': '', style: { fontSize: 34, fontWeight: 800, lineHeight: 1, color: fremhaev ? GULD : '#edeae2' } },
+          data.kg, h('span', { style: { fontSize: 16, fontWeight: 600, marginLeft: 4, color: '#b8b4a8' } }, 'kg'))
+          : h('div', { 'data-enkel-kg': '', style: { fontSize: 16, color: '#b8b4a8' } }, 'Vælg selv vægt',
+            data.sidst != null && h('div', { style: { fontSize: 13 } }, `Sidst ${data.sidst} kg`)),
+        (data.saet != null || data.reps) && h('div', { 'data-enkel-maengde': '', style: { display: 'flex', alignItems: 'center', gap: 6 } },
+          data.saet != null && h('span', { style: felt }, h('span', { style: feltTal }, data.saet), h('span', { style: feltOrd }, 'sæt')),
+          data.saet != null && data.reps && h('span', { style: { fontSize: 18, color: '#8f8b80' } }, '×'),
+          data.reps && h('span', { style: felt }, h('span', { style: feltTal }, data.reps), h('span', { style: feltOrd }, 'gentagelser'))))),
+    h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 8 } },
+      rpe && (rpe.forklaring
+        ? h('button', { type: 'button', 'data-enkel-rpe': '', 'aria-expanded': rpeAaben ? 'true' : 'false', onClick: skiftRpe,
+          style: { minHeight: 32, padding: '2px 10px', borderRadius: 999, border: `1px solid ${GULD}`, background: 'transparent', color: GULD, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' } },
+          rpe.maerke, ' ⓘ')
+        : h('span', { 'data-enkel-rpe': '', style: { padding: '2px 10px', borderRadius: 999, border: '1px solid #414139', color: '#b8b4a8', fontSize: 13 } }, rpe.maerke)),
+      h('span', { 'data-enkel-pause': '', style: { fontSize: 13, color: '#8f8b80' } }, h('span', { 'aria-hidden': 'true' }, '⏱ '), data.pause)),
+    rpe?.forklaring && rpeAaben && h('p', { 'data-enkel-rpe-forklaring': '', style: { ...s.text, fontSize: 14, margin: '6px 0 0' } }, `${rpe.maerke}: ${rpe.forklaring}.`),
+    bokse,
+    ex.note && h('div', { 'data-enkel-note': '', style: { ...s.text, fontSize: 14, fontStyle: 'italic', marginTop: 6 } }, ex.note))
+}
+
+const INGEN = new Set()
+const FORKLARING_NOEGLE = 'entropi-enkel-pas-forklaring-4202'
+const lager = props => { try { return props.forklaringLager ?? globalThis.localStorage ?? null } catch { return null } }
+const harSetForklaring = props => { try { return lager(props)?.getItem?.(FORKLARING_NOEGLE) === '1' } catch { return false } }
 
 export default function EnkelUge(props) {
   const latest = useRef(props); latest.current = props
@@ -37,9 +85,19 @@ export default function EnkelUge(props) {
   if (!ctl.current) ctl.current = lavPasLavet({ gem: saet => gemEllerSpring(latest.current.gem, latest.current.skipSet)(saet),
     ventetid: props.ventetid ?? FORTRYD_SEKUNDER * 1000, timers: props.timers ?? globalThis,
     onChange: () => setTick(n => n + 1) })
+  // Ordre 4202: hvert sæt kan krydses af med ét tryk. Samme skriver og samme tal som "Pas lavet", kortere fortrydtid;
+  // et nyt tryk på en ventende boks fortryder.
+  const saetCtl = useRef(null)
+  if (!saetCtl.current) saetCtl.current = lavPasLavet({ gem: saet => gemEllerSpring(latest.current.gem, latest.current.skipSet)(saet),
+    ventetid: props.saetVentetid ?? SAET_SEKUNDER * 1000, timers: props.timers ?? globalThis, onChange: () => setTick(n => n + 1) })
+  const [rpeAaben, setRpeAaben] = useState(INGEN)
+  // Ordre 4202: forklaringen under "Pas lavet" står kun første gang; bagefter bag et lille i.
+  const [forklaringSet] = useState(harSetForklaring(props))
+  const [visForklaring, setVisForklaring] = useState(false)
+  useEffect(() => { try { lager(latest.current)?.setItem?.(FORKLARING_NOEGLE, '1') } catch {} }, [])
   // Et ventende tryk gemmes straks, hvis atleten skifter fane eller lukker appen; det må aldrig gå tabt.
   useEffect(() => {
-    const flush = () => { void ctl.current.flush() }
+    const flush = () => { void ctl.current.flush(); void saetCtl.current.flush() }
     globalThis.addEventListener?.('pagehide', flush)
     return () => { globalThis.removeEventListener?.('pagehide', flush); flush() }
   }, [])
@@ -78,17 +136,51 @@ export default function EnkelUge(props) {
     const ikkeKnap = kanSpring && ikkeSaet().length > 0 && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ikke-lavet': '',
       onClick: () => { const saet = ikkeSaet(); if (ctl.current.tryk(session.id, saet)) ikkeRef.current.add(session.id) } }, 'Ikke lavet')
     const alleSprunget = status === 'gemt' && ikkeRef.current.has(session.id)
+    const top = fremhaevning(session.exercises)
+    // Ordre 4202: små bokse pr. sæt. Logget eller gemt sæt er krydset af; sprunget over står med streg. Bokse kan kun trykkes
+    // på denne uges pas, når sættene er hentet, og mens passet ikke venter på "Pas lavet".
+    const passetLavet = lavet || status === 'gemt'
+    const kanKrydse = kanGemme && ret && !logsUkendt && !passetLavet && status !== 'venter' && status !== 'gemmer'
+    const saetBokse = ex => {
+      const data = kortData(ex)
+      if (!data.kanKrydses || data.saet > 20) return null
+      return h('div', { 'data-enkel-saet-bokse': ex.id, role: 'group', 'aria-label': `Sæt i ${data.navn}`, style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 } },
+        ...Array.from({ length: data.saet }, (_, i) => {
+          const n = i + 1, noegle = `${session.id}|${ex.id}|${n}`
+          const raekke = (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === ex.id && l.set_number === n)
+          const st = saetCtl.current.status(noegle)
+          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : passetLavet || st === 'gemt' || st === 'gemmer' ? 'lavet'
+            : st === 'venter' ? 'venter' : st === 'fejl' ? 'fejl' : 'tom'
+          const tegn = tilstand === 'lavet' || tilstand === 'venter' ? '✓' : tilstand === 'sprunget' ? '–' : tilstand === 'fejl' ? '!' : String(n)
+          const aktiv = kanKrydse && (tilstand === 'tom' || tilstand === 'venter' || tilstand === 'fejl')
+          return h('button', { key: n, type: 'button', 'data-enkel-saet': n, 'data-tilstand': tilstand, disabled: !aktiv,
+            'aria-pressed': tilstand === 'lavet' || tilstand === 'venter' ? 'true' : 'false',
+            'aria-label': `Sæt ${n}${tilstand === 'lavet' ? ', lavet' : tilstand === 'venter' ? ', gemmes, tryk for at fortryde' : tilstand === 'sprunget' ? ', sprunget over' : tilstand === 'fejl' ? ', ikke gemt, prøv igen' : ''}`,
+            style: { ...boksStil(tilstand), opacity: aktiv || tilstand !== 'tom' ? 1 : 0.6, cursor: aktiv ? 'pointer' : 'default' },
+            onClick: () => {
+              if (saetCtl.current.status(noegle) === 'venter') { saetCtl.current.fortryd(noegle); return }
+              const saet = planlagteSaet({ exercises: [ex] }, latest.current.exerciseLogs, latest.current.parsePlannedRpe).filter(x => x.setNumber === n)
+              saetCtl.current.tryk(noegle, saet)
+            } }, tegn)
+        }))
+    }
+    // "Pas lavet" gemmer de sæt, der mangler: ventende bokse fortrydes og tages med her, gemte bokse skrives ikke igen.
+    const manglende = saet => {
+      for (const x of saet) saetCtl.current.fortryd(`${session.id}|${x.exerciseId}|${x.setNumber}`)
+      return saet.filter(x => { const st = saetCtl.current.status(`${session.id}|${x.exerciseId}|${x.setNumber}`); return st !== 'gemt' && st !== 'gemmer' })
+    }
     const skrivLinje = skrivTekster.length > 0 && h('p', { 'data-enkel-skriv-selv': '', style: { ...s.text, margin: '8px 0 0' } }, skrivTekster.join('. '))
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
       h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
       dag === 'idag' && h('p', { 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
       opvarmningBlok(session),
-      h('ul', { 'data-enkel-pas-liste': '', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex =>
-        h('li', { key: ex.id, style: { ...s.text, padding: '6px 0', borderBottom: '1px solid #2c2c26' } },
-          h('strong', { style: { color: '#edeae2', fontWeight: 600 } }, ex.name || 'Øvelse'),
-          h('br'), planLinje(ex, parsePlannedRpe, props.exerciseHistory),
-          h('div', { 'data-enkel-pause': '' }, pauseLinje(ex)),
-          ex.note && h('div', { 'data-enkel-note': '', style: { fontStyle: 'italic', marginTop: 2 } }, ex.note)))),
+      h('ul', { 'data-enkel-pas-liste': '', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex => {
+        const rpeNoegle = `${session.id}|${ex.id}`
+        return oevelseKort({ ex, data: kortData(ex, parsePlannedRpe, props.exerciseHistory), fremhaev: top.get(ex.id),
+          linje: planLinje(ex, parsePlannedRpe, props.exerciseHistory), rpeAaben: rpeAaben.has(rpeNoegle),
+          skiftRpe: () => setRpeAaben(gl => { const ny = new Set(gl); if (ny.has(rpeNoegle)) ny.delete(rpeNoegle); else ny.add(rpeNoegle); return ny }),
+          bokse: saetBokse(ex) })
+      })),
       status === 'venter' ? h('div', { 'data-enkel-venter': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
@@ -98,7 +190,7 @@ export default function EnkelUge(props) {
         : status === 'fejl' && kanGemme ? h('div', { 'data-enkel-fejl': '' },
           h('p', { role: 'alert', style: { ...s.text, margin: '16px 0 8px', color: '#e0795f' } }, 'Passet blev ikke gemt. Prøv igen'),
           h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
-            onClick: () => { ikkeRef.current.delete(session.id); ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) } },
+            onClick: () => { ikkeRef.current.delete(session.id); ctl.current.tryk(session.id, manglende(planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe))) } },
             'Pas lavet'), ikkeKnap)
         : lavet || status === 'gemt' ? h('div', { 'data-enkel-lavet-blok': '' },
           h('p', { role: 'status', 'data-enkel-lavet': '', style: { ...s.text, margin: '16px 0 0', color: '#6cba6c' } }, alleSprunget ? 'Pas ikke lavet' : sprunget > 0 ? `Pas lavet, ${sprunget} sæt sprunget over` : 'Pas lavet ✓ Sættene er gemt, som de stod i programmet.'), !alleSprunget && sprunget === 0 && h('p', { 'data-enkel-har-du-loeftet': '', style: { ...s.text, margin: '8px 0 0' } }, 'Har du løftet noget andet? Tryk Ret.'), skrivLinje,
@@ -107,12 +199,18 @@ export default function EnkelUge(props) {
         : kanGemme && dag === 'kommer' && bekraeft === session.id ? h('div', { 'data-enkel-bekraeft': '' },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 8px' } }, 'Passet ligger senere i ugen. Har du lavet det nu?'),
           h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-bekraeft-ja': '',
-            onClick: () => { setBekraeft(null); ctl.current.tryk(session.id, planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe)) } }, 'Ja, pas lavet'),
+            onClick: () => { setBekraeft(null); ctl.current.tryk(session.id, manglende(planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe))) } }, 'Ja, pas lavet'),
           h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-bekraeft-nej': '', onClick: () => setBekraeft(null) }, 'Nej'))
-        : kanGemme && h('div', null, h('p', { 'data-enkel-pas-forklaring': '', style: { ...s.text, margin: '16px 0 8px' } }, 'Tryk Pas lavet, når du har lavet passet som skrevet. Så gemmer vi sættene, som de står her.'), h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-pas-lavet': '',
-          onClick: () => { ikkeRef.current.delete(session.id); if (dag === 'kommer') setBekraeft(session.id)
-            else ctl.current.tryk(session.id, planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)) } },
-          'Pas lavet'), ikkeKnap),
+        : kanGemme && h('div', null, (!forklaringSet || visForklaring) && h('p', { 'data-enkel-pas-forklaring': '', style: { ...s.text, margin: '16px 0 8px' } }, 'Tryk Pas lavet, når du har lavet passet som skrevet. Så gemmer vi sættene, som de står her.'),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+            h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18, flex: 1 }, 'data-enkel-pas-lavet': '',
+              onClick: () => { ikkeRef.current.delete(session.id); if (dag === 'kommer') setBekraeft(session.id)
+                else ctl.current.tryk(session.id, manglende(planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe))) } },
+              'Pas lavet'),
+            forklaringSet && h('button', { type: 'button', 'data-enkel-info': '', 'aria-label': 'Hvad gør Pas lavet?', 'aria-expanded': visForklaring ? 'true' : 'false',
+              onClick: () => setVisForklaring(v => !v),
+              style: { width: 44, height: 44, marginTop: 16, flex: 'none', borderRadius: 999, border: '1px solid #57574d', background: 'transparent', color: '#b8b4a8', fontSize: 18, fontStyle: 'italic', fontFamily: 'Georgia, serif', cursor: 'pointer' } }, 'i')),
+          ikkeKnap),
       // Ordre 3333: samme videoflow som "Film et sæt til videocoach" på fuld Hjem; kun på dagens pas.
       dag === 'idag' && typeof props.onFilmSet === 'function' && h('button', { type: 'button', style: { ...s.secondary, marginTop: 12 }, 'data-film-set': session.id,
         onClick: () => latest.current.onFilmSet?.(session.id) }, 'Film et sæt'),

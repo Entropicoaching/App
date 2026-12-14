@@ -96,7 +96,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4176: n plus 4173 (1105260) og Kost i dag laesbar (statusBidder, faner kun for planens maaltider) maaltes samlet 1105425; samletGzipJs 1052600 -> 1052800 (maalt/1,05 rundet op, graense 1105440), dashboardGzip uaendret.
 // ORDRE 4179: opvarmning som blok i Programs enkle visning (ProgramEnkel.mjs, EnkelUge.mjs) maaltes samlet 1105539 (+279 over o); samletGzipJs 1052700 -> 1052900 (maalt/1,05 rundet op, graense 1105545).
 // ORDRE 4202: samlegren q plus 4179 flettet; samletGzipJs 1052800 -> 1053100 (q 1105425 plus 4179s 279, /1,05 rundet op). Maales igen efter 4202s egne aendringer nedenfor.
-const TAL = { samletGzipJs: 1053100, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4202: enkel visning som kort pr. oevelse (felter, RPE-maerke, saetbokse, foldet opvarmning) maaltes samlet 1107852 (+2148 over q plus 4179); samletGzipJs 1053100 -> 1055100 (maalt/1,05 rundet op, graense 1107855).
+const TAL = { samletGzipJs: 1055100, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
