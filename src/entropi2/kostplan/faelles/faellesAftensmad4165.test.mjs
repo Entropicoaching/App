@@ -61,8 +61,10 @@ test('fælles liste: personens egen aftensmad står ikke på listen de dage, der
 })
 
 test('husstandens fælles aftensmåltider læses som datoer; uden tabellen er der ingen', async () => {
-  const rows = [{ dato: '2026-11-09', slot: 'aftensmad', opskrift_id: 'r1' }, { dato: '2026-11-10', slot: 'frokost', opskrift_id: 'r2' },
-    { dato: '2026-11-20', slot: 'aftensmad', opskrift_id: 'r3' }, { dato: '2026-11-08', slot: 'aftensmad', opskrift_id: null }]
+  // Kun kendte retter tæller (som på den fælles liste): en ukendt ret fjerner ikke eget aftensmåltid.
+  const rows = [{ dato: '2026-11-09', slot: 'aftensmad', opskrift_id: 'hh-bolognese' }, { dato: '2026-11-10', slot: 'frokost', opskrift_id: 'hh-bolognese' },
+    { dato: '2026-11-20', slot: 'aftensmad', opskrift_id: 'hh-bolognese' }, { dato: '2026-11-08', slot: 'aftensmad', opskrift_id: null },
+    { dato: '2026-11-10', slot: 'aftensmad', opskrift_id: 'fjernet-ret' }]
   const client = table => ({ from: name => ({ select: () => Promise.resolve(name === 'kost_husstand_maaltid_v1' && table ? { data: rows, error: null } : { data: null, error: { code: '42P01' } }) }) })
   assert.deepEqual(await laesFaellesAftensmad(client(true), dates), ['2026-11-09'])
   assert.deepEqual(await laesFaellesAftensmad(client(false), dates), [])

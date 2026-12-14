@@ -2,6 +2,7 @@
 // (supabase/migrations/20261213130000_kost_husstand.sql) og den eksisterende indkøbslæsning.
 import { createApprovedShopping } from '../atlet/approvedShoppingController.mjs'
 import { samletIndkoeb } from './faellesIndkoeb.mjs'
+import { opskrift } from './faellesMaaltid.mjs'
 
 export const FAELLES_TABEL = 'kost_husstand_medlem_v1'
 // 4150: børneprofiler, fælles måltid, kryds og budget. Findes profiltabellen ikke, vises familiedelene ikke.
@@ -84,12 +85,12 @@ export const kryds = (client, { uge, noegle, kryds: valgt, pris = null }) =>
   kald(client, 'kost_husstand_v1_kryds', { p_uge: uge, p_noegle: noegle, p_kryds: valgt === true, p_pris: pris === null || pris === '' || Number.isNaN(Number(pris)) ? null : Number(pris) })
 
 // 4165: datoer blandt dates med fælles aftensmad i min husstand (RLS giver kun husstandens rækker).
-// Findes tabellen ikke, eller fejler læsningen, er der ingen; så står eget aftensmåltid på listen som før.
+// Kun retter, der findes i kataloget (som på den fælles liste, faellesIndkoebsPost). Findes tabellen ikke, eller fejler læsningen, er der ingen; så står eget aftensmåltid på listen som før.
 export async function laesFaellesAftensmad(client, dates) {
   try {
     const svar = await client.from('kost_husstand_maaltid_v1').select('dato,slot,opskrift_id')
     if (svar?.error || !Array.isArray(svar?.data)) return []
-    return [...new Set(svar.data.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && m.opskrift_id && dates.includes(m.dato)).map(m => m.dato))].sort()
+    return [...new Set(svar.data.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && opskrift(m.opskrift_id) && dates.includes(m.dato)).map(m => m.dato))].sort()
   } catch { return [] }
 }
 
