@@ -961,7 +961,7 @@ export default function AnalyseTab({ analyseMissingData = false, sendMissingData
                     const fmtR = date => { const d = new Date(date + 'T12:00:00'); return `${d.getDate()}/${d.getMonth() + 1}` }
                     const scoreData = [...athleteReadiness].filter(r => !coachTabCleanup || knownNumber(r.readiness_score)).reverse().map(r => ({ y: r.readiness_score, label: fmtR(r.logged_date) }))
                     // eslint-disable-next-line react-hooks/purity -- uændret adfærd fra Dashboard.jsx; flaget først nu fordi denne kode er en topniveau-komponent i stedet for en indlejret IIFE
-                    const d14str = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
+                    const d14str = lokalDag(new Date(Date.now() - 14 * 86400000))
                     const last14 = athleteReadiness.filter(r => r.logged_date >= d14str)
                     const sleepEntries = last14.filter(r => r.sleep_hours != null)
                     const avgSleep = sleepEntries.length > 0 ? Math.round(sleepEntries.reduce((s, r) => s + r.sleep_hours, 0) / sleepEntries.length * 10) / 10 : null
