@@ -1,5 +1,6 @@
 import { beregnVolumenPrUge } from '../../volume/beregn.js'
 import { MUSKELGRUPPER } from '../../volume/muskelkort.js'
+import { isWarmupExercise } from '../session/opvarmning/opvarmningBlok.mjs'
 
 // Same read-only props and standard exercise map as athlete/VolumenTab.jsx.
 // No coach overrides, extra queries, program data or alternative set formula.
@@ -7,7 +8,8 @@ export function volumeModel({ volumeLogs, volumeLoading = true, volumeError, now
   if (volumeError) return { state: 'error', message: 'Din volumen kunne ikke hentes. Prøv at åbne fanen igen.' }
   if (volumeLoading) return { state: 'loading', message: 'Henter din volumen…' }
   if (!Array.isArray(volumeLogs)) return { state: 'unavailable', message: 'Din volumen er ikke klar endnu.' }
-  const sets = volumeLogs.filter(log => log && !log._optimistic).map(log => ({
+  // Ordre 4162: sæt i en opvarmningsøvelse tæller ikke i volumen.
+  const sets = volumeLogs.filter(log => log && !log._optimistic && !isWarmupExercise(log.exercises)).map(log => ({
     oevelseNavn: log.exercises?.name,
     loggetDato: log.logged_at,
     skipped: log.skipped,

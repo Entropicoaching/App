@@ -19,3 +19,6 @@ export const restoreRecommendedFocus = () => {}
 export const vaelgAutoAabning = () => null
 export const danskUgedag = () => 0
 export const findKopieretUge = () => null
+// Ordre 4162: ProgramTabs opvarmningsknap; i coachPlan-prøverne er ingen øvelse opvarmning.
+export const isWarmupExercise = () => false
+export const toggleWarmupName = name => name
