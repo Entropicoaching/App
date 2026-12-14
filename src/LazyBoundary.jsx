@@ -19,13 +19,7 @@ import { loadChunkWithRetry } from './lazyChunkLoad'
 // enhedstestet — se lazyChunkLoad.test.js).
 // ORDRE 4200: navigator.onLine siger ofte "på net", selv når intet kan hentes. Spørg serveren
 // (version.json, uden om alle caches); svarer den ikke, er telefonen uden net.
-async function utenNet() {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
-  try {
-    const res = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' })
-    return !res
-  } catch { return true }
-}
+const utenNet = () => fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' }).then(() => false, () => true)
 
 async function loadWithRetry(factory, label) {
   const flag = `reloaded_chunk_${label}`
@@ -113,15 +107,13 @@ export default function LazyBoundary({ factory, label, loading, componentProps =
   // stadig Dashboard — aldrig Atletvisningen).
   // eslint-disable-next-line react-hooks/exhaustive-deps -- retryKey er bevidst med selvom den ikke læses i callbacken, se kommentaren ovenfor
   const Comp = useMemo(() => lazy(() => loadWithRetry(factory, label)), [retryKey, factory, label])
-  // ORDRE 4200: kommer nettet tilbage, prøves fanen igen af sig selv (et frisk lazy()-objekt).
-  // 'online' fyrer ikke altid (navigator.onLine kan have sagt "på net" hele tiden), så serveren spørges også hvert 10. s.
+  // ORDRE 4200: kommer nettet tilbage, prøves fanen igen af sig selv (et frisk lazy()-objekt). Serveren spørges
+  // hvert 10. s ('online' fyrer ikke altid, navigator.onLine kan have sagt "på net" hele tiden).
   const [ventNet, setVentNet] = useState(false)
   useEffect(() => {
     if (!ventNet) return undefined
-    const igen = () => { setVentNet(false); setRetryKey((k) => k + 1) }
-    const tjek = setInterval(() => { utenNet().then((uden) => { if (!uden) igen() }) }, 10000)
-    window.addEventListener('online', igen)
-    return () => { clearInterval(tjek); window.removeEventListener('online', igen) }
+    const tjek = setInterval(() => utenNet().then((uden) => { if (!uden) { setVentNet(false); setRetryKey((k) => k + 1) } }), 10000)
+    return () => clearInterval(tjek)
   }, [ventNet])
   return (
     <LocalCatch key={retryKey} label={label} onOffline={() => setVentNet(true)}
