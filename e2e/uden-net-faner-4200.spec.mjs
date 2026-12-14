@@ -196,9 +196,16 @@ async function main() {
     await skud(off3, 'fil-mangler-uden-net')
     kraev(slettet > 0 && besked, `mangler fanens fil uden net, står der en dansk besked (${slettet} fil(er) fjernet)`)
     await context.setOffline(false)
-    const aaben = await off3.getByText(/Næste pas|Dagens pas|Din blok/).first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false)
+    // Kun Programs egen tekst tæller (Hjem har også "Dagens pas"). Appen kan lande på Hjem, når nettet er tilbage
+    // (App.jsx, ikke denne ordre); så skal ét tryk på Program åbne fanen, uden beskeden.
+    const PROGRAM = /Næste pas ·|Ugens intensitet/
+    const programVises = t => off3.getByText(PROGRAM).first().waitFor({ timeout: t }).then(() => true).catch(() => false)
+    const afSigSelv = await programVises(30000)
+    if (!afSigSelv) await off3.getByRole('button', { name: 'Program', exact: true }).first().click().catch(() => {})
+    const aaben = afSigSelv || await programVises(20000)
+    const beskedTilbage = await off3.getByText('Fanen kan ikke åbnes uden net').first().isVisible().catch(() => false)
     await skud(off3, 'fil-mangler-net-tilbage')
-    kraev(aaben, 'når nettet er tilbage, åbner Program af sig selv')
+    kraev(aaben && !beskedTilbage, `når nettet er tilbage, åbner Program (${afSigSelv ? 'af sig selv' : 'ved tryk på Program'})`)
     await off3.close()
     await context.close()
   } finally {
