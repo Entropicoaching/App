@@ -69,4 +69,5 @@ Rådata: ugen-foer-<scenarie>.json, ugen-efter-<scenarie>.json, log-foer-*.txt, 
 Nye: src/entropi2/home/today/hjemKostTal4152.react.test.mjs (4 prøver), src/entropi2/kostplan/atlet/seUgen4152.react.test.mjs (4 prøver).
 Røde før rettelsen: 3 af 7 (proever-roede-foer.txt). Grønne efter. Berørte ældre prøver (1690, 2345, 2353, 2359, U5, 4101, Kost i dag) grønne.
 Fuld suite: suite-foer.log (fletningen, hurtig delsuite rød alene på bundletallet 1084174 over 1083600 efter 4101),
-suite-efter.log (se resultatet dér). Bundletallet er hævet 1032000 til 1034000 med begrundelse i bundleStoerrelse.test.js.
+suite-efter.log: fuld suite grøn 14. dec. 01:54 (SUITE 56c012a0, hurtig delsuite 0 røde, alle blokke 0 fail, i alt 2903+2107+1512+1695+1850+1602 pass).
+En tidligere kørsel (suite-efter-1-belastning.log, ikke i git) var rød alene på loaderRegistry.test.js under 91 % CPU-last fra andre suiter; grøn alene på 4 s. Bundletallet er hævet 1032000 til 1034000 med begrundelse i bundleStoerrelse.test.js.
