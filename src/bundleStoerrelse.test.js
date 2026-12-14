@@ -80,7 +80,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4107: Foelg op og Siden sidst i coach_foelg_op_v1 (laesning, skrivning og engangsflytning i foelgOp.mjs og sidenSidst.mjs); dashboardGzip maalt 169943 (+1056 over h 168887); tallet haeves 161700 -> 161900 (graense 169995).
 // ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 // ORDRE 4160: samlegren j (i plus 4107, 4108, 4156) maaltes samlet 1088496; samletGzipJs haeves 1034000 -> 1036700 (maalt/1,05 rundet op, graense 1088535), dashboardGzip 161900 er nok.
-const TAL = { samletGzipJs: 1036700, dashboardGzip: 161900, athleteViewGzip: 99446 }
+// ORDRE 4160 (2): dashboardGzip maalt 170790 efter 4107 plus 4156 i samme gren; tallet haeves 161900 -> 162700 (maalt/1,05 rundet op, graense 170835).
+const TAL = { samletGzipJs: 1036700, dashboardGzip: 162700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
