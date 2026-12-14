@@ -52,7 +52,7 @@ test('one explicit confirmation saves the unchanged proposals only to the curren
   const original = storage.data.get(previousKey)
   confirm(host)
   assert.deepEqual(storage.calls.filter(([op]) => op !== 'get'), [['set', key]])
-  assert.deepEqual(loadDraft(key, storage).draft, values)
+  assert.deepEqual(loadDraft(key, storage).draft, { ...emptyDraft(), ...values }) // ordre 4156: tre nye tomme felter
   assert.equal(storage.data.get(previousKey), original)
   assert.equal(storage.data.get('unrelated-key'), 'preserved')
   assert.match(textContent(host.tree), /Kladde gemt.*Intet er sendt til din coach/)
@@ -73,7 +73,7 @@ test('each same-as-last button restores only its own field, without implicit con
   }
   assert.ok(storage.calls.every(([op]) => op === 'get'))
   confirm(host)
-  assert.deepEqual(loadDraft(key, storage).draft, values)
+  assert.deepEqual(loadDraft(key, storage).draft, { ...emptyDraft(), ...values }) // ordre 4156: tre nye tomme felter
 })
 
 test('missing, corrupt, future-version and older history never produces guessed answers', () => {
@@ -97,7 +97,8 @@ test('current saved answers and intentionally blank fields win over previous ans
   saveDraft(key, current, storage)
   storage.calls.length = 0
   const host = createHost(WeeklyCheckIn, { ...props, storage })
-  for (const [name, value] of Object.entries(current)) assert.equal(field(host, name).props.value, value)
+  // Ordre 4156: stedfeltet vises kun ved smerte, og vejedagen er intet felt.
+  for (const [name, value] of Object.entries(current)) if (!['painWhere', 'weightDay'].includes(name)) assert.equal(field(host, name).props.value, value)
   assert.doesNotMatch(textContent(host.tree), /Forslag fra sidste/)
   assert.ok(storage.calls.every(([op]) => op === 'get'))
 })

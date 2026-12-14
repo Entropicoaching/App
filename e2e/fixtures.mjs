@@ -31,7 +31,7 @@ export const MEASURED_VIDEO_CLIENT_ID = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'
  * atlet-spec-kørsel i samme proces. `withAnalyzedVideo: true` (ordre 155)
  * tilføjer en færdig-sporet video, så video-review.spec.mjs kan køres alene.
  */
-export function buildSeed({ withLogs = false, withAnalyzedVideo = false, withMeasuredVideo = false, now = new Date() } = {}) {
+export function buildSeed({ withLogs = false, withAnalyzedVideo = false, withMeasuredVideo = false, withCheckin = false, now = new Date() } = {}) {
   // One injected clock keeps this synthetic program and its logs reproducible.
   // Use Copenhagen civil days so Monday does not drift at UTC midnight or DST.
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -205,6 +205,21 @@ export function buildSeed({ withLogs = false, withAnalyzedVideo = false, withMea
         baseline_snapshot: [], athlete_note: null, feedback_evidence: null, plate_calibration: null,
       },
     })
+  }
+
+  // Ordre 4156: sidste uges check-in med smerte (sted i kommentaren, som appen sender det) og en vejning i går,
+  // så atletens og coachens check-in kan prøves i mock. Kun syntetiske tal; tilvalg, så andre specs er uændrede.
+  if (withCheckin) {
+    const lastMonday = new Date(monday); lastMonday.setUTCDate(lastMonday.getUTCDate() - 7)
+    const yesterday = new Date(`${today}T00:00:00Z`); yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+    tables.weekly_checkin_v1 = [{
+      athlete_id: ATHLETE_ID, week_start: lastMonday.toISOString().slice(0, 10),
+      sleep_hours: 7, energy: 3, stress: 3, pain: 4, comment: 'Smerte: højre skulder\nSyntetisk uge.', sent_at: isoNow(),
+    }]
+    tables.weight_logs = [{
+      id: 'cccccccc-4156-4156-8156-cccccccccccc', athlete_id: ATHLETE_ID, weight: 83.1,
+      logged_at: yesterday.toISOString().slice(0, 10),
+    }]
   }
 
   return { users: [COACH_USER, ATHLETE_USER], tables }
