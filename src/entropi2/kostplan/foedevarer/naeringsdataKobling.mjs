@@ -27,10 +27,9 @@ export const LOKAL_TIL_FRIDA = Object.freeze(Object.fromEntries([
   // Nye i 4163, nærmeste: Frida har ingen græsk yoghurt 0 % og ingen "let dressing" som sådan.
   ['Græsk yoghurt 0%', 1693], ['Dressing let', 612],
   // 4206, nærmeste: Frida har ingen hummus (nærmest kogte kikærter, hummus' hovedvare), ingen tortilla
-  // (nærmest fint pitabrød, også fladt hvedebrød), ingen creme fraiche 9 % (18 %), kyllingelår kun med
-  // skind, rødbeder kun rå eller på glas, og "bøf" er ikke et udskæringsnavn (tykstegsfilet uden kappe).
-  ['Hummus', 1812], ['Tortilla wrap', 1704], ['Cremefraiche 9%', 671], ['Kyllingelår u/skind', 886],
-  ['Rødbede kogte', 492], ['Bøf/oksefilet', 805],
+  // (nærmest fint pitabrød, også fladt hvedebrød), rødbeder kun rå eller på glas, og "bøf" er ikke et
+  // udskæringsnavn (tykstegsfilet uden kappe).
+  ['Hummus', 1812], ['Tortilla wrap', 1704], ['Rødbede kogte', 492], ['Bøf/oksefilet', 805],
 ].map(([navn, foodId]) => [navn, Object.freeze({ foodId, slags: 'naermeste' })]))))
 
 // 4206: varer uden nogen brugbar række i Frida 5.5. De vises som "Ukendt, mangler data", aldrig med gættede tal.
@@ -41,5 +40,7 @@ export const MANGLER_GRUND = Object.freeze({
   'Kokosmælk': 'Frida 5.5 har ingen kokosmælk, kun rå kokosnød og kokosolie.',
   'Salsa': 'Frida 5.5 har ingen salsa eller tomatdip.',
   'Proteinmælk': 'Frida 5.5 har ingen proteinberiget mælk.',
+  'Cremefraiche 9%': 'Frida 5.5 har kun creme fraiche 18 % og mere; 18 % ville give omkring dobbelt så meget fedt.',
+  'Kyllingelår u/skind': 'Frida 5.5 har kun kyllingelår med skind; det ville give for meget fedt.',
 })
 export const MANGLER_I_FRIDA = Object.freeze(Object.keys(MANGLER_GRUND))
