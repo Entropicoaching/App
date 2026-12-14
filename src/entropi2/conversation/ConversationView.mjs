@@ -1,7 +1,7 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { ulaesteTalTraad } from '../coach/ulaesteTal.mjs'
 import { taelCoachBeskeder } from '../coach/ulaesteEnTaelling.mjs'
-import { feedbackText, videoLabels, videoSetLine, conversationDate, messageText } from './conversationModel.mjs'
+import { feedbackText, videoLabels, videoSetLine, videoFilmet, videoSvarId, samleVideoSvar, conversationDate, messageText } from './conversationModel.mjs'
 import { weeklyConversationSummary } from './uge/weeklyConversationSummary.mjs'
 import { conversationWeek } from './conversationWeek.mjs'
 import { ownQuickRepliesView } from './ownQuickRepliesView.mjs'
@@ -294,7 +294,10 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       && typeof controller.answerQuestion === 'function' ? athleteQuestion(state.thread) : null
     // U2: tråden står altid efter tidspunkt, så et svar står under det, det svarer
     // på, og en læsning aldrig flytter en besked. Ulæste markeres og nås med springknappen.
-    const ordered = state.thread
+    // Ordre 4195: et svar på et klip (tidssvar, kvittering) står lige under klippet; resten står efter tidspunkt.
+    const ordered = samleVideoSvar(state.thread)
+    const videoKeyOf = new Map(videoItems.map(v => [v.value.id, v.key]))
+    const svarUnder = item => item.kind === 'message' ? videoKeyOf.get(videoSvarId(item.value)) || null : null
     // Ordre 1707 (Marc 18. nov.: "selv når jeg har set en besked står notifikations talet der stadig"):
     // coachens ulæste beskeder står foldet ud med hele teksten, og først når teksten står i listen,
     // gemmes de som læst. Video kræver stadig, at coachen åbner den. Atletens side er uændret.
@@ -309,7 +312,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
     const focusedKey = Array.from(list.children).find(li => li.children[0] === doc.activeElement)?.dataset.key
     let focusedToggle = null
     // Ordre 2538: kun atletens nyeste egne besked kan få "Læst", og kun når coachen har læst den.
-    const newestOwn = state.role === 'athlete' ? ordered.findLast(item => item.kind === 'message' && item.value.sender_role === 'athlete') : null
+    const newestOwn = state.role === 'athlete' ? state.thread.findLast(item => item.kind === 'message' && item.value.sender_role === 'athlete') : null
     // Ordre 3917: coachen ser "Læst" på alle sine beskeder og "Læst" på alle delte videosvar, når atleten har et tidsstempel (read_at, athlete_seen_at).
     const coachSeesReceipts = state.role === 'coach'
     // Ordre 3934: ét ord for læst. Coachens seneste eget svar viser "Læst" eller "Ikke læst endnu", også lige efter Send.
@@ -364,11 +367,36 @@ export function mountConversation(root, controller, { enabled = false, now = () 
       const preview = node('p', characters.slice(0, 120).join('') + (characters.length > 120 ? '…' : ''))
       preview.hidden = expanded.has(item.key)
       const setLine = item.kind === 'video' ? videoSetLine(row) : ''
+      // Ordre 4195: tidspunktet i rækken er delingen; klippets eget tidspunkt står under øvelse og kg, når det er et andet.
+      const filmet = item.kind === 'video' && row.created_at !== item.at ? videoFilmet(row) : ''
+      const filmetNode = filmet ? node('p', filmet) : null
+      if (filmetNode) {
+        filmetNode.dataset.videoFilmet = item.key
+        Object.assign(filmetNode.style, { margin: '0 0 4px', color: '#b6b2a8', fontSize: '0.875rem' })
+      }
       if (setLine) {
         const setNode = node('p', setLine); setNode.dataset.videoSet = item.key
         Object.assign(setNode.style, { margin: '0 0 4px', color: '#d9d4c8', overflowWrap: 'anywhere' })
-        li.append(toggle, setNode, content, preview)
-      } else li.append(toggle, content, preview)
+        li.append(toggle, setNode, ...(filmetNode ? [filmetNode] : []), content, preview)
+      } else li.append(toggle, ...(filmetNode ? [filmetNode] : []), content, preview)
+      // Ordre 4195: atleten ser på klippet, at der ligger ulæste svar lige under det.
+      const nyeSvar = item.kind === 'video' && state.role === 'athlete'
+        ? ordered.filter(other => svarUnder(other) === item.key && other.unreadAthlete).length : 0
+      if (nyeSvar) {
+        const nytNode = node('p', `${nyeSvar} ${antalOrd(nyeSvar, 'nyt svar', 'nye svar')} fra coachen ↓`); nytNode.dataset.nyeSvar = String(nyeSvar)
+        Object.assign(nytNode.style, { margin: '0 0 4px', color: '#d8b16b', fontWeight: '600' })
+        li.append(nytNode)
+      }
+      const parent = svarUnder(item)
+      if (parent) {
+        li.dataset.videoSvar = parent
+        const svarMaerke = node('p', 'Svar på videoen'); svarMaerke.dataset.videoSvarMaerke = parent
+        Object.assign(svarMaerke.style, { order: '-3', margin: '0', fontSize: '0.75rem', color: '#b6b2a8' })
+        Object.assign(li.style, { display: 'flex', flexDirection: 'column', marginInlineStart: '16px', marginTop: '-12px',
+          borderInlineStart: state.role === 'athlete' && unread ? '3px solid #d8b16b' : '1px solid #3a3a36', paddingInlineStart: '8px' })
+        toggle.style.order = '-2'
+        li.append(svarMaerke)
+      }
       if (seVideo) li.append(seVideo)
       if (track) {
         // Mærket står sidst i DOM-en (listens opbygning er uændret) og vises lige under metadatalinjen via order.

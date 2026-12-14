@@ -117,6 +117,30 @@ export function videoLabels(rows) {
     return n > 1 ? `${label} (${n})` : label
   })
 }
+// Ordre 4195: videorækken viser, hvornår selve klippet er filmet, fx "Filmet 13. dec. kl. 07.52".
+export function videoFilmet(row) {
+  const date = conversationDate(row?.created_at)
+  return date ? `Filmet ${videoDate.format(date)} kl. ${videoClock.format(date).replace(':', '.')}` : ''
+}
+// Ordre 4195: en besked, hvis sidste linje er "Video-id: <id>" (coachens tidssvar, atletens kvittering), hører til det klip.
+export function videoSvarId(row) {
+  const content = row?.content
+  if (typeof content !== 'string' || !validRole(row.sender_role)) return null
+  const marker = /\r?\nVideo-id: ([A-Za-z0-9_-]{1,120})\s*$/.exec(content)
+  return marker ? marker[1] : null
+}
+// Svar på et klip i tråden står lige under klippet i deres egen rækkefølge; alt andet bevarer sin plads.
+export function samleVideoSvar(thread) {
+  const items = Array.isArray(thread) ? thread : []
+  const videoKeys = new Map(items.filter(item => item.kind === 'video').map(item => [item.value?.id, item.key]))
+  const parentOf = item => item.kind === 'message' ? videoKeys.get(videoSvarId(item.value)) || null : null
+  const under = new Map()
+  for (const item of items) {
+    const parent = parentOf(item)
+    if (parent) under.set(parent, [...(under.get(parent) || []), item])
+  }
+  return items.flatMap(item => parentOf(item) ? [] : item.kind === 'video' ? [item, ...(under.get(item.key) || [])] : [item])
+}
 const videoSeconds = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 2 })
 
 // A technique message with a human-readable reference, using only messages.content.
