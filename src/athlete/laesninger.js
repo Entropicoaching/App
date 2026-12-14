@@ -26,6 +26,7 @@ import { meldLaesefejl, ryddLaesefejl } from '../entropi2/analysis/laesefejl.mjs
 import { bagPort } from './laesPort.mjs'
 import { clearReadinessDraft } from '../readinessDraft.js'
 import { erDublet } from '../genforsoegsId.mjs'
+import { rpeVaegt } from '../entropi2/session/naesteSaetForslag.mjs'
 import { loadRestPause } from '../restPause.js'
 import { estimatedOneRepMax, erTungtSaet, erDeloadLog, erAntagetSaet, HOVEDLOEFT_FAMILIER } from '../exerciseProgress.js'
 import { fremgangLogsQuery, fremgangLogsKronologisk, rekordRaekkerQuery, hentAlleSider } from '../fremgangLogs.js'
@@ -535,9 +536,9 @@ export function lavLaesninger({
     const setsWithRpe = lastSession.sets.filter(s => s.rpe != null && s.weight > 0 && (!dataEnoughEnabled() || (s.rpe_source === 'athlete' && s.targetRpe === targetRpe && repZone(s.reps) === prescribedRepZone(plannedReps))))
     if (!setsWithRpe.length) return null
     const ref = setsWithRpe[setsWithRpe.length - 1]
-    const roundTo25 = w => Math.round(w / 2.5) * 2.5
-    const suggested = roundTo25(ref.weight * (1 + (targetRpe - ref.rpe) * 0.03))
-    if (suggested <= 0) return null
+    // Ordre 4209: samme regnemodel bruges til næste sæt i passet (naesteSaetForslag.mjs).
+    const suggested = rpeVaegt(ref.weight, ref.rpe, targetRpe)
+    if (suggested == null) return null
     return { weight: suggested, fromRpe: ref.rpe, baseWeight: ref.weight, ...(dataEnoughEnabled() ? { basisDates: [...new Set(suggestionEvidence(hist, exName, targetRpe, plannedReps).rows.filter(r => r.repZone === prescribedRepZone(plannedReps)).map(r => r.logged_at))] } : {}) }
   }
 

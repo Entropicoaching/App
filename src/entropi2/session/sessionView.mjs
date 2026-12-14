@@ -11,6 +11,7 @@ import { sessionStyle } from './sessionStyle.mjs'
 import { lastSetLine, lastWeightByName } from './sessionHistory.mjs'
 import { intensityLine, NO_WEIGHT_LINE } from './planIntensity.mjs'
 import { sessionForslag } from './sessionForslag.mjs'
+import { naesteSaetForslag } from './naesteSaetForslag.mjs'
 import { sessionSummary } from './sessionSummary.mjs'
 import { sessionComparisons } from './sessionComparison.mjs'
 import { sessionComparisonContent } from './sessionComparisonContent.mjs'
@@ -306,6 +307,23 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       // Ordre 4155: mærket står under "Sæt N af M", så længe der er sæt i telefonens kø.
       const waiting = Math.max(s.waitingForNet || 0, s.phase === 'queued' ? 1 : 0)
       if (waiting) body.append(el('p', netWaitText(waiting), { class: 'hint', role: 'status', 'data-venter-paa-net': '' }))
+      // Ordre 4209: det netop loggede sæt og under det forslaget til næste sæt ud fra RPE; uden RPE intet.
+      const naeste = sessionForslag(p, ex)?.kind === 'smerte' || typeof p.parsePlannedRpe !== 'function' ? null
+        : naesteSaetForslag({ logs: s.logs, next: n, targetRpe: p.parsePlannedRpe(ex.intensity) })
+      if (naeste) {
+        const l = naeste.log, box = el('section', null, { class: 'card naeste-saet', 'aria-label': 'Forslag til næste sæt' })
+        box.append(el('p', `Sæt ${l.set_number}: ${planKg(l.weight)} kg × ${l.reps_completed} · RPE ${planKg(naeste.fromRpe)}`, { class: 'muted', 'data-loget-saet': '' }),
+          el('p', `Forslag til sæt ${naeste.setNumber}: ${planKg(naeste.weight)} kg`, { class: 'naeste-forslag', 'data-naeste-saet-forslag': '' }),
+          el('p', `Ud fra RPE ${planKg(naeste.fromRpe)} mod planens RPE ${planKg(naeste.targetRpe)}, rundet til 2,5 kg.`, { class: 'hint' }))
+        const busyNow = s.skip.busy || !['idle', 'error'].includes(s.phase)
+        if (p.readOnly !== true && parseInputNumber(s.input.weight) !== naeste.weight) {
+          const brug = el('button', `Brug ${planKg(naeste.weight)} kg`, { type: 'button', class: 'step', 'data-brug-forslag': '' })
+          brug.disabled = busyNow
+          brug.addEventListener('click', action(() => controller.edit(key, 'weight', String(naeste.weight), s.selection.stamp)))
+          box.append(brug)
+        }
+        body.append(box)
+      }
       const groupView = mountSupersetView(body, { enabled: true, exercises: s.session.exercises,
         compact: true, currentExerciseId: ex.id })
       cleanBlocks.push(() => groupView.dispose())
