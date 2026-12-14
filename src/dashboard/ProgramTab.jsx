@@ -13,6 +13,7 @@ import { blockPurpose, withBlockPurposes } from '../periodizationAssistant.js'
 import { targetPrescriptionForExercise } from '../../supabase/functions/_shared/progressionState.js'
 import { BLOCK_NAMES, BLOCK_PRESETS, blockColor, computePhases, currentWeekNo, WEEKDAYS_LONG, s } from '../dashboardShared.js'
 import { nextWeekStartDate } from '../weekDates.js'
+import { laesUdkastFejl, udkastDage } from './naesteUgeUdkast.js'
 import { useEffect, useRef, useState } from 'react'
 import ProgramCopyOptions from './ProgramCopyOptions.jsx'
 import { DEFAULT_PROGRAM_COPY } from './programCopy.js'
@@ -234,7 +235,9 @@ export default function ProgramTab({
                             try {
                               const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'preview', athlete_id: athleteId } })
                               if (copyAthleteRef.current !== athleteId) return
-                              setWeekDraft(error || data?.error || !data?.draft ? { error: 'Udkastet kunne ikke dannes. Prøv igen.' } : { data })
+                              const fejl = error || data?.error || !data?.draft ? await laesUdkastFejl({ data, error }) : null
+                              if (copyAthleteRef.current !== athleteId) return
+                              setWeekDraft(fejl ? { error: fejl } : { data })
                             } catch {
                               if (copyAthleteRef.current === athleteId) setWeekDraft({ error: 'Udkastet kunne ikke dannes. Prøv igen.' })
                             }
@@ -319,6 +322,18 @@ export default function ProgramTab({
                         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginBottom: '0.85rem' }}>
                           Kopieret fra uge {weekDraft.data.source_week.week_number} ({weekDraft.data.source_week.block_name || 'uden blok'})
                           {' · '}{weekDraft.data.draft.p_payload.sessions.length} sessioner
+                        </div>
+                        {/* Ordre 4197: næste uges dage, øvelser, sæt og kg; intet er sendt, før coachen vælger */}
+                        <div data-udkast-dage="4197" style={{ marginBottom: '0.85rem' }}>
+                          {udkastDage(weekDraft.data.draft.p_payload).map(dag => (
+                            <div key={dag.key} style={{ padding: '0.45rem 0', borderTop: '1px solid rgba(237,234,226,0.08)' }}>
+                              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#c8923a', lineHeight: 1.6 }}>{dag.dag} · {dag.pas}</div>
+                              {dag.oevelser.map((linje, i) => (
+                                <div key={i} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#edeae2', lineHeight: 1.6 }}>{linje}</div>
+                              ))}
+                            </div>
+                          ))}
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', lineHeight: 1.5, marginTop: '0.35rem' }}>Udkastet er ikke sendt. Atleten ser det først, når du gemmer ugen.</div>
                         </div>
                         {weekDraft.data.planned_target && (
                           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#6cba6c', lineHeight: 1.5, marginTop: '-0.45rem', marginBottom: '0.85rem' }}>

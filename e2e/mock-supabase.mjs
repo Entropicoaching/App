@@ -24,6 +24,7 @@
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { draftNextWeekMock } from './mockDraftNextWeek.mjs'
 
 // Tabel -> { embedNavn: { type: 'children'|'parent', table, fk } }
 //   children: fremmedtabellens `fk`-kolonne peger PÅ denne række (én-til-mange)
@@ -771,6 +772,15 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       const fnNavn = url.pathname.startsWith('/functions/v1/') ? url.pathname.slice('/functions/v1/'.length) : null
       if (fnNavn && req.method === 'POST' && functionStubs.has(fnNavn)) {
         return sendJson(res, 200, await functionStubs.get(fnNavn)(await readJson(req) || {}))
+      }
+      // Ordre 4197: draft-next-week som edge-funktionen (preview, godkend, gem) mod mockens tabeller.
+      if (fnNavn === 'draft-next-week' && req.method === 'POST') {
+        const [status, svar] = draftNextWeekMock(db, {
+          body: await readJson(req) || {},
+          userId: tokensToUser.get((req.headers['authorization'] || '').replace(/^Bearer\s+/i, '')),
+          now: new Date(Date.now() + clockOffsetMs),
+        })
+        return sendJson(res, status, svar)
       }
       sendJson(res, 404, { error: 'not-found', path: url.pathname })
     } catch (err) {
