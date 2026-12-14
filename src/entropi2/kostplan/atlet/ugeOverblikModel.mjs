@@ -54,11 +54,12 @@ export function rettensNavn(meal) {
 }
 
 // dage: [{ date, meals }] -> rækker med en liste pr. type, så flere retter af samme type bevares.
+// 4205: maaltider (planens rækkefølge) og maal (planens dagsmål) til dagvisningen.
 export function bygUge(dage) {
-  return dage.map(({ date, meals }) => {
+  return dage.map(({ date, meals, targets }) => {
     const celler = Object.fromEntries(TYPER.map(t => [t.id, []]))
     for (const meal of meals ?? []) celler[maaltidsType(meal.name)].push({ meal, navn: rettensNavn(meal) })
-    return { date, celler }
+    return { date, celler, maaltider: [...(meals ?? [])], maal: targets ?? null }
   })
 }
 
@@ -84,7 +85,7 @@ export async function readUge({ client, athleteId, today, isCurrent = () => true
   const dage = await Promise.all(dates.map(async date => {
     try {
       const plan = readAthletePlan(await createPlanAdapter({ enabled: true, athleteId, date, client }).loadActive(), athleteId, date)
-      return { date, meals: plan?.meals ?? [] }
+      return { date, meals: plan?.meals ?? [], targets: plan?.targets ?? null }
     } catch { failed++; return { date, meals: [] } }
   }))
   if (!isCurrent() || failed === dates.length) return null
