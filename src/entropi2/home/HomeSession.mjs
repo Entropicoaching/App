@@ -6,6 +6,7 @@ import { readHomeRpeLastTime } from './homeRpeRead.mjs'
 import { videoFocusForExercise, withConversationMessages, unreadCoachCount, unreadVideoCount, unreadCoachLabel, unreadAreCheckinReplies } from './ulaestBesked.mjs'
 import { readHomeLastSets } from './homeLastSetRead.mjs'
 import { readCoachWarmup } from '../session/opvarmning/coachWarmup.mjs'
+import { withWarmupBlocks } from '../session/opvarmning/opvarmningBlok.mjs'
 import { mountHomeSession } from './homeSessionBridge.mjs'
 import { subscribeSessionRecordCelebrations } from '../session/sessionRecordCelebration.mjs'
 import { createSessionRecordReceipts } from '../session/sessionRecordReceipt.mjs'
@@ -96,8 +97,9 @@ function enkelKostBasis(props) {
 // Functional opt-in entry, entirely within the home namespace.
 export default function HomeSession(hostProps) {
   // Ordre 3432: værtens beskeder plus dem, samtalen har hentet siden, så Hjem viser coachens nyeste besked.
+  // Ordre 4162: coachens opvarmningsøvelser står som én blok i passet og tæller ikke som passets sæt.
   const props = hostProps.enabled === true && hostProps.athlete?.id
-    ? { ...hostProps, messages: withConversationMessages(hostProps.messages, hostProps.athlete.id) } : hostProps
+    ? withWarmupBlocks({ ...hostProps, messages: withConversationMessages(hostProps.messages, hostProps.athlete.id) }) : hostProps
   const root = useRef(null), latest = useRef(props), bridge = useRef(null)
   const records = useRef(null)
   if (!records.current) records.current = createSessionRecordReceipts()

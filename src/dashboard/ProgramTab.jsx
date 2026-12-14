@@ -7,6 +7,7 @@ import { dataEnoughEnabled, dataAllowed, dataMessage } from '../dataEnough.mjs'
 // for at boote. Ren udflytning af JSX'en fra "activeTab === 'program'"-
 // blokken - ingen logikændring, kun frie variable gjort eksplicitte som props.
 import { supabase } from '../supabase.js'
+import { isWarmupExercise, toggleWarmupName } from '../entropi2/session/opvarmning/opvarmningBlok.mjs'
 import { draftExerciseForForecast, FORECAST_FIELD_LABELS } from '../progressionDraft.js'
 import { blockPurpose, withBlockPurposes } from '../periodizationAssistant.js'
 import { targetPrescriptionForExercise } from '../../supabase/functions/_shared/progressionState.js'
@@ -1140,6 +1141,12 @@ export default function ProgramTab({
                                           )}
                                         </div>
                                         <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0, marginLeft: isMobile ? 0 : '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                                          {/* ORDRE 4162: ét tryk markerer øvelsen som opvarmning ("Opvarmning: " foran navnet); atleten ser den i passets opvarmningsblok. */}
+                                          <button type="button" data-opvarmning-marker={ex.id} aria-pressed={isWarmupExercise(ex)} aria-label={isWarmupExercise(ex) ? `Fjern opvarmning fra ${ex.name}` : `Markér ${ex.name} som opvarmning`}
+                                            style={{ ...s.btnSm, fontSize: '0.7rem', minHeight: isMobile ? '32px' : undefined, ...(isWarmupExercise(ex) ? { color: '#c8923a', borderColor: '#c8923a' } : {}) }}
+                                            onClick={() => enGang('oevelse', () => updateExercise(ex.id, { name: toggleWarmupName(ex.name) }))}>
+                                            {isWarmupExercise(ex) ? 'Opvarmning ✓' : 'Opvarmning'}
+                                          </button>
                                           {copyingExercise === ex.id ? (
                                             <>
                                               <select

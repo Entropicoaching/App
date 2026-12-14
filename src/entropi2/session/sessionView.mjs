@@ -19,6 +19,7 @@ import { createRestTimer } from './restTimer.mjs'
 import { mountPlateCalculator } from './plader/plateView.mjs'
 import { createOpvarmning } from './opvarmning/OpvarmningView.mjs'
 import { coachWarmupSteps } from './opvarmning/coachWarmup.mjs'
+import { createWarmupBlock } from './opvarmning/opvarmningBlokDom.mjs'
 import { mountTempoView } from './tempo/tempoView.mjs'
 import { createSetNote } from './noter/noteDom.mjs'
 import { sessionPrescription } from './sessionPrescription.mjs'
@@ -182,12 +183,15 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       cleanBlocks.push(mountExerciseHistory(parent, { detail, previous, read, active,
         open: !stepChanged && detailsOpen.includes(detail), aboutOpen: !stepChanged && detailsOpen.includes(`${detail}-about`) }))
     }
+    // Ordre 4162: coachens opvarmningsøvelser står samlet øverst; passet åbner på første arbejdssæt.
+    if (!summary && s.session.opvarmning?.length) body.append(createWarmupBlock(doc, { session: s.session, storage: p.storage,
+      readOnly: p.readOnly === true, onChange: () => { if (active()) render() } }))
     const first = nextSetInSession(s.session, [])
     const dailyWarmup = !summary && s.next?.setNumber === 1 && s.next.exercise.id === first?.exercise.id
     if (dailyWarmup) {
       const warm = el('details', null, { class: 'card', 'data-detail': 'warmup' })
       const mobility = mobilityPlan({ enabled: true, session: s.session })
-      warm.append(el('summary', mobility.kind === 'ready' ? 'Opvarmning (5-10 min)' : 'Opvarmningssæt'))
+      warm.append(el('summary', s.session.opvarmning?.length ? 'Mobilitet og opvarmningssæt' : mobility.kind === 'ready' ? 'Opvarmning (5-10 min)' : 'Opvarmningssæt'))
       if (mobility.kind === 'ready') warm.append(createMobilityPlan(doc, { enabled: true, session: s.session }))
       else if (mobility.kind === 'error') warm.append(el('p', 'Opvarmningen kunne ikke vises. Bed din coach kontrollere planen.', { role: 'alert' }))
       if (p.coachWarmupFailed === true) warm.append(el('p', COACH_WARMUP_FAILED, { class: 'muted', role: 'status' }))
