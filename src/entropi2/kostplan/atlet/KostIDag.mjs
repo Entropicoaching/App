@@ -492,6 +492,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           : `${meal.name}: logget som andre retter end planen. Planen: ${planVarerLinje(meal) ?? fmt(meal.values.kcal) + ' kcal'}`)),
     eaten.length > 0 && !kanRettePlan && h('p', { style: { margin: '8px 0 0' } }, `Spist: ${eaten.map(meal => meal.name).join(', ')}`),
     // 1924: tryk på et spist planmåltid åbner mængden udfyldt; Gem retter samme række.
+    // 4173: rækken "Spist: Frokost · 270 g" sagde ikke, at et tryk retter gram; ledeteksten som ved Logget i dag.
+    eaten.length > 0 && kanRettePlan && h('p', { 'data-kost-spist-ret': '', style: label }, 'Spist fra planen · tryk for at rette gram'),
     eaten.length > 0 && kanRettePlan && h('div', { style: row },
       ...eaten.map(meal => {
         const ret = h('button', { key: meal.id, type: 'button', style: control, disabled: !meal.logId || pending.length > 0,
