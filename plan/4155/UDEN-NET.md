@@ -31,3 +31,4 @@ Bemærk: i dev-serveren kan siden ikke hentes, når hele browseren er offline (i
 ## Suite
 - Før: 2903 prøvefiler, 0 røde (cache).
 - Første kørsel efter cad2a52c: 4 røde i src/entropi2/home/homePendingSets.test.mjs (sidste sæt i køen gav opsummering). Rettet i næste commit, så passet venter på sit sidste sæt som før.
+- Efter ea63d408 (kørt 14. dec.): 2903 prøvefiler, 5 røde, alle i src/dashboard (analyseConclusion, analyseConclusionHistory, analyseMissingData). De samme 5 er røde på grundlaget 01482a15 kørt samme dag, så de kommer af datoskiftet, ikke af denne gren. Ingen røde i session, home eller athlete. Se suite-efter-kort.log.

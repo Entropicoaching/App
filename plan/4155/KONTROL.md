@@ -20,3 +20,11 @@ Kontrol af ordre 4155 (commit cad2a52c, forælder 01482a15). Ikke skrevet af kon
 ## Fund (ikke fejl)
 - Kold genindlæsning helt uden net viser stadig "Programmet er ikke tilgængeligt" (Hjem, kendt fra 4106/4152, dokumenteret).
 - outputs/_seneste/e2e indeholder gamle 4155-filer (fejl-saet-2, genindlaest-uden-net); de er ikke kopieret.
+
+## Genkontrol ea63d408
+
+PASS.
+- Diff cad2a52c..ea63d408 i src: ny lastWaiting() i sessionModel.mjs giver sidste sæt i telefonens kø som "next" kun når ingen åbne sæt er tilbage. Sættet får phase 'queued' (status() tjekker pendingSyncKeys), så Godkend/Spring over ikke kan sende det igen: ingen dublet. done og vurdering tæller stadig kun serverens rækker: ingen falsk bekræftet. Opsummeringen kommer, når sættet er bekræftet, og køen tømmes ved synk: passet er ikke låst. Som ved ordre 3086.
+- Prøver (homePendingSets, saetKoe4155, sessionOffline, sessionQuickSet, saetUdenNet3864): 35 af 35 grønne.
+- e2e saet-uden-net-4155.spec.mjs: GRØN (tre sæt præcis én gang, ingen dubletter, ingen vandret rulning ved 390 px).
+- Billeder set: kontrol-offline-tre-saet.png og kontrol-genindlaest-svagt-net.png ("Sæt 4 af 4", "3 sæt venter på net").
