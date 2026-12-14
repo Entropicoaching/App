@@ -25,11 +25,11 @@ export function plannedMicronutrients(meals) {
 
 const fmt = value => value.toLocaleString('da-DK', { maximumFractionDigits: value < 10 ? 1 : 0 })
 const cell = { padding: '4px 4px', textAlign: 'right', whiteSpace: 'nowrap' }
-const LAV_FARVE = '#f2c14e'
 
 // 4163 (Marc 13. dec.): dagens eller ugens vitaminer og mineraler med tal og procent af NNR 2023.
 // foods: de planlagte fødevarer ({ name, grams, nutrition? }); dage: 1 for en dag, ellers antal plandage.
 // Ukendt er undtagelsen: et stof uden tal for en fødevare viser summen af resten og nævner fødevaren.
+// Lavt markeres med fed skrift og "▼ lavt", uden alarmfarve hos atleten (U10d, plan 11. nov.).
 export function plannedMicronutrientsView(h, foods = [], { koen, dage = 1, titel = 'Vitaminer og mineraler i dag', uge = false } = {}) {
   if (!Array.isArray(foods) || !foods.length) return null
   const liste = mikroSum(foods, { dage, koen })
@@ -50,7 +50,7 @@ export function plannedMicronutrientsView(h, foods = [], { koen, dage = 1, titel
           h('th', { scope: 'col', 'data-mikro-del': '', style: cell }, 'Anbefalet'),
           h('th', { scope: 'col', 'data-mikro-del': '', style: cell }, '%'))),
         h('tbody', null, ...liste.map(s => h('tr', { key: s.key, 'data-mikro-del': '', 'data-lav': s.lav ? '' : undefined,
-          style: { borderTop: '1px solid #414139', ...(s.lav ? { color: LAV_FARVE, fontWeight: 700 } : {}) } },
+          style: { borderTop: '1px solid #414139', ...(s.lav ? { fontWeight: 700 } : {}) } },
           h('th', { scope: 'row', style: { ...cell, textAlign: 'left', fontWeight: 'inherit' } }, s.lav ? `${s.label} ▼ lavt` : s.label),
           h('td', { style: cell }, s.value === null ? 'ukendt' : `${s.mindst ? 'mindst ' : ''}${fmt(s.value)} ${s.unit}`),
           h('td', { style: cell }, `${fmt(s.ref)} ${s.unit}`),
