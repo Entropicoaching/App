@@ -108,6 +108,8 @@ export function mikroSum(foods, { dage = 1, koen } = {}) {
     const value = s.value === null ? null : s.value / dage
     const procent = value === null ? null : Math.round(value / ref * 100)
     return { ...stof, value, ref, refKoen: koen === 'm' || koen === 'f' || stof.m === stof.f,
-      procent, lav: procent !== null && procent < LAV_PROCENT, mangler: s.mangler }
+      // En delsum (en fødevare mangler tallet) er "mindst" og markeres ikke som lav.
+      procent, mindst: value !== null && s.mangler.length > 0,
+      lav: procent !== null && procent < LAV_PROCENT && !s.mangler.length, mangler: s.mangler }
   })
 }

@@ -24,7 +24,7 @@ function useBred() {
   return w >= BRED
 }
 
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, koen }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   if (!raekker || !raekker.length) return null
@@ -60,16 +60,16 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
       h(MealRecipe, { key: valgt.id, meal: valgt.meal, open: true }),
       !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
         ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))),
-    ugensMikro(raekker))
+    ugensMikro(raekker, koen))
 }
 
 // 4163 (Marc 13. dec.): ugens vitaminer og mineraler som snit pr. plandag.
-function ugensMikro(raekker) {
+function ugensMikro(raekker, koen) {
   const dage = raekker.map(r => Object.values(r.celler).flat().flatMap(item => item.meal.foods ?? [])).filter(foods => foods.length)
-  return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
+  return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, koen, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
 }
 
-export default function UgeOverblik({ athleteId, date, client }) {
+export default function UgeOverblik({ athleteId, date, client, koen }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
   useEffect(() => {
@@ -81,5 +81,5 @@ export default function UgeOverblik({ athleteId, date, client }) {
   }, [athleteId, date, client])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours() })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen })
 }

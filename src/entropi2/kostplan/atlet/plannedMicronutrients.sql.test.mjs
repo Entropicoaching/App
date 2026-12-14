@@ -59,7 +59,7 @@ test('original SQL-approved immutable nutrient snapshots through athlete RLS and
     const choose = all(dom.host, 'select').find(n => n.getAttribute('aria-label') === 'Vælg plandato')
     await act(async () => { propsOf(choose).onChange({ currentTarget: { value: future } }); await tick() })
     await wait(() => nutrientFold(scope('Kommende kostplan') ?? dom.host))
-    assert.equal(nutrientRows(scope('Kommende kostplan')).Jern, '3 mg')
+    assert.equal(nutrientRows(scope('Kommende kostplan')).Jern, 'mindst 3 mg')
     assert.equal(nutrientRows(scope('Kommende kostplan')).Calcium, '176 mg')
     assert.match(scope('Kommende kostplan').textContent, /Mangler data i Frida: [^.]*Jern/)
     assert.equal(all(scope('Kommende kostplan'), 'input,form').length, 0)

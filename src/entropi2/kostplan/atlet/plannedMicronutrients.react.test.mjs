@@ -40,7 +40,7 @@ for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual moun
     assert.match(fold.textContent, /Planlagte mængder for dagen, sammenlignet med de nordiske anbefalinger/)
     assert.match(fold.textContent, /Rettede gram og spist-markeringer ændrer ikke/)
     const expected = kind === 'missing' ? unknownRows
-      : kind === 'partial' ? { ...complete, Jern: vis(micros.ironMg * 150.5 / 100, 'mg') }
+      : kind === 'partial' ? { ...complete, Jern: 'mindst ' + vis(micros.ironMg * 150.5 / 100, 'mg') }
       : kind === 'zero' ? rowsOf(0) : complete
     assert.deepEqual(nutrientRows(scope), expected)
     assert.match(fold.textContent, kind === 'missing' ? /Mangler data i Frida: Syntetisk mad \(alle stoffer\); Syntetisk mad 2 \(alle stoffer\)/
@@ -73,7 +73,7 @@ test('actual mounted Today and Future: a single unknown nutrient keeps the known
       f.plan.data[tableNames[1]][index] = freeze(v)
     }
     await ui.choose(date); await click(ui.host, 'Hent kostplan igen')
-    const known = { ...complete, [labels[key]]: vis(micros[key] * 150.5 / 100, units[key]) }
+    const known = { ...complete, [labels[key]]: 'mindst ' + vis(micros[key] * 150.5 / 100, units[key]) }
     assert.deepEqual(nutrientRows(ui.today()), known, key)
     assert.match(nutrientFold(ui.today()).textContent, new RegExp(`Syntetisk mad 2 \\([^)]*${labels[key]}`))
     await ui.choose('2026-11-06')

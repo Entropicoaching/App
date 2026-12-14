@@ -28,19 +28,24 @@ test('måltidets fødevaredata: gram, kcal, protein, kulhydrat, fedt og fibre pr
 test('en fødevare uden Frida-række nævnes ved navn, resten regnes', () => {
   const t = tekst(renderToStaticMarkup(h(MealFoodData, { meal: frokost })))
   assert.match(t, /Hummus findes ikke i Frida/)
-  assert.match(t, /Jern\|1,6 mg/)
+  assert.match(t, /Jern\|mindst 1,6 mg · mindst \d+ %/)
 })
 
 test('dagens vitaminer: tal, anbefaling, procent og lav markering', () => {
-  const html = renderToStaticMarkup(plannedMicronutrientsView(h, [...morgen.foods, ...frokost.foods], { koen: 'f' }))
+  const html = renderToStaticMarkup(plannedMicronutrientsView(h, morgen.foods, { koen: 'f' }))
   const t = tekst(html)
   assert.match(t, /Vitaminer og mineraler i dag/)
-  assert.match(t, /Jern ▼ lavt\|5,5 mg\|15 mg\|37 %/)
+  assert.match(t, /Jern ▼ lavt\|4 mg\|15 mg\|26 %/)
   assert.match(t, /A-vitamin ▼ lavt\|403 µg RE\|700 µg RE\|58 %/)
   assert.ok((html.match(/data-lav/g) ?? []).length >= 3)
-  assert.match(t, /Mangler data i Frida: Hummus \(alle stoffer\)/)
   assert.match(t, /nord2023-003/)
-  assert.doesNotMatch(t, /Køn er ikke oplyst/)
+  assert.doesNotMatch(t, /Køn er ikke oplyst|mindst/)
+  // Mangler en fødevare tallet, er summen "mindst" og markeres ikke som lav; fødevaren nævnes.
+  const html2 = renderToStaticMarkup(plannedMicronutrientsView(h, [...morgen.foods, ...frokost.foods], { koen: 'f' }))
+  const t2 = tekst(html2)
+  assert.match(t2, /Jern\|mindst 5,5 mg\|15 mg\|≥ 37 %/)
+  assert.equal((html2.match(/data-lav/g) ?? []).length, 0)
+  assert.match(t2, /Mangler data i Frida: Hummus \(alle stoffer\)/)
 })
 
 test('ugens vitaminer i ugeoverblikket er et snit pr. plandag', () => {
@@ -49,4 +54,8 @@ test('ugens vitaminer i ugeoverblikket er et snit pr. plandag', () => {
   assert.match(t, /Ugens vitaminer og mineraler/)
   assert.match(t, /Snit pr\. dag af planens 2 dage/)
   assert.match(t, /D-vitamin ▼ lavt\|2,6 µg\|10 µg\|26 %/)
+  // Kønnet fra atletens række vælger kvindernes NNR-værdi for jern i ugen (KONTROL-forslag 1).
+  const kvinde = tekst(renderToStaticMarkup(h(UgeOverblikView, { raekker, today: '2026-12-14', bred: true, koen: 'f' })))
+  assert.match(kvinde, /Jern ▼ lavt\|4 mg\|15 mg\|26 %/)
+  assert.doesNotMatch(kvinde, /Køn er ikke oplyst/)
 })

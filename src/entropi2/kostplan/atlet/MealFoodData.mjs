@@ -35,7 +35,7 @@ export default function MealFoodData({ meal, koen }) {
     h('dl', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.25rem 0.5rem', margin: 0, fontSize: 14 } },
       ...mikro.flatMap(s => [h('dt', { key: `${s.key}-l` }, s.label),
         h('dd', { key: s.key, style: { margin: 0 } }, s.value === null ? `ukendt (mangler for ${s.mangler.join(', ')})`
-          : `${fmt(s.value)} ${s.unit} · ${s.procent} % af dagens anbefaling`)])),
+          : `${s.mindst ? 'mindst ' : ''}${fmt(s.value)} ${s.unit} · ${s.mindst ? 'mindst ' : ''}${s.procent} % af dagens anbefaling`)])),
     naermeste.map(r => h('p', { key: 'n' + r.id, style: { fontSize: 14 } }, `* ${r.navn} findes ikke i Frida; tallene er den nærmeste række: ${r.kilde.navn}.`)),
     uden.length > 0 && h('p', { style: { fontSize: 14 } }, `† ${uden.join(', ')} findes ikke i Frida. Fibre, vitaminer og mineraler regnes uden ${uden.length > 1 ? 'dem' : 'den'}.`),
     h('details', null,

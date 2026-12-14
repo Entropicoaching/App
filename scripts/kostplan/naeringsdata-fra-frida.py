@@ -52,7 +52,7 @@ def main(xlsx, ids_path, ud):
             values = {}
             for c, key in sorted(cols.items(), key=lambda kv: list(PARAMETRE.values()).index(kv[1])):
                 v = row.get(c)
-                values[key] = None if v in (None, '', 'NULL') else round(float(v), 4)
+                values[key] = None if v in (None, '', 'NULL') else float('%.4g' % float(v))
             found[int(row['C'])] = {'name': row['A'], 'values': values}
     missing = sorted(ids - set(found))
     if missing:

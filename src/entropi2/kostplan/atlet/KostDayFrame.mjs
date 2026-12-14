@@ -40,7 +40,7 @@ function FoodLogEntry({ entry, gateRef, trackerFold }) {
     unavailable && React.createElement('p', { role: 'status' }, 'Kostloggen er ikke klar til at åbne. Prøv igen, når den er tilgængelig.'))
 }
 
-export default function KostDayFrame({ controller, tracker, athleteId, date, client, currentDay, foodEntry, checkin, weightLogs, weightStatus, weight, shopping, onSeen, kostKlient = false, nyUge = false }) {
+export default function KostDayFrame({ controller, tracker, athleteId, date, client, currentDay, foodEntry, checkin, weightLogs, weightStatus, weight, shopping, onSeen, kostKlient = false, nyUge = false, koen }) {
   const [selection, setSelection] = useState(null)
   const owned = selection && selection.athleteId === athleteId && selection.today === date && selection.client === client
   // 1916: "Se planen" kan vælge en sendt uges start ud over de 3 dage; den kommer så med i listen.
@@ -86,7 +86,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   }
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
   return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
-    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
+    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
     // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.
@@ -115,6 +115,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     plan && React.createElement(KostplanAtletView, { enabled: true, snapshot: s,
       onRetry: controller.load, onEaten: controller.markEaten, onEdit: controller.toggleEdit,
       onGrams: controller.setGrams, onConfirmNotLogged: controller.confirmNotLogged,
+      koen,
       tracker: React.createElement('p', null, 'Åbn Kostlog og vejning nedenfor for at kontrollere måltidet.') }),
     // Keep both the React host and all imperative/nested React content in place
     // across status transitions. The diary is usable before a plan is assigned.

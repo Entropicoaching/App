@@ -52,13 +52,13 @@ export function plannedMicronutrientsView(h, foods = [], { koen, dage = 1, titel
         h('tbody', null, ...liste.map(s => h('tr', { key: s.key, 'data-mikro-del': '', 'data-lav': s.lav ? '' : undefined,
           style: { borderTop: '1px solid #414139', ...(s.lav ? { color: LAV_FARVE, fontWeight: 700 } : {}) } },
           h('th', { scope: 'row', style: { ...cell, textAlign: 'left', fontWeight: 'inherit' } }, s.lav ? `${s.label} ▼ lavt` : s.label),
-          h('td', { style: cell }, s.value === null ? 'ukendt' : `${fmt(s.value)} ${s.unit}`),
+          h('td', { style: cell }, s.value === null ? 'ukendt' : `${s.mindst ? 'mindst ' : ''}${fmt(s.value)} ${s.unit}`),
           h('td', { style: cell }, `${fmt(s.ref)} ${s.unit}`),
-          h('td', { style: cell }, s.procent === null ? '?' : `${s.procent} %`)))))),
+          h('td', { style: cell }, s.procent === null ? '?' : `${s.mindst ? '≥ ' : ''}${s.procent} %`)))))),
     huller.length > 0 && h('p', { style: { fontSize: 14 } }, `Mangler data i Frida: ${
       [...new Set(huller.flatMap(s => s.mangler))].map(navn => {
         const stoffer = liste.filter(s => s.mangler.includes(navn))
         return `${navn} (${stoffer.length === liste.length ? 'alle stoffer' : stoffer.map(s => s.label).join(', ')})`
-      }).join('; ')}. Tallene er summen af de øvrige fødevarer.`),
+      }).join('; ')}. Tal med mindst er summen af de øvrige fødevarer og markeres ikke som lave.`),
     h('p', { style: { fontSize: 12, opacity: 0.8 } }, `Anbefalinger: ${KILDE_NNR} Fødevaredata: ${KILDE_FRIDA}`))
 }

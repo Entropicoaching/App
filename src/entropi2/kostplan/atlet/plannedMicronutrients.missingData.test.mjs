@@ -34,7 +34,7 @@ for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead
     const known = readAthletePlan(plan, athleteId, selected).plannedMicronutrients ?? []
     assert.equal(known.length, kind === 'partial' ? 8 : 0, 'Known-only model does not gain placeholder rows')
     if (kind === 'partial') {
-      assert.equal(rows.Jern, '3 mg', 'Jern er summen af den fødevare, der har tallet')
+      assert.equal(rows.Jern, 'mindst 3 mg', 'Jern er summen af den fødevare, der har tallet')
       assert.equal(rows.Calcium, '176 mg'); assert.equal(rows['D-vitamin'], '0 µg'); assert.equal(rows['B12-vitamin'], '0,9 µg')
       assert.match(fold.textContent, /Syntetisk mad 2 \([^)]*Jern/)
     } else {
