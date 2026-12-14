@@ -27,7 +27,18 @@ export function checkinLinjeVises(props, storage) {
   } catch { return false }
 }
 
-export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: retLager }) {
+// Ordre 4179: samme opvarmningshjælper som Program (4168, lagt i hukommelsen af opvarmningBlok.mjs). Opvarmningen flyttes
+// til session.opvarmning, så EnkelUge viser den som én blok øverst og "Pas lavet", ugelinjen og check-in ikke tæller den.
+// Den fulde visning får programmet uændret. Uden hjælperen er alt som før.
+function medOpvarmning(props) {
+  const opv = globalThis.__entropiOpvarmning4168
+  if (typeof opv?.withWarmupBlocks !== 'function') return props
+  const delt = opv.withWarmupBlocks({ enabled: true, allWeeks: props.allWeeks, currentWeek: props.currentWeek })
+  return delt.allWeeks === props.allWeeks && delt.currentWeek === props.currentWeek ? props : { ...props, allWeeks: delt.allWeeks, currentWeek: delt.currentWeek }
+}
+
+export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionStorage: retLager }) {
+  const props = medOpvarmning(fuldProps)
   const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete ?? null, storage)
   const [retId] = useState(() => enkel ? laesRetSignal(retLager) : null)
   const [fuld, setFuld] = useState(retId !== null)
@@ -40,11 +51,11 @@ export default function ProgramEnkel({ Fuld, props, storage, sessionStorage: ret
     if (session) props.setProgOpenSession?.(session.id)
   }
   useEffect(() => { if (retId !== null) open(retId); if (enkel) brugSignal(retLager) }, [])
-  if (!enkel) return h(Fuld, props)
+  if (!enkel) return h(Fuld, fuldProps)
   if (fuld) return h('div', { 'data-enkel-ret-visning': '' },
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage': '',
       onClick: () => setFuld(false) }, 'Tilbage til enkel visning'),
-    h(Fuld, props))
+    h(Fuld, fuldProps))
   if (naeste) return h('div', { 'data-enkel-naeste-uge': '' },
     h('p', { 'data-enkel-uge-datoer': '', style: { ...s.text, padding: '16px 16px 0', margin: 0 } }, `Næste uge: ${ugeDatoer(naeste)}`),
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage-uge': '',
