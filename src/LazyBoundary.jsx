@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useMemo, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { loadChunkWithRetry } from './lazyChunkLoad'
 
@@ -17,12 +17,17 @@ import { loadChunkWithRetry } from './lazyChunkLoad'
 // virker ikke, React cacher permanent et afvist import-løfte på selve
 // objektet). Selve genforsøgs-/back-off-logikken bor i lazyChunkLoad.js (ren,
 // enhedstestet — se lazyChunkLoad.test.js).
+// ORDRE 4200: navigator.onLine siger ofte "på net", selv når intet kan hentes. Spørg serveren
+// (version.json, uden om alle caches); svarer den ikke, er telefonen uden net.
+const utenNet = () => fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' }).then(() => false, () => true)
+
 async function loadWithRetry(factory, label) {
   const flag = `reloaded_chunk_${label}`
   const mod = await loadChunkWithRetry(factory, {
     hasReloadedOnce: () => !!sessionStorage.getItem(flag),
     markReloaded: () => sessionStorage.setItem(flag, '1'),
     reload: () => window.location.reload(),
+    isOffline: utenNet,
   })
   // Lykkedes hentningen (evt. efter genforsøg): ryd flaget, så en SENERE,
   // ny deploy igen kan udløse ét frisk genindlæsningsforsøg i denne fane.
@@ -48,14 +53,21 @@ function logLazyError(label, error, info) {
 class LocalCatch extends Component {
   static getDerivedStateFromError(error) { return { error } }
   constructor(props) { super(props); this.state = { error: null } }
-  componentDidCatch(error, info) { logLazyError(this.props.label, error, info) }
+  componentDidCatch(error, info) {
+    if (error?.offline) this.props.onOffline?.()
+    else logLazyError(this.props.label, error, info)
+  }
   render() {
     if (this.state.error) return this.props.onError(this.state.error)
     return this.props.children
   }
 }
 
-function calmScreen(label, onRetry) {
+// ORDRE 4200: fanen kunne ikke hentes, fordi telefonen er uden net. Dansk besked i
+// stedet for en hvid side; fanen prøver selv igen, når nettet er tilbage.
+export const UDEN_NET_TEKST = 'Fanen kan ikke åbnes uden net. Den åbner, når du er på net igen.'
+
+function calmScreen(label, onRetry, offline = false) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -63,7 +75,7 @@ function calmScreen(label, onRetry) {
       fontFamily: "'IBM Plex Mono', monospace",
     }}>
       <div style={{ fontSize: '0.68rem', letterSpacing: '0.06em', color: '#b8b4a8' }}>
-        Noget gik galt{label ? ` — ${label}` : ''}.
+        {offline ? UDEN_NET_TEKST : <>Noget gik galt{label ? ` — ${label}` : ''}.</>}
       </div>
       <button
         onClick={onRetry}
@@ -95,8 +107,17 @@ export default function LazyBoundary({ factory, label, loading, componentProps =
   // stadig Dashboard — aldrig Atletvisningen).
   // eslint-disable-next-line react-hooks/exhaustive-deps -- retryKey er bevidst med selvom den ikke læses i callbacken, se kommentaren ovenfor
   const Comp = useMemo(() => lazy(() => loadWithRetry(factory, label)), [retryKey, factory, label])
+  // ORDRE 4200: kommer nettet tilbage, prøves fanen igen af sig selv (et frisk lazy()-objekt). Serveren spørges
+  // hvert 10. s ('online' fyrer ikke altid, navigator.onLine kan have sagt "på net" hele tiden).
+  const [ventNet, setVentNet] = useState(false)
+  useEffect(() => {
+    if (!ventNet) return undefined
+    const tjek = setInterval(() => utenNet().then((uden) => { if (!uden) { setVentNet(false); setRetryKey((k) => k + 1) } }), 10000)
+    return () => clearInterval(tjek)
+  }, [ventNet])
   return (
-    <LocalCatch key={retryKey} label={label} onError={() => calmScreen(label, () => setRetryKey((k) => k + 1))}>
+    <LocalCatch key={retryKey} label={label} onOffline={() => setVentNet(true)}
+      onError={(error) => calmScreen(label, () => setRetryKey((k) => k + 1), !!error?.offline)}>
       <Suspense fallback={loading}>
         {/* eslint-disable-next-line react-hooks/static-components -- bevidst: "Prøv igen" skal give et FRISK lazy()-objekt (React cacher et afvist import-løfte for evigt på selve objektet), ikke bare en remount af det samme */}
         <Comp {...componentProps} />

@@ -86,3 +86,25 @@ test('isChunkLoadError genkender de kendte browser-fejltekster for en stale/afbr
   assert.equal(isChunkLoadError(new Error('Cannot read properties of undefined')), false)
   assert.equal(isChunkLoadError(undefined), false)
 })
+
+// ORDRE 4200: uden net genindlæses siden ikke (den blev hvid, mens den ventede på serveren); fejlen gives videre,
+// mærket offline, så fanen viser en dansk besked og prøver igen, når nettet er tilbage.
+test('uden net genindlæses intet, og fejlen er mærket offline (4200)', async () => {
+  let calls = 0
+  await assert.rejects(loadChunkWithRetry(async () => { calls++; throw chunkError() }, {
+    wait: async () => {},
+    hasReloadedOnce: () => false,
+    markReloaded: () => assert.fail('skulle ikke markere genindlæst uden net'),
+    reload: () => assert.fail('skulle ikke genindlæse uden net'),
+    isOffline: () => true,
+  }), err => err.offline === true)
+  assert.equal(calls, 2)
+})
+
+test('isOffline må være asynkron (serveren spørges) (4200)', async () => {
+  await assert.rejects(loadChunkWithRetry(async () => { throw chunkError() }, {
+    wait: async () => {}, hasReloadedOnce: () => false,
+    markReloaded: () => assert.fail('ingen markering'), reload: () => assert.fail('ingen genindlæsning'),
+    isOffline: async () => true,
+  }), err => err.offline === true)
+})

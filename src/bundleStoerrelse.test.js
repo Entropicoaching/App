@@ -114,6 +114,8 @@ const TAL = { samletGzipJs: 1073700, dashboardGzip: 162900, athleteViewGzip: 994
 // ORDRE 4198 (KONTROL fund): den udfyldte editor bag Flere rettelser gendannet i PortalPlan; maaltes samlet 1107061; samletGzipJs 1054000 -> 1054400 (maalt/1,05 rundet op, graense 1107120).
 // ORDRE 4205: kostens uge som dagknapper, maaltidskort og maaltidet i dybden (UgeDage.mjs) maaltes samlet 1122323 (+2182 fra r); samletGzipJs 1066900 -> 1068900 (maalt/1,05 rundet op, graense 1122345).
 // ORDRE 4206: rigtige opskrifter paa coachens 24 maaltider (tid, portioner, trin), opslag via foedevarer og 21 nye Frida-raekker; samlet maalt 1124795 (+2472); samletGzipJs 1068900 -> 1071300 (maalt/1,05 rundet op).
+// ORDRE 4200: uden net viser fanerne en dansk besked og spoerger serveren foer genindlaesning (LazyBoundary, lazyChunkLoad; +237 i delt-start); maalt foer 1105427, efter 1105744; samletGzipJs 1052800 -> 1053100 (maalt/1,05 rundet op, graense 1105755), dashboardGzip uaendret.
+// ORDRE 4211: Hjem uden net paa under 3 s (App.jsx viser rollegaettet ogsaa ved INITIAL_SESSION, +15 i index); maalt foer 1105744, efter 1105759; samletGzipJs 1053100 -> 1053200 (maalt/1,05 rundet op, graense 1105860), dashboardGzip uaendret.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

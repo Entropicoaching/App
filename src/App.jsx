@@ -290,6 +290,16 @@ function App({ opvarmStige = false, hviledageListe = false, programNaesteUge = f
         setTimeout(() => { if (!cancelled) resolveRole(session.user.id, session.user.email, { hadGuess: true }) }, 0)
         return
       }
+      // ORDRE 4211: kender telefonen rollen for denne bruger, vises den gættede
+      // visning med det samme, som i getSession ovenfor. Før satte den første
+      // fyring (INITIAL_SESSION) loading igen oven på gættet, og uden net stod
+      // skelettet, til sikkerhedsnettet efter 12 s. Rollen bekræftes i baggrunden.
+      const cachedRole = readCachedRole(session.user.id)
+      if (cachedRole) {
+        setRole(cachedRole); setLoadError(false); setLoading(false)
+        setTimeout(() => { if (!cancelled) resolveRole(session.user.id, session.user.email, { hadGuess: true }) }, 0)
+        return
+      }
       setLoading(true)
       // ORDRE 4157: login sker typisk efter at sikkerhedsnettet nedenfor er
       // brugt (atleten skriver mail og kode i mere end 12 s). Hvert opslag efter

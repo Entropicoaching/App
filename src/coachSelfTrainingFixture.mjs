@@ -92,6 +92,8 @@ export const special = {
   createInboxSaveNext: () => noop,
   loadParkedSets: () => ({}), grundlagFoer: () => null, loadRekordIndeks: () => null, tomtIndeks: () => ({}),
   useOwnTracking: () => ({}),
+  // Ordre 4211: rollehukommelsen kun naar en proeve beder om den (standard: intet gaet, som foer).
+  readCachedRole: userId => fixture.readCachedRole?.(userId) ?? null,
 }
 const actualHostImports = new Set([
   './coachSelfTraining.mjs', './dashboard/navigation.js', './dashboard/Sidebar.jsx', './dashboard/MobilNav.jsx',
