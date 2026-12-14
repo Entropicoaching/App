@@ -84,7 +84,9 @@ test('inbox reveals ten more locally, preserves every task key and callback, and
         assert.equal(all(tree).find(n => n.props['data-coach-inbox-count']), undefined)
       } else {
         assert.match(text(tree), new RegExp(`${count} ${count === 1 ? 'opgave' : 'opgaver'} i alt`))
-        assert.equal(text(all(tree).find(n => n.props['data-coach-inbox-count'])), `${visible} af ${count}`)
+        // Ordre 4201: tællingen står kun, når der er flere end vist.
+        const taelling = all(tree).find(n => n.props['data-coach-inbox-count'])
+        assert.equal(taelling && text(taelling), visible < count ? `${visible} af ${count}` : undefined)
       }
       assert.ok(fold(tree, 'samtaler'))
       const more = all(tree).find(n => n.type === 'button' && text(n) === 'Vis 10 flere')

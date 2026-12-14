@@ -21,8 +21,11 @@ try {
     await page.locator('[data-u11-sidst-forklaring]').first().waitFor({ timeout: 20000 })
     await page.waitForTimeout(1500)
     const tekst = await page.locator('body').innerText()
-    krav(/Første gang/.test(tekst), `Første gang mangler ved ${bredde}`)
-    krav(!/under 30 minutter/.test(tekst), `Genåbnet-tekst ved første åbning ved ${bredde}`)
+    // Ordre 4201: første åbning siger nu "Ved dit næste besøg ...", genåbnet "Nyt tælles fra dit forrige besøg ...".
+    // Ordre 4107 gemmer besøget i coachens tabel, så den anden bredde (samme coach, ny browser, få sekunder efter) er genåbnet.
+    const foerste = bredde === 390
+    krav(foerste ? /næste besøg står det nye/.test(tekst) : /forrige besøg/.test(tekst), `Forventet ${foerste ? 'første åbning' : 'genåbnet'} ved ${bredde}`)
+    krav(!foerste || !/forrige besøg/.test(tekst), `Genåbnet-tekst ved første åbning ved ${bredde}`)
     await page.screenshot({ path: join(OUT_DIR, `siden-sidst-3980-${bredde}.png`), fullPage: false })
     console.log(`GRØN ${bredde}`)
     await ctx.close()

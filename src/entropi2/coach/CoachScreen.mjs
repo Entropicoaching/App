@@ -447,7 +447,7 @@ export function CoachView(input = {}) {
   return h('main', { 'data-entropi2-coach': true, style: { boxSizing: 'border-box',
     maxWidth: 900, marginInline: 'auto', padding: 20, background: '#141410', color: '#edeae2',
     fontFamily: s.wrap.fontFamily, lineHeight: 1.5, overflowWrap: 'anywhere' } },
-    h('style', null, '[data-entropi2-coach] :is(button,summary):focus-visible{outline:3px solid #f1cf7b;outline-offset:3px}'),
+    h('style', null, '[data-entropi2-coach] :is(button,summary,input):focus-visible{outline:3px solid #f1cf7b;outline-offset:3px}'),
     // Ordre 1544 (Marc 16. nov.: "pas på at det ikke er gentagelser på siderne"): Overblik og Indbakke stod
     // både her og i menuen (Forside og Coach Briefing). Menuen bærer dem nu alene. På forsiden står
     // Kræver dit blik øverst uden en overskrift over sig; indbakken beholder sin.
@@ -458,14 +458,16 @@ export function CoachView(input = {}) {
       'Fjernet.', h('button', { type: 'button', 'data-coach-fortryd-knap': true, onClick: props.fortryd.onFortryd,
         style: { ...button, minHeight: 44, paddingBlock: 8, margin: 0 } }, 'Fortryd')),
     inbox && h('h1', { style: { fontFamily: 'Georgia, serif', fontSize: 36, lineHeight: 1.15 } }, 'Indbakke'),
-    !available && h('p', { role: 'alert' }, 'Navigationen er ikke tilsluttet.'),
+    // Ordre 4201: siger, hvad coachen kan gøre, ikke hvad der mangler i appen.
+    !available && h('p', { role: 'alert' }, 'Rækkerne kan ikke åbnes lige nu. Genindlæs siden.'),
     inbox ? h('section', { 'aria-label': 'Ulæste beskeder og indsendelser' },
       h('h2', null, 'Venter på dig'),
       status,
       rows.length > 0 && h('p', null, `${rows.length} ${rows.length === 1 ? 'opgave' : 'opgaver'} i alt`),
       // Ordre 2895 (2892 fund 4): forsiden tæller atleter, indbakken opgaver; når de adskiller sig, siger indbakken det.
-      inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}. Hver atlet står i én række.`),
-      rows.length > 0 && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
+      inboxAthletes < rows.length && h('p', { 'data-coach-inbox-atleter': true }, `Fra ${inboxAthletes} ${inboxAthletes === 1 ? 'atlet' : 'atleter'}.`),
+      // Ordre 4201: "1 af 1" under "1 opgave i alt" sagde det samme to gange; tællingen står kun, når der er flere end vist.
+      firstRows.length < rows.length && h('p', { 'aria-live': 'polite', 'data-coach-inbox-count': true }, `${firstRows.length} af ${rows.length}`),
       kanFjerne && (rows.length > 0 || checkinAlene.length > 0) && fjernAlle(() => {
         props.onFjern(rows)
         new Set([...rows.map(row => row.athlete?.id), ...checkinAlene.map(row => row.athlete.id)]).forEach(fjernCheckin)

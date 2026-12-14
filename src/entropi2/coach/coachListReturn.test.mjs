@@ -159,7 +159,8 @@ test('Dashboard preserves the inbox portion through task 17 profile return and r
     const app = runtime.mount(Host, props)
     const draw = (next = props) => { capturedScreen = null; return app.render(next) }
     const actions = tree => all(tree).filter(n => n.props['data-coach-action'])
-    const count = tree => runtime.text(all(tree).find(n => n.props['data-coach-inbox-count']))
+    // Ordre 4201: alle vist giver ingen tælling ("25 af 25" gentog "25 opgaver i alt").
+    const count = tree => (n => n ? runtime.text(n) : 'alle vist')(all(tree).find(n => n.props['data-coach-inbox-count']))
     const more = tree => all(tree).find(n => n.type === 'button' && runtime.text(n) === 'Vis 10 flere')
     draw(); setters.view('inbox')
     let tree = draw()
@@ -178,7 +179,7 @@ test('Dashboard preserves the inbox portion through task 17 profile return and r
     assert.deepEqual(actions(tree).map(n => n.props['data-coach-action']), shown)
     const showMore = more(tree).props.onClick
     showMore(); showMore(); tree = draw()
-    assert.equal(count(tree), '25 af 25')
+    assert.equal(count(tree), 'alle vist')
     assert.equal(capturedScreen.inboxLimit, 40, 'successive clicks use the current host state')
     assert.equal(more(tree), undefined)
     const staleMore = capturedScreen.onShowMoreInbox

@@ -85,11 +85,11 @@ test('to enheder tæller Siden sidst fra samme besøg ("set til" i tabellen)', a
   const b = await aabningMedTabel(client, coach, '2026-12-13T08:00:00.000Z', pc)
   assert.deepEqual(b, { since: '2026-12-12T08:00:00.000Z', mode: 'siden', tabel: true })
   assert.equal(indlaesSidst(coach, pc).seenAt, '2026-12-13T08:00:00.000Z', 'browseren er cache')
-  // Mobilen inden for 30 minutter efter pc'en: genåbnet, og teksten siger, at det huskes på alle enheder.
+  // Mobilen inden for 30 minutter efter pc'en: genåbnet. Ordre 4201: teksten nævner ikke længere, hvor det huskes.
   nulstilAabninger()
   const c = await aabningMedTabel(client, coach, '2026-12-13T08:10:00.000Z', mobil)
   assert.deepEqual(c, { since: '2026-12-12T08:00:00.000Z', mode: 'genaabnet', tabel: true })
-  assert.match(sidstForklaring(c.mode, c.tabel), /alle dine enheder/)
+  assert.match(sidstForklaring(c.mode), /forrige besøg/)
   assert.equal(rows.length, 1)
   // Samme åbning spørger ikke tabellen igen.
   const igen = await aabningMedTabel(client, coach, '2026-12-13T08:11:00.000Z', mobil)
@@ -119,7 +119,6 @@ test('uden tabel: Følg op og Siden sidst opfører sig som i dag, kun i browsere
   nulstilAabninger()
   const a = await aabningMedTabel(client, coach, '2026-12-12T08:00:00.000Z', mobil)
   assert.deepEqual(a, { since: null, mode: 'foerste' })
-  assert.match(sidstForklaring('genaabnet'), /kun i denne browser/)
   nulstilAabninger()
   const b = await aabningMedTabel(client, coach, '2026-12-13T08:00:00.000Z', pc)
   assert.equal(b.mode, 'foerste', 'pc har sit eget tidspunkt uden tabel')
