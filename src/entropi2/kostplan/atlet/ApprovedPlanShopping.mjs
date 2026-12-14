@@ -2,7 +2,7 @@ import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
-import { laesFaellesAftensmad } from '../faelles/faellesKlient.mjs'
+import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
@@ -30,8 +30,10 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     } catch { setRecord({ scope, controller: null }); return undefined }
     const update = () => setRecord({ scope, controller, snapshot: controller.snapshot() })
     const unsubscribe = controller.subscribe(update)
+    // 4170: vælges eller fjernes en fælles aftensret, hentes indkøbsgrundlaget igen straks (samme som knappen).
+    const stopFaelles = husstand === true ? vedFaellesMaaltid(c => { if (active && c === client) void controller.load() }) : () => {}
     update(); void controller.load()
-    return () => { active = false; unsubscribe(); controller.dispose() }
+    return () => { active = false; stopFaelles(); unsubscribe(); controller.dispose() }
   }, [scope, athleteId, today, client, storage, husstand])
   const matches = record?.scope === scope && currentDayMatches(scope)
   const controller = matches ? record.controller : null, s = controller ? record.snapshot : null

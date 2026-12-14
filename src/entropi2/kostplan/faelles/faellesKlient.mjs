@@ -80,7 +80,15 @@ export const profilGem = (client, { id = null, navn, alder, andel = null, kcal =
   kald(client, 'kost_husstand_v1_profil_gem', { p_id: id, p_navn: navn, p_alder: helTal(alder), p_andel: andel === null || andel === '' ? null : Number(andel),
     p_kcal: helTal(kcal), p_protein: helTal(protein), p_allergier: allergier, p_ikke_lide: ikkeLide })
 export const profilSlet = (client, id) => kald(client, 'kost_husstand_v1_profil_slet', { p_id: id })
-export const vaelgMaaltid = (client, { dato, opskrift = null, slot = 'aftensmad' }) => kald(client, 'kost_husstand_v1_vaelg_maaltid', { p_dato: dato, p_opskrift: opskrift, p_slot: slot })
+// 4170: når et fælles måltid er valgt eller fjernet, får lyttere besked (samme klient), så "Indkøb fra kostplanen"
+// læser igen af sig selv. Kun i hukommelsen; ingen ekstra læsning eller tabel.
+const maaltidLyttere = new Set()
+export function vedFaellesMaaltid(fn) { maaltidLyttere.add(fn); return () => { maaltidLyttere.delete(fn) } }
+export const vaelgMaaltid = async (client, { dato, opskrift = null, slot = 'aftensmad' }) => {
+  const svar = await kald(client, 'kost_husstand_v1_vaelg_maaltid', { p_dato: dato, p_opskrift: opskrift, p_slot: slot })
+  for (const fn of [...maaltidLyttere]) { try { fn(client) } catch { /* listen kan stadig hentes igen med knappen */ } }
+  return svar
+}
 export const kryds = (client, { uge, noegle, kryds: valgt, pris = null }) =>
   kald(client, 'kost_husstand_v1_kryds', { p_uge: uge, p_noegle: noegle, p_kryds: valgt === true, p_pris: pris === null || pris === '' || Number.isNaN(Number(pris)) ? null : Number(pris) })
 

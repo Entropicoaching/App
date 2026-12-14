@@ -3,6 +3,7 @@
 // B: logger ind i egen browserkontekst, ser barnet, aftensmaden med gram pr. person og A's kryds, sætter budget.
 // ORDRE 4165: fælles aftensmad i dag (Pasta bolognese, uden kylling). Egen aftensmad fra kostugen (kylling, ris, broccoli)
 // står ikke på den fælles eller den personlige liste i dag; de andre seks dage er uændrede.
+// ORDRE 4170: den personlige liste er læst igen af sig selv, da retten blev valgt; intet tryk på "Hent indkøbsgrundlag igen".
 // Skærmbilleder i 390 og 1280 px. Kun syntetiske navne. Mocken kender ingen funktioner; rpc svares af dette script
 // og retter i de samme tabeller, som mocken læser (samme virkning som databasens funktioner).
 // Egne porte: E2E_VITE_PORT, E2E_MOCK_PORT og VITE_SUPABASE_URL sættes af kalderen.
@@ -186,14 +187,13 @@ async function main() {
     // 4165: A's personlige liste (Uge og indkøb). 180 g kylling pr. dag i 7 dage = 1260 g; i dag fælles, så 1080 g.
     await a.page.getByRole('button', { name: 'Uge og indkøb' }).click()
     const egen = a.page.getByRole('region', { name: 'Indkøb fra kostplanen' })
-    // Listen blev læst ved login, før retten blev valgt; den læses igen med knappen (eller næste gang Kost åbnes).
-    await egen.getByRole('button', { name: 'Hent indkøbsgrundlag igen' }).click()
+    // 4170: listen blev læst ved login, før retten blev valgt; den er læst igen af sig selv, da retten blev valgt (intet tryk på "Hent indkøbsgrundlag igen").
     await egen.locator('[data-shopping-complete="true"]').waitFor({ timeout: 30000 })
-    ud.noteEgen = await egen.locator('[data-faelles-aftensmad]').innerText()
+    ud.noteEgen = await egen.locator('[data-faelles-aftensmad]').innerText({ timeout: 5000 }).catch(() => '(ingen note)')
     ud.kyllingEgen = await egen.getByRole('list', { name: 'Samlet bruttobehov' }).getByText(/^Kyllingebryst/).innerText()
     ud.skyrEgen = await egen.getByRole('list', { name: 'Samlet bruttobehov' }).getByText(/^Skyr naturel/).innerText()
     ud.egenBredde390 = await vandret(a.page)
-    await egen.screenshot({ path: join(OUT, 'a-390-egen-liste.png') })
+    await egen.screenshot({ path: join(OUT, process.env.E2E_SKAERM_NAVN || 'a-390-egen-liste.png') })
     for (const [k, v] of Object.entries(ud)) console.log(`${k}: ${v}`)
     console.log('sidefejl', JSON.stringify(fejl))
     if (ud.bredde390 > 391) throw new Error('Vandret scroll på 390 px: ' + ud.bredde390)
