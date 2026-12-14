@@ -17,6 +17,7 @@ import { FOODS } from '../../src/entropi2/kostplan/foedevarer/index.mjs'
 import { ALLE_OPSKRIFTER } from '../../src/entropi2/kostplan/husstand/opskrifter.mjs'
 import { portion } from '../../src/entropi2/kostplan/husstand/plan.mjs'
 import { bygIndkoeb, PAKNINGER } from '../../src/entropi2/kostplan/husstand/indkoeb.mjs'
+import { PRISER } from '../../src/entropi2/kostplan/husstand/priser.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
 
@@ -73,24 +74,8 @@ const FORDELING = {
 export const MAKS_GANGE = 2
 const REST_MINUTTER = 3
 
-// Vejledende priser i kr pr. pakning (eller pr. stk) i en discountbutik, dec. 2026.
-// Nøglen er den samme som i PAKNINGER. Marc kan rette dem; de bruges kun til budgettet.
-export const PRISER = Object.freeze({
-  'Skyr naturel': 22, 'Kvark naturel': 14, 'Græsk yoghurt 2%': 30, 'Hytteost': 15, 'Mælk minimælk': 12, 'Kakaomælk': 18,
-  'Proteinmælk': 15, 'Cremefraiche 9%': 10, 'Parmesan': 20, 'Ost 30+': 18, 'Smør': 22, 'Æg helt': 30, 'Skinke mager': 12,
-  'Hummus': 15, 'Kyllingebryst': 75, 'Kyllingelår u/skind': 35, 'hakket kalkun': 35, 'Hakket oksekød 8%': 45, 'Bøf/oksefilet': 50,
-  'Svinekød mørbrad': 55, 'Svinekam': 35, 'Laks fersk': 75, 'torsk frost': 45, 'Tun i vand': 12, 'Makrel i tomat': 10,
-  'kidneybønner dåse': 8, 'hakkede tomater dåse': 6, 'Tomatpuré': 6, 'Kokosmælk': 12, 'Salsa': 15, 'Pesto': 20, 'Rugbrød': 20,
-  'Franskbrød': 15, 'Tortilla wrap': 18, 'Knækbrød': 15, 'Riskager naturel': 10, 'Havregryn': 12, 'Müsli uden sukker': 25,
-  'Ris kogt': 15, 'Pasta kogt': 12, 'Bulgur kogt': 12, 'Couscous kogt': 12, 'Kartofler kogte': 15, 'Rødbede kogte': 12,
-  'Banan': 2.5, 'Æble': 3, 'Tomat': 12, 'Agurk': 8, 'Peberfrugt rød': 6, 'Salat iceberg': 10, 'Broccoli': 12, 'Løg': 8,
-  'Gulerod': 8, 'Champignon': 12, 'spinat frisk': 15, 'spinat frost': 10, 'blåbær frost': 25, 'hindbær frost': 18,
-  'grønne bønner frost': 12, 'edamame frost': 20, 'Ærter frosne': 12, 'Mandler': 25, 'Valnødder': 18, 'Sesamfrø': 10,
-  'Honning': 25, 'Syltetøj': 15, 'Soja sauce': 12, 'Olivenolie': 45, 'Rapsolie': 20, 'Hvedemel': 10, 'Hakket svinekød': 30,
-  'hamburgerryg': 50, 'svinekamsteaks': 45, 'oksekød i tern': 60, 'rejer frost': 35, 'kikærter dåse': 8, 'Linser kogte': 12,
-  'risottoris': 25, 'burgerboller': 15, 'Dressing let': 15, 'Rødkål': 15, 'rosenkål frost': 12, 'grønkål frost': 15,
-  'Hvidkål': 12, 'Porre': 6, 'Blomkål': 15, 'Søde kartofler': 25, 'Græskarkerner': 20, 'Appelsin': 3, 'Laks røget': 25,
-})
+// Vejledende priser: ét sted for scriptet og appen (ordre 4165). Genudsendes her, så eksisterende import virker.
+export { PRISER } from '../../src/entropi2/kostplan/husstand/priser.mjs'
 const noegle = item => item.vare ?? byId.get(item.foodId).name
 const krPrGram = key => {
   const pak = PAKNINGER[key], pris = PRISER[key]

@@ -3,6 +3,7 @@ import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
 import { groupShopping, rowTekst } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
+import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
@@ -18,21 +19,25 @@ export default function ApprovedPlanShopping(props) {
   return h(ShoppingSession, props)
 }
 
-function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage }) {
-  const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage }), [athleteId, today, client, currentDay, storage])
+// 4165: husstand=true læser husstandens fælles aftensmad; de dage står eget aftensmåltid ikke på listen.
+function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false }) {
+  const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage, husstand }), [athleteId, today, client, currentDay, storage, husstand])
   const [record, setRecord] = useState(null)
   const [allBought, setAllBought] = useState(null)
   useLayoutEffect(() => {
     let active = true, controller
     try {
       controller = createApprovedShopping({ enabled: true, athleteId, today, client, storage,
+        ...(husstand === true ? { faellesAftensmad: valgte => laesFaellesAftensmad(client, valgte) } : {}),
         isCurrent: () => active && currentDayMatches(scope) })
     } catch { setRecord({ scope, controller: null }); return undefined }
     const update = () => setRecord({ scope, controller, snapshot: controller.snapshot() })
     const unsubscribe = controller.subscribe(update)
+    // 4170: vælges eller fjernes en fælles aftensret, hentes indkøbsgrundlaget igen straks (samme som knappen).
+    const stopFaelles = husstand === true ? vedFaellesMaaltid(c => { if (active && c === client) void controller.load() }) : () => {}
     update(); void controller.load()
-    return () => { active = false; unsubscribe(); controller.dispose() }
-  }, [scope, athleteId, today, client, storage])
+    return () => { active = false; stopFaelles(); unsubscribe(); controller.dispose() }
+  }, [scope, athleteId, today, client, storage, husstand])
   const matches = record?.scope === scope && currentDayMatches(scope)
   const controller = matches ? record.controller : null, s = controller ? record.snapshot : null
   // 3966: knapperne bygges af samme base som controlleren (planugens første dag, hvis den starter efter i dag).
@@ -63,6 +68,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     !s && h('p', { role: 'status' }, 'Indkøbsgrundlaget er ikke tilgængeligt for den aktuelle atlet og dag.'),
     s && h('div', { 'aria-live': 'polite', 'data-shopping-complete': String(s.complete) },
       h('p', null, `Valgte dage: ${datoListe(s.dates) || 'ingen'}.`),
+      s.complete && s.result.days.some(d => d.faellesAftensmad) && h('p', { role: 'note', 'data-faelles-aftensmad': '' },
+        `Fælles aftensmad i husstanden ${s.result.days.filter(d => d.faellesAftensmad).map(d => danskDato(d.date)).join(', ')}: dit eget aftensmåltid de dage er ikke med. Den fælles aftensmad står på den fælles indkøbsliste under Fælles.`),
       s.phase === 'loading' && h('p', { role: 'status' }, 'Henter godkendte planer… Listen er ufuldstændig.'),
       s.phase === 'empty-selection' && h('p', null, 'Vælg mindst én dag.'),
       s.phase === 'no-plan' && h('p', { role: 'status' }, 'Indkøbslisten laves ud fra planen, når din coach har aktiveret den.'),

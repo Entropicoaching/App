@@ -132,8 +132,14 @@ export function createApprovedShopping(options = {}) {
         reset('no-plan'); return false
       }
       if (affected.length) { reset('incomplete', affected); return false }
+      // 4165: dage med fælles aftensmad i husstanden. Kan de ikke læses, er listen som før (eget aftensmåltid står der).
+      let faellesDage = []
+      if (typeof options.faellesAftensmad === 'function') {
+        try { const svar = await options.faellesAftensmad([...selected]); faellesDage = Array.isArray(svar) ? svar : [] } catch { faellesDage = [] }
+        if (!alive() || token !== attempt) return false
+      }
       try {
-        const result = sumApprovedShopping(base, selected, evidence)
+        const result = sumApprovedShopping(base, selected, evidence, faellesDage)
         // A refresh with identical evidence retains session-only marks even if
         // storage failed. Nothing is restored or exposed before approval checks.
         // 3953: markeringerne hører til planugen; søndag aftenen før start bruger de ugens første dag, så de holder mandag.

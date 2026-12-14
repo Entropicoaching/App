@@ -94,6 +94,11 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4174: samlegren n (m plus 4168, 4171, 4169) maaltes samlet 1105216 og dashboardGzip 170912; samletGzipJs 1053000 -> 1052600 (maalt/1,05 rundet op, graense 1105230).
 // ORDRE 4175: samlegren o (n plus 4173, kostRetGram) maaltes samlet 1105260 (+44 over n); samletGzipJs 1052600 -> 1052700 (maalt/1,05 rundet op, graense 1105335).
 // ORDRE 4176: n plus 4173 (1105260) og Kost i dag laesbar (statusBidder, faner kun for planens maaltider) maaltes samlet 1105425; samletGzipJs 1052600 -> 1052800 (maalt/1,05 rundet op, graense 1105440), dashboardGzip uaendret.
+// ORDRE 4099: Kost, Fælles (husstand) med fælles indkøbsliste trækker husstandens plan.mjs og indkoeb.mjs (pakninger) med ind; maalt 1077213, tallet haeves 1021000 -> 1026000 (maalt/1,05 rundet op).
+// ORDRE 4150: familie i Kost, Fælles (børneprofiler, fælles aftensmad med portion(), allergener og priser, kryds og budget) trækker
+// husstandens opskrifter og realisme med ind i kostchunken; maalt 1084932, tallet haeves 1026000 -> 1034000 (maalt/1,05 rundet op).
+// ORDRE 4165: fælles aftensmad erstatter eget aftensmåltid på den personlige og den fælles liste (læsning af husstandens måltider
+// i indkøbet, note på listen) og priserne samlet i husstand/priser.mjs; maalt 1085830 (+898 byte), tallet haeves 1034000 -> 1035000 (maalt/1,05 rundet op).
 const TAL = { samletGzipJs: 1052800, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
