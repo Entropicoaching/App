@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
+import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -58,7 +59,14 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
       h('p', { style: { margin: '0 0 4px', fontWeight: 600 } }, valgt.titel),
       h(MealRecipe, { key: valgt.id, meal: valgt.meal, open: true }),
       !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
-        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))))
+        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))),
+    ugensMikro(raekker))
+}
+
+// 4163 (Marc 13. dec.): ugens vitaminer og mineraler som snit pr. plandag.
+function ugensMikro(raekker) {
+  const dage = raekker.map(r => Object.values(r.celler).flat().flatMap(item => item.meal.foods ?? [])).filter(foods => foods.length)
+  return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
 }
 
 export default function UgeOverblik({ athleteId, date, client }) {

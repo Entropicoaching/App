@@ -73,7 +73,7 @@ export function KostplanAtletView(props = {}) {
     // 3959: med opskrift står ingredienserne kun i Se opskrift; kcal og protein står i linjen nedenfor.
     !harOpskrift(meal) && h('ul', null, ...meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${typeof food.grams === 'number' ? number(food.grams) : food.grams} g`))),
     h(MealRecipe, { key: 'opskrift-' + meal.id, meal }),
-    h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision, meal.id]), meal }),
+    h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision, meal.id]), meal, koen: props.koen }),
     h('p', null, macros(meal.values)),
     meal.eaten ? h('p', { role: 'status' }, 'Spist') : h('div', null,
       meal.blocked && h('div', null,
@@ -92,7 +92,7 @@ export function KostplanAtletView(props = {}) {
           'aria-label': `${meal.name}: ${food.name} (g)`, style: { ...control, width: '100%', boxSizing: 'border-box' },
           onChange: event => onGrams?.(meal.id, food.id, event.currentTarget.value) }))),
       !meal.values && h('p', { role: 'alert' }, 'Angiv gyldige gram og kendte næringsdata før du markerer måltidet som spist.'))))),
-  plannedMicronutrientsView(h, s.plannedMicronutrients),
+  plannedMicronutrientsView(h, s.plannedFoods, { koen: props.koen }),
   h(PlanAdvice, { text: s.portionGuidance })))
 }
 
@@ -117,6 +117,8 @@ function DaySession({ controller, trackerOptions }) {
   return h(KostplanAtletView, { enabled: true, snapshot: s,
     onRetry: controller.load, onEaten: controller.markEaten, onEdit: controller.toggleEdit, onGrams: controller.setGrams,
     onConfirmNotLogged: controller.confirmNotLogged,
+    // 4163: køn fra atletens egen række, kun til at vælge NNR-værdi for mænd eller kvinder.
+    koen: trackerOptions?.athlete?.sex,
     tracker: h(ExistingTracker, { athleteId: s.athleteId, date: s.date, options: trackerOptions }) })
 }
 

@@ -30,7 +30,7 @@ function Preview({ controller }) {
           `${food.name} · ${new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(food.grams)} g`))),
         h(MealRecipe, { key: 'opskrift-' + meal.id, meal }),
         h(MealFoodData, { key: JSON.stringify([s.athleteId, s.date, s.plan.id, s.plan.revision, meal.id]), meal }))),
-      plannedMicronutrientsView(h, s.plan.plannedMicronutrients),
+      plannedMicronutrientsView(h, s.plan.meals.flatMap(meal => meal.foods)),
       h(PlanAdvice, { text: s.plan.portionGuidance })))
 }
 

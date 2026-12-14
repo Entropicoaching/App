@@ -45,12 +45,12 @@ function seeded(options = {}) {
   return f
 }
 const folds = scope => all(scope, 'details').filter(n => all(n, 'summary')[0]?.textContent === title)
-const lines = fold => all(fold, 'h3').map(n => n.parentElement)
-const rows = line => {
-  const dl = all(line, 'dl')[0], dt = all(dl, 'dt'), dd = all(dl, 'dd')
-  return Object.fromEntries(dt.map((n, i) => [n.textContent, dd[i].textContent]))
-}
-const sourceFold = line => all(line, 'details')[0]
+// 4163 (Marc 13. dec.): en tabel pr. måltid (fødevare, g, kcal, protein, kulhydrat, fedt, fibre) og
+// måltidets vitaminer. Linjer slås op i Frida 5.5 via snapshot, kobling eller Fridas præcise navn.
+const tableRows = fold => all(fold, 'tbody tr').map(tr => [all(tr, 'th')[0].textContent, ...all(tr, 'td').map(n => n.textContent)])
+const micro = fold => Object.fromEntries(all(fold, 'dt').map((n, i) => [n.textContent, all(fold, 'dd')[i].textContent]))
+const sourceFold = fold => all(fold, 'details')[0]
+const fibre = (per100, grams) => (per100 * grams / 100).toLocaleString('da-DK', { maximumFractionDigits: per100 * grams / 100 < 10 ? 1 : 0 })
 const effects = f => JSON.stringify({ plan: f.plan.writes(), diary: f.calls.filter(c => c.action !== 'select'),
   rows: f.rows, writes: f.writes, bytes: [...f.values] })
 const reads = f => f.plan.calls.length + f.calls.length
@@ -72,49 +72,31 @@ function inspect(scope) {
     assert.ok(propsOf(summary).style.minHeight >= 44)
     for (const key of ['role', 'tabIndex', 'onClick', 'onKeyDown', 'aria-expanded']) assert.equal(propsOf(summary)[key], undefined)
     assert.equal(propsOf(fold).onToggle, undefined, 'No application toggle handler')
-    assert.match(fold.textContent, /Referenceværdier pr. 100 g/)
-    assert.match(fold.textContent, /ikke en måling af din portion eller en eksakt mærkevare/)
+    assert.match(fold.textContent, /Frida version 5\.5/)
+    assert.match(fold.textContent, /ikke en måling af din portion/)
     assert.equal(all(fold, 'button,input,form,a').length, 0)
   }
-  const [official, old, incomplete] = lines(mealFolds[0])
-  assert.deepEqual([official, old, incomplete].map(n => all(n, 'h3')[0].textContent), Array(3).fill(reference.name))
-  assert.match(official.textContent, /9 af 9 stoffer har kendte værdier/)
-  assert.equal(rows(official)['D-vitamin'], '0 µg', 'Official known zero')
-  const officialSource = sourceFold(official)
-  assert.ok(officialSource); assert.equal(officialSource.getAttribute('open'), null)
-  assert.ok(officialSource.textContent.includes(reference.source.citation), 'Original source tuple text retained')
-  assert.ok(officialSource.textContent.includes(reference.id))
-  assert.ok(officialSource.textContent.includes(reference.source.verification))
-  assert.match(old.textContent, new RegExp(missing))
-  assert.match(old.textContent, /0 af 9 stoffer har kendte værdier; 9 er ukendte/)
-  assert.deepEqual(Object.values(rows(old)), Array(9).fill(unknown))
-  assert.equal(sourceFold(old), undefined, 'Same name never borrows the official source')
-  assert.ok(!old.textContent.includes('Referenceværdier pr. 100 g'))
-  assert.match(incomplete.textContent, /8 af 9 stoffer har kendte værdier; 1 er ukendte/)
-  assert.equal(rows(incomplete).Jern, unknown)
-  assert.equal(rows(incomplete).Calcium, '123 mg')
-  assert.equal(rows(incomplete).B12, '0,5 µg')
-  assert.equal(rows(incomplete).Natrium, '0 mg')
-  assert.equal(rows(incomplete)['D-vitamin'], '0 µg')
-  assert.ok(incomplete.textContent.includes('Tilberedning/tilstand: ' + partial.preparation))
-  const source = sourceFold(incomplete)
+  const first = tableRows(mealFolds[0])
+  assert.deepEqual(first.map(r => r[0]), Array(3).fill(reference.name))
+  assert.equal(first[0][6], fibre(reference.nutrientsPer100g.fibreG, 150.5), 'Official Frida fibre')
+  assert.equal(first[1][2], '25', 'Legacy line keeps the plan kcal (100 kcal pr. 100 g)')
+  assert.equal(first[1][6], fibre(reference.nutrientsPer100g.fibreG, 25.25), 'Same Frida name fills the missing fibre')
+  assert.ok(!mealFolds[0].textContent.includes('†'), 'No food without Frida data')
+  assert.equal(micro(mealFolds[0])['D-vitamin'].startsWith('0 µg'), true, 'Known zero stays zero')
+  const source = sourceFold(mealFolds[0])
   assert.equal(source.getAttribute('open'), null)
   assert.equal(all(source, 'summary')[0].textContent, 'Kilde')
   assert.ok(propsOf(all(source, 'summary')[0]).style.minHeight >= 44)
-  assert.ok(!all(source, 'summary')[0].getAttribute('aria-label').includes(citation))
-  assert.equal(all(source, 'dd')[0].textContent, citation)
-  assert.equal(all(source, 'dd')[1].textContent, partial.id)
-  assert.equal(all(source, 'dd')[2].textContent, partial.source.verification)
-  assert.equal(propsOf(all(source, 'dl')[0]).style.overflowWrap, 'anywhere')
+  assert.ok(source.textContent.includes(`(Frida-id ${reference.id.slice(8)})`))
   assert.equal(all(scope, 'img,b,script').length, 0, 'Food, meal, preparation and source are literal React text')
-  assert.doesNotMatch(mealFolds.map(f => f.textContent).join(''), /RDA|%|tilskud|dosis/)
+  assert.doesNotMatch(mealFolds.map(f => f.textContent).join(''), /RDA|tilskud|dosis/)
   return mealFolds
 }
 
 test('actual normal Entropi2Kost Today/Future disclose each shown line, explicit sources, zero and unknown, with no read/write on opening', async t => {
   const f = seeded(), before = JSON.stringify(f.plan.data), ui = await mounted(t, f)
   const daily = nutrientRows(ui.today())
-  assert.deepEqual(Object.values(daily), Array(9).fill(unknown))
+  assert.equal(Object.keys(daily).length, 12)
   for (const day of [date, '2026-11-06']) {
     if (day !== date) await ui.choose(day)
     const scope = day === date ? ui.today() : ui.future(), current = inspect(scope)
@@ -136,11 +118,12 @@ test('actual normal Entropi2Kost Today/Future disclose each shown line, explicit
 
 test('actual normal route: reference values stay per100g through dirty grams, confirmed receipt, readonly future and preserved manual draft', async t => {
   const f = seeded(), ui = await mounted(t, f), original = JSON.stringify(f.plan.data)
-  const daily = nutrientRows(ui.today()), per100 = rows(lines(folds(ui.today())[0])[2])
+  const daily = nutrientRows(ui.today()), planned = tableRows(folds(ui.today())[0])
   const grams = all(ui.today(), 'input').filter(n => n.getAttribute('aria-label')?.endsWith('(g)'))
   await act(async () => { propsOf(grams[0]).onChange({ currentTarget: { value: '12,125' } }); await tick() })
-  assert.deepEqual(rows(lines(folds(ui.today())[0])[2]), per100)
-  assert.deepEqual(nutrientRows(ui.today()), daily)
+  assert.equal(tableRows(folds(ui.today())[0])[0][1], '12,1', 'The table follows the edited grams')
+  assert.deepEqual(tableRows(folds(ui.today())[0]).slice(1), planned.slice(1))
+  assert.deepEqual(nutrientRows(ui.today()), daily, 'Daily planned totals ignore edited grams')
   const field = byKey(ui.host, 'field-Måltid'); field.value = 'Ugemt ' + literal; field.dispatch('input', { target: field })
   const plan = f.plan.data[tableNames[1]][0], expectedKcal = Math.round((reference.nutrientsPer100g.energyKcal * 12.125 + 100 * 25.25 + 100 * 12.125) / 100)
   await click(ui.today(), 'Spist med rettede gram')
@@ -157,15 +140,15 @@ test('actual normal route: reference values stay per100g through dirty grams, co
   assert.equal(plan.meals[0].portions[0].grams, 150.5)
   await click(ui.host, 'Hent kostplan igen')
   assert.match(ui.today().textContent, /1 af 2 måltider spist/)
-  assert.deepEqual(rows(lines(folds(ui.today())[0])[2]), per100)
+  assert.deepEqual(tableRows(folds(ui.today())[0]).slice(1), planned.slice(1))
   assert.equal(effects(f), confirmed, 'Restoring confirmed receipt adds no writes')
 })
 
 for (const changed of ['athlete', 'date', 'client', 'OFF', 'missing-athlete']) test('actual normal route retires visible source and late prior response on ' + changed, async t => {
   const f = seeded(), ui = await mounted(t, f), other = fixture(); other.approve()
   const oldFold = folds(ui.today())[0]
-  await toggle(oldFold, true); await toggle(sourceFold(lines(oldFold)[2]), true)
-  assert.ok(ui.today().textContent.includes(citation))
+  await toggle(oldFold, true); await toggle(sourceFold(oldFold), true)
+  assert.ok(ui.today().textContent.includes(literal))
   let release, held = false
   const gate = new Promise(resolve => { release = resolve }); t.after(() => release())
   f.plan.options.before = call => call.table === tableNames[1] && call.limit !== 0 ? (held = true, gate) : undefined
@@ -180,9 +163,10 @@ for (const changed of ['athlete', 'date', 'client', 'OFF', 'missing-athlete']) t
   f.plan.options.before = undefined; await ui.render()
   const text = ui.host.textContent
   await act(async () => { release(); await pending; await tick() })
-  assert.equal(ui.host.textContent, text); assert.ok(!text.includes(citation))
+  // Ugeoverblikket (4101) viser med vilje ugens øvrige dage; dagens plan må ikke vise det gamle svar.
+  assert.equal(ui.host.textContent, text); assert.ok(!(ui.today()?.textContent ?? '').includes(literal))
   assert.ok(!all(ui.host, 'details').includes(oldFold))
-  if (changed === 'client') for (const fold of folds(ui.today())) assert.match(fold.textContent, new RegExp(missing))
+  if (changed === 'client') for (const fold of folds(ui.today())) assert.match(fold.textContent, /findes ikke i Frida/)
   if (['OFF', 'missing-athlete'].includes(changed)) assert.equal(text, '')
   assert.equal(f.writes.length + other.writes.length, 0); assert.equal(f.rows.length + other.rows.length, 0)
 })
@@ -215,7 +199,7 @@ for (const changed of ['athlete', 'date', 'client', 'unmount']) test('actual Upc
   if (changed === 'unmount') { await act(async () => root.unmount()); alive = false } else await render()
   const text = dom.host.textContent
   await act(async () => { release(); await pending; await tick() })
-  assert.equal(dom.host.textContent, text); assert.ok(!text.includes(citation))
+  assert.equal(dom.host.textContent, text); assert.ok(!text.includes(literal))
   assert.ok(!all(dom.host, 'details').includes(old))
   assert.equal(f.writes.length + other.writes.length, 0); assert.equal(f.rows.length + other.rows.length, 0)
 })
@@ -244,14 +228,16 @@ test('actual mounted KostplanAtlet fails closed on unsupported evidence and rece
     { ...partial, nutrientsPer100g: { ...partial.nutrientsPer100g, ironMg: 1e13 } }]
   for (const nutrition of bad) {
     await update(nutrition)
-    const fold = folds(dom.host)[0], line = lines(fold)[0]
-    assert.match(line.textContent, new RegExp(missing)); assert.deepEqual(Object.values(rows(line)), Array(9).fill(unknown))
-    assert.equal(sourceFold(line), undefined)
+    const fold = folds(dom.host)[0]
+    // An invalid snapshot is ignored; the line's exact Frida name gives Frida's own values.
+    assert.equal(tableRows(fold)[0][6], fibre(reference.nutrientsPer100g.fibreG, 125))
+    assert.equal(micro(fold).Jern.split(' · ')[0], (reference.nutrientsPer100g.ironMg * 1.25).toLocaleString('da-DK', { maximumFractionDigits: 1 }) + ' mg')
+    assert.ok(!fold.textContent.includes('Another food'))
     await toggle(fold, true); await toggle(fold, false)
   }
   await update({ ...partial, nutrientsPer100g: { ...partial.nutrientsPer100g, ironMg: 0.000123456789, calciumMg: 1e12 } })
-  assert.equal(rows(lines(folds(dom.host)[0])[0]).Jern, '0,000123 mg')
-  assert.equal(rows(lines(folds(dom.host)[0])[0]).Calcium, '1.000.000.000.000 mg')
+  assert.equal(micro(folds(dom.host)[0]).Jern.split(' · ')[0], '0 mg')
+  assert.equal(micro(folds(dom.host)[0]).Calcium.split(' · ')[0], '1.250.000.000.000 mg')
   assert.equal(calls, 0)
   // A confirmed shown receipt without nutrition stays unknown even when the
   // approved day had evidence. No lookup of the original plan is performed.
@@ -263,7 +249,7 @@ test('actual mounted KostplanAtlet fails closed on unsupported evidence and rece
   state = { ...receipt.snapshot(), meals: receipt.snapshot().meals.map(m => ({ ...m, foods: [food] })) }
   await act(async () => { listener(); await tick() })
   assert.match(dom.host.textContent, /1 af 1 måltid spist/)
-  assert.match(lines(folds(dom.host)[0])[0].textContent, new RegExp(missing))
+  assert.ok(!folds(dom.host)[0].textContent.includes('†'), 'Receipt line is found in Frida by its exact name')
   assert.equal(all(folds(dom.host)[0], 'button,input,form').length, 0)
   const html = renderToStaticMarkup(h(KostplanAtlet, { enabled: true, controller }))
   assert.doesNotMatch(html, /<img|<script|onerror=/)
@@ -305,7 +291,7 @@ test('original SQL approvals and athlete RLS feed the actual normal Today/Future
     await wait(() => scope('Kommende kostplan') && folds(scope('Kommende kostplan')).length)
     const mealFolds = inspect(scope('Kommende kostplan'))
     assert.deepEqual(nutrientRows(scope('Kommende kostplan')), daily)
-    assert.deepEqual(Object.values(daily), Array(9).fill(unknown))
+    assert.equal(Object.keys(daily).length, 12)
     assert.deepEqual(all(scope('Kommende kostplan'), 'button').map(n => n.textContent), ['Hent planen igen'])
     const count = f.calls.length
     for (const fold of mealFolds) {

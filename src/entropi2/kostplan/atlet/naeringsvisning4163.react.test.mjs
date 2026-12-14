@@ -1,0 +1,52 @@
+// 4163 (Marc 13. dec.): måltidets fødevaredata er en tabel med tal, og dagens og ugens vitaminer og
+// mineraler har tal og procent af NNR 2023. Plan med lokale navne uden snapshot, som skillens uger.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import MealFoodData from './MealFoodData.mjs'
+import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
+import { UgeOverblikView } from './UgeOverblik.mjs'
+
+const food = (id, name, grams, kcal100, protein100, carb100, fat100) => ({ id, name, grams, kcal100, protein100, carb100, fat100 })
+const morgen = { id: 'm1', name: 'Morgenmad', foods: [
+  food('f1', 'Æg helt', 120, 143, 13, 1, 10), food('f2', 'Rugbrød', 100, 220, 8, 40, 3), food('f3', 'Tomat', 100, 18, 1, 4, 0)] }
+const frokost = { id: 'm2', name: 'Frokost', foods: [food('f4', 'Hummus', 60, 166, 8, 14, 10), food('f5', 'Rugbrød', 100, 220, 8, 40, 3)] }
+const tekst = html => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+
+test('måltidets fødevaredata: gram, kcal, protein, kulhydrat, fedt og fibre pr. ingrediens og i alt', () => {
+  const t = tekst(renderToStaticMarkup(h(MealFoodData, { meal: morgen })))
+  assert.match(t, /Fødevare\|g\|kcal\|Prot\.\|Kulh\.\|Fedt\|Fibre/)
+  assert.match(t, /Æg helt\|120\|172\|16\|1,2\|12\|0\|/)
+  assert.match(t, /Rugbrød\|100\|220\|8\|40\|3\|8,5\|/)
+  assert.match(t, /I alt\|320\|410\|25\|45\|15\|9,9\|/)
+  assert.match(t, /D-vitamin\|2,6 µg · 26 % af dagens anbefaling/)
+  assert.doesNotMatch(t, /Ukendt – mangler data|ukendt/i)
+  assert.match(t, /Frida version 5\.5/)
+})
+
+test('en fødevare uden Frida-række nævnes ved navn, resten regnes', () => {
+  const t = tekst(renderToStaticMarkup(h(MealFoodData, { meal: frokost })))
+  assert.match(t, /Hummus findes ikke i Frida/)
+  assert.match(t, /Jern\|1,6 mg/)
+})
+
+test('dagens vitaminer: tal, anbefaling, procent og lav markering', () => {
+  const html = renderToStaticMarkup(plannedMicronutrientsView(h, [...morgen.foods, ...frokost.foods], { koen: 'f' }))
+  const t = tekst(html)
+  assert.match(t, /Vitaminer og mineraler i dag/)
+  assert.match(t, /Jern ▼ lavt\|5,5 mg\|15 mg\|37 %/)
+  assert.match(t, /A-vitamin ▼ lavt\|403 µg RE\|700 µg RE\|58 %/)
+  assert.ok((html.match(/data-lav/g) ?? []).length >= 3)
+  assert.match(t, /Mangler data i Frida: Hummus \(alle stoffer\)/)
+  assert.match(t, /nord2023-003/)
+  assert.doesNotMatch(t, /Køn er ikke oplyst/)
+})
+
+test('ugens vitaminer i ugeoverblikket er et snit pr. plandag', () => {
+  const raekker = ['2026-12-14', '2026-12-15'].map(date => ({ date, celler: { morgen: [{ meal: morgen, navn: 'Æg' }], frokost: [], aften: [], mellem: [] } }))
+  const t = tekst(renderToStaticMarkup(h(UgeOverblikView, { raekker, today: '2026-12-14', bred: true })))
+  assert.match(t, /Ugens vitaminer og mineraler/)
+  assert.match(t, /Snit pr\. dag af planens 2 dage/)
+  assert.match(t, /D-vitamin ▼ lavt\|2,6 µg\|10 µg\|26 %/)
+})
