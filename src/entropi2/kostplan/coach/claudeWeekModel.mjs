@@ -9,6 +9,8 @@ import { friFraBasis, friProcent, medFriPct, FRI_NIVEAUER } from '../friPulje.mj
 
 const PLANS = 'kostplan_v1_plans', VERSIONS = 'kostplan_v1_versions', APPROVALS = 'kostplan_v1_approvals', SEEN = 'kostplan_v1_seen'
 export const MAKS_AFVIGELSE_PROCENT = 10
+// Begrundelsen, planAdapter.activate skriver på en dag, coachen har rettet i hånden.
+export const MANUEL_BEGRUNDELSE = 'Coachen har gennemgået og aktiveret den lokale dagsplan.'
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 export const plusDage = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const fail = () => { throw Error('Ugen fra Claude kunne ikke læses.') }
@@ -97,7 +99,11 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
     // Et nyere forslag (skrevet efter rettelsen) kan stadig sendes. Ukendt tid regnes som før rettelsen.
     const draft = candidates[0] && !candidates[0].sent ? candidates[0] : null
     const manual = draft ? perPlan.filter(x => x.batch !== w.batch && x.plan.valid_from === date && x.sent
-      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null : null
+      && !(x.sentAt <= draft.createdAt)).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0] ?? null
+      // 4198: en sendt dag, coachen har rettet bagefter, viser rettelsen (den seneste godkendelse er den, atleten ser).
+      : candidates[0] ? perPlan.filter(x => x.batch !== w.batch && x.plan.valid_from === date && x.sent
+        && x.latest.rationale === MANUEL_BEGRUNDELSE && x.sentAt > candidates[0].sentAt)
+        .sort((a, b) => b.sentAt - a.sentAt)[0] ?? null : null
     return { draft, manual, chosen: manual ?? candidates[0] }
   }
   // 3474: en rettet dag er hos atleten og gør ikke ugen usendt.
@@ -117,17 +123,21 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
   const days = dates.map(date => {
     const { manual, chosen } = pick(chosenWeek, date)
     if (!chosen) return { date, label: dagNavn(date), state: 'mangler', meals: [], mealCount: 0, kcal: null, protein: null }
-    let meals = [], summary = null, unreadable = false
+    let meals = [], summary = null, unreadable = false, foods = []
     try {
       const snapshot = createPlanSnapshot(chosen.latest)
       meals = snapshot.meals.map(meal => ({ name: meal.name,
         portions: meal.portions.map(p => ({ name: p.food.name, grams: p.grams, foodId: p.food.id })) }))
+      // 4198: de gemte fødevarer (næring pr. 100 g), så "Ret denne dag" regner ud fra dagens egne tal.
+      foods = snapshot.meals.map(meal => meal.portions.map(p => p.food))
       if (meals.length) summary = summarizePlanSnapshot(snapshot).nutrients
     } catch { meals = []; summary = null; unreadable = true }
     return { date, label: dagNavn(date), planId: chosen.plan.id, versionId: chosen.latest.id,
       versionNo: chosen.latest.version_no, rationale: manual ? null : chosen.latest.rationale ?? null, manual: Boolean(manual),
       state: chosen.sent ? 'sendt' : unreadable ? 'ulaeselig' : chosen.everSent ? 'aendret' : 'udkast', sentOn: chosen.sentOn, unreadable,
       meals, mealCount: meals.length,
+      // 4198: "Ret denne dag" gemmer dagen med samme mål, intensitet og portionsråd som den viste version.
+      foods, goal: chosen.latest.goal ?? null, intensity: chosen.latest.intensity ?? null, portionGuidance: chosen.latest.portion_guidance ?? null,
       seenOn: chosen.sent && Array.isArray(seen) ? seen.filter(r => r.version_id === chosen.latest.id).map(r => sendtDag(r.seen_at)).filter(Boolean).sort().at(-1) ?? null : null,
       friPct: friFraBasis(chosen.latest.calculation_basis),
       kcal: summary?.energyKcal?.value ?? null, protein: summary?.proteinG?.value ?? null }

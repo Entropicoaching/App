@@ -102,30 +102,19 @@ function ScopedPortalPlan(props) {
   const [retOpen, setRetOpen] = React.useState(false)
   const [referenceRequested, setReferenceRequested] = React.useState(false)
   const [extendedRequested, setExtendedRequested] = React.useState(false)
-  const [prefill, setPrefill] = React.useState(null)
-  const retRef = React.useRef(null)
   // The catalogue choice is made before any editor/controller is constructed.
   // A retained launch callback cannot replace an already opened session.
   const chosen = React.useRef(false)
   const current = React.useRef(true)
   const disclosure = React.useRef(null)
   const [refresh, setRefresh] = React.useState(0)
-  // 3473: editorens seneste tilstand, saa "Ret denne dag" ikke genopbygger editoren midt i gem/aktivering eller over ugemte rettelser.
-  const editorState = React.useRef(null)
   const [date, setDate] = React.useState(props.date)
   // The disclosure needs no effect before interaction. A host ref retires launch
   // callbacks synchronously at detachment, including StrictMode ref replays.
   // U10b: with the host's own client, Claude's week comes first and the manual
   // builder (and its local four-day overview) moves behind "Ret".
-  const week = props.weekClient && h(ClaudeWeek, { client: props.weekClient, athlete: props.athlete, today: props.date,
-    onRetDag: dag => {
-      if (!current.current) return
-      if (!retDagTilladt(editorState.current, globalThis.confirm)) return
-      setPrefill({ date: dag.date, rows: dagTilRaekker(dag) })
-      setDate(dag.date); setRetOpen(true); retRef.current?.setAttribute('open', '')
-      if (!chosen.current) { chosen.current = true; setReferenceRequested(true) }
-      setExpanded(true); setOpened(true)
-    } })
+  // 4198: "Ret denne dag" retter dagen i selve ugen (ClaudeWeek); editoren her er kun til at bygge en dag fra bunden.
+  const week = props.weekClient && h(ClaudeWeek, { client: props.weekClient, athlete: props.athlete, today: props.date })
   const builder = [
     opened && React.createElement(PlanDayOverview, { enabled: true, coachId: props.coachId, athleteId: props.athlete.id,
       today: props.date, selectedDate: date, onContinue: () => {
@@ -157,15 +146,15 @@ function ScopedPortalPlan(props) {
     } },
     h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Kostplan'),
     h('style', { dangerouslySetInnerHTML: { __html: formCss } }),
-    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, stateRef: editorState, prefillRows: prefill?.date === date ? prefill.rows : null, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
-      key: JSON.stringify([date, prefill?.date === date ? prefill.rows : null, props.athlete.age, props.athlete.bodyweight, props.athlete.goal,
+    opened && h(extendedRequested ? ExtendedReferencePlanEditor : referenceRequested ? ReferencePlanEditor : PlanEditor, { ...props, active: expanded, date, today: props.date, onDate: setDate, onActivated: () => setRefresh(value => value + 1),
+      key: JSON.stringify([date, props.athlete.age, props.athlete.bodyweight, props.athlete.goal,
         profileCalculation(props.athlete, date)]) }))]
   const status = [
     date !== props.date && h('p', null, `Koststatus og registrering nedenfor gælder ${props.date}, ikke den valgte plandato.`),
     h(ActiveReport, { ...props, enabled: true, refresh, draftVisible: opened && expanded && (!week || retOpen), foldReport: Boolean(week) })]
   return React.createElement('div', { ref: node => { current.current = node !== null } },
     ...(week ? [...status, week, h(UgeOverblik, { key: 'uge-overblik', athleteId: props.athlete.id, date: props.date, client: props.weekClient }), h(UgeOpskrifter, { client: props.weekClient, athlete: props.athlete, today: props.date, mealLogs: props.nutritionRead?.state === 'ready' && props.nutritionRead.complete === true && props.nutritionRead.athleteId === props.athlete.id
-        ? props.nutritionRead.mealLogs?.filter(row => row?.athlete_id === props.athlete.id) : undefined }), h('details', { 'data-ret': true, ref: retRef, style: { marginTop: 16, textAlign: 'left' }, onToggle: event => setRetOpen(event.currentTarget.open) },
+        ? props.nutritionRead.mealLogs?.filter(row => row?.athlete_id === props.athlete.id) : undefined }), h('details', { 'data-ret': true, style: { marginTop: 16, textAlign: 'left' }, onToggle: event => setRetOpen(event.currentTarget.open) },
       h('summary', { style: { minHeight: 44, padding: '12px 0', cursor: 'pointer' } }, 'Ret'), ...builder)]
       : [...status, ...builder]))
 }
