@@ -57,7 +57,8 @@ test('3409: første insert svarer efter 30 s, Prøv igen sendes, den sene række
   const ids = r.f.calls.filter(c => c.action === 'insert').map(c => c.id)
   assert.equal(ids.length, 2); assert.equal(ids[0], ids[1], 'samme id i begge forsøg')
   assert.match(r.card().textContent, /Havregrød med skyr gemt\./)
-  assert.match(r.card().textContent, /I dag 520 af .* kcal · 35 af .* g protein/)
+  // 4176: hovedlinjen er bidder (spans); prøve-DOM'en sætter mellemrum mellem børn, browserens tekst er uændret.
+  assert.match(r.card().textContent, /I dag 520 af .* kcal\s+·\s+35 af .* g protein/)
 })
 
 test('3409: første insert lander, men svaret når aldrig frem; Prøv igen godtager rækken og laver ingen ny', async t => {
@@ -75,7 +76,7 @@ test('3409: første insert lander, men svaret når aldrig frem; Prøv igen godta
   await act(async () => { propsOf(button(r.card(), 'Prøv igen')).onClick(); await r.settle(16) })
   assert.equal(r.today().length, 1, 'ingen ekstra række')
   assert.match(r.card().textContent, /Rugbrød med æg gemt\./)
-  assert.match(r.card().textContent, /I dag 610 af .* kcal · 34 af .* g protein/)
+  assert.match(r.card().textContent, /I dag 610 af .* kcal\s+·\s+34 af .* g protein/)
 })
 
 // 3377 fund 6: mens tallet står som ventende, og kostloggen allerede har rækken, må dagens tal ikke tælle den to gange.

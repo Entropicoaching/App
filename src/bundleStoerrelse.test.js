@@ -93,7 +93,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4168: opvarmning som blok i atletens Program-fane (ProgramTab.jsx og to linjer i opvarmningBlok.mjs) maaltes samlet 1086785; samletGzipJs haeves 1035000 -> 1035100 (maalt/1,05 rundet op).
 // ORDRE 4174: samlegren n (m plus 4168, 4171, 4169) maaltes samlet 1105216 og dashboardGzip 170912; samletGzipJs 1053000 -> 1052600 (maalt/1,05 rundet op, graense 1105230).
 // ORDRE 4175: samlegren o (n plus 4173, kostRetGram) maaltes samlet 1105260 (+44 over n); samletGzipJs 1052600 -> 1052700 (maalt/1,05 rundet op, graense 1105335).
-const TAL = { samletGzipJs: 1052700, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4176: n plus 4173 (1105260) og Kost i dag laesbar (statusBidder, faner kun for planens maaltider) maaltes samlet 1105425; samletGzipJs 1052600 -> 1052800 (maalt/1,05 rundet op, graense 1105440), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1052800, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

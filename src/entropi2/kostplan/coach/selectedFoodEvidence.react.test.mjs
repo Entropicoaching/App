@@ -101,7 +101,7 @@ test('normal Coach host keeps legacy unknown; explicit Frida exposes known zero 
         assert.match(shown.textContent, /9 af 9 stoffer har kendte værdier/)
         assert.ok(shown.textContent.includes(FRIDA_FOODS.find(f => f.id === selected).source.citation))
       } else {
-        assert.deepEqual(Object.values(rows(shown)), Array(9).fill('Ukendt – mangler data'))
+        assert.deepEqual(Object.values(rows(shown)), Array(9).fill('Ukendt, mangler data'))
         assert.match(shown.textContent, /0 af 9 stoffer har kendte værdier; 9 er ukendte/)
       }
       const before = storage.calls.length
@@ -131,7 +131,7 @@ test('real StrictMode editor: exact IDs distinguish equal names; native disclosu
     await edit(ui, 'draft-food-0-0', raw.id)
     const shown = panel(ui); inspect(ui, shown)
     assert.equal(rows(shown).Calcium, '126 mg'); assert.equal(rows(shown).Natrium, '0 mg')
-    assert.equal(rows(shown).Jern, 'Ukendt – mangler data')
+    assert.equal(rows(shown).Jern, 'Ukendt, mangler data')
     assert.match(shown.textContent, /2 af 9 stoffer har kendte værdier; 7 er ukendte/)
     const source = shown.querySelectorAll('dl')[1]
     assert.deepEqual(source.querySelectorAll('dd').map(n => n.textContent), [citation, raw.id, raw.source.verification])
@@ -145,7 +145,7 @@ test('real StrictMode editor: exact IDs distinguish equal names; native disclosu
     assert.ok(next.textContent.includes('kogt ' + literal))
     assert.ok(next.textContent.includes(cooked.source.citation))
     assert.ok(!next.textContent.includes(citation)); assert.equal(rows(next).Jern, '3,25 mg')
-    assert.equal(rows(next).Calcium, 'Ukendt – mangler data')
+    assert.equal(rows(next).Calcium, 'Ukendt, mangler data')
     await ui.click('Ryd søgning for fødevare 1 i måltid 1'); assert.deepEqual(choices(ui), original)
     await edit(ui, 'draft-food-0-0', 'evidence-missing-19')
     const missing = panel(ui)
@@ -178,7 +178,7 @@ test('malformed/foreign/removed evidence fails closed in the actual mounted edit
       await ui.render({ ...inputProps(c), snapshot: { ...original, foods: [{ ...valid, nutrition }, original.foods[1]] } })
       const shown = panel(ui)
       assert.match(shown.textContent, /Næringsgrundlag ikke dokumenteret/)
-      assert.deepEqual(Object.values(rows(shown)), Array(9).fill('Ukendt – mangler data'))
+      assert.deepEqual(Object.values(rows(shown)), Array(9).fill('Ukendt, mangler data'))
       assert.equal(shown.querySelectorAll('dl').length, 1)
       assert.ok(!shown.textContent.includes(citation))
     }

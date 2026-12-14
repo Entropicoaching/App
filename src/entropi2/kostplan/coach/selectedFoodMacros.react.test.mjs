@@ -17,7 +17,7 @@ const boundary = registerHooks({ resolve(specifier, context, next) {
 } })
 test.after(() => boundary.deregister())
 const title = 'Energi og makroer pr. 100 g'
-const unknown = 'Ukendt – mangler data'
+const unknown = 'Ukendt, mangler data'
 const props = { enabled: true, today: '2026-11-08',
   athlete: { id: 'macro-athlete-83', age: 29, bodyweight: 81, goal: 'maintain' },
   session: { user: { id: 'macro-coach-83' } } }

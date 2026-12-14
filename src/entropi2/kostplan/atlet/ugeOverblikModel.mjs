@@ -64,9 +64,16 @@ export function bygUge(dage) {
 
 export const harMaaltider = raekker => raekker.some(r => Object.values(r.celler).some(list => list.length))
 
+// 4176 (4173 punkt 5): kun de måltidstyper, planen har i ugen, får fane og kolonne.
+export const typerI = raekker => TYPER.filter(t => raekker.some(r => r.celler[t.id]?.length))
+
 // Aftensmad er valgt fra start, når klokken er over 14.
-export function startFane(hour) {
-  return hour >= 14 ? 'aften' : hour >= 10 ? 'frokost' : 'morgen'
+// 4176: har planen ikke den type, vælges den nærmeste tidligere type, planen har; ellers den første.
+export function startFane(hour, ids) {
+  const fane = hour >= 14 ? 'aften' : hour >= 10 ? 'frokost' : 'morgen'
+  if (!ids?.length || ids.includes(fane)) return fane
+  const raekkefoelge = ['morgen', 'frokost', 'aften']
+  return raekkefoelge.slice(0, raekkefoelge.indexOf(fane) + 1).reverse().find(id => ids.includes(id)) ?? ids[0]
 }
 
 // Læser ugens dage. En dag uden plan eller med læsefejl er tom; fejler alle dage, er hele ugen tom.

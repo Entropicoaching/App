@@ -5,7 +5,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { koeTael, statusLinje, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -392,7 +392,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
-    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } }, statusLinje(log, pending, koe)),
+    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } },
+      // 4176: tal og enhed brydes aldrig; kun mellem bidderne.
+      ...statusBidder(statusLinje(log, pending, koe)).map((del, i) => i % 2 ? del : h('span', { key: i, 'data-tal-bid': '', style: { whiteSpace: 'nowrap' } }, del))),
     // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
     ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
     manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
