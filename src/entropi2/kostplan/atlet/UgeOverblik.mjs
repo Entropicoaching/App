@@ -2,6 +2,7 @@ import * as React from 'react'
 import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
+import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState } = React
@@ -28,7 +29,7 @@ function useBred() {
 // og vokser, så der rulles igen et par gange det første par sekunder (rulTilUgenSnart, uafhængigt af gentegning).
 const rulFrem = () => rulTilUgen()
 
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem }) {
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const sektion = useRef(null)
@@ -66,10 +67,17 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
       h('p', { style: { margin: '0 0 4px', fontWeight: 600 } }, valgt.titel),
       h(MealRecipe, { key: valgt.id, meal: valgt.meal, open: true }),
       !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
-        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))))
+        ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`)))),
+    ugensMikro(raekker, koen))
 }
 
-export default function UgeOverblik({ athleteId, date, client }) {
+// 4163 (Marc 13. dec.): ugens vitaminer og mineraler som snit pr. plandag.
+function ugensMikro(raekker, koen) {
+  const dage = raekker.map(r => Object.values(r.celler).flat().flatMap(item => item.meal.foods ?? [])).filter(foods => foods.length)
+  return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, koen, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
+}
+
+export default function UgeOverblik({ athleteId, date, client, koen }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
   useEffect(() => {
@@ -81,5 +89,5 @@ export default function UgeOverblik({ athleteId, date, client }) {
   }, [athleteId, date, client])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours() })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen })
 }

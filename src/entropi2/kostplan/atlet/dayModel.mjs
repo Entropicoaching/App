@@ -192,6 +192,8 @@ export function createAthleteDay(options = {}) {
       ...(plan?.friPct ? { friPct: plan.friPct, friKcal: plan.friKcal, dagKcal: plan.dagKcal } : {}),
       portionGuidance: plan?.portionGuidance ?? null,
       ...(plan?.plannedMicronutrients ? { plannedMicronutrients: plan.plannedMicronutrients } : {}),
+      // 4163: planens fødevarer med planlagte gram (ikke rettede) til dagens vitaminer og mineraler.
+      ...(plan?.meals.length ? { plannedFoods: plan.meals.flatMap(meal => meal.foods) } : {}),
       targets: { ...(plan?.targets || {}) }, remaining, loggedCount: data?.logs.length || 0,
       eatenCount: meals.filter(meal => meal.eaten).length,
       canRelease: typeof releaseMeal === 'function',

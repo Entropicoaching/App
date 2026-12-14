@@ -32,11 +32,11 @@ export function seeded(kind = 'complete', options = {}) {
   f.plan.data[tableNames[2]].push({ ...f.plan.data[tableNames[2]][0], version_id: future.id })
   return f
 }
-export const nutrientFold = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent === 'Mineraler og vitaminer')
+// 4163: dagens fold hedder "Vitaminer og mineraler i dag" og er en tabel (stof, mængde, anbefalet, %).
+export const nutrientFold = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent.startsWith('Vitaminer og mineraler i dag'))
 export const nutrientRows = host => {
   const fold = nutrientFold(host); assert.ok(fold, 'Mounted nutrient disclosure')
-  const labels = all(fold, 'dt'), amounts = all(fold, 'dd')
-  return Object.fromEntries(labels.map((n, i) => [n.textContent, amounts[i].textContent]))
+  return Object.fromEntries(all(fold, 'tbody tr').map(tr => [all(tr, 'th')[0].textContent.replace(' ▼ lavt', ''), all(tr, 'td')[0].textContent]))
 }
 export async function mounted(t, f, overrides = {}) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(date + 'T12:00:00+01:00') })

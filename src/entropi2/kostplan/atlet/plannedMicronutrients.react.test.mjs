@@ -6,12 +6,21 @@ import { byKey, hostFixture, button } from '../../nutrition/diaryTemplate.fixtur
 import { createRoot } from 'react-dom/client'
 import UpcomingPlan from './UpcomingPlan.mjs'
 
+// 4163 (Marc 13. dec.): tolv stoffer med tal og procent af NNR 2023. Et stof uden tal for en fødevare
+// viser summen af resten og nævner fødevaren; kun når ingen fødevare har tallet, står der ukendt.
+// Syntetiske fødevarer findes ikke i Frida, så C, A, jod og selen er ukendte her (snapshot har dem ikke).
 const labels = { ironMg: 'Jern', calciumMg: 'Calcium', magnesiumMg: 'Magnesium', zincMg: 'Zink', potassiumMg: 'Kalium',
-  sodiumMg: 'Natrium', vitaminDUg: 'D-vitamin', vitaminB12Ug: 'B12', folateUg: 'Folat' }
-const complete = { Jern: '3,51 mg', Calcium: '176 mg', Magnesium: '52,7 mg', Zink: '1,76 mg', Kalium: '352 mg',
-  Natrium: '87,9 mg', 'D-vitamin': '0 µg', B12: '0,879 µg', Folat: '35,2 µg' }
-const unknown = 'Ukendt – mangler data'
-const unknownRows = Object.fromEntries(Object.keys(complete).map(label => [label, unknown]))
+  vitaminDUg: 'D-vitamin', vitaminB12Ug: 'B12-vitamin', folateUg: 'Folat' }
+const units = { ironMg: 'mg', calciumMg: 'mg', magnesiumMg: 'mg', zincMg: 'mg', potassiumMg: 'mg', vitaminDUg: 'µg', vitaminB12Ug: 'µg', folateUg: 'µg' }
+const vis = (value, unit) => `${value.toLocaleString('da-DK', { maximumFractionDigits: value < 10 ? 1 : 0 })} ${unit}`
+const unknown = 'ukendt'
+const order = ['D-vitamin', 'B12-vitamin', 'Folat', 'C-vitamin', 'A-vitamin', 'Jern', 'Calcium', 'Magnesium', 'Zink', 'Kalium', 'Jod', 'Selen']
+const rowsOf = (grams, override = {}) => Object.fromEntries(order.map(label => {
+  const key = Object.keys(labels).find(k => labels[k] === label)
+  return [label, key in override ? override[key] : key ? vis(micros[key] * grams / 100, units[key]) : unknown]
+}))
+const complete = rowsOf(150.5 + 25.25)
+const unknownRows = Object.fromEntries(order.map(label => [label, unknown]))
 const click = async (host, label) => {
   const node = button(host, label); assert.ok(node, label)
   await act(async () => { await propsOf(node).onClick(); await tick() })
@@ -28,14 +37,16 @@ for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual moun
     const fold = nutrientFold(scope); assert.ok(fold)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(all(fold, 'summary')[0]).style.minHeight >= 44)
-    assert.match(fold.textContent, /Planlagte fødevarer i den godkendte planversion/)
-    assert.match(fold.textContent, /ikke spist indtag eller dokumenteret dækning/)
+    assert.match(fold.textContent, /Planlagte mængder for dagen, sammenlignet med de nordiske anbefalinger/)
     assert.match(fold.textContent, /Rettede gram og spist-markeringer ændrer ikke/)
-    const expected = kind === 'missing' ? unknownRows : kind === 'partial' ? { ...complete, Jern: unknown }
-      : kind === 'zero' ? Object.fromEntries(Object.keys(complete).map(key => [key, '0 ' + (['D-vitamin', 'B12', 'Folat'].includes(key) ? 'µg' : 'mg')])) : complete
+    const expected = kind === 'missing' ? unknownRows
+      : kind === 'partial' ? { ...complete, Jern: 'mindst ' + vis(micros.ironMg * 150.5 / 100, 'mg') }
+      : kind === 'zero' ? rowsOf(0) : complete
     assert.deepEqual(nutrientRows(scope), expected)
-    assert.match(fold.textContent, kind === 'missing' ? /Ingen mineral- eller vitaminsummer/ : kind === 'partial' ? /Kendte summer for 8 af 9 stoffer/ : /Kendte summer for 9 af 9 stoffer/)
-    assert.doesNotMatch(fold.textContent, /RDA|%|tilskud|dosis/)
+    assert.match(fold.textContent, kind === 'missing' ? /Mangler data i Frida: Syntetisk mad \(alle stoffer\); Syntetisk mad 2 \(alle stoffer\)/
+      : kind === 'partial' ? /Syntetisk mad 2 \(C-vitamin, A-vitamin, Jern, Jod, Selen\)/ : /Syntetisk mad \(C-vitamin, A-vitamin, Jod, Selen\)/)
+    assert.match(fold.textContent, /nord2023-003/)
+    assert.doesNotMatch(fold.textContent, /RDA|tilskud|dosis/)
     assert.match(scope.textContent, /Væske og timing.*<b>Coachens ord<\/b>/s)
     assert.equal(all(scope, 'b').length, 0)
     const count = f.plan.calls.length, logs = f.calls.length, effects = sideEffects(f)
@@ -52,9 +63,9 @@ for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual moun
   assert.deepEqual(sideEffects(f), { plan: 0, storage: 0, diary: 0, rows: 0 })
 })
 
-test('actual mounted Today and Future: each single unknown nutrient suppresses its whole total, including a formerly complete zero', async t => {
+test('actual mounted Today and Future: a single unknown nutrient keeps the known sum and names the food', async t => {
   const f = seeded(), ui = await mounted(t, f)
-  for (const key of Object.keys(micros)) {
+  for (const key of Object.keys(labels)) {
     for (const index of [0, 1]) {
       const v = structuredClone(f.plan.data[tableNames[1]][index])
       Object.assign(v.meals[1].portions[0].food.nutrientsPer100g, micros)
@@ -62,11 +73,11 @@ test('actual mounted Today and Future: each single unknown nutrient suppresses i
       f.plan.data[tableNames[1]][index] = freeze(v)
     }
     await ui.choose(date); await click(ui.host, 'Hent kostplan igen')
-    assert.equal(nutrientRows(ui.today())[labels[key]], unknown, key)
-    assert.deepEqual(nutrientRows(ui.today()), { ...complete, [labels[key]]: unknown })
+    const known = { ...complete, [labels[key]]: 'mindst ' + vis(micros[key] * 150.5 / 100, units[key]) }
+    assert.deepEqual(nutrientRows(ui.today()), known, key)
+    assert.match(nutrientFold(ui.today()).textContent, new RegExp(`Syntetisk mad 2 \\([^)]*${labels[key]}`))
     await ui.choose('2026-11-06')
-    assert.equal(nutrientRows(ui.future())[labels[key]], unknown, key)
-    assert.deepEqual(nutrientRows(ui.future()), { ...complete, [labels[key]]: unknown })
+    assert.deepEqual(nutrientRows(ui.future()), known, key)
   }
   assert.deepEqual(sideEffects(f), { plan: 0, storage: 0, diary: 0, rows: 0 })
 })
@@ -156,6 +167,7 @@ test('actual Future reload replaces version nutrients and clears evidence for em
   f.plan.data[tableNames[1]].push(freeze(v))
   f.plan.data[tableNames[2]].push({ ...f.plan.data[tableNames[2]][0], version_id: v.id, approved_at: date + 'T12:00:01Z' })
   await click(ui.future(), 'Hent planen igen'); assert.equal(nutrientRows(ui.future()).Jern, '0 mg')
+  assert.match(nutrientFold(ui.future()).textContent, /Jern ▼ lavt/)
   for (const kind of ['unavailable', 'read-error', 'empty']) {
     // A partial schema stays 'unavailable'; a missing plans table is an empty day.
     if (kind === 'unavailable') f.plan.options.missing = tableNames[1]

@@ -5,8 +5,9 @@ import { tableNames } from '../coach/activation.fixture.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { readAthletePlan } from './dayModel.mjs'
 
-const labels = ['Jern', 'Calcium', 'Magnesium', 'Zink', 'Kalium', 'Natrium', 'D-vitamin', 'B12', 'Folat']
-const unknown = 'Ukendt – mangler data'
+// 4163 (Marc 13. dec.): tolv stoffer; ukendt kun når ingen fødevare har tallet, og fødevaren nævnes.
+const labels = ['D-vitamin', 'B12-vitamin', 'Folat', 'C-vitamin', 'A-vitamin', 'Jern', 'Calcium', 'Magnesium', 'Zink', 'Kalium', 'Jod', 'Selen']
+const unknown = 'ukendt'
 
 for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead: actual StrictMode Today/Future names every supported nutrient for ' + kind, async t => {
   const f = seeded(kind === 'partial' ? 'partial' : 'complete')
@@ -23,27 +24,22 @@ for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead
     if (selected !== date) await ui.choose(selected)
     const scope = selected === date ? ui.today() : ui.future(), fold = nutrientFold(scope)
     const rows = nutrientRows(scope)
-    // This assertion reproduces the pinned omission before the view-only fix.
-    assert.equal(rows.Jern, unknown, 'Jern must be named honestly rather than omitted or shown as zero')
     assert.deepEqual(Object.keys(rows), labels)
-    const dl = all(fold, 'dl'); assert.equal(dl.length, 1)
-    assert.deepEqual(all(dl[0], 'dt,dd').map(n => n.tagName.toLowerCase()), labels.flatMap(() => ['dt', 'dd']))
+    assert.equal(all(fold, 'tbody tr').length, labels.length)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(all(fold, 'summary')[0]).style.minHeight >= 44)
-    assert.match(fold.textContent, /ikke spist indtag eller dokumenteret dækning/)
-    assert.doesNotMatch(fold.textContent, /RDA|%|tilskud|dosis|mangler data for \d+ fødevarer/)
+    assert.match(fold.textContent, /Planlagte mængder for dagen/)
+    assert.doesNotMatch(fold.textContent, /RDA|tilskud|dosis/)
     const plan = await createPlanAdapter({ enabled: true, athleteId, date: selected, client: f.client }).loadActive()
     const known = readAthletePlan(plan, athleteId, selected).plannedMicronutrients ?? []
     assert.equal(known.length, kind === 'partial' ? 8 : 0, 'Known-only model does not gain placeholder rows')
-    assert.ok(known.every(row => row.nutrient !== 'ironMg'))
     if (kind === 'partial') {
-      assert.equal(rows.Calcium, '176 mg'); assert.equal(rows['D-vitamin'], '0 µg'); assert.equal(rows.B12, '0,879 µg')
-      assert.equal(Object.values(rows).filter(v => v === unknown).length, 1)
-      assert.match(fold.textContent, /Kendte summer for 8 af 9 stoffer/)
+      assert.equal(rows.Jern, 'mindst 3 mg', 'Jern er summen af den fødevare, der har tallet')
+      assert.equal(rows.Calcium, '176 mg'); assert.equal(rows['D-vitamin'], '0 µg'); assert.equal(rows['B12-vitamin'], '0,9 µg')
+      assert.match(fold.textContent, /Syntetisk mad 2 \([^)]*Jern/)
     } else {
       assert.deepEqual(rows, Object.fromEntries(labels.map(label => [label, unknown])))
-      for (const dd of all(fold, 'dd')) assert.doesNotMatch(dd.textContent, /\d|mg|µg/)
-      assert.match(fold.textContent, /Ingen mineral- eller vitaminsummer/)
+      assert.match(fold.textContent, /Syntetisk mad \(alle stoffer\)/)
     }
   }
   assert.equal(JSON.stringify(f.plan.data), original)

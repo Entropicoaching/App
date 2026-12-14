@@ -11,10 +11,12 @@ import { mounted, nutrientRows } from './plannedMicronutrients.fixture.mjs'
 import { tableNames } from '../coach/activation.fixture.mjs'
 import { createFood } from '../foedevarer/index.mjs'
 import { supportedPlanSnapshot } from '../sqlSnapshot.mjs'
+import { createPlanAdapter } from '../planAdapter.mjs'
 import { all, propsOf, tick, button, byKey, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 
-const heading = 'Energi og makroer pr. 100 g'
-const unknown = 'Ukendt – mangler data'
+// 4163 (Marc 13. dec.): "Fødevaredata for dette måltid" er en tabel med måltidets portion pr. linje
+// (gram, kcal, protein, kulhydrat, fedt, fibre) og i alt. Makroerne er planens egne tal pr. 100 g
+// ganget med linjens gram; ugyldige tal vises som "?" og udledes aldrig af andre felter.
 const literal = '<img src=x onerror="synthetic()">&<b>ordret</b>'
 const name = 'Samme syntetiske navn ' + literal
 const food = (id, nutrients, citation = 'Syntetisk kilde ' + id) => createFood({
@@ -22,24 +24,18 @@ const food = (id, nutrients, citation = 'Syntetisk kilde ' + id) => createFood({
   source: { citation, verification: 'Syntetisk, ikke verificeret ' + id },
   nutrientsPer100g: nutrients,
 })
-// Deliberately inconsistent with 4/4/9: energy must come from its own field.
 const first = food('macro-A', { energyKcal: 73.125, proteinG: 0, carbohydrateG: 12.375, fatG: 0.03125, ironMg: 0 },
   'Kilde A ' + literal + ' meget-lang-kilde/'.repeat(110))
 const second = food('macro-B', { energyKcal: 999, proteinG: 8.7654, carbohydrateG: 0, fatG: 2.5, calciumMg: 4 })
 const legacy = food('macro-legacy', { energyKcal: 115, proteinG: 9, carbohydrateG: 17, fatG: 3 })
-const expectedA = { Energi: '73,1 kcal', Protein: '0 g', Kulhydrat: '12,4 g', Fedt: '0,0313 g' }
-const expectedB = { Energi: '999 kcal', Protein: '8,77 g', Kulhydrat: '0 g', Fedt: '2,5 g' }
+const exactLegacy = food('macro-legacy-exact', { energyKcal: 88.875, proteinG: 3.125, carbohydrateG: 4.375, fatG: 5.625 })
+const vis = v => v.toLocaleString('da-DK', { maximumFractionDigits: v < 10 ? 1 : 0 })
+// [gram, kcal, protein, kulhydrat, fedt, fibre]; syntetiske navne findes ikke i Frida, så fibre er "?".
+const portion = (f, grams, g = grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })) => [g, ...['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
+  .map(k => vis(f.nutrientsPer100g[k] * grams / 100)), '?']
 const folds = scope => all(scope, 'details').filter(n => n.firstChild?.textContent === 'Fødevaredata for dette måltid')
-const lines = scope => all(folds(scope)[0], 'h3').map(n => n.parentElement)
-const section = line => all(line, 'section').find(n => n.getAttribute('aria-label') === heading)
-const rows = dl => Object.fromEntries(all(dl, 'dt').map((n, i) => [n.textContent, all(dl, 'dd')[i].textContent]))
-const macros = line => {
-  const shown = section(line)
-  assert.ok(shown, 'Actual mounted consumer must contain the named macro section')
-  assert.equal(all(shown, 'h4')[0].textContent, heading)
-  return rows(all(shown, 'dl')[0])
-}
-const source = line => all(line, 'details')[0]
+const lines = scope => all(folds(scope)[0], 'tbody tr')
+const cells = line => all(line, 'td').map(n => n.textContent)
 const effects = f => JSON.stringify({ plans: f.plan.data, planWrites: f.plan.writes(), logs: f.rows,
   logWrites: f.calls.filter(c => c.action !== 'select'), storage: [...f.values], writes: f.writes })
 const reads = f => f.calls.length + f.plan.calls.length
@@ -58,8 +54,21 @@ function seeded() {
   f.plan.data[tableNames[2]].push({ ...f.plan.data[tableNames[2]][0], version_id: next.id })
   return f
 }
+function legacySeed() {
+  const f = fixture(); f.approve()
+  const snapshot = supportedPlanSnapshot({ goal: 'vedligehold', intensity: 0, meals: [
+    { name: 'Makromåltid', portions: [{ food: exactLegacy, grams: 812.125 }, { food: first, grams: 6.0625 }] },
+  ] })
+  const current = { ...f.plan.data[tableNames[1]][0], ...snapshot, portion_guidance: 'Planråd ' + literal }
+  f.plan.data[tableNames[1]][0] = current
+  const future = { ...structuredClone(current), id: '30000000-0000-4000-8000-000000000028',
+    version_no: 2, effective_from: '2026-11-06' }
+  f.plan.data[tableNames[1]].push(future)
+  f.plan.data[tableNames[2]].push({ ...f.plan.data[tableNames[2]][0], version_id: future.id })
+  return f
+}
 
-test('pinned lead: actual normal Today/Future expose four source values, known zero and unchanged nine-micro scope', async t => {
+test('actual normal Today/Future: portion table from plan values, known zero, literal text and no reads or writes on opening', async t => {
   const f = seeded(), ui = await mounted(t, f)
   const daily = nutrientRows(ui.today()), original = effects(f)
   for (const day of [date, '2026-11-06']) {
@@ -68,21 +77,13 @@ test('pinned lead: actual normal Today/Future expose four source values, known z
     const [a, b] = lines(scope)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(fold.firstChild).style.minHeight >= 44)
-    assert.deepEqual(macros(a), expectedA); assert.deepEqual(macros(b), expectedB)
-    for (const [line, evidence] of [[a, first], [b, second]]) {
-      assert.match(line.textContent, /1 af 9 stoffer har kendte værdier; 8 er ukendte/)
-      assert.equal(all(all(line, 'dl')[0], 'dt').length, 9)
-      assert.equal(all(line, 'h3')[0].textContent, name)
-      assert.equal(source(line).getAttribute('open'), null)
-      assert.deepEqual(all(source(line), 'dd').map(n => n.textContent),
-        [evidence.source.citation, evidence.id, evidence.source.verification])
-    }
-    assert.ok(!source(b).textContent.includes(first.source.citation))
+    assert.deepEqual(cells(a), portion(first, 17.125))
+    assert.deepEqual(cells(b), portion(second, 275.5))
+    assert.equal(all(a, 'th')[0].textContent, name + ' †')
+    assert.match(fold.textContent, /findes ikke i Frida/)
     assert.deepEqual(nutrientRows(scope), daily)
     const count = reads(f), before = effects(f)
-    await toggle(fold, true)
-    for (const line of [a, b]) { await toggle(source(line), true); await toggle(source(line), false) }
-    await toggle(fold, false)
+    await toggle(fold, true); await toggle(all(fold, 'details')[0], true); await toggle(fold, false)
     assert.equal(reads(f), count); assert.equal(effects(f), before)
     assert.equal(all(fold, 'button,input,a,img,b,script').length, 0)
     if (day !== date) assert.deepEqual(all(scope, 'button').map(n => n.textContent), ['Hent planen igen'])
@@ -90,35 +91,32 @@ test('pinned lead: actual normal Today/Future expose four source values, known z
   assert.equal(effects(f), original)
 })
 
-test('normal dirty decimal grams and receipt keep reference macros and manual draft unchanged on inspection', async t => {
+test('normal dirty decimal grams: the line follows the grams, day plan values and manual draft stay', async t => {
   const f = seeded(), ui = await mounted(t, f), originalPlans = JSON.stringify(f.plan.data)
   const daily = nutrientRows(ui.today())
   const grams = all(ui.today(), 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
   await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '8,0625' } }); await tick() })
   const draft = byKey(ui.host, 'field-Måltid'); draft.value = 'Ugemt makrokladde'; draft.dispatch('input', { target: draft })
-  assert.deepEqual(macros(lines(ui.today())[0]), expectedA)
+  assert.deepEqual(cells(lines(ui.today())[0]), portion(first, 8.0625, '8,1'))
+  assert.deepEqual(nutrientRows(ui.today()), daily)
   const before = effects(f), count = reads(f)
-  await toggle(folds(ui.today())[0], true); await toggle(source(lines(ui.today())[0]), true)
+  await toggle(folds(ui.today())[0], true)
   assert.equal(effects(f), before); assert.equal(reads(f), count)
-  assert.equal(grams.value, '8,0625')
   await click(ui.today(), 'Spist med rettede gram')
   assert.equal(f.rows.length, 1)
   const stableDraft = byKey(ui.host, 'field-Måltid')
   assert.equal(stableDraft.value, 'Ugemt makrokladde')
   const confirmed = effects(f)
-  assert.deepEqual(macros(lines(ui.today())[0]), expectedA)
   await ui.choose('2026-11-06'); await ui.choose(date)
-  assert.deepEqual(macros(lines(ui.today())[0]), expectedA)
   assert.ok(byKey(ui.host, 'field-Måltid') === stableDraft, 'Manual field remains mounted during date browsing')
-  assert.equal(stableDraft.value, 'Ugemt makrokladde')
   assert.equal(effects(f), confirmed); assert.deepEqual(nutrientRows(ui.today()), daily)
   assert.equal(JSON.stringify(f.plan.data), originalPlans)
 })
 
-for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal macro evidence retires during reload and ignores late answers: ' + change, async t => {
+for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal food data retires during reload and ignores late answers: ' + change, async t => {
   const f = seeded(), other = fixture(); other.approve()
   const ui = await mounted(t, f)
-  assert.deepEqual(macros(lines(ui.today())[0]), expectedA)
+  assert.deepEqual(cells(lines(ui.today())[0]), portion(first, 17.125))
   let release, held = false
   const gate = new Promise(resolve => { release = resolve }); t.after(() => release())
   f.plan.options.before = c => c.table === tableNames[1] && c.limit !== 0 ? (held = true, gate) : undefined
@@ -135,13 +133,11 @@ for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal
   const text = ui.host.textContent
   await act(async () => { release(); await pending; await tick() })
   assert.equal(ui.host.textContent, text)
-  assert.ok(!text.includes(first.source.citation))
+  // Ugeoverblikket (4101) viser med vilje ugens øvrige dage; dagens plan må ikke vise det gamle svar.
+  assert.ok(!(ui.today()?.textContent ?? '').includes(name))
   assert.equal(f.writes.length + other.writes.length + f.rows.length + other.rows.length, 0)
 })
 
-// Consumer-boundary coverage: the normal adapter intentionally drops all-micro-
-// unknown evidence. A supplied valid snapshot must still render honestly here;
-// this test does not claim that upstream retention behavior has changed.
 async function consumer(t) {
   const shown = nutrition => ({ id: 'shown-line', name, grams: 313.375,
     kcal100: 115, protein100: 9, carb100: 17, fat100: 3, nutrition })
@@ -162,193 +158,64 @@ async function consumer(t) {
   return { ...dom, shown, update, render, controller, calls: () => calls }
 }
 
-test('mounted original athlete: valid macro-only legacy, missing values, malformed source and unsupported amounts remain honest', async t => {
-  const ui = await consumer(t)
-  await ui.update([ui.shown(legacy)])
-  let line = lines(ui.host)[0]
-  assert.deepEqual(macros(line), { Energi: '115 kcal', Protein: '9 g', Kulhydrat: '17 g', Fedt: '3 g' })
-  assert.match(line.textContent, /0 af 9 stoffer har kendte værdier; 9 er ukendte/)
-  assert.deepEqual(Object.values(rows(all(line, 'dl')[0])), Array(9).fill(unknown))
-  assert.ok(source(line).textContent.includes(legacy.id))
-  const missing = { ...legacy, nutrientsPer100g: { energyKcal: 0, proteinG: null, fatG: null } }
-  await ui.update([ui.shown(missing)])
-  assert.deepEqual(macros(lines(ui.host)[0]), { Energi: '0 kcal', Protein: unknown, Kulhydrat: unknown, Fedt: unknown })
-  for (const nutrition of [undefined, null, {}, { ...legacy, name: 'Fremmed navn' },
-    { ...legacy, source: { citation: 'Ufuldstændig kilde' } }, { ...legacy, source: { ...legacy.source, verification: '' } },
-    { ...legacy, basisGrams: 1 }, { ...legacy, extra: true },
-    ...['0', -1, NaN, Infinity, 1e13, undefined].map(value => ({ ...legacy, nutrientsPer100g: { ...legacy.nutrientsPer100g, energyKcal: value } }))]) {
-    await ui.update([ui.shown(nutrition)])
-    line = lines(ui.host)[0]
-    assert.deepEqual(Object.values(macros(line)), Array(4).fill(unknown))
-    assert.match(line.textContent, /Næringsgrundlag ikke dokumenteret/)
-    assert.equal(source(line), undefined)
-    assert.match(line.textContent, /0 af 9 stoffer har kendte værdier/)
-  }
-  assert.equal(ui.calls(), 0)
-})
-
-test('mounted original athlete: exact shown receipt evidence wins, reordering/removal does not borrow equal-name sources', async t => {
-  const ui = await consumer(t), a = { ...ui.shown(first), id: 'receipt-A' }, b = { ...ui.shown(second), id: 'receipt-B' }
-  await ui.update([a, b], { pending: true })
-  const [oldA, oldB] = lines(ui.host)
-  assert.deepEqual(macros(oldA), expectedA); assert.deepEqual(macros(oldB), expectedB)
-  await toggle(folds(ui.host)[0], true); await toggle(source(oldB), true)
-  await ui.update([b, a])
-  assert.ok(lines(ui.host)[0] === oldB, 'Reordering preserves the keyed food line')
-  assert.deepEqual(macros(lines(ui.host)[0]), expectedB)
-  await ui.update([b])
-  assert.ok(lines(ui.host)[0] === oldB, 'Removal preserves the remaining keyed food line')
-  assert.ok(!ui.host.textContent.includes(first.source.citation))
-  // A currently shown receipt without evidence must not use the approved plan's
-  // available snapshot or the flattened macro columns as a reference source.
-  await ui.update([{ ...b, nutrition: undefined }], { eatenCount: 1 })
-  assert.deepEqual(Object.values(macros(lines(ui.host)[0])), Array(4).fill(unknown))
-  assert.equal(source(lines(ui.host)[0]), undefined)
-  await ui.update([a])
-  const html = renderToStaticMarkup(h(KostplanAtlet, { enabled: true, controller: ui.controller }))
-  assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|<b>|<script|<a /)
-  assert.equal(all(ui.host, 'img,b,script,a').length, 0)
-  assert.equal(ui.calls(), 0)
-  await ui.render(false); assert.equal(ui.host.textContent, '')
-})
-
-// SOURCE3 additions only. All SOURCE2 imports, cases and assertions above are raw unchanged.
-import { createPlanAdapter } from '../planAdapter.mjs'
-import { retainedNutrition } from './plannedMicronutrients.mjs'
-
-const planHeading = 'Planens makrogrundlag pr. 100 g'
-const planNotice = 'Fødevarekilden er ikke dokumenteret i denne visning. Tallene er planens næringsværdier, ikke verificerede fødevarereferencer.'
-const exactLegacy = food('macro-legacy-exact', { energyKcal: 88.875, proteinG: 3.125, carbohydrateG: 4.375, fatG: 5.625 })
-const expectedLegacy = { Energi: '88,9 kcal', Protein: '3,13 g', Kulhydrat: '4,38 g', Fedt: '5,63 g' }
-function planMacros(line) {
-  const shown = all(line, 'section').find(n => n.getAttribute('aria-label') === planHeading)
-  assert.ok(shown, 'Normal projected legacy must show explicitly labelled plan values')
-  assert.equal(all(shown, 'h4')[0].textContent, planHeading)
-  assert.ok(shown.textContent.includes(planNotice))
-  assert.equal(section(line), undefined, 'Plan values cannot masquerade as reference values')
-  assert.equal(source(line), undefined, 'Discarded citation is never recovered or borrowed')
-  assert.match(line.textContent, /0 af 9 stoffer har kendte værdier; 9 er ukendte/)
-  assert.deepEqual(Object.values(rows(all(line, 'dl')[0])), Array(9).fill(unknown))
-  return rows(all(shown, 'dl')[0])
-}
-function legacySeed() {
-  const f = fixture(); f.approve()
-  const snapshot = supportedPlanSnapshot({ goal: 'vedligehold', intensity: 0, meals: [
-    { name: 'Makromåltid', portions: [{ food: exactLegacy, grams: 812.125 }, { food: first, grams: 6.0625 }] },
-  ] })
-  const current = { ...f.plan.data[tableNames[1]][0], ...snapshot, portion_guidance: 'Planråd ' + literal }
-  f.plan.data[tableNames[1]][0] = current
-  const future = { ...structuredClone(current), id: '30000000-0000-4000-8000-000000000028',
-    version_no: 2, effective_from: '2026-11-06' }
-  f.plan.data[tableNames[1]].push(future)
-  f.plan.data[tableNames[2]].push({ ...f.plan.data[tableNames[2]][0], version_id: future.id })
-  return f
-}
-
-test('SOURCE3 exact fresh-K legacy: unmodified projection, normal Today and Future plan values, nine unknown, no citation borrowing or effects', async t => {
-  const f = legacySeed(), stored = JSON.stringify(f.plan.data)
-  assert.deepEqual(retainedNutrition(exactLegacy), {})
-  const plan = await createPlanAdapter({ enabled: true, athleteId, date, client: f.client }).loadActive()
-  const version = f.plan.data[tableNames[1]][0].id
-  assert.deepEqual(plan.meals[0].foods[0], { id: `${version}:meal:0:food:0`, name, grams: 812.125,
-    kcal100: 88.875, protein100: 3.125, carb100: 4.375, fat100: 5.625 })
-  assert.equal('nutrition' in plan.meals[0].foods[0], false, 'No injected metadata at normal route')
-  const ui = await mounted(t, f), original = effects(f), daily = nutrientRows(ui.today())
-  const overview = () => all(ui.today(), 'details').find(n => n.firstChild?.textContent === 'Dagens måltider i overblik')?.textContent
-  const originalOverview = overview()
-  assert.ok(originalOverview)
-  const draft = byKey(ui.host, 'field-Måltid'); draft.value = 'Plan-ugemt'; draft.dispatch('input', { target: draft })
-  const grams = all(ui.today(), 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
-  await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '19,0078125' } }); await tick() })
-  assert.deepEqual(planMacros(lines(ui.today())[0]), expectedLegacy, 'No multiplication by dirty portion grams')
-  for (const day of [date, '2026-11-06']) {
-    if (day !== date) await ui.choose(day)
-    const scope = day === date ? ui.today() : ui.future(), fold = folds(scope)[0]
-    const [old, reference] = lines(scope)
-    assert.equal(fold.getAttribute('open'), null)
-    assert.ok(propsOf(fold.firstChild).style.minHeight >= 44)
-    assert.equal(propsOf(fold).style.minWidth, 0)
-    assert.equal(propsOf(fold).style.maxWidth, '100%')
-    assert.deepEqual(planMacros(old), expectedLegacy)
-    assert.deepEqual(macros(reference), expectedA)
-    assert.ok(source(reference).textContent.includes(first.source.citation))
-    assert.ok(!old.textContent.includes(first.source.citation))
-    assert.ok(!scope.textContent.includes(exactLegacy.source.citation))
-    const before = effects(f), count = reads(f)
-    await toggle(fold, true); await toggle(fold, false)
-    assert.equal(reads(f), count); assert.equal(effects(f), before)
-    assert.deepEqual(nutrientRows(scope), daily)
-    assert.equal(all(fold, 'input,button,a,img,script,b').length, 0)
-  }
-  await ui.choose(date)
-  assert.equal(byKey(ui.host, 'field-Måltid').value, 'Plan-ugemt')
-  assert.equal(effects(f), original); assert.equal(JSON.stringify(f.plan.data), stored)
-  assert.equal(overview(), originalOverview, 'Overview does not change on inspecting plan values')
-})
-
-test('SOURCE3 mounted normal legacy receipt retains plan basis per100g, draft and daily micronutrients', async t => {
-  const f = legacySeed(), ui = await mounted(t, f), daily = nutrientRows(ui.today())
-  const stored = JSON.stringify(f.plan.data)
-  const grams = all(ui.today(), 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
-  await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '8,0625' } }); await tick() })
-  const draft = byKey(ui.host, 'field-Måltid'); draft.value = 'Plan receipt kladde'; draft.dispatch('input', { target: draft })
-  await click(ui.today(), 'Spist med rettede gram')
-  assert.equal(f.rows.length, 1, 'Only the explicitly requested meal action writes')
-  assert.deepEqual(planMacros(lines(ui.today())[0]), expectedLegacy)
-  const confirmed = effects(f), count = reads(f)
-  await toggle(folds(ui.today())[0], true); await toggle(folds(ui.today())[0], false)
-  assert.equal(effects(f), confirmed); assert.equal(reads(f), count)
-  const stableDraft = byKey(ui.host, 'field-Måltid')
-  await ui.choose('2026-11-06'); await ui.choose(date)
-  assert.deepEqual(planMacros(lines(ui.today())[0]), expectedLegacy)
-  assert.ok(byKey(ui.host, 'field-Måltid') === stableDraft)
-  assert.equal(stableDraft.value, 'Plan receipt kladde')
-  assert.deepEqual(nutrientRows(ui.today()), daily)
-  assert.equal(effects(f), confirmed); assert.equal(JSON.stringify(f.plan.data), stored)
-})
-
-test('SOURCE3 mounted shown-line plan fields: finite nonnegative numbers only, partial/zero, present bad reference fails closed, no borrowing', async t => {
+test('mounted athlete line: invalid plan fields show "?", never inferred; an invalid snapshot is ignored', async t => {
   const ui = await consumer(t)
   const { nutrition: discarded, ...shown } = ui.shown(legacy)
   assert.ok(discarded)
   const actual = { ...shown, kcal100: 0, protein100: 17.625, carb100: 0.0028125, fat100: 7.125 }
   await ui.update([actual], { eatenCount: 1, pending: true })
-  assert.deepEqual(planMacros(lines(ui.host)[0]), { Energi: '0 kcal', Protein: '17,6 g', Kulhydrat: '0,00281 g', Fedt: '7,13 g' },
-    'Shown receipt line wins; neither original plan nor energy inferred from other macros')
-  const fields = ['kcal100', 'protein100', 'carb100', 'fat100']
-  const labels = ['Energi', 'Protein', 'Kulhydrat', 'Fedt']
-  const originalValues = planMacros(lines(ui.host)[0])
-  for (const [i, field] of fields.entries()) {
+  assert.deepEqual(cells(lines(ui.host)[0]), ['313,4', '0', vis(17.625 * 3.13375), vis(0.0028125 * 3.13375), vis(7.125 * 3.13375), '?'])
+  const originalValues = cells(lines(ui.host)[0])
+  for (const [i, field] of ['kcal100', 'protein100', 'carb100', 'fat100'].entries()) {
     for (const invalid of [null, undefined, NaN, Infinity, -Infinity, -1, '0', '12,5', true, false, {}, []]) {
       await ui.update([{ ...actual, [field]: invalid }])
-      assert.deepEqual(planMacros(lines(ui.host)[0]), { ...originalValues, [labels[i]]: unknown })
+      const expected = [...originalValues]; expected[i + 1] = '?'
+      assert.deepEqual(cells(lines(ui.host)[0]), expected, field + ' ' + String(invalid))
     }
-    const absent = { ...actual }; delete absent[field]
-    await ui.update([absent])
-    assert.deepEqual(planMacros(lines(ui.host)[0]), { ...originalValues, [labels[i]]: unknown })
+  }
+  for (const nutrition of [undefined, null, {}, false, 'legacy', { ...first, name: 'Andet navn' }, { ...first, basisGrams: 1 }]) {
+    await ui.update([{ ...actual, nutrition }])
+    assert.deepEqual(cells(lines(ui.host)[0]), originalValues)
   }
   await ui.update([{ id: 'name-only', name, grams: '100' }])
-  assert.deepEqual(Object.values(planMacros(lines(ui.host)[0])), Array(4).fill(unknown))
-  for (const nutrition of [undefined, null, {}, false, 'legacy', { ...first, name: 'Andet navn' },
-    { ...first, source: {} }, { ...first, basisGrams: 1 }]) {
-    await ui.update([{ ...actual, nutrition }])
-    assert.deepEqual(Object.values(macros(lines(ui.host)[0])), Array(4).fill(unknown))
-    assert.equal(all(lines(ui.host)[0], 'section').some(n => n.getAttribute('aria-label') === planHeading), false)
-    assert.equal(source(lines(ui.host)[0]), undefined)
-  }
-  await ui.update([{ ...actual, nutrition: first }])
-  assert.deepEqual(macros(lines(ui.host)[0]), expectedA, 'Valid reference remains authoritative over different flattened fields')
-  await ui.update([actual])
+  assert.deepEqual(cells(lines(ui.host)[0]), ['100', '?', '?', '?', '?', '?'])
   const html = renderToStaticMarkup(h(KostplanAtlet, { enabled: true, controller: ui.controller }))
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|<b>|<script|<a /)
-  assert.ok(html.includes(planNotice)); assert.ok(!html.includes(first.source.citation))
   assert.equal(ui.calls(), 0)
 })
 
-for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('SOURCE3 normal Future retires plan facts and ignores late old response: ' + change, async t => {
+test('mounted athlete line: reordering and removal keep keyed rows; disabled view is empty', async t => {
+  const ui = await consumer(t), a = { ...ui.shown(first), id: 'receipt-A' }, b = { ...ui.shown(second), id: 'receipt-B' }
+  await ui.update([a, b], { pending: true })
+  const [oldA, oldB] = lines(ui.host)
+  await ui.update([b, a])
+  assert.ok(lines(ui.host)[0] === oldB, 'Reordering preserves the keyed food line')
+  await ui.update([b])
+  assert.ok(lines(ui.host)[0] === oldB, 'Removal preserves the remaining keyed food line')
+  assert.ok(!lines(ui.host).includes(oldA))
+  assert.equal(all(ui.host, 'img,b,script,a').length, 0)
+  assert.equal(ui.calls(), 0)
+  await ui.render(false); assert.equal(ui.host.textContent, '')
+})
+
+test('legacy projection without snapshot: plan values in the table on Today and Future', async t => {
+  const f = legacySeed(), stored = JSON.stringify(f.plan.data)
+  const plan = await createPlanAdapter({ enabled: true, athleteId, date, client: f.client }).loadActive()
+  assert.equal('nutrition' in plan.meals[0].foods[0], false, 'No injected metadata at normal route')
+  const ui = await mounted(t, f), original = effects(f)
+  for (const day of [date, '2026-11-06']) {
+    if (day !== date) await ui.choose(day)
+    const scope = day === date ? ui.today() : ui.future()
+    assert.deepEqual(cells(lines(scope)[0]), portion(exactLegacy, 812.125, '812,1'))
+    assert.equal(cells(all(folds(scope)[0], 'tfoot tr')[0])[1], vis(88.875 * 8.12125 + 73.125 * 0.060625))
+  }
+  assert.equal(effects(f), original); assert.equal(JSON.stringify(f.plan.data), stored)
+})
+
+for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal Future retires plan facts and ignores late old response: ' + change, async t => {
   const f = legacySeed(), other = fixture(); other.approve()
   const ui = await mounted(t, f)
-  assert.deepEqual(planMacros(lines(ui.today())[0]), expectedLegacy)
+  assert.deepEqual(cells(lines(ui.today())[0]), portion(exactLegacy, 812.125, '812,1'))
   let release, held = 0
   const gate = new Promise(resolve => { release = resolve }); t.after(() => release())
   f.plan.options.before = c => c.table === tableNames[1] && c.limit !== 0 ? (held++, gate) : undefined
@@ -362,7 +229,8 @@ for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('SOURCE
   if (change === 'unmount') await act(async () => { ui.root.unmount(); await tick() })
   else await ui.render()
   const text = ui.host.textContent, before = effects(f), alternate = effects(other)
-  assert.ok(!text.includes(name), 'Previous shown legacy line is retired; another client may legitimately show its own plan values')
+  // Ugens vitaminer (4163) nævner med vilje ugens fødevarer uden Frida-data; dag og forhåndsvisning må ikke.
+  assert.ok(![ui.today(), ui.future()].some(n => n?.textContent.includes(name)), 'Previous shown legacy line is retired; another client may legitimately show its own plan values')
   await act(async () => { release(); await tick(); await tick() })
   assert.equal(ui.host.textContent, text)
   assert.equal(effects(f), before); assert.equal(effects(other), alternate)

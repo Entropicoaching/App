@@ -39,35 +39,20 @@ test('synthetic view: grams, full macros, status and collapsed editor; no duplic
     assert.equal(nodes(fold).filter(n => n.type === 'summary').length, 1, 'No nested duplicate summary')
     assert.equal([fold.props.children].flat(Infinity)[0], summaries[0], 'Summary is first')
     assert.ok(fold.props.open === undefined || fold.props.open === false, 'Initially collapsed')
-    return text(summaries[0]).trim()
-  }), ['Registreret og mål', 'Ret gram: Frokost <test>', 'Ret gram: Mellemmåltid', 'Mineraler og vitaminer'])
+    return text(summaries[0]).trim().replace(/ · \d+ lave$| · ingen lave$/, '')
+  }), ['Registreret og mål', 'Ret gram: Frokost <test>', 'Ret gram: Mellemmåltid', 'Vitaminer og mineraler i dag'])
   const [totals, lunch, snack, nutrients] = disclosures
   assert.ok(nodes(tree).some(n => n.type === 'section' && n.props['aria-label'] === 'Dagens status' && nodes(n).includes(totals)))
   assert.equal(totals.props.onToggle, undefined, 'Totals use native disclosure state')
   assert.equal(nutrients.props.onToggle, undefined, 'Nutrients use native disclosure state')
-  assert.match(text(nutrients), /Planlagte fødevarer i den godkendte planversion/)
-  assert.match(text(nutrients), /Tallene viser ikke spist indtag eller dokumenteret dækning af dit behov/)
+  // 4163 (Marc 13. dec.): tal og procent af NNR 2023 i stedet for ni gange ukendt.
+  assert.match(text(nutrients), /Planlagte mængder for dagen, sammenlignet med de nordiske anbefalinger/)
   assert.match(text(nutrients), /Rettede gram og spist-markeringer ændrer ikke disse plantal/)
-  assert.match(text(nutrients), /Der mangler næringsdata i denne planversion\. Ingen mineral- eller vitaminsummer kan vises for hele den planlagte dag\. Ukendt er ikke nul\./)
-  const nutrientLists = nodes(nutrients).filter(n => n.type === 'dl')
-  assert.equal(nutrientLists.length, 1, 'One disclosure list for all nine unknown nutrients')
-  const nutrientPairs = [nutrientLists[0].props.children].flat(Infinity)
-  assert.deepEqual(nutrientPairs.map(n => [n.type, text(n).trim()]), [
-    ['dt', 'Jern'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Calcium'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Magnesium'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Zink'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Kalium'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Natrium'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'D-vitamin'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'B12'], ['dd', 'Ukendt – mangler data'],
-    ['dt', 'Folat'], ['dd', 'Ukendt – mangler data'],
-  ], 'Every supported nutrient has exactly one explicit unknown value, never an invented sum or unit value')
-  assert.deepEqual(nodes(nutrients).filter(n => n.type === 'dt' || n.type === 'dd'), nutrientPairs,
-    'No duplicate, missing or unpaired nutrient labels or values outside the list')
-  assert.doesNotMatch(nutrientPairs.filter(n => n.type === 'dd').map(text).join(' '), /\d|mg|µg|ug/,
-    'Unknown data has no numeric totals or guessed units')
-  assert.doesNotMatch(text(nutrients), /%|\bRDA\b/, 'Unknown data makes no requirement coverage claim')
+  const nutrientRows = nodes(nutrients).filter(n => n.type === 'tr' && n.props['data-mikro-del'] !== undefined && n.key)
+  assert.equal(nodes(nutrients).filter(n => n.type === 'tbody').length, 1)
+  assert.equal(nutrientRows.length, 12, 'Tolv vitaminer og mineraler, hver i sin række')
+  assert.match(text(nutrients), /\d+ %/)
+  assert.match(text(nutrients), /nord2023-003/)
   assert.equal(nodes(tree).filter(n => n.type === 'tracker').length, 0, 'No duplicate legacy tracker')
   assert.equal(nodes(tree).filter(n => n.type === 'h1' && text(n) === 'Dagens kostplan').length, 1)
   const events = []

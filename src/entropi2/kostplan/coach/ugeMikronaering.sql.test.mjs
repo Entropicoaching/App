@@ -95,6 +95,8 @@ test('ingen alarmfarve hos atleten: atletens moduler viser ikke ugens linje, og 
   const dir = new URL('../atlet/', import.meta.url)
   for (const name of readdirSync(dir).filter(n => n.endsWith('.mjs') && !n.includes('.test.')))
     assert.doesNotMatch(readFileSync(new URL(name, dir), 'utf8'), /ugeMikronaering|UgeMikronaering/i, name)
-  const html = renderToStaticMarkup(plannedMicronutrientsView(h, [{ nutrient: 'ironMg', label: 'Jern', unit: 'mg', value: 1 }]))
-  assert.doesNotMatch(html, /color|background|role="alert"|lavt|byt en ret/i)
+  // 4163: atletens fold markerer lavt med fed skrift og tekst (Marc 13. dec.), stadig uden farve eller alarm.
+  const html = renderToStaticMarkup(plannedMicronutrientsView(h, [{ id: 'x', name: 'Æg helt', grams: 50, kcal100: 143, protein100: 13, carb100: 1, fat100: 10 }]))
+  assert.match(html, /▼ lavt/)
+  assert.doesNotMatch(html, /color|background|role="alert"|byt en ret/i)
 })

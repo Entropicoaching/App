@@ -16,6 +16,9 @@ const dag = (d, aften, opskriftId) => ({ date: d, meals: [
   { id: d + 'a', name: 'Kl. 18:30 · Aftensmad', ...(opskriftId ? { opskriftId } : {}), foods: [food('b', aften, 300)] }] })
 const uge = ugeDatoer('2026-11-05').map((d, i) => dag(d, 'Ret ' + (i + 1), i === 2 ? recipe.id : null))
 
+// 4163: ugens vitaminer har sin egen tabel; kun ugetabellens rækker tælles her.
+const ugeRaekker = host => all(host, 'tbody tr').filter(r => r.getAttribute('data-mikro-del') === null)
+
 test('ugen er mandag til søndag og måltider får type og rettens navn', () => {
   assert.deepEqual(ugeDatoer('2026-11-05'), ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'])
   assert.deepEqual(ugeDatoer('2026-11-08')[0], '2026-11-02')
@@ -58,7 +61,7 @@ test('telefon: faner, aftensmad fra start efter kl. 14, 7 aftensmåltider i ræk
   const tabs = tabsOf(ui.host)
   assert.deepEqual(tabs.map(n => n.textContent), ['Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid'])
   assert.deepEqual(tabs.map(n => n.getAttribute('aria-selected')), ['false', 'false', 'true', 'false'])
-  const rows = all(ui.host, 'tbody tr')
+  const rows = ugeRaekker(ui.host)
   assert.equal(rows.length, 7)
   assert.deepEqual(rows.map(r => r.getAttribute('data-dag')), ugeDatoer('2026-11-05'))
   assert.deepEqual(retter(ui.host).map(n => n.textContent), ['Ret 1', 'Ret 2', recipe.name, 'Ret 4', 'Ret 5', 'Ret 6', 'Ret 7'])
@@ -69,9 +72,10 @@ test('telefon: faner, aftensmad fra start efter kl. 14, 7 aftensmåltider i ræk
   assert.deepEqual(retter(ui.host).map(n => n.textContent), Array(7).fill('Skyr'))
   await click(tabsOf(ui.host)[2])
   // tryk på en ret med opskrift åbner "Se opskrift"
-  assert.equal(all(ui.host, 'details').length, 0)
+  const detaljer = () => all(ui.host, 'details').filter(n => n.getAttribute('data-mikro') === null)
+  assert.equal(detaljer().length, 0)
   await click(retter(ui.host)[2])
-  const opened = all(ui.host, 'details')
+  const opened = detaljer()
   assert.equal(opened.length, 1); assert.equal(opened[0].getAttribute('data-opskrift'), recipe.id)
   assert.equal(all(opened[0], 'summary')[0].textContent, 'Se opskrift')
   assert.equal(opened[0].getAttribute('open') !== null, true)
@@ -90,7 +94,7 @@ test('bred visning viser alle fire kolonner uden faner', async t => {
   const raekker = bygUge(uge)
   const wide = await mount(t, h(UgeOverblikView, { raekker, today: '2026-11-05', bred: true, hour: 9 }))
   assert.equal(tabsOf(wide.host).length, 0)
-  assert.deepEqual(all(wide.host, 'thead th').map(n => n.textContent), ['Dag', 'Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid'])
+  assert.deepEqual(all(wide.host, 'thead th').filter(n => n.getAttribute('data-mikro-del') === null).map(n => n.textContent), ['Dag', 'Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid'])
 })
 
 test('uden plan vises intet nyt', async t => {
@@ -106,5 +110,5 @@ test('med plan læser komponenten ugen og viser den', async t => {
   const ui = await mount(t, h(UgeOverblik, { athleteId, date, client: f.client }))
   await act(async () => { for (let i = 0; i < 20; i++) await tick() })
   assert.equal(all(ui.host, 'section').length, 1)
-  assert.equal(all(ui.host, 'tbody tr').length, 7)
+  assert.equal(ugeRaekker(ui.host).length, 7)
 })

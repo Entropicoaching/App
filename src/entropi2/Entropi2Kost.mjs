@@ -158,6 +158,8 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
   }, [kcalTarget, proteinTarget])
   const current = session?.athleteId === athlete?.id && session?.date === date && session?.client === planClient ? session : null
   return enabled === true && athlete?.id ? createElement(KostShoppingFrame, { controller: current?.controller, athleteId: athlete.id, date, client: planClient, currentDay,
+    // 4163: køn kun til at vælge NNR-værdi for mænd eller kvinder i kostens vitaminer.
+    koen: athlete.sex,
     weightLogs, weightStatus, weight,
     kostKlient: hul?.athleteId === athlete.id && hul.kostKlient === true, nyUge: hul?.athleteId === athlete.id && hul.nyUge === true,
     foodEntry: current?.foodEntry, onSeen: current?.markSeen,
