@@ -118,7 +118,7 @@ test('2353: kostklient med Morgenmad logget i dag får ingen dublet; knappen tæ
   const m = await mount({ u5Client: client, u5ReadPlan: plan, u5UndoMs: 60000 })
   try {
     assert.match(m.meal(), /Jeg spiste som i går \(2 måltider\)/)
-    assert.match(m.meal(), /1 af 3 logget\./)
+    assert.match(m.meal(), /1 af 3 måltider/) // 4169: kosttallet er det ene sted for dagens tal
     await m.press('Jeg spiste som i går (2 måltider)')
     assert.deepEqual(todayRows(client).map(row => row.meal).sort(), ['Aftensmad', 'Frokost', 'Morgenmad'])
     assert.match(m.host.textContent, /Alt er logget i dag/)

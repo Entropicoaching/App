@@ -68,13 +68,15 @@ async function mount(props) {
 }
 
 // 3178: med plan i dag er Log mad erstattet af dagens næste planmåltid i ét tryk; det bestiller måltidet og fører til Kost.
+// 4169: dagens tal står ét sted, i kosttallet fra 4152; den gamle planlinje står kun uden kosttal (se hjemKostTalEenGang4169).
 test('1690: med godkendt plan i dag siger Mad-rækken planen i én linje, og Morgenmad som planlagt fører til Kost', gate, async () => {
   const tabs = [], m = await mount({ u5Client: fakeClient(planTables()), setTab: t => tabs.push(t) })
   try {
-    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal, 139 g protein\./)
+    assert.match(m.meal(), /0 af 3 måltider · 0 af 1\.696 kcal · 0 af 139 g protein/)
     assert.doesNotMatch(m.meal(), /Søg eller vælg en favorit under Kost/)
     assert.doesNotMatch(m.meal(), /Log mad/)
-    assert.equal(m.host.textContent.split('Din kostplan i dag').length - 1, 1)
+    assert.equal(m.host.textContent.split('1.696 kcal').length - 1, 1)
+    assert.equal(m.host.textContent.split('Din kostplan i dag').length - 1, 0)
     await act(async () => { click(m.host, 'Morgenmad som planlagt'); await new Promise(r => setTimeout(r, 0)) })
     assert.deepEqual(tabs, ['kost'])
     const { tagPlanBestilling } = await import('../../kostplan/atlet/kostGemSignal.mjs')
@@ -92,11 +94,12 @@ test('1690: uden plan er Mad-rækken uændret', gate, async () => {
   } finally { await m.done() }
 })
 
-test('1690: med "Jeg spiste som i går" bevares knappen; planlinjen er teksten under', gate, async () => {
+test('1690: med "Jeg spiste som i går" bevares knappen; kosttallet er teksten under', gate, async () => {
   const m = await mount({ u5Client: fakeClient({ ...planTables(), meal_logs: yesterdayMeals() }), setTab() {} })
   try {
     assert.match(m.meal(), /Jeg spiste som i går \(2 måltider\)/)
-    assert.match(m.meal(), /Din kostplan i dag: 3 måltider, 1\.696 kcal, 139 g protein\./)
+    assert.match(m.meal(), /0 af 3 måltider · 0 af 1\.696 kcal · 0 af 139 g protein/)
+    assert.doesNotMatch(m.meal(), /Din kostplan i dag/)
     assert.doesNotMatch(m.meal(), /Spiste du andet/)
   } finally { await m.done() }
 })

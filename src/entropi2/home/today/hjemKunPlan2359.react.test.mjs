@@ -71,7 +71,7 @@ test('2359: et planmåltid og et frit måltid giver 1 af 3 + 1 fri, og Mad står
   const m = await mount({ u5Client: client, u5ReadPlan: plan })
   try {
     assert.match(m.host.textContent, /Mangler i dag: mad/)
-    assert.match(m.meal(), /1 af 3 logget/)
+    assert.match(m.meal(), /1 af 3 måltider/) // 4169: kosttallet er det ene sted for dagens tal
     assert.match(m.meal(), /\+ 1 fri/)
     assert.doesNotMatch(m.host.textContent, /Alt er logget i dag/)
   } finally { await m.done() }
@@ -81,7 +81,8 @@ test('3070: uden fri pulje står uplanlagt mad som uden for planen, ikke fri', g
   const client = fakeClient(rowsToday('Morgenmad', 'Pizza hos venner'))
   const m = await mount({ u5Client: client, u5ReadPlan: planUdenFri })
   try {
-    assert.match(m.meal(), /1 af 3 logget\. \+ 1 uden for planen/)
+    assert.match(m.meal(), /1 af 3 måltider/)
+    assert.match(m.meal(), /\+ 1 uden for planen\./)
     assert.doesNotMatch(m.meal(), /\+ 1 fri/)
   } finally { await m.done() }
 })
@@ -121,7 +122,8 @@ test('2359: kopi fra i går tæller som planmåltider, Fortryd tæller dem af ig
   try {
     await m.press('Jeg spiste som i går (2 måltider)')
     assert.match(m.host.textContent, /Mangler i dag: mad/)
-    assert.match(m.meal(), /2 af 3 logget\. \+ 1 fri/)
+    assert.match(m.meal(), /2 af 3 måltider/)
+    assert.match(m.meal(), /\+ 1 fri/)
     await m.press('Fortryd')
     assert.match(m.meal(), /2 måltider fra i går er fortrudt/)
   } finally { await m.done() }

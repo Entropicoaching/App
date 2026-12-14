@@ -73,7 +73,8 @@ async function main() {
     // KRAV: ét kostmål (plan A) overalt; proteindage ens i de vinduer, siderne deler.
     // Vinduer (efter design): ugerapporten = kun protein, 7 dage til og med i dag (26.11-2.12: 3 af 6 loggede dage);
     // Mine tal og coachens kostlinje = kcal inden for 10 % og protein mindst 90 %, 14 dage uden i dag (25.11-1.12: 4 af 7, ekstra dag er 25.11).
-    krav(/Din kostplan i dag: 1 måltid, 2.400 kcal, 160 g protein/.test(ud.hjem), 'Hjem viser ikke plan-maalet 2400/160: ' + ud.hjem.slice(0, 300))
+    krav(/af 1 måltid · [\d.]+ af 2\.400 kcal · [\d.]+ af 160 g protein/.test(ud.hjem), // 4169: kosttallet, ikke den gamle planlinje
+      'Hjem viser ikke plan-maalet 2400/160: ' + ud.hjem.slice(0, 300))
     krav(/I dag 0 af 2\.400 kcal · 0 af 160 g protein/.test(ud.kostIdag) && !/Mål 2\.[0-3]\d\d/.test(ud.kostIdag), 'Kost i dag viser ikke ét maal 2400/160: ' + ud.kostIdag.slice(0, 300))
     krav(/Kostmål Energi 2\.400 kcal Protein 160 g/.test(ud.coachKostFane), 'coachens Kost og maal viser ikke 2400/160')
     krav(/Kostdage mod mål 4 af 7 kostdage med vurderbart mål/.test(ud.fremgang), 'Mine tal: ikke 4 af 7 proteindage: ' + ud.fremgang.slice(0, 300))

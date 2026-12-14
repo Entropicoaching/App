@@ -86,7 +86,8 @@ async function main() {
     for (const [k, v] of Object.entries(ud)) console.log(`UD-${k}:`, k === 'coachLinje' ? v : v.slice(0, MAAL ? 6000 : 1500))
     console.log('LOGS:', JSON.stringify(mock.table('meal_logs').map(m => [m.date, m.kcal, m.protein])))
     // Regel: hver dag maales mod den godkendte plan, der gaelder den dag (A for lor-tir, B fra onsdag); logs uaendrede.
-    krav(/Din kostplan i dag: 1 måltid, 2.200 kcal, 170 g protein/.test(ud.hjem), 'Hjem viser ikke plan B onsdag: ' + ud.hjem.slice(0, 400))
+    krav(/af 1 måltid · [\d.]+ af 2\.200 kcal · [\d.]+ af 170 g protein/.test(ud.hjem), // 4169: kosttallet, ikke den gamle planlinje
+      'Hjem viser ikke plan B onsdag: ' + ud.hjem.slice(0, 400))
     // 2739: ét mål. Plan B er målet hos atleten og coachen allerede før Gem; profilens 2400 vises ikke ved siden af.
     krav(/I dag [\d.]+ af 2\.200 kcal/.test(ud.kostIdag) && !/Mål 2\.400|Dagens plan 2\.200/.test(ud.kostIdag), 'Kost i dag viser ikke plan B 2200 som eneste maal foer Gem: ' + ud.kostIdag.slice(0, 300))
     // 3943: Kostmål viser nu planens mål og "Profilens mål: 2.400 kcal ..." (bruges på dage uden plan); profilens tal må kun stå i den linje, ikke som mål.
