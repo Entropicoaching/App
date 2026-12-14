@@ -80,6 +80,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4157: linkfejl, konto findes, kvittering efter Glemt kode og ur paa rolleopslaget (Auth, SetNewPassword, adgangLink.mjs) maaltes samlet 1086007 (+909 over samlegren i); tallet haeves 1034000 -> 1035000 (maalt/1,05 rundet op).
 // ORDRE 4158: forklaring uden kostpakke under Mere og Egne tal paa stedet i Kost i dag; maalt foer 1085098, efter 1085764 (+666); samletGzipJs haeves 1034000 -> 1035000 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4164: samlegren k (i plus 4154, 4157, 4158) maaltes samlet 1087081; samletGzipJs haeves 1035000 -> 1036000 (maalt/1,05 rundet op), dashboardGzip uaendret.
+// ORDRE 4101: Ugen (kost-ugeoverblik, ca. 1,9 kB gzip) i atletens og coachens Kost; maalt 1073484 paa egen gren, tallet haeves 1021000 -> 1023000 (maalt/1,05 rundet op).
+// ORDRE 4152: 4101 flettet i samlegren h maaltes til 1084174 (over graensen 1083600); med Hjems kosttal og Ugen-signalet maaltes 1085010.
+// Tallet haeves 1032000 -> 1034000 (maalt/1,05 rundet op, graense 1085700).
 const TAL = { samletGzipJs: 1036000, dashboardGzip: 161700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

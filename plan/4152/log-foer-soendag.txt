@@ -1,0 +1,256 @@
+
+## soendag (2026-12-13T18:00:00+01:00)
+- Ugens check-in
+  billede: skaermbilleder/foer/soendag-01-hjem.png
+  synlige Hjem søndag: 68
+    77:button Ugens check-in mangler
+    351:button Start dagens pas
+    435:summary Se øvelser og coachnoter
+    479:button Se mit program
+    699:button Spist som planlagt: Kl. 08:00 · Morgenmad
+    850:input Din kropsvægt i kg
+    902:button(x) Gem vægt
+    1005:button Udfyld dagsform
+    1189:button Søvnkvalitet 1
+    1189:button Søvnkvalitet 2
+    1189:button Søvnkvalitet 3
+    1189:button Søvnkvalitet 4
+    1189:button Søvnkvalitet 5
+    1319:button Smerte 0
+    1319:button Smerte 1
+    1319:button Smerte 2
+    1319:button Smerte 3
+    1319:button Smerte 4
+    1319:button Smerte 5
+    1373:button Smerte 6
+    1373:button Smerte 7
+    1373:button Smerte 8
+    1373:button Smerte 9
+    1373:button Smerte 10
+    1481:button Film et sæt til videocoach
+    1545:summary Mere i dag
+    1822:input INPUT
+    1970:button Energi 1
+    1970:button Energi 2
+    1970:button Energi 3
+    1970:button Energi 4
+    1970:button Energi 5
+    2117:button Stress 1
+    2117:button Stress 2
+    2117:button Stress 3
+    2117:button Stress 4
+    2117:button Stress 5
+    2264:button Smerte 0
+    2264:button Smerte 1
+    2264:button Smerte 2
+    2264:button Smerte 3
+    2264:button Smerte 4
+    2264:button Smerte 5
+    2318:button Smerte 6
+    2318:button Smerte 7
+    2318:button Smerte 8
+    2318:button Smerte 9
+    2318:button Smerte 10
+    2608:button BUTTON
+    2669:button BUTTON
+    2669:button BUTTON
+    2729:summary SUMMARY
+    1716:summary SUMMARY
+    1844:button BUTTON
+    1844:button BUTTON
+    1908:button BUTTON
+    1908:button BUTTON
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  synlige Mere i dag: 70
+    77:button Ugens check-in mangler
+    351:button Start dagens pas
+    435:summary Se øvelser og coachnoter
+    479:button Se mit program
+    699:button Spist som planlagt: Kl. 08:00 · Morgenmad
+    850:input Din kropsvægt i kg
+    902:button(x) Gem vægt
+    1005:button Udfyld dagsform
+    1189:button Søvnkvalitet 1
+    1189:button Søvnkvalitet 2
+    1189:button Søvnkvalitet 3
+    1189:button Søvnkvalitet 4
+    1189:button Søvnkvalitet 5
+    1319:button Smerte 0
+    1319:button Smerte 1
+    1319:button Smerte 2
+    1319:button Smerte 3
+    1319:button Smerte 4
+    1319:button Smerte 5
+    1373:button Smerte 6
+    1373:button Smerte 7
+    1373:button Smerte 8
+    1373:button Smerte 9
+    1373:button Smerte 10
+    1481:button Film et sæt til videocoach
+    1545:summary Mere i dag
+    1610:summary SUMMARY
+    1822:input INPUT
+    1970:button Energi 1
+    1970:button Energi 2
+    1970:button Energi 3
+    1970:button Energi 4
+    1970:button Energi 5
+    2117:button Stress 1
+    2117:button Stress 2
+    2117:button Stress 3
+    2117:button Stress 4
+    2117:button Stress 5
+    2264:button Smerte 0
+    2264:button Smerte 1
+    2264:button Smerte 2
+    2264:button Smerte 3
+    2264:button Smerte 4
+    2264:button Smerte 5
+    2318:button Smerte 6
+    2318:button Smerte 7
+    2318:button Smerte 8
+    2318:button Smerte 9
+    2318:button Smerte 10
+    2608:button BUTTON
+    2669:button BUTTON
+    2669:button BUTTON
+    2729:summary SUMMARY
+    1716:summary SUMMARY
+    1844:button BUTTON
+    1844:button BUTTON
+    1908:button BUTTON
+    1908:button BUTTON
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    507:button BUTTON
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  tryk 1: Ugens check-in mangler
+  billede: skaermbilleder/foer/soendag-02-checkin-aaben.png
+  synlige check-in: 96
+    379:input INPUT
+    507:button Energi 1
+    507:button Energi 2
+    507:button Energi 3
+    507:button Energi 4
+    507:button Energi 5
+    634:button Stress 1
+    634:button Stress 2
+    634:button Stress 3
+    634:button Stress 4
+    634:button Stress 5
+    782:button Smerte 0
+    782:button Smerte 1
+    782:button Smerte 2
+    782:button Smerte 3
+    782:button Smerte 4
+    782:button Smerte 5
+    836:button Smerte 6
+    836:button Smerte 7
+    836:button Smerte 8
+    836:button Smerte 9
+    836:button Smerte 10
+    1126:button Send til coach
+    1187:button Gem kladde
+    1187:button Slet kladde
+    1247:summary Om kladden
+    1323:button Luk
+    1614:button Start dagens pas
+    1698:summary Se øvelser og coachnoter
+    1742:button Se mit program
+    1962:button Spist som planlagt: Kl. 08:00 · Morgenmad
+    2113:input Din kropsvægt i kg
+    2165:button(x) Gem vægt
+    2268:button Udfyld dagsform
+    2452:button Søvnkvalitet 1
+    2452:button Søvnkvalitet 2
+    2452:button Søvnkvalitet 3
+    2452:button Søvnkvalitet 4
+    2452:button Søvnkvalitet 5
+    2582:button Smerte 0
+    2582:button Smerte 1
+    2582:button Smerte 2
+    2582:button Smerte 3
+    2582:button Smerte 4
+    2582:button Smerte 5
+    2636:button Smerte 6
+    2636:button Smerte 7
+    2636:button Smerte 8
+    2636:button Smerte 9
+    2636:button Smerte 10
+    2744:button Film et sæt til videocoach
+    2808:summary Mere i dag
+    2873:summary SUMMARY
+    3084:input INPUT
+    3233:button Energi 1
+    3233:button Energi 2
+    3233:button Energi 3
+    3233:button Energi 4
+    3233:button Energi 5
+    3380:button Stress 1
+    3380:button Stress 2
+    3380:button Stress 3
+    3380:button Stress 4
+    3380:button Stress 5
+    3527:button Smerte 0
+    3527:button Smerte 1
+    3527:button Smerte 2
+    3527:button Smerte 3
+    3527:button Smerte 4
+    3527:button Smerte 5
+    3581:button Smerte 6
+    3581:button Smerte 7
+    3581:button Smerte 8
+    3581:button Smerte 9
+    3581:button Smerte 10
+    3871:button BUTTON
+    3932:button BUTTON
+    3932:button BUTTON
+    3992:summary SUMMARY
+    2979:summary SUMMARY
+    3107:button BUTTON
+    3107:button BUTTON
+    3171:button BUTTON
+    3171:button BUTTON
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    507:button BUTTON
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  tryk 2: Energi 3
+  tryk 3: Stress 3
+  tryk 4: Smerte 3
+  tryk 5: Send til coach
+  billede: skaermbilleder/foer/soendag-03-checkin-sendt.png
+  => 5 tryk 
+- Ugens kost (Ugen)
+  tryk 6: Kost (bundmenu)
+  billede: skaermbilleder/foer/soendag-04-kost-ugen.png
+  billede: ugen-udsnit
+  => 1 tryk 
+
+FÆRDIG foer soendag: Ugens check-in=5, Ugens kost (Ugen)=1

@@ -1,0 +1,247 @@
+
+## aften (2026-12-07T19:30:00+01:00)
+- Alt som planlagt
+  billede: skaermbilleder/kontrol/aften-01-hjem.png
+  synlige Hjem aften: 68
+    287:button Start dagens pas
+    371:summary Se øvelser og coachnoter
+    415:button Se mit program
+    635:button Spist som planlagt: Kl. 08:00 · Morgenmad
+    731:button Se ugens måltider
+    866:input Din kropsvægt i kg
+    866:button(x) Gem vægt
+    969:button Udfyld dagsform
+    1153:button Søvnkvalitet 1
+    1153:button Søvnkvalitet 2
+    1153:button Søvnkvalitet 3
+    1153:button Søvnkvalitet 4
+    1153:button Søvnkvalitet 5
+    1283:button Smerte 0
+    1283:button Smerte 1
+    1283:button Smerte 2
+    1283:button Smerte 3
+    1283:button Smerte 4
+    1283:button Smerte 5
+    1337:button Smerte 6
+    1337:button Smerte 7
+    1337:button Smerte 8
+    1337:button Smerte 9
+    1337:button Smerte 10
+    1445:button Film et sæt til videocoach
+    1509:summary Mere i dag
+    1786:input INPUT
+    1934:button Energi 1
+    1934:button Energi 2
+    1934:button Energi 3
+    1934:button Energi 4
+    1934:button Energi 5
+    2081:button Stress 1
+    2081:button Stress 2
+    2081:button Stress 3
+    2081:button Stress 4
+    2081:button Stress 5
+    2228:button Smerte 0
+    2228:button Smerte 1
+    2228:button Smerte 2
+    2228:button Smerte 3
+    2228:button Smerte 4
+    2228:button Smerte 5
+    2282:button Smerte 6
+    2282:button Smerte 7
+    2282:button Smerte 8
+    2282:button Smerte 9
+    2282:button Smerte 10
+    2572:button BUTTON
+    2633:button BUTTON
+    2633:button BUTTON
+    2693:summary SUMMARY
+    1680:summary SUMMARY
+    1808:button BUTTON
+    1808:button BUTTON
+    1872:button BUTTON
+    1872:button BUTTON
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  tryk 1: Kost (bundmenu)
+  billede: skaermbilleder/kontrol/aften-02-kost-aften.png
+  synlige Kost aften: 37
+    219:button Ugens måltider
+    302:input Vægt i kg
+    302:button Gem vægt
+    516:button Kl. 08:00 · Morgenmad: spist som planlagt
+    586:button Kl. 12:00 · Frokost: spist som planlagt
+    655:button Kl. 18:30 · Aftensmad: spist som planlagt
+    719:summary Kl. 18:30 · Aftensmad: Se opskrift
+    774:button Kl. 15:30 · Mellemmåltid: spist som planlagt
+    464:button Alt som planlagt (4)
+    848:button Drukket 250 ml vand
+    848:button Drukket 500 ml vand
+    900:button Sæt mål
+    982:input Nyt måltid
+    1108:button Morgenmad
+    1108:button Frokost
+    1160:button Aftensmad
+    1160:button Mellemmåltid
+    1216:button Man 7. Aftensmad: Pasta bolognese med gulerod
+    1288:button Tir 8. Aftensmad: Rød karry med kylling, kokosmælk og ris
+    1384:button Ons 9. Aftensmad: Hakkebøf med kartofler, bløde løg og ærter
+    1479:button Tor 10. Aftensmad: Shawarmakylling med bulgur, hummus og sal
+    1575:button Fre 11. Aftensmad: Fajitas med oksestrimler, peberfrugt og s
+    1670:button Lør 12. Aftensmad: Ovnbagt laks med kartofler, gulerødder og
+    1766:button Søn 13. Aftensmad: Aftensret 7
+    1847:button Uge og indkøb
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    507:button BUTTON
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  tryk 2: Alt som planlagt (4)
+  billede: skaermbilleder/kontrol/aften-03-alt-planlagt.png
+  => 2 tryk 
+- Anden mængde på et måltid
+  synlige efter Alt som planlagt: 40
+    219:button Ugens måltider
+    302:input Vægt i kg
+    302:button Gem vægt
+    378:button Fortryd
+    453:button Ret mængde: Kl. 08:00 · Morgenmad
+    501:button Fjern måltid: Kl. 08:00 · Morgenmad
+    553:button Ret mængde: Kl. 12:00 · Frokost
+    601:button Fjern måltid: Kl. 12:00 · Frokost
+    653:button Ret mængde: Kl. 18:30 · Aftensmad
+    701:button Fjern måltid: Kl. 18:30 · Aftensmad
+    753:button Ret mængde: Kl. 15:30 · Mellemmåltid
+    801:button Fjern måltid: Kl. 15:30 · Mellemmåltid
+    857:button Drukket 250 ml vand
+    857:button Drukket 500 ml vand
+    909:button Sæt mål
+    991:input Nyt måltid
+    1117:button Morgenmad
+    1117:button Frokost
+    1169:button Aftensmad
+    1169:button Mellemmåltid
+    1225:button Man 7. Aftensmad: Pasta bolognese med gulerod
+    1297:button Tir 8. Aftensmad: Rød karry med kylling, kokosmælk og ris
+    1393:button Ons 9. Aftensmad: Hakkebøf med kartofler, bløde løg og ærter
+    1488:button Tor 10. Aftensmad: Shawarmakylling med bulgur, hummus og sal
+    1584:button Fre 11. Aftensmad: Fajitas med oksestrimler, peberfrugt og s
+    1680:button Lør 12. Aftensmad: Ovnbagt laks med kartofler, gulerødder og
+    1775:button Søn 13. Aftensmad: Aftensret 7
+    1856:button Uge og indkøb
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    507:button BUTTON
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  tryk 3: Ret mængde: Kl. 08:00 · Morgenmad
+  tryk 4: Ny mængde-felt
+  tastning: 300
+  tryk 5: Gem mængde
+  billede: skaermbilleder/kontrol/aften-04-anden-maengde.png
+  => 3 tryk 
+- Hjem efter aftenens kost: hvad ses
+  tryk 6: Hjem (bundmenu)
+  billede: skaermbilleder/kontrol/aften-05-hjem-efter.png
+  synlige Hjem efter kost: 69
+    287:button Start dagens pas
+    371:summary Se øvelser og coachnoter
+    415:button Se mit program
+    629:button Se ugens måltider
+    716:input Din kropsvægt i kg
+    716:button(x) Gem vægt
+    819:button Udfyld dagsform
+    1003:button Søvnkvalitet 1
+    1003:button Søvnkvalitet 2
+    1003:button Søvnkvalitet 3
+    1003:button Søvnkvalitet 4
+    1003:button Søvnkvalitet 5
+    1133:button Smerte 0
+    1133:button Smerte 1
+    1133:button Smerte 2
+    1133:button Smerte 3
+    1133:button Smerte 4
+    1133:button Smerte 5
+    1187:button Smerte 6
+    1187:button Smerte 7
+    1187:button Smerte 8
+    1187:button Smerte 9
+    1187:button Smerte 10
+    1295:button Film et sæt til videocoach
+    1359:summary Mere i dag
+    1424:summary SUMMARY
+    1636:input INPUT
+    1784:button Energi 1
+    1784:button Energi 2
+    1784:button Energi 3
+    1784:button Energi 4
+    1784:button Energi 5
+    1931:button Stress 1
+    1931:button Stress 2
+    1931:button Stress 3
+    1931:button Stress 4
+    1931:button Stress 5
+    2078:button Smerte 0
+    2078:button Smerte 1
+    2078:button Smerte 2
+    2078:button Smerte 3
+    2078:button Smerte 4
+    2078:button Smerte 5
+    2132:button Smerte 6
+    2132:button Smerte 7
+    2132:button Smerte 8
+    2132:button Smerte 9
+    2132:button Smerte 10
+    2422:button BUTTON
+    2483:button BUTTON
+    2483:button BUTTON
+    2543:summary SUMMARY
+    1530:summary SUMMARY
+    1658:button BUTTON
+    1658:button BUTTON
+    1722:button BUTTON
+    1722:button BUTTON
+    788:button Hjem
+    788:button Program
+    788:button Fremgang
+    788:button Kost
+    788:button Beskeder
+    788:summary Mere
+    507:button BUTTON
+    563:button BUTTON
+    619:button BUTTON
+    675:button BUTTON
+    731:button BUTTON
+    787:button BUTTON
+  kosttal på Hjem: 4 af 4 måltider · 1.650 af 1.650 kcal · 110 af 110 g protein
+  I dag-kortets tekst: I DAG Mangler i dag: vægt og dagsform Klaret: mad ✓ 4 af 4 måltider · 1.650 af 1.650 kcal · 110 af 110 g protein Se ugens måltider Din kropsvægt Gem vægt Dagsform · energi i dag Udfyld dagsform Fire k
+  => 1 tryk 
+- Se ugens måltider fra Hjem
+  tryk 7: Se ugens måltider
+  Ugen øverst i vinduet: 72 px
+  billede: skaermbilleder/kontrol/aften-06-ugen-fra-hjem.png
+  => 1 tryk 
+
+FÆRDIG kontrol aften: Alt som planlagt=2, Anden mængde på et måltid=3, Hjem efter aftenens kost: hvad ses=1, Se ugens måltider fra Hjem=1

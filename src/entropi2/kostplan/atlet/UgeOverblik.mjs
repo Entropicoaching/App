@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
+import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 
 const h = React.createElement
-const { useEffect, useState } = React
+const { useEffect, useRef, useState } = React
 
 // 4101 (Marc 13. dec.): ugens måltider på ét blik. Ugedage som rækker, måltidstyper som kolonner;
 // på telefonbredde vælges typen med faneknapper. Uden plan vises intet. Kun læsning.
@@ -23,9 +24,16 @@ function useBred() {
   return w >= BRED
 }
 
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
+// 4152: har Hjem bestilt "Se ugens måltider", ruller Ugen sig frem, når den er tegnet. Kost i dag over den hentes samtidig
+// og vokser, så der rulles igen et par gange det første par sekunder (rulTilUgenSnart, uafhængigt af gentegning).
+const rulFrem = () => rulTilUgen()
+
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
+  const sektion = useRef(null)
+  const harRaekker = !!(raekker && raekker.length)
+  useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
   if (!raekker || !raekker.length) return null
   const typer = bred ? TYPER : TYPER.filter(t => t.id === fane)
   const ret = (r, t, item, i) => {
@@ -44,7 +52,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12 }) {
     style: iDag(r) ? { background: '#3a3a2c', fontWeight: 600, boxShadow: 'inset 4px 0 0 #f2c14e' } : undefined },
   h('th', { scope: 'row', style: { textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', width: bred ? '12%' : '5.5rem' } }, ugedagKort(r.date), iDag(r) && h('span', { style: { display: 'block', fontSize: 12, fontWeight: 700, color: '#f2c14e' } }, 'I dag')),
   ...typer.map(t => h('td', { key: t.id, style: { padding: '2px 4px', verticalAlign: 'top' } }, celle(r, t))))
-  return h('section', { 'aria-label': 'Ugen', 'data-uge-overblik': '', style: card },
+  return h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
     h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
     !bred && h('div', { role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
       ...TYPER.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': fane === t.id,

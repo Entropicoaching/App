@@ -1,5 +1,7 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
+import { bestilSeUgen } from '../../kostplan/atlet/seUgenSignal.mjs'
+import { kostTalLinje } from './kostTalHjem.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
 import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone, readinessDone, readinessSuggestion, todayItems, planTally, firstSetPrefill } from './todayModel.mjs'
@@ -97,7 +99,7 @@ export default function TodayCard(props) {
     if (!showMeals || typeof readPlan !== 'function') return
     let active = true
     Promise.resolve(readPlan({ athleteId, today, client: latest.current.u5Client }))
-      .then(data => { if (active) { setPlan(data ? { line: planLine(data), planned: data.meals, friPct: data.friPct > 0 ? data.friPct : 0, names: Array.isArray(data.names) ? data.names : null, athleteId, day: today } : null); setPlanLaest({ athleteId, day: today }) } },
+      .then(data => { if (active) { setPlan(data ? { line: planLine(data), planned: data.meals, friPct: data.friPct > 0 ? data.friPct : 0, names: Array.isArray(data.names) ? data.names : null, kcal: data.kcal ?? null, protein: data.protein ?? null, athleteId, day: today } : null); setPlanLaest({ athleteId, day: today }) } },
         () => { if (active) { setPlan(null); setPlanLaest({ athleteId, day: today }) } })
     return () => { active = false }
   }, [showMeals, athleteId, today, readPlan])
@@ -254,15 +256,16 @@ export default function TodayCard(props) {
   const weightRow = () => h('form', { key: 'weight', style: row, 'data-u5-weight': '',
     onSubmit: event => { event.preventDefault(); saveWeight() } },
     h('p', { style: label }, 'Din kropsvægt'),
-    h('div', { style: { display: 'grid', gridTemplateColumns: canStep ? '56px minmax(0, 1fr) 56px' : 'minmax(0, 1fr)', gap: 8 } },
+    // 4152: Gem står i samme række som feltet (som i Kost i dag), så vægt og dagsform fylder mindre på Hjem.
+    h('div', { style: { display: 'grid', gridTemplateColumns: canStep ? '48px minmax(0, 1fr) 48px auto' : 'minmax(0, 1fr) auto', gap: 8, alignItems: 'stretch' } },
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mindre', disabled: busy, onClick: () => nudge(-0.1) }, '−0,1') : null,
       h('input', { type: 'text', inputMode: 'decimal', 'aria-label': 'Din kropsvægt i kg', placeholder: 'Skriv din vægt, fx 82,4', value: fieldText, disabled: busy,
         'aria-invalid': badWeight ? 'true' : undefined,
         style: { ...s.secondary, marginTop: 0, boxSizing: 'border-box', padding: 12, background: '#171814', textAlign: 'center', minWidth: 0 },
         onChange: event => setTyped(event.target.value) }),
-      canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null),
-    h('button', { type: 'button', style: { ...primary, marginTop: 8 }, disabled: busy || !parsed.kg, onClick: saveWeight },
-      pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt'),
+      canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null,
+      h('button', { type: 'button', style: { ...primary, marginTop: 0, width: 'auto', minWidth: 0, padding: '0 12px', whiteSpace: 'nowrap' }, disabled: busy || !parsed.kg, onClick: saveWeight },
+        pending?.kind === 'weight' ? 'Gemmer…' : parsed.kg ? (vurdering === 'spoerg' && askedWeight === formatKg(parsed.kg) ? VAEGT_SPOERG_TEKST : `Gem ${formatKg(parsed.kg)} kg`) : 'Gem vægt')),
     weightRejected && pending?.kind !== 'weight' ? h('p', { role: 'alert', style: hint, 'data-u5-weight-afvist': '' }, 'Din vægt er allerede på vej. Vent et øjeblik, og se så, om den står gemt.') : null,
     offlineValue && pending?.kind !== 'weight' ? h('div', { 'data-u5-weight-offline': '' },
       h('p', { role: 'alert', style: hint }, `${offlineValue} kg${offlineDay !== today ? ` fra ${shortDate(offlineDay)}` : ''} er ikke gemt endnu. Vægten ligger på telefonen og sendes, når du har net.`),
@@ -354,6 +357,15 @@ export default function TodayCard(props) {
   const naesteKnap = () => naestePlan && typeof props.setTab === 'function' ? h('button', { type: 'button', style: primary, 'data-hjem-et-tryk-plan': '',
     'aria-label': `Spist som planlagt: ${String(naestePlan).trim()}`,
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
+  // 4152 (Marc 13. dec.: "nemmere at tjekke for brugeren og mere synliggjort"): måltider, kcal og protein spist mod dagens plan
+  // står på Hjem, også når alt er logget; "Se ugens måltider" åbner Kost rullet frem til Ugen (4101). Uden plan: intet nyt.
+  const kostTal = planNames && mealData ? kostTalLinje({ antal: planNames.length, logget: mealData.planLogged ?? mealData.today,
+    kcal: mealData.todayKcal, kcalMaal: plan.kcal, protein: mealData.todayProtein, proteinMaal: plan.protein }) : null
+  const seUgenKnap = () => planNames && typeof props.setTab === 'function' ? h('button', { key: 'se-ugen', type: 'button', style: { ...s.link, width: 'auto', minHeight: 32, fontSize: 14 }, 'data-hjem-se-ugen': '',
+    onClick: () => { bestilSeUgen(); latest.current.setTab?.('kost') } }, 'Se ugens måltider') : null
+  // Én linje: tallet og vejen til Ugen side om side, så Hjem ikke bliver længere end nødvendigt (vægt og dagsform står under).
+  const kostTalLine = () => kostTal ? h('div', { key: 'kost-tal', style: { ...hint, margin: '6px 0 0', color: '#edeae2', display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 } },
+    h('span', { 'data-hjem-kost-tal': '' }, kostTal), seUgenKnap()) : null
   // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
   const partialLine = () => partialCopy
     ? h('p', { key: 'meal-partial', role: 'alert', style: hint }, `${copy.saved} af ${copy.total} måltider blev gemt. Log resten under Kost.`) : null
@@ -371,6 +383,7 @@ export default function TodayCard(props) {
           : `Jeg spiste som i går (${copyList.length} ${copyList.length === 1 ? 'måltid' : 'måltider'})`)
       : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
+    kostTalLine(),
     copy?.undoResult ? undoResultLine()
       : partialLine() ? partialLine()
           : (planText || copyList.length) ? h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
@@ -391,6 +404,8 @@ export default function TodayCard(props) {
     // 2353: lukkede kopien Mad-rækken, står Fortryd lige under overskriften, så den ses over folden på 390 px.
     !model.missing.includes('meal') && undoRow(),
     !model.missing.includes('meal') && partialLine(),
+    // 4152: alt logget: kosttallet og vejen til Ugen står under overskriften i stedet for Mad-rækken.
+    !model.missing.includes('meal') && kostTalLine(),
     ...shownOrder(model.missing).map(key => rows[key]?.()),
     feeling())
 }
