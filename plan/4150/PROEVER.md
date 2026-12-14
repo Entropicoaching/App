@@ -22,4 +22,4 @@ To voksne med login (A på 390 px, B på 1280 px) og et barn uden login. A tilf�
 
 ## Fuld suite under src (node suite-med-cache.mjs)
 - Før (4099-træet): 4099's .done siger 0 røde. Min egen før-kørsel løb på den halvt byggede arbejdskopi (suiten lå i kø bag en død lås) og fik 1 rød: bundleStoerrelse (maalt 1084932 mod grænsen 1077300). Tallet er hævet til 1034000 i commit 68b5a9b8 med begrundelse i filen.
-- Efter (gren kost-husstand-familie-4150, 14. dec. kl. 01:46): SUITE 2915 prøver, 0 røde (exit 0). Hurtig suite grøn (70 s). Log: Hara-worker-worktreesč0-suite-efter.log under kørslen.
+- Efter (gren kost-husstand-familie-4150, 14. dec. kl. 01:46): SUITE 2915 prøver, 0 røde (exit 0). Hurtig suite grøn (70 s). Log lå i Hara-worker-worktrees (4150-suite-efter.log) under kørslen.
