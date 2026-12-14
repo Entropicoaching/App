@@ -95,7 +95,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4175: samlegren o (n plus 4173, kostRetGram) maaltes samlet 1105260 (+44 over n); samletGzipJs 1052600 -> 1052700 (maalt/1,05 rundet op, graense 1105335).
 // ORDRE 4176: n plus 4173 (1105260) og Kost i dag laesbar (statusBidder, faner kun for planens maaltider) maaltes samlet 1105425; samletGzipJs 1052600 -> 1052800 (maalt/1,05 rundet op, graense 1105440), dashboardGzip uaendret.
 // ORDRE 4198: q plus Ret denne dag ved dagen (retDag.mjs, dagens editor i ClaudeWeek) maaltes samlet 1106630; samletGzipJs 1052800 -> 1054000 (maalt/1,05 rundet op, graense 1106700), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1054000, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4198 (KONTROL fund): den udfyldte editor bag Flere rettelser gendannet i PortalPlan; maaltes samlet 1107061; samletGzipJs 1054000 -> 1054400 (maalt/1,05 rundet op, graense 1107120).
+const TAL = { samletGzipJs: 1054400, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
