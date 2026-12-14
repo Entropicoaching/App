@@ -120,7 +120,7 @@ export default function KostvaneCheckin({ tracker, athleteId, date, storage, cli
       h('p', { style: { margin: '4px 0' } }, `${v.mealsToday} ${v.mealsToday === 1 ? 'måltid' : 'måltider'} logget i dag.`),
       v.feedback && h('p', { 'data-kostvane-feedback': '', style: { margin: '4px 0', fontWeight: 600 } }, v.feedback),
       !v.done && h('button', { type: 'button', style: primary, onClick: finish }, 'Færdig for i dag'),
-      !v.done && h('p', { style: { margin: '8px 0 0', opacity: 0.85 } }, 'Mangler et måltid? Brug Log mad herunder. Gram rettes i kostloggen.'),
+      !v.done && h('p', { style: { margin: '8px 0 0', opacity: 0.85 } }, 'Mangler et måltid? Brug Log mad herunder. Gram rettes ved at trykke på måltidet i Kost i dag.'),
       v.done && h('p', { role: 'status', style: { margin: '8px 0 0' } },
         `Dagen er tjekket ind. Glemte du noget, kan du stadig logge det nedenfor.`),
       v.done && waiting && h('p', { style: { margin: '4px 0 0', opacity: 0.85 } }, 'Færdig er gemt på telefonen og sendes, når der er net.')))
