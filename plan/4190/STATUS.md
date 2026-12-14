@@ -12,12 +12,17 @@ Grundlag: origin kost-coach-samlet-20261214-q (525f5153). Gren coach-push-4190. 
 - `src/entropi2/coach/coachPushRegler.mjs`: delte rene regler (standardvalg, stille timer, nytTilCoach, logRaekker, coachPushBesked uden atletnavne, med badge).
 - `src/entropi2/coach/coachPushData.mjs`: læsning (missing/error/ready), kontakten til/fra, tilmeld enhed, gem valg, rydCoachPush (lukker notifikationer med tag coach-nyt, sætter/rydder ikon-tal).
 - `src/entropi2/coach/CoachPushKort.mjs`: kortet (switch med aria-checked, enhed, tre hændelser, smertegrænse, stille timer, Gem valg) og CoachPushRyd (rydder kun når kontakten er til og tallet falder).
-- `src/entropi2/coach/CoachScreen.mjs`: fold "Indstillinger" nederst på forsiden (efter Mere, lukket), kun med klient; CoachPushRyd i både forside og indbakke med antallet af åbne opgaver. AthleteView og Dashboard urørt.
+- `src/entropi2/coach/coachPushVaert.mjs`: det lille i coachens chunk (useCoachPush, coachPushTilstand, CoachPushRyd, browserEnv).
+- `src/entropi2/coach/CoachScreen.mjs`: fold "Indstillinger" nederst på forsiden (efter Mere, lukket), kun med klient; kortet hentes lazy, når folden åbnes (IndstillingerFold); CoachPushRyd i både forside og indbakke med antallet af åbne opgaver. AthleteView og Dashboard urørt.
+- `src/bundleStoerrelse.test.js`: målt samlet 1110950 og dashboardGzip 171376 (uden lazy chunk 175007); tallene hævet 1052800 -> 1058100 og 162900 -> 163300 efter reglen målt/1,05.
 - `public/sw.js`: pushets badge-tal sættes på appens ikon (Badging API), ellers som før.
 - `e2e/mock-supabase.mjs`: rettet gammel fejl, så E2E_HIDE_TABLES svarer 42P01 i stedet for 500.
 
 ## Prøver
 Nye: coachPushRegler4190, coachPushSend4190, coachPushKort4190 (ægte React), coachPushIndstillinger4190, coachPush4190.rls (PGlite). Rettet: u8Send.test.mjs (svaret har nu feltet coach; manglende pakke D alene giver 200 med atletFejl). e2e: `e2e/coach-push-4190.skaerm.mjs` i tilstandene fra, til og mangler ved 390 og 1280 (skærmbilleder i plan/4190/k-*.png), alle PASS.
+
+## KONTROL
+plan/4190/KONTROL.md: PASS (separat subagent, prøver 47/47, seks skærmbilleder i plan/4190/kontrol/, mål a til h OK, AthleteView og Dashboard urørt). Fund 1 og 2 (uncommittet arbejdstræ og KONTROLs PNG-filer) er lukket af commit b97d1c89, som committer alt.
 
 ## Venter på
 Marc: slå kontakten til efter migration og udrulning; sætte hemmeligheder og cron for u8-push. Dhurva: migrationen efter KONTROL PASS.
