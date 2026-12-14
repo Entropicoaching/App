@@ -100,7 +100,8 @@ const ROOT = join(import.meta.dirname, '..')
 // husstandens opskrifter og realisme med ind i kostchunken; maalt 1084932, tallet haeves 1026000 -> 1034000 (maalt/1,05 rundet op).
 // ORDRE 4165: fælles aftensmad erstatter eget aftensmåltid på den personlige og den fælles liste (læsning af husstandens måltider
 // i indkøbet, note på listen) og priserne samlet i husstand/priser.mjs; maalt 1085830 (+898 byte), tallet haeves 1034000 -> 1035000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1052900, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4182: samlegren r (q plus 4179 plus familiekost 4099, 4150, 4165, 4170) maaltes samlet 1120141 (husstandens kode i kostchunken); samletGzipJs 1052900 -> 1066900 (maalt/1,05 rundet op, graense 1120245).
+const TAL = { samletGzipJs: 1066900, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
