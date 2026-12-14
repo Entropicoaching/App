@@ -123,7 +123,10 @@ async function main() {
     }
     maal.hjemUdenNet = await maalHjem(off).catch(e => ({ ms: -1, fcp: -1, fejl: e.message.split('\n')[0] }))
     await skud(off, 'hjem-uden-net')
+    if (process.env.E2E_4211_SKUD) await off.screenshot({ path: process.env.E2E_4211_SKUD, fullPage: false })
     kraev(maal.hjemUdenNet.ms > 0, `Hjem viser indhold uden net (${maal.hjemUdenNet.ms} ms)`)
+    // 4211: en atlet i kælderen skal ikke se et tomt skelet. Koldstart uden net viser Hjem inden for 3 s.
+    kraev(maal.hjemUdenNet.ms > 0 && maal.hjemUdenNet.ms < 3000, `4211: Hjem uden net på under 3 s ved koldstart (${maal.hjemUdenNet.ms} ms)`)
     const faner = []
     for (const navn of ['Program', 'Kost', 'Fremgang', 'Beskeder', 'Hjem']) {
       const r = await visFane(off, navn)
@@ -163,6 +166,7 @@ async function main() {
     maal.hjemUdenNetNyUdgave = await maalHjem(off2).catch(e => ({ ms: -1, fcp: -1, fejl: e.message.split('\n')[0] }))
     const indgang2 = await off2.evaluate(() => [...document.querySelectorAll('script[type=module][src]')].map(x => x.getAttribute('src')).join(',')).catch(() => '')
     kraev(indgang2.includes(nyIndgang), 'uden net bagefter åbner den nye udgave, ikke den gamle')
+    kraev(maal.hjemUdenNetNyUdgave.ms > 0 && maal.hjemUdenNetNyUdgave.ms < 3000, `4211: ny udgave, Hjem uden net på under 3 s (${maal.hjemUdenNetNyUdgave.ms} ms)`)
     for (const navn of ['Program', 'Kost']) {
       const r = await visFane(off2, navn)
       await skud(off2, `ny-udgave-uden-net-${navn.toLowerCase()}`)
