@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { install } from './analyseConclusionLoader.mjs'
 import { mount, nodes, text, one } from './analyseTestDom.mjs'
 install()
+// Ordre 4166: den fastlåste baseline markerer dagens felt i heatmappet som fremtid før kl. 12 lokal tid, så tiden fryses til en eftermiddag.
+{ const Rigtig = Date, nu = Date.UTC(2026, 11, 14, 13); globalThis.Date = class extends Rigtig { constructor(...a) { a.length ? super(...a) : super(nu) } static now() { return nu } } }
 const { default: AnalyseTab } = await import('./AnalyseTab.jsx')
 const { default: Baseline } = await import('./analyseConclusionBaseline.jsx')
 const { default: Conclusion, analyseConclusion, analyseConclusionEnabled, DEFAULT_ANALYSE_CONCLUSION } = await import('./analyseConclusion.mjs')

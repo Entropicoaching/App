@@ -5,6 +5,8 @@ import { install } from './analyseConclusionLoader.mjs'
 import { createRegistry } from '../testModuleRegistry.mjs'
 import { mount, nodes, one, text } from './analyseTestDom.mjs'
 install()
+// Ordre 4166: den fastlåste baseline markerer dagens felt i heatmappet som fremtid før kl. 12 lokal tid, så tiden fryses til en eftermiddag.
+{ const Rigtig = Date, nu = Date.UTC(2026, 11, 14, 13); globalThis.Date = class extends Rigtig { constructor(...a) { a.length ? super(...a) : super(nu) } static now() { return nu } } }
 const { default: Missing } = await import('./analyseMissingData.mjs')
 const { MISSING_REQUIREMENTS, missingRequirement } = await import('../dataMissing.mjs')
 const { DATA_MESSAGES, hasEnoughData, dataEnoughEnabled: sharedEnabled, dataAllowed: sharedAllowed, dataMessage: sharedMessage } = await import('../dataEnough.mjs')
