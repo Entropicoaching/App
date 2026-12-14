@@ -55,12 +55,12 @@ const tabsOf = host => all(host, 'button').filter(n => n.getAttribute('role') ==
 const retter = host => all(host, 'button').filter(n => n.getAttribute('data-ret') !== null)
 const click = (node) => act(async () => { await propsOf(node).onClick(); await tick() })
 
-test('telefon: faner, aftensmad fra start efter kl. 14, 7 aftensmåltider i rækkefølge, i dag fremhævet, tryk åbner opskrift', async t => {
+test('telefon: faner for planens måltider (4176), aftensmad fra start efter kl. 14, 7 aftensmåltider i rækkefølge, i dag fremhævet, tryk åbner opskrift', async t => {
   const raekker = bygUge(uge)
   const ui = await mount(t, h(UgeOverblikView, { raekker, today: '2026-11-05', bred: false, hour: 16 }))
   const tabs = tabsOf(ui.host)
-  assert.deepEqual(tabs.map(n => n.textContent), ['Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid'])
-  assert.deepEqual(tabs.map(n => n.getAttribute('aria-selected')), ['false', 'false', 'true', 'false'])
+  assert.deepEqual(tabs.map(n => n.textContent), ['Morgenmad', 'Aftensmad'])
+  assert.deepEqual(tabs.map(n => n.getAttribute('aria-selected')), ['false', 'true'])
   const rows = ugeRaekker(ui.host)
   assert.equal(rows.length, 7)
   assert.deepEqual(rows.map(r => r.getAttribute('data-dag')), ugeDatoer('2026-11-05'))
@@ -70,7 +70,7 @@ test('telefon: faner, aftensmad fra start efter kl. 14, 7 aftensmåltider i ræk
   // faneskift
   await click(tabs[0])
   assert.deepEqual(retter(ui.host).map(n => n.textContent), Array(7).fill('Skyr'))
-  await click(tabsOf(ui.host)[2])
+  await click(tabsOf(ui.host)[1])
   // tryk på en ret med opskrift åbner "Se opskrift"
   const detaljer = () => all(ui.host, 'details').filter(n => n.getAttribute('data-mikro') === null)
   assert.equal(detaljer().length, 0)
@@ -90,11 +90,11 @@ test('start før kl. 14 vælger ikke aftensmad', async t => {
   assert.equal(tabsOf(ui.host).find(n => n.getAttribute('aria-selected') === 'true').textContent, 'Morgenmad')
 })
 
-test('bred visning viser alle fire kolonner uden faner', async t => {
+test('bred visning viser planens kolonner uden faner (4176: kun måltider planen har)', async t => {
   const raekker = bygUge(uge)
   const wide = await mount(t, h(UgeOverblikView, { raekker, today: '2026-11-05', bred: true, hour: 9 }))
   assert.equal(tabsOf(wide.host).length, 0)
-  assert.deepEqual(all(wide.host, 'thead th').filter(n => n.getAttribute('data-mikro-del') === null).map(n => n.textContent), ['Dag', 'Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid'])
+  assert.deepEqual(all(wide.host, 'thead th').filter(n => n.getAttribute('data-mikro-del') === null).map(n => n.textContent), ['Dag', 'Morgenmad', 'Aftensmad'])
 })
 
 test('uden plan vises intet nyt', async t => {

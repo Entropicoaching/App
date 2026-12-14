@@ -34,6 +34,10 @@ export function statusLinje(snapshot, pending = [], koe = []) {
   return `${tekst}${slut}${maalNote}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
 }
 
+// 4176 (4173 punkt 3): ved 390 px brød linjen midt i "58 / af 73 g protein". Linjen deles i bidder, der tegnes ubrydelige;
+// den må kun brydes ved " · " og før "(...)". Lige pladser er bidder, ulige er skillerne; join('') giver teksten igen.
+export const statusBidder = tekst => String(tekst).split(/( · | (?=\())/)
+
 // 2942 (Marc 4. dec., fund 1 ja): hvad der mangler i dag mod samme mål som statuslinjen, fx "5 g protein mangler.".
 // 3967: tallene vises som hele tal (rest og "nået" afgøres uafrundet; under 0,5 vises som 1). Kun mål, der findes; uden mål ingen linje. Ventende måltider tælles med som i statuslinjen.
 export function manglerLinje(snapshot, pending = [], koe = []) {

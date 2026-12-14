@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { TYPER, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
+import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
@@ -36,7 +36,10 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const harRaekker = !!(raekker && raekker.length)
   useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
   if (!raekker || !raekker.length) return null
-  const typer = bred ? TYPER : TYPER.filter(t => t.id === fane)
+  // 4176: faner og kolonner kun for måltider, planen har.
+  const planTyper = typerI(raekker)
+  const aktiv = planTyper.some(t => t.id === fane) ? fane : startFane(hour, planTyper.map(t => t.id))
+  const typer = bred ? planTyper : planTyper.filter(t => t.id === aktiv)
   const ret = (r, t, item, i) => {
     const id = `${r.date}|${t.id}|${i}`
     return h('button', { key: id, type: 'button', 'data-ret': t.id, 'aria-expanded': valgt?.id === id,
@@ -56,12 +59,12 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   return h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
     h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
     !bred && h('div', { role: 'tablist', 'aria-label': 'Måltid', style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 } },
-      ...TYPER.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': fane === t.id,
-        style: { ...knap, ...(fane === t.id ? { background: '#edeae2', color: '#1c1c18' } : {}) },
+      ...planTyper.map(t => h('button', { key: t.id, type: 'button', role: 'tab', 'aria-selected': aktiv === t.id,
+        style: { ...knap, ...(aktiv === t.id ? { background: '#edeae2', color: '#1c1c18' } : {}) },
         onClick: () => { setFane(t.id); setValgt(null) } }, t.navn))),
     h('table', { style: { width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' } },
       bred && h('thead', null, h('tr', null, h('th', { scope: 'col', style: { textAlign: 'left' } }, 'Dag'),
-        ...TYPER.map(t => h('th', { key: t.id, scope: 'col', style: { textAlign: 'left' } }, t.navn)))),
+        ...planTyper.map(t => h('th', { key: t.id, scope: 'col', style: { textAlign: 'left' } }, t.navn)))),
       h('tbody', null, ...raekker.map(raekke))),
     valgt && h('div', { 'data-valgt-ret': '', style: { marginTop: 12 } },
       h('p', { style: { margin: '0 0 4px', fontWeight: 600 } }, valgt.titel),

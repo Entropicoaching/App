@@ -21,7 +21,7 @@ import { uuid } from '../dailyReference.fixture.mjs'
 
 const title = 'Fødevaredata for dette måltid'
 const missing = 'Næringsgrundlag ikke dokumenteret for denne fødevare'
-const unknown = 'Ukendt – mangler data'
+const unknown = 'Ukendt, mangler data'
 const reference = FRIDA_FOODS.find(f => f.id === 'frida55:1')
 const literal = '<img src=x onerror="synthetic()">&<b>bogstaveligt</b>'
 const citation = literal + ' lang-kilde/'.repeat(180)
