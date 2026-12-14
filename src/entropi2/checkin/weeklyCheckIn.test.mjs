@@ -33,7 +33,7 @@ test('standalone heading stays; embedded form keeps its accessible name without 
   assert.equal(descendants(embedded.tree).filter(node => node.type === 'h2').length, 0)
   assert.equal(embedded.tree.props['aria-labelledby'], undefined)
   assert.equal(embedded.tree.props['aria-label'], 'Ugentligt check-in')
-  assert.equal(descendants(embedded.tree).filter(node => ['input', 'select', 'textarea'].includes(node.type)).length, 2)
+  assert.equal(descendants(embedded.tree).filter(node => ['input', 'select', 'textarea'].includes(node.type)).length, 3) // ordre 4156: søvn, vægt og kommentar
 })
 
 test('OFF and invalid scope never access storage, including a throwing global getter', () => {

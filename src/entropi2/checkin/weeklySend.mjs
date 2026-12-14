@@ -1,7 +1,8 @@
 // Ordre 2949 (Marc 4. dec.: "2 er mere langtidsholdbar"; 5. dec.: "1"): Send skriver ugens check-in til
 // public.weekly_checkin_v1, én række pr. atlet og mandag. Kladden bliver på telefonen indtil Send og efter.
 // Mangler tabellen (42P01/PGRST205), er formen ren kladde som før. Importen læser og skriver intet.
-import { draftKey, validDraft } from './weeklyDraft.mjs'
+import { draftKey, parseWeight, validDraft } from './weeklyDraft.mjs'
+import { meldCheckinSendt } from './checkinSendtSignal.mjs'
 
 export const WEEKLY = 'weekly_checkin_v1'
 const COLUMNS = 'athlete_id, week_start, sleep_hours, energy, stress, pain, comment, sent_at'
@@ -13,7 +14,10 @@ export const tableMissing = error => ['42P01', 'PGRST205'].includes(error?.code)
 export function rowFromDraft(athleteId, weekStart, draft) {
   if (!draftKey(athleteId, weekStart) || !validDraft(draft)) return null
   const number = value => value === '' ? null : Number(value)
-  const comment = draft.comment.trim() ? draft.comment : null
+  // Ordre 4156: weekly_checkin_v1 har ingen kolonne til smertested (en ny kolonne kræver migration og Marc),
+  // så stedet står først i kommentaren, som coachen allerede ser. Kun når smerten er 1 til 10.
+  const where = Number(draft.pain) > 0 && typeof draft.painWhere === 'string' ? draft.painWhere.trim() : ''
+  const comment = [where && `Smerte: ${where}`, draft.comment.trim() && draft.comment].filter(Boolean).join('\n') || null
   const row = { athlete_id: athleteId, week_start: weekStart, sleep_hours: number(draft.sleep),
     energy: number(draft.energy), stress: number(draft.stress), pain: number(draft.pain), comment }
   return [row.sleep_hours, row.energy, row.stress, row.pain, row.comment].some(v => v !== null) ? row : null
@@ -22,10 +26,43 @@ export function rowFromDraft(athleteId, weekStart, draft) {
 // Først UPDATE af ugens række (serveren sætter sent_at); findes den ikke, INSERT. Kommer en anden
 // afsendelse først (23505), UPDATE igen. Samme mønster som saveDaily, så mocken ikke skal kende on_conflict.
 // Svar: { state: 'sent', sentAt } | { state: 'missing' } | { state: 'empty' } | { state: 'error' }.
+// Ordre 4156: vægten fra check-in går til weight_logs (samme tabel som Hjems vægtfelt) på vejedagen; findes
+// dagens række, rettes den, så gensend og genforsøg uden net aldrig giver to rækker samme dag.
+const copenhagenDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())
+export async function sendWeight({ client, athleteId, draft }) {
+  const kg = parseWeight(draft?.weight)
+  if (kg === null) return { state: 'none' }
+  const today = copenhagenDay()
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(draft.weightDay ?? '') && draft.weightDay <= today ? draft.weightDay : today
+  try {
+    const found = await client.from('weight_logs').select('id').eq('athlete_id', athleteId).eq('logged_at', day).limit(1)
+    if (found?.error) return { state: 'error' }
+    const id = Array.isArray(found?.data) ? found.data[0]?.id : null
+    const result = id
+      ? await client.from('weight_logs').update({ weight: kg }).eq('id', id).select('id')
+      : await client.from('weight_logs').insert({ athlete_id: athleteId, weight: kg, logged_at: day }).select('id')
+    if (result?.error || (id && Array.isArray(result?.data) && result.data.length === 0)) return { state: 'error' }
+    return { state: 'sent', day, kg }
+  } catch { return { state: 'error' } }
+}
+
 export async function sendWeekly({ client, athleteId, weekStart, draft }) {
   const row = rowFromDraft(athleteId, weekStart, draft)
-  if (!row) return { state: 'empty' }
+  const weight = draftKey(athleteId, weekStart) && validDraft(draft) ? parseWeight(draft.weight) : null
+  if (!row && weight === null) return { state: 'empty' }
   if (!client || typeof client.from !== 'function') return { state: 'error' }
+  if (!row) {
+    const alone = await sendWeight({ client, athleteId, draft })
+    return alone.state === 'sent' ? { state: 'sent', sentAt: new Date().toISOString(), weight: { day: alone.day, kg: alone.kg } } : { state: 'error' }
+  }
+  const weekly = await sendWeeklyRow(client, row)
+  if (weekly.state !== 'sent' || weight === null) return weekly
+  // Ugen er nået frem; fejler vægten, står Send som ikke sendt og prøves igen (ugerækken rettes da blot igen).
+  const vejet = await sendWeight({ client, athleteId, draft })
+  return vejet.state === 'sent' ? { ...weekly, weight: { day: vejet.day, kg: vejet.kg } } : { state: 'error' }
+}
+
+async function sendWeeklyRow(client, row) {
   const { athlete_id, week_start, ...fields } = row
   const sentAt = data => (Array.isArray(data) && data[0]?.sent_at) || new Date().toISOString()
   const update = async () => {
@@ -98,6 +135,8 @@ export function sendOgHusk({ client, athleteId, weekStart, draft, storage, onlyI
     saveSendStatus(athleteId, weekStart, sentBefore ? { ...sentBefore, resend: true } : { state: 'pending' }, storage)
     const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft: current })
     if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
+    // Ordre 4199: Hjem får besked (påmindelse og vægt), uanset hvilket kort der sendte.
+    if (result.state === 'sent') meldCheckinSendt({ athleteId, weekStart, weight: result.weight })
     else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, sentBefore, storage)
     return result
   })

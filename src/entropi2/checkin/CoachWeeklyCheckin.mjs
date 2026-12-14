@@ -58,6 +58,15 @@ export function CheckinReply({ athleteId, row, client, send, onSent, coachId, at
     status.kind === 'error' ? h('div', { style: { ...note, color: '#c8923a' }, role: 'alert' }, 'Svaret blev ikke sendt. Prøv igen.') : null)
 }
 
+// Ordre 4199: smerte over 0 står som eget mærke over tallene, med stedet fra kommentarens første linje
+// ("Smerte: venstre knæ", ordre 4156). Fra 7/10 i rødt. Ingen smerte eller intet tal: intet mærke.
+export function smerteMaerke(row) {
+  const pain = Number(row?.pain)
+  if (row?.pain == null || !(pain > 0)) return null
+  const sted = typeof row.comment === 'string' ? row.comment.split('\n')[0].match(/^Smerte: (.+)$/)?.[1]?.trim() : ''
+  return { tekst: `Smerte ${pain}/10${sted ? ` · ${sted}` : ''}`, hoej: pain >= 7 }
+}
+
 // Ordre 3013: har coachen allerede svaret på ugens check-in? Fejl eller manglende opslag tæller som usvaret, så svarfeltet aldrig skjules.
 // Ordre 3401: svaret kendes kun på ugenummeret, så kun svar fra ugens start og frem tæller (ikke samme uge sidste år).
 export async function readReplied({ client, athleteId, row }) {
@@ -139,10 +148,15 @@ export default function CoachWeeklyCheckin({ athleteId, client, read = readLates
   const line = weeklyLine(row)
   if (!line) return null
   const sent = sentDate(row.sent_at)
+  const smerte = smerteMaerke(row)
   // Ordre 3013: usvaret check-in står først (order -1 i Oversigtens kolonne) og har luft under sig over bundmenuen ved 390 px.
   const open = erUsvaret({ replied: state.replied, answered, athleteId })
   return h('div', { style: open ? { ...card, order: -1, marginBottom: '4.5rem' } : card, 'data-coach-weekly-checkin': open ? 'usvaret' : '' },
     h('div', { style: label }, sent ? `Ugentligt check-in · sendt ${sent}` : 'Ugentligt check-in'),
+    smerte ? h('div', { role: 'note', 'data-coach-checkin-smerte': smerte.hoej ? 'hoej' : '',
+      style: { display: 'inline-block', margin: '0.2rem 0 0.5rem', padding: '0.3rem 0.6rem', borderRadius: 4, fontSize: '0.85rem', fontWeight: 600,
+        color: smerte.hoej ? '#f0a08c' : '#e8b25a', border: `1px solid ${smerte.hoej ? '#c45a40' : '#c8923a'}`, background: smerte.hoej ? '#2a1712' : '#2a2114' } },
+      smerte.tekst) : null,
     h('div', { style: { fontFamily: mono, fontSize: '0.8rem', color: '#edeae2' } }, line),
     row.comment ? h('details', { open: true, style: { marginTop: '0.5rem' } },
       h('summary', { style: { cursor: 'pointer', minHeight: 44, color: '#b8b4a8', fontSize: '0.8rem' } }, 'Læs kommentar'),
