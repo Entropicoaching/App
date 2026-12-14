@@ -120,6 +120,8 @@ function world({ missing = [] } = {}) {
       { id: 'm2', athlete_id: 'a2', sender_role: 'coach', read_at: '2026-11-11T17:55:00Z', created_at: '2026-11-11T17:51:00.000Z' },
       { id: 'm3', athlete_id: 'a2', sender_role: 'athlete', read_at: null, created_at: '2026-11-11T17:52:00.000Z' },
       { id: 'm4', athlete_id: 'a1', sender_role: 'coach', read_at: null, created_at: '2026-11-11T16:00:00.000Z' }],
+    // Ordre 4190: coachens tabeller findes, men ingen coach har slået kontakten til.
+    coach_push_v1: [], coach_push_enheder_v1: [], coach_push_log_v1: [],
   }
   const pushed = [], rest = []
   const phones = { 'https://push.example.test/u1': p1, 'https://push.example.test/u2': p2 }
@@ -164,6 +166,8 @@ const env = (extra = {}) => name => ({ ...secrets, SUPABASE_URL: URL_, SUPABASE_
 const call = (handler, body, headers = {}) => handler(new Request('https://f.test/u8-push', { method: 'POST', body: JSON.stringify(body),
   headers: { 'content-type': 'application/json', ...headers } }))
 const AT = new Date('2026-11-11T18:02:00Z')
+// Ordre 4190: coachens del af svaret, når ingen coach har kontakten slået til.
+const COACH_INTET = { coaches: 0, pushed: 0, sent: 0, removed: 0, failed: 0, quiet: 0 }
 
 test('U8 3/4: offentlig nøgle kun med nøgler og tændt afsendelse; send kræver cron-hemmeligheden', async () => {
   const w = world()
@@ -187,7 +191,7 @@ test('U8 3/4: kl. 19.02 får U1 påmindelsen og U2 coachsvaret, krypteret og sig
   const w = world()
   const handler = createHandler({ env: env(), fetch: w.fetch, now: () => AT, sendEnabled: true })
   const first = await (await call(handler, { action: 'send' }, { 'x-u8-cron': secrets.U8_CRON_SECRET })).json()
-  assert.deepEqual(first, { reminders: 1, replies: 1, sent: 2, removed: 1, failed: 0 })
+  assert.deepEqual(first, { reminders: 1, replies: 1, sent: 2, removed: 1, failed: 0, coach: COACH_INTET })
   const byEndpoint = Object.fromEntries(w.pushed.filter(p => !p.endpoint.endsWith('gammel')).map(p => [p.endpoint, p]))
   assert.deepEqual(Object.keys(byEndpoint).sort(), ['https://push.example.test/u1', 'https://push.example.test/u2'])
   assert.deepEqual(w.phones['https://push.example.test/u1'].decrypt(byEndpoint['https://push.example.test/u1'].body),
@@ -208,23 +212,29 @@ test('U8 3/4: kl. 19.02 får U1 påmindelsen og U2 coachsvaret, krypteret og sig
   const again = createHandler({ env: env(), fetch: w.fetch, now: () => new Date(AT.getTime() + 300000), sendEnabled: true })
   const count = w.pushed.length
   assert.deepEqual(await (await call(again, { action: 'send' }, { 'x-u8-cron': secrets.U8_CRON_SECRET })).json(),
-    { reminders: 0, replies: 0, sent: 0, removed: 0, failed: 0 })
+    { reminders: 0, replies: 0, sent: 0, removed: 0, failed: 0, coach: COACH_INTET })
   assert.equal(w.pushed.length, count)
 })
 
-test('U8 3/4: uden pakke D sendes intet; alt logget giver ingen påmindelse', async () => {
+test('U8 3/4: uden pakke D sendes intet til atleter; alt logget giver ingen påmindelse', async () => {
+  // Ordre 4190: mangler kun atletens tabeller, kører coachens del stadig, og svaret siger, hvad der fejlede. Mangler begge: fejl.
   const w = world({ missing: ['push_subscriptions_v1'] })
   const handler = createHandler({ env: env(), fetch: w.fetch, now: () => AT, sendEnabled: true })
   const answer = await call(handler, { action: 'send' }, { 'x-u8-cron': secrets.U8_CRON_SECRET })
-  assert.equal(answer.status, 500)
+  assert.equal(answer.status, 200)
+  assert.deepEqual(await answer.json(), { atletFejl: 'GET push_subscriptions_v1: 404', coach: COACH_INTET })
   assert.deepEqual(w.pushed, [])
+  const begge = world({ missing: ['push_subscriptions_v1', 'coach_push_v1'] })
+  const svar = await call(createHandler({ env: env(), fetch: begge.fetch, now: () => AT, sendEnabled: true }), { action: 'send' }, { 'x-u8-cron': secrets.U8_CRON_SECRET })
+  assert.equal(svar.status, 500)
+  assert.deepEqual(begge.pushed, [])
   const done = world()
   done.db.readiness_logs.push({ athlete_id: 'a1', logged_date: '2026-11-11' })
   done.db.meal_logs.push({ athlete_id: 'a1', date: '2026-11-11', meal: 'Aftensmad' })
   done.db.messages = []
   const quiet = createHandler({ env: env(), fetch: done.fetch, now: () => AT, sendEnabled: true })
   assert.deepEqual(await (await call(quiet, { action: 'send' }, { 'x-u8-cron': secrets.U8_CRON_SECRET })).json(),
-    { reminders: 0, replies: 0, sent: 0, removed: 0, failed: 0 })
+    { reminders: 0, replies: 0, sent: 0, removed: 0, failed: 0, coach: COACH_INTET })
   assert.deepEqual(done.db.push_log_v1, [])
 })
 
