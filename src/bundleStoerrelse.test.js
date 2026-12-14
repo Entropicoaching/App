@@ -107,6 +107,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4204: samlegren s (r plus 4202, 4195, 4201) maaltes samlet 1122712; samletGzipJs 1066900 -> 1069300 (maalt/1,05 rundet op, graense 1122765).
 // ORDRE 4208: samlegren t (s plus 4199, 4197, 4198, 4194) maaltes samlet 1127378; samletGzipJs 1069300 -> 1073700 (maalt/1,05 rundet op, graense 1127385).
 // ORDRE 4213: samlegren u (t plus 4206 med 4205, 4211 med 4200) maaltes samlet 1131905; samletGzipJs 1073700 -> 1078005 (maalt/1,05 rundet op, graense 1131905).
+// ORDRE 4209: forslag til naeste saet i passet (naesteSaetForslag.mjs) maaltes samlet 1123287; samletGzipJs 1069300 -> 1069800 (maalt/1,05 rundet op, graense 1123290).
 const TAL = { samletGzipJs: 1078005, dashboardGzip: 162900, athleteViewGzip: 99446 }
 // ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 // ORDRE 4199: samlegren q plus 4156 maaltes 1106855; check-in-signal, Seneste vaegte og smertemaerket hos coachen giver 1107803 (+948); samletGzipJs haeves 1052800 -> 1055100 (maalt/1,05 rundet op).

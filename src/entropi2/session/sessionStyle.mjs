@@ -15,6 +15,10 @@ export const sessionStyle = `
 .e2-session .plan-card > p:first-child {margin-top:0}
 .e2-session .plan-card > p:last-child {margin-bottom:0}
 .e2-session .registration-card {margin-top:12px}
+.e2-session .naeste-saet {margin-top:8px;border-color:#c8923a}
+.e2-session .naeste-saet > p {margin:0 0 4px}
+.e2-session .naeste-forslag {font-size:1.25rem;font-weight:600}
+.e2-session .naeste-saet > button {margin-top:8px;min-height:44px}
 .e2-session .film-set {display:block;width:100%;min-height:48px;margin-top:12px;border-color:#c8923a;font-weight:600}
 .e2-session .set-row {display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
 .e2-session .set-row > p {margin:0}
