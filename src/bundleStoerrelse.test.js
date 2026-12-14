@@ -108,6 +108,7 @@ const ROOT = join(import.meta.dirname, '..')
 const TAL = { samletGzipJs: 1069300, dashboardGzip: 162900, athleteViewGzip: 99446 }
 // ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 // ORDRE 4199: samlegren q plus 4156 maaltes 1106855; check-in-signal, Seneste vaegte og smertemaerket hos coachen giver 1107803 (+948); samletGzipJs haeves 1052800 -> 1055100 (maalt/1,05 rundet op).
+// ORDRE 4197: Generer naeste uge viser dage, oevelser, saet og kg og danske fejltekster (naesteUgeUdkast.js og udkastpanelet i ProgramTab.jsx); q maaltes samlet 1105425, med 4197 1106172 (+747); samletGzipJs 1052800 -> 1053500 (maalt/1,05 rundet op, graense 1106175), dashboardGzip uaendret.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

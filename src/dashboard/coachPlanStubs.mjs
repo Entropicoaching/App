@@ -22,3 +22,6 @@ export const findKopieretUge = () => null
 // Ordre 4162: ProgramTabs opvarmningsknap; i coachPlan-prøverne er ingen øvelse opvarmning.
 export const isWarmupExercise = () => false
 export const toggleWarmupName = name => name
+// Ordre 4197: udkastpanelets dagsliste og fejltekst; coachPlan-prøverne åbner ikke udkastet.
+export const udkastDage = () => []
+export const laesUdkastFejl = async () => 'Udkastet kunne ikke dannes. Prøv igen.'
