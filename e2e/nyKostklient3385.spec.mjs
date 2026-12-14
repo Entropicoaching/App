@@ -60,7 +60,7 @@ try {
   await c.waitForTimeout(2500)
   const coachTekst = (await c.locator('body').innerText()).replace(/\s+/g, ' ')
   console.log('COACH:', coachTekst.match(/Seneste kostlog[^]{0,500}/)?.[0])
-  krav(/Seneste 7 dage mod kostplanen/.test(coachTekst), 'coachen ser ikke ugen mod kostplanen')
+  krav(/Kostplanen: i dag ikke nået endnu\./.test(coachTekst), 'coachen ser ikke ugen mod kostplanen') // 3972 (119b15eb): ugelinjen siger nu Kostplanen: i dag ikke nået endnu.
   krav(coachTekst.includes(`1 af 7 dage logget · ${efter[0].toLocaleString('da-DK')} kcal registreret`), `coachen ser ikke atletens ${efter[0]} kcal`)
   krav(await c.evaluate(() => document.documentElement.scrollWidth) <= MOBILE.width + 1, 'vandret scroll på 390 px (coach)')
   await c.screenshot({ path: join(OUT_DIR, '3385-coach-kostlog.png') })
