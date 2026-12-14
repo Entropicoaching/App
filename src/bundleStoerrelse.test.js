@@ -104,7 +104,8 @@ const ROOT = join(import.meta.dirname, '..')
 // i indkøbet, note på listen) og priserne samlet i husstand/priser.mjs; maalt 1085830 (+898 byte), tallet haeves 1034000 -> 1035000 (maalt/1,05 rundet op).
 // ORDRE 4182: samlegren r (q plus 4179 plus familiekost 4099, 4150, 4165, 4170) maaltes samlet 1120141 (husstandens kode i kostchunken); samletGzipJs 1052900 -> 1066900 (maalt/1,05 rundet op, graense 1120245).
 // ORDRE 4195: svar paa video under klippet, Filmet-linje og nye svar i samtalen (ConversationView, conversationModel) maaltes samlet 1105964 (+539 over 4176); samletGzipJs 1052800 -> 1053300 (maalt/1,05 rundet op, graense 1105965), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1066900, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4204: samlegren s (r plus 4202, 4195, 4201) maaltes samlet 1122712; samletGzipJs 1066900 -> 1069300 (maalt/1,05 rundet op, graense 1122765).
+const TAL = { samletGzipJs: 1069300, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
