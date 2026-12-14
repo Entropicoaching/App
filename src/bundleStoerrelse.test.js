@@ -95,6 +95,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4175: samlegren o (n plus 4173, kostRetGram) maaltes samlet 1105260 (+44 over n); samletGzipJs 1052600 -> 1052700 (maalt/1,05 rundet op, graense 1105335).
 // ORDRE 4176: n plus 4173 (1105260) og Kost i dag laesbar (statusBidder, faner kun for planens maaltider) maaltes samlet 1105425; samletGzipJs 1052600 -> 1052800 (maalt/1,05 rundet op, graense 1105440), dashboardGzip uaendret.
 // ORDRE 4179: opvarmning som blok i Programs enkle visning (ProgramEnkel.mjs, EnkelUge.mjs) maaltes samlet 1105539 (+279 over o); samletGzipJs 1052700 -> 1052900 (maalt/1,05 rundet op, graense 1105545).
+// ORDRE 4202: samlegren q plus 4179 flettet; samletGzipJs 1052800 -> 1053100 (q 1105425 plus 4179s 279, /1,05 rundet op). Maales igen efter 4202s egne aendringer nedenfor.
+// ORDRE 4202: enkel visning som kort pr. oevelse (felter, RPE-maerke, saetbokse, foldet opvarmning) maaltes samlet 1107852 (+2148 over q plus 4179); samletGzipJs 1053100 -> 1055100 (maalt/1,05 rundet op, graense 1107855).
 // ORDRE 4099: Kost, Fælles (husstand) med fælles indkøbsliste trækker husstandens plan.mjs og indkoeb.mjs (pakninger) med ind; maalt 1077213, tallet haeves 1021000 -> 1026000 (maalt/1,05 rundet op).
 // ORDRE 4150: familie i Kost, Fælles (børneprofiler, fælles aftensmad med portion(), allergener og priser, kryds og budget) trækker
 // husstandens opskrifter og realisme med ind i kostchunken; maalt 1084932, tallet haeves 1026000 -> 1034000 (maalt/1,05 rundet op).

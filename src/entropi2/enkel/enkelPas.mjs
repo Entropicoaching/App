@@ -9,6 +9,7 @@ import { startOfWeek } from '../home/homeModel.mjs'
 import { sessionPrescription } from '../session/sessionPrescription.mjs'
 import { parsePlannedRest } from '../session/tempo/tempoParser.mjs'
 import { standardPauseSeconds } from '../session/standardPause.mjs'
+import { exerciseViewGroups } from '../../exerciseSetView.js'
 
 const UGEDAGE = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']
 const antal = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0 }
@@ -56,6 +57,43 @@ export function planLinje(ex, parsePlannedRpe, historik) {
   // Ordre 3353: uden anbefalet vægt vises seneste loggede kg; intet forslag, og intet gemmes.
   const sidst = kg == null ? senesteKg(historik, ex?.name) : null
   return sidst == null ? linje : [linje, `Sidst løftet: ${tal(sidst)} kg`].filter(Boolean).join(' · ')
+}
+
+// Ordre 4202 (Marc 14. dec.: "simpel visning er en kæmpe tekstvæg, det skal gøres synligt og overskueligt for løfteren"):
+// samme tal som planLinje, delt op i felter til et kort, der kan læses midt i et sæt. Intet nyt gemmes.
+const intensitetMaerke = (ex, parsePlannedRpe) => {
+  const tekst = String(ex?.intensity ?? '').trim()
+  const rpe = typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex?.intensity) : null
+  if (tekst && !/^(?:RPE\s*|@\s*)\d+(?:[.,]\d+)?$/i.test(tekst)) {
+    const m = /^(\d+(?:-\d+)?)\s*RIR$/i.exec(tekst)
+    return { maerke: tekst, forklaring: m ? tilbage(m[1]) : null }
+  }
+  if (rpe == null) return null
+  const forklaring = rpe >= 6 && rpe <= 10 ? tilbage(rpe % 1 ? `${~~(10 - rpe)} til ${~~(11 - rpe)}` : `${10 - rpe}`) : null
+  return { maerke: `RPE ${tal(rpe)}`, forklaring }
+}
+export function kortData(ex, parsePlannedRpe, historik) {
+  const saet = antal(ex?.sets) || null, reps = String(ex?.reps ?? '').trim() || null
+  const kg = planKg(ex)
+  const sidst = kg == null ? senesteKg(historik, ex?.name) : null
+  const pause = pauseLinje(ex)
+  return { navn: ex?.name || 'Øvelse', kg: kg == null ? null : tal(kg), sidst: sidst == null ? null : tal(sidst),
+    saet, reps: reps && /^amrap$/i.test(reps) ? 'max' : reps, intensitet: intensitetMaerke(ex, parsePlannedRpe),
+    pause: pause.startsWith('Pause: ') ? pause.slice(7).replace(/ \(standard\)$/, '') : pause, kanKrydses: saet != null && planReps(ex?.reps) != null }
+}
+
+// Ordre 4202: top set fremhæves. Et navn med "top set" er top set; ellers er det tungeste af flere rækker af samme løft
+// i træk (fx 1 × 3 tungt og 3 × 5 lettere) "Tungeste sæt", når det er entydigt.
+export function fremhaevning(exercises) {
+  const ud = new Map()
+  for (const gruppe of exerciseViewGroups(Array.isArray(exercises) ? exercises : [])) {
+    const top = gruppe.rows.filter(r => r.type === 'top')
+    if (top.length > 0) { for (const r of top) if (r.ex?.id != null) ud.set(r.ex.id, 'Top set'); continue }
+    if (gruppe.rows.length < 2) continue
+    const kg = gruppe.rows.map(r => planKg(r.ex) ?? 0), max = Math.max(...kg)
+    if (max > 0 && kg.filter(k => k === max).length === 1) ud.set(gruppe.rows[kg.indexOf(max)].ex?.id, 'Tungeste sæt')
+  }
+  return ud
 }
 
 // Ordre 3843: samme pausetekst som passets oversigt (3837): programmets pause, ellers standardpausen. Enkel har intet ur, så den står altid.
