@@ -460,7 +460,7 @@ export default function AnalyseTab({ coachRyd = false, videoRetentionObjects,
                       for (let d = 0; d < 7; d++) {
                         const dt = new Date(monday); dt.setDate(monday.getDate() + w * 7 + d)
                         const str = dt.toISOString().slice(0, 10)
-                        cells.push({ w, d, str, trained: trainingDates.has(str), today: str === todayStr, future: str > todayStr })
+                        cells.push({ w, d, str, trained: trainingDates.has(str), today: str === todayStr, future: dt > todayDate })
                       }
                       const wd = new Date(monday); wd.setDate(monday.getDate() + w * 7)
                       if (wd.getDate() <= 7) monthLabels.push({ w, label: ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec'][wd.getMonth()] })
