@@ -9,10 +9,15 @@
 //     HTML'en, men bundtet kunne ikke hentes). Supabase-kald (andet domæne),
 //     version.json og alt andet røres ikke.
 //  4) U8 (ordre 78): push-notifikationer og klik på dem, nederst i filen.
+//  5) ORDRE 4200: alle byggets hashede filer gemmes ved install (også fanernes
+//     chunks, der først hentes ved et tryk), så Program og Kost åbner uden net.
 const APP_SHELL_CACHE = 'entropi-app-shell-v1';
 const ASSET_CACHE = 'entropi-assets-v1';
 // Nok til flere deploys' chunks; ældste smides ud først.
 const ASSET_CACHE_MAX = 120;
+// ORDRE 4200: byggets /assets/-filer. Bygget skriver listen ind her; i dev er den tom.
+const FILER_I_BYGGET = [] // erstattes ved bygning (scripts/vite-sw-filer.mjs)
+const I_BYGGET = new Set(FILER_I_BYGGET);
 
 // Kost uden net (ordre 3961): forsiden gemmes allerede ved install, så også det
 // første besøg kan genindlæses uden net. En fejlet hentning vælter ikke install.
@@ -27,17 +32,44 @@ async function precacheShell() {
     const assets = await caches.open(ASSET_CACHE);
     await Promise.all(urls.map(u => assets.add(u).catch(() => {})));
   } catch { /* uden net ved install: næste navigation gemmer forsiden */ }
+  await precacheBuild();
+}
+
+// ORDRE 4200: resten af byggets filer (fanernes chunks). Filer, der allerede ligger
+// i cachen fra en tidligere udgave, hentes ikke igen (samme navn = samme indhold).
+async function precacheBuild() {
+  if (!FILER_I_BYGGET.length) return;
+  try {
+    const assets = await caches.open(ASSET_CACHE);
+    await Promise.all(FILER_I_BYGGET.map(async u => {
+      try { if (!(await assets.match(u))) await assets.add(u); } catch { /* en fejlet fil vælter ikke install */ }
+    }));
+  } catch { /* uden cache: fanerne hentes fra nettet som før */ }
+}
+
+// ORDRE 4200: en ny udgave rydder den gamle udgaves filer, så cachen ikke vokser og
+// intet gammelt hænger fast. Uden liste (dev) røres intet.
+async function dropOldAssets() {
+  if (!FILER_I_BYGGET.length) return;
+  try {
+    const assets = await caches.open(ASSET_CACHE);
+    for (const req of await assets.keys()) {
+      if (!I_BYGGET.has(new URL(req.url).pathname)) await assets.delete(req);
+    }
+  } catch { /* oprydning må ikke vælte aktiveringen */ }
 }
 
 self.addEventListener('install', e => {
   e.waitUntil(precacheShell());
   self.skipWaiting();
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(dropOldAssets().then(() => self.clients.claim())));
 
 async function trimAssetCache(cache) {
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - ASSET_CACHE_MAX; i++) await cache.delete(keys[i]);
+  // Byggets egne filer smides aldrig ud her (ORDRE 4200); kun andre, ældste først.
+  const keys = (await cache.keys()).filter(k => !I_BYGGET.has(new URL(k.url).pathname));
+  const over = keys.length + I_BYGGET.size - ASSET_CACHE_MAX;
+  for (let i = 0; i < Math.min(over, keys.length); i++) await cache.delete(keys[i]);
 }
 
 self.addEventListener('fetch', e => {

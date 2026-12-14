@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { varmTemaPlugin } from './src/tema/varmTema.mjs'
 import { lazyFanerPlugin, laesKildeMedLazyFaner } from './scripts/vite-lazy-faner.mjs'
+import { swFilerPlugin } from './scripts/vite-sw-filer.mjs'
 import { writeFileSync, readFileSync, existsSync, statSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -197,6 +198,8 @@ export default defineConfig({
         writeFileSync(join(dir, 'version.json'), JSON.stringify({ buildId }))
       },
     },
+    // ORDRE 4200: byggets filer skrives ind i dist/sw.js, så fanerne virker uden net.
+    swFilerPlugin(buildId),
   ],
   define: {
     __BUILD_ID__: JSON.stringify(buildId),

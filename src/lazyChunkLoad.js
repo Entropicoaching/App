@@ -24,6 +24,7 @@ export async function loadChunkWithRetry(factory, {
   hasReloadedOnce,
   markReloaded,
   reload,
+  isOffline = () => false,
 } = {}) {
   let lastErr
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -34,6 +35,12 @@ export async function loadChunkWithRetry(factory, {
       if (!isChunkLoadError(err)) throw err
       if (attempt < tries - 1) await wait(delayMs)
     }
+  }
+  // ORDRE 4200: uden net hjælper en genindlæsning ikke (siden blev hvid, mens den
+  // ventede på serveren). Fejlen gives videre, mærket, så fanen viser en dansk besked.
+  if (isOffline()) {
+    lastErr.offline = true
+    throw lastErr
   }
   if (!hasReloadedOnce()) {
     markReloaded()
