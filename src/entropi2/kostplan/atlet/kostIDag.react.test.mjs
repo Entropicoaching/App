@@ -186,27 +186,59 @@ test('Kost i dag: en uafklaret planregistrering siges som uafklaret og prøves i
 })
 
 // 1918 (Marc 19. nov.: Kost skal være rigtig simpelt): "Ikke fundet: notér med egne tal" må ikke svigte tavst.
-test('Ikke fundet: notér med egne tal siger fra, når kostloggen ikke er klar, og et nyt tryk prøver igen', async t => {
+// 4158 (rapport J 11. dec.: hoppet til kostloggen var ca. 6.000 px): felterne åbner lige under søgefeltet; laget forbliver lukket.
+test('4158: Egne tal åbner felterne på stedet, siger hvad der mangler, og gemmer i kostloggen uden at åbne laget', async t => {
+  const r = await mount(t)
+  const field = all(r.card(), 'input').find(n => n.getAttribute('aria-label') === 'Nyt måltid')
+  await act(async () => { propsOf(field).onChange({ currentTarget: { value: 'zzzz ukendt ret' } }); await tick() })
+  const egne = () => button(r.card(), 'Ikke fundet: notér med egne tal')
+  const gruppe = () => all(r.card(), '[role="group"]').find(n => n.getAttribute('aria-label') === 'Egne tal')
+  const input = navn => all(gruppe(), 'label').find(n => n.textContent.startsWith(navn))?.querySelector('input')
+  const skriv = async (navn, value) => act(async () => { propsOf(input(navn)).onChange({ currentTarget: { value } }); await tick() })
+  assert.equal(!!gruppe(), false, 'lukket før tryk')
+  await r.press(egne())
+  assert.ok(gruppe(), 'felterne står i Kost i dag')
+  assert.equal(r.layer().getAttribute('data-kost-detaljer'), 'lukket', 'laget med den gamle kostlog åbnes ikke')
+  assert.equal(egne().getAttribute('aria-expanded'), 'true')
+  assert.equal(propsOf(input('Måltid')).value, 'zzzz ukendt ret', 'måltid er udfyldt med det søgte')
+  assert.deepEqual(all(gruppe(), 'label').map(n => n.firstChild.textContent ?? n.firstChild.nodeValue),
+    ['Måltid', 'Energi (kcal)', 'Protein (g)', 'Kulhydrat (g)', 'Fedt (g)'])
+  await skriv('Energi (kcal)', '420'); await skriv('Protein (g)', '31'); await skriv('Kulhydrat (g)', '40')
+  await r.press(button(gruppe(), 'Log egne tal'))
+  assert.equal(r.inserts().length, 0, 'intet gemt, når et tal mangler')
+  assert.match(all(gruppe(), '[role="status"]')[0]?.textContent ?? '', /^Mangler: Fedt \(g\)\.$/, 'synlig besked i stedet for tavshed')
+  assert.equal(propsOf(input('Fedt (g)'))['aria-invalid'], 'true')
+  await skriv('Fedt (g)', '12,5')
+  await r.press(button(gruppe(), 'Log egne tal'))
+  await act(async () => { for (let i = 0; i < 12; i++) await tick() })
+  assert.equal(r.inserts().length, 1)
+  const last = r.inserts().at(-1).value
+  assert.deepEqual([last.meal, last.kcal, last.protein, last.carb, last.fat], ['zzzz ukendt ret', 420, 31, 40, 12.5])
+  assert.equal(!!gruppe(), false, 'felterne lukker efter gem')
+  assert.equal(r.layer().getAttribute('data-kost-detaljer'), 'lukket')
+})
+
+test('4158: Egne tal gemmer ikke to gange under et gem i gang, og Fortryd lukker uden at gemme', async t => {
   let slip = null
   const r = await mount(t, { beforeLog: call => call.action !== 'insert' ? undefined : new Promise(resolve => { slip = resolve }) })
   const field = all(r.card(), 'input').find(n => n.getAttribute('aria-label') === 'Nyt måltid')
   await act(async () => { propsOf(field).onChange({ currentTarget: { value: 'zzzz ukendt ret' } }); await tick() })
-  const egne = () => button(r.card(), 'Ikke fundet: notér med egne tal')
-  const besked = () => all(r.card(), '[role="status"]').find(n => /Kostloggen er ikke klar\. Prøv igen om lidt\./.test(n.textContent))
-  // Uden hængende gem åbner knappen kostloggen som i dag: ingen besked.
-  await r.press(egne())
-  assert.equal(!!besked(), false, 'ingen besked, når kostloggen er klar')
-  assert.equal(r.layer().getAttribute('hidden') !== null, false, 'laget er åbnet')
-  // Et måltidsgem er i gang: kostloggen er ikke skrivbar, og openFoodLog giver false.
+  const gruppe = () => all(r.card(), '[role="group"]').find(n => n.getAttribute('aria-label') === 'Egne tal')
+  await r.press(button(r.card(), 'Ikke fundet: notér med egne tal'))
+  await r.press(button(gruppe(), 'Fortryd'))
+  assert.equal(!!gruppe(), false)
+  assert.equal(r.inserts().length, 0)
+  // Et måltidsgem er i gang: knappen siger Gemmer… og kan ikke trykkes.
   act(() => { propsOf(r.labelled('Spist igen: Rugbrød med æg')).onClick() })
   await act(async () => { for (let i = 0; i < 6; i++) await tick() })
-  await r.press(egne())
-  assert.ok(besked(), 'synlig besked i stedet for tavshed')
-  // Gemmet er færdigt; et nyt tryk prøver igen, og beskeden forsvinder.
+  await act(async () => { propsOf(field).onChange({ currentTarget: { value: 'zzzz ukendt ret' } }); await tick() })
+  await r.press(button(r.card(), 'Ikke fundet: notér med egne tal'))
+  const gem = all(gruppe(), 'button').find(n => /Gemmer…|Log egne tal/.test(n.textContent))
+  assert.equal(gem.textContent, 'Gemmer…')
+  assert.notEqual(gem.getAttribute('disabled'), null)
   slip?.({ error: null, data: null })
   await act(async () => { for (let i = 0; i < 12; i++) await tick() })
-  await r.press(egne())
-  assert.equal(!!besked(), false, 'nyt tryk prøver igen og lykkes')
+  assert.ok(button(gruppe(), 'Log egne tal'), 'knappen er klar igen efter gemmet')
 })
 
 // 1921 (Marc 19. nov.: en træls gentagelig handling lidt nemmere): samme måltid med en anden mængde.

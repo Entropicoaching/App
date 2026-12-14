@@ -78,6 +78,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4105: samlegren i (h plus 4095, 4101, 4103, 4104) maaltes samlet 1085098; samletGzipJs haeves 1032000 -> 1034000 (maalt/1,05 rundet op), dashboardGzip 161700 er nok.
 // ORDRE 4104: Fortryd efter Fjern i coachens notifikationer (fortrydFjern4104.mjs og linjen i CoachScreen) maaltes til dashboardGzip 169688; tallet haeves 160800 -> 161700 (graense 169785).
 // ORDRE 4157: linkfejl, konto findes, kvittering efter Glemt kode og ur paa rolleopslaget (Auth, SetNewPassword, adgangLink.mjs) maaltes samlet 1086007 (+909 over samlegren i); tallet haeves 1034000 -> 1035000 (maalt/1,05 rundet op).
+// ORDRE 4158: forklaring uden kostpakke under Mere og Egne tal paa stedet i Kost i dag; maalt foer 1085098, efter 1085764 (+666); samletGzipJs haeves 1034000 -> 1035000 (maalt/1,05 rundet op), dashboardGzip uaendret.
 const TAL = { samletGzipJs: 1035000, dashboardGzip: 161700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
