@@ -116,7 +116,7 @@ async function koer(tema) {
   await c.waitForTimeout(2500)
   const coachTekst = (await c.locator('body').innerText()).replace(/\s+/g, ' ')
   krav(/Seneste 7 dage mod kostplanen/.test(coachTekst), 'coachen ser ikke ugen mod kostplanen')
-  krav(coachTekst.includes(`1 af 7 dage med log · ${efter[0].toLocaleString('da-DK')} kcal registreret`), `coachen ser ikke atletens ${efter[0]} kcal`)
+  krav(coachTekst.includes(`1 af 7 dage logget · ${efter[0].toLocaleString('da-DK')} kcal registreret`), `coachen ser ikke atletens ${efter[0]} kcal`)
   await ingenScroll(c, 'coach')
   await c.getByText('Seneste kostlog: i dag').scrollIntoViewIfNeeded()
   if (tema === 'moerk') await c.screenshot({ path: join(OUT_DIR, '3698-coach-kostlog-moerk.png') })

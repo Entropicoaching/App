@@ -25,7 +25,7 @@ test('activeReportView folder rapporten til én linje med tal kun når ugen vise
   const aaben = renderToStaticMarkup(activeReportView(h, result, undefined, false, false))
   const foldet = renderToStaticMarkup(activeReportView(h, result, undefined, false, true))
   assert.doesNotMatch(aaben, /data-rapport-fold/)
-  assert.match(foldet, /<details data-rapport-fold[^>]*><summary[^>]*>Plan og registreret kost · 1 af 7 dage med log · 2\.500 kcal registreret/)
+  assert.match(foldet, /<details data-rapport-fold[^>]*><summary[^>]*>Plan og registreret kost · 1 af 7 dage logget · 2\.500 kcal registreret/)
   assert.equal((foldet.match(/<h2>Plan og registreret kost<\/h2>/g) ?? []).length, 1)
   assert.doesNotMatch(foldet, /<details[^>]* open/)
 })

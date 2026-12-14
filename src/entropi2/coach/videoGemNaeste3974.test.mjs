@@ -19,8 +19,9 @@ test('efter et videosvar åbnes næste atlet, og til sidst meldes tom kø', () =
   assert.equal(efterSvar('a'), null, 'beskedvejen rører ikke en videorække')
   assert.equal(efterVideoSvar('a'), 'aabnet')
   assert.deepEqual(aabnet, [['message-b-besked', 'inbox']])
-  assert.equal(efterVideoSvar('b'), null, 'næste række er en besked, ikke en video')
-  assert.equal(efterSvar('b'), 'aabnet')
+  // Ordre 4151: et videosvar fra tråden går videre, også når den åbnede række var en besked (før: null).
+  assert.equal(efterVideoSvar('b'), 'aabnet', 'videosvar fra tråden efter en beskedrække åbner næste atlet')
+  assert.deepEqual(aabnet.at(-1), ['message-c-besked', 'inbox'])
   assert.equal(efterSvar('c'), 'ingen')
   nulstilGemOgNaeste()
 })
@@ -39,7 +40,7 @@ test('videosvar for en anden atlet end den åbnede gør intet', () => {
 test('modalen kalder efterVideoSvar kun efter bekræftet svar og lægger detaljerne bag én knap', () => {
   const kilde = readFileSync(new URL('../../dashboard/VideoReviewModal.jsx', import.meta.url), 'utf8')
   assert.match(kilde, /ok && analysis\.athlete_id\) import\('\.\.\/entropi2\/coach\/gemOgNaeste\.mjs'\)\.then\(m => m\.efterVideoSvar\(analysis\.athlete_id\)\)/)
-  assert.match(kilde, /saveNextAvailable && !replyOnly\) return saveVideoAndNext\(\)/, 'indbakkens egen vej dobbeltkøres ikke')
+  assert.match(kilde, /saveNextAvailable && !replyOnly && !traadEfterBesked\) return saveVideoAndNext\(\)/, 'indbakkens egen vej dobbeltkøres ikke')
   assert.match(kilde, /<CoachFold enabled title=\"Detaljer\">\{measurement\}\{packageReview\}<\/CoachFold>/)
   const sendBlocked = kilde.match(/const sendBlocked = ([^\n]+)/)[1]
   assert.match(sendBlocked, /replyOnly \? false/, 'Send er aktiv, så snart der er svartekst')

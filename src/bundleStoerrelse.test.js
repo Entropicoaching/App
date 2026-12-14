@@ -83,7 +83,10 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4101: Ugen (kost-ugeoverblik, ca. 1,9 kB gzip) i atletens og coachens Kost; maalt 1073484 paa egen gren, tallet haeves 1021000 -> 1023000 (maalt/1,05 rundet op).
 // ORDRE 4152: 4101 flettet i samlegren h maaltes til 1084174 (over graensen 1083600); med Hjems kosttal og Ugen-signalet maaltes 1085010.
 // Tallet haeves 1032000 -> 1034000 (maalt/1,05 rundet op, graense 1085700).
-const TAL = { samletGzipJs: 1036000, dashboardGzip: 161700, athleteViewGzip: 99446 }
+// ORDRE 4107: Foelg op og Siden sidst i coach_foelg_op_v1 (laesning, skrivning og engangsflytning i foelgOp.mjs og sidenSidst.mjs); dashboardGzip maalt 169943 (+1056 over h 168887); tallet haeves 161000 -> 161900 (maalt/1,05 rundet op, graense 169995).
+// ORDRE 4151: samlegren i plus 4104 og 4107 plus 4151 (Gem og naeste fra traaden, koe fra forsiden, videoraekker skelnes) maaltes samlet 1086410 og dashboardGzip 170945;
+// samletGzipJs haeves 1034000 -> 1035000 og dashboardGzip 161900 -> 162900 (maalt/1,05 rundet op til naermeste 100).
+const TAL = { samletGzipJs: 1036000, dashboardGzip: 162900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

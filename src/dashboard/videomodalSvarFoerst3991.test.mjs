@@ -28,7 +28,8 @@ test('svarfeltet og Send-raekken staar foer felter, baseline og kvalitet i modal
   assert.ok(pos('{svarRaekke}') < pos('feedbackEditorFields.map'))
   assert.ok(pos('{svarRaekke}') < pos('Personlig baseline · valgfri'))
   assert.match(kilde, /Gem og næste<\/button>/)
-  assert.match(kilde, /disabled=\{sendBlocked \|\| !\(saveNextAvailable \|\| harNaeste\)\}/, 'slaaet fra uden naeste klip')
+  // 4151: naesteFindes = saveNextAvailable || harNaeste, eller kun harNaeste fra traaden efter en beskedraekke.
+  assert.match(kilde, /disabled=\{sendBlocked \|\| !naesteFindes\}/, 'slaaet fra uden naeste klip')
 })
 
 test('harNaesteVideo: sand kun med et andet ventende klip, og aendrer intet', () => {

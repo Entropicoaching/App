@@ -1,0 +1,16 @@
+# 4151 STATUS: H's rettelse 1 til 8 mod samlegren (13. dec. 2026)
+
+Grundlag: origin kost-coach-samlet-20261213-h (01482a15) ved start; samlegren i (f6f924ad) landede under arbejdet og er flettet ind i grenen coach-faerdig-4151 sammen med coach-vaelg-video-kobl-4095 (74def16c) og coach-fortryd-fjern-4104 (e5a16231). Kilde for rettelserne: bibliotek/gennemgang-20261211/H-coach-runde-3.md ("Nye rettelser, rangeret efter hvad coachen mærker"). Bevis: `git merge-base --is-ancestor <hash> HEAD` i klonen plus faerdig/*.done.
+
+| Nr. | Rettelse (H) | Gjort | Bevis |
+|---|---|---|---|
+| 1 | Video fra tråden skal kunne Gem og næste, og videomodalen skal være lettere | ja (4151) | 3974 (d5bd0e08, i h): videorække åbnet fra forsiden får næste-vej; 3991 (18c2b8e5, i h): svarfelt og Send øverst, analysen bag "Vis analyse", Gem og næste i modalen. Rettet i 4151: Gem og næste og Send til atleten virker fra tråden efter en beskedrække, og køen bag Gem og næste fyldes fra forsidens egne rækker (var altid tom i Entropi 2). Bevis: plan/4151/TJEK.md, k-390-foer mod k-390-efter, k2-390-foer mod k2-390-efter, gemOgNaesteFraTraad4151.test.mjs. |
+| 2 | Samme skabeloner overalt | ja | 3979 (e10d4437, i h): egne svar plus startsvar overalt, forklaring ved tom liste. 4000 (343559b0, i h): indbakkens tekst er samtalens. 3975 stoppede uden push (afløst af 3979). |
+| 3 | Læst-status under eget svar i Beskeder-listen og én formulering | ja | 3976 (f07c1f90, i h): "Læst" eller "Ikke læst endnu" i liste og tråd; laestStatus.mjs og ClaudeWeek.mjs bruger samme ord. |
+| 4 | Samme check-in-tekst på forsiden og i indbakken, navnet én gang | ja | 3977 (f3b7ad5a, i h): forsidens check-in bruger indbakkens tekst (smerte N/10), navnet én gang. |
+| 5 | Siden sidst uden nul-tal ved første åbning, 1000-loft, lokal dato | ja | 3980 (18700e21, i h): første åbning giver forklaring uden tal, læses én gang pr. åbning, lokal dato. 3997 (5fcde024, i h): nyeste først og teksten "Viser de seneste 1000". 4097 (7b0436f8, i h): kort tekst øverst. |
+| 6 | Dobbelt videorække i tråden | ja | 3985 (16ea67b, i h): ét klip én gang med nyeste analyse. 4151: to ens klip hedder "Video" og "Video (2)" som i Vælg video (videoraekkeSkelnes4151.test.mjs). |
+| 7 | Kostfane: "Ingen kostlog endnu" mod "1 af 7 dage med log" | ja (4151) | 3950 sender planLoggedDays, så "Ingen kostlog endnu" ikke står sammen med loggede dage. 3981 stoppede uden ændring: ordlyden er stadig to slags ("N af 7 dage logget" i KostMaal og weekText mod "N af 7 dage med log" i nutritionWeek.dageLoggetTekst og activeReport-folden). Rettet i 4151: "N af 7 dage logget" overalt (nutritionWeek.dageLoggetTekst, activeReport-folden, prøver og tre e2e-specs). |
+| 8 | Følg op og Siden sidst på tværs af enheder (tabel, migration) | ja, af 4107, flettet ind her | Ordre 4107 (bane6) har committet coach_foelg_op_v1 lokalt (2c1ae0c4, e1d865f4) og kører kontrol; grenen coach-foelg-op-tabel-4107 var ikke på origin ved 4151s start. 4107 pushede 56e6cfe7 (migration 20261213170000_coach_foelg_op.sql ikke kørt, RLS i PGlite grøn, KONTROL PASS), og grenen er flettet ind i coach-faerdig-4151. 4151 byggede ikke tabellen dobbelt. Migrationen venter på Dhurva/Marc. |
+
+Uden for H men del af samme side: 4104 (Fortryd efter Fjern og Fjern alle) er flettet ind; 4109 prøvede Fjern alle, Fortryd og Stævne i browseren uden fund.

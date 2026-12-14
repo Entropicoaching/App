@@ -89,7 +89,8 @@ export function nutritionLastLog(props = {}, basis = nutritionBasis(props)) {
 // Dækning af 7-dages vinduet: kun når færre end 7 dage er logget (ellers intet at sige).
 export function dageLoggetTekst(days) {
   if (!Number.isInteger(days) || days < 1 || days > 6) return null
-  return `${days} af 7 dage med log`
+  // Ordre 4151 (H rettelse 7): én ordlyd for loggede dage i hele kostfanen: "N af 7 dage logget" som KostMaal og weekText.
+  return `${days} af 7 dage logget`
 }
 
 export function nutritionWeek(props = {}, basis = nutritionBasis(props)) {
