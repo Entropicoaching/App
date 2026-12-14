@@ -104,14 +104,20 @@ export function scaleShoppingVersion(version, active, athleteId, date) {
 
 // Each selected DATE contributes all planned portions, even when it resolves
 // the same version as another date. No consumption/stock or nutrient arithmetic.
-export function sumApprovedShopping(today, selected, evidence) {
+// 4165: faellesDage er datoer med fælles aftensmad i husstanden; den dag tælles personens eget aftensmåltid ikke med,
+// fordi den fælles aftensmad står på den fælles liste i stedet. Andre dage og måltider er uændrede.
+export const erAftensmad = name => /^aftensmad(?:\s+\d+)?$/.test(String(name ?? '').trim().toLocaleLowerCase('da-DK'))
+export function sumApprovedShopping(today, selected, evidence, faellesDage = []) {
   const dates = shoppingDates(today, selected), items = new Map()
   if (!dates.length || !Array.isArray(evidence) || evidence.length !== dates.length) invalid()
+  const faelles = new Set(Array.isArray(faellesDage) ? faellesDage : [])
   const days = dates.map(date => {
     const rows = evidence.filter(v => v.date === date)
     if (rows.length !== 1) invalid()
     const day = rows[0]
-    for (const meal of day.meals) for (const { grams, food } of meal.portions) {
+    const udelad = faelles.has(date) && day.meals.some(m => erAftensmad(m.name))
+    const meals = udelad ? day.meals.filter(m => !erAftensmad(m.name)) : day.meals
+    for (const meal of meals) for (const { grams, food } of meal.portions) {
       const key = foodKey(food), before = items.get(key)
       const quantity = addGrams(before?.grams ?? 0, grams)
       items.set(key, { key, foodId: food.id,
@@ -119,7 +125,7 @@ export function sumApprovedShopping(today, selected, evidence) {
         source: { ...food.source }, grams: quantity })
     }
     return { date, versionId: day.versionId, versionNumber: day.versionNumber,
-      effectiveFrom: day.effectiveFrom, mealNames: day.meals.map(m => m.name) }
+      effectiveFrom: day.effectiveFrom, mealNames: meals.map(m => m.name), ...(udelad ? { faellesAftensmad: true } : {}) }
   })
   const result = freezeShopping({ complete: true, dates, days, items: [...items.values()] })
   formatApprovedShopping(result) // Bound the selectable/copy text before publishing completeness.
@@ -140,7 +146,7 @@ export function shoppingItemText(item) {
 export function formatApprovedShopping(result) {
   if (result?.complete !== true) invalid()
   const text = ['Indkøb fra kostplanen', grossLabel,
-    ...result.days.map(d => `${d.date}: godkendt version ${d.versionNumber} (${d.versionId}), gældende fra ${d.effectiveFrom}. Måltider: ${d.mealNames.join(', ')}.`),
+    ...result.days.map(d => `${d.date}: godkendt version ${d.versionNumber} (${d.versionId}), gældende fra ${d.effectiveFrom}. Måltider: ${d.mealNames.join(', ')}.${d.faellesAftensmad ? ' Fælles aftensmad i husstanden; eget aftensmåltid er ikke med.' : ''}`),
     ...result.items.map(shoppingItemText)].join('\n')
   if (text.length > maxShoppingText) invalid()
   return text

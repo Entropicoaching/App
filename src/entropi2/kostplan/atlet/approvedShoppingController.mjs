@@ -120,8 +120,14 @@ export function createApprovedShopping(options = {}) {
         reset('no-plan'); return false
       }
       if (affected.length) { reset('incomplete', affected); return false }
+      // 4165: dage med fælles aftensmad i husstanden. Kan de ikke læses, er listen som før (eget aftensmåltid står der).
+      let faellesDage = []
+      if (typeof options.faellesAftensmad === 'function') {
+        try { const svar = await options.faellesAftensmad([...selected]); faellesDage = Array.isArray(svar) ? svar : [] } catch { faellesDage = [] }
+        if (!alive() || token !== attempt) return false
+      }
       try {
-        const result = sumApprovedShopping(today, selected, evidence)
+        const result = sumApprovedShopping(today, selected, evidence, faellesDage)
         // A refresh with identical evidence retains session-only marks even if
         // storage failed. Nothing is restored or exposed before approval checks.
         const markerOptions = { athleteId, today, result, evidence, storage: options.storage }

@@ -43,7 +43,7 @@ function FaellesIndkoeb({ indkoeb, onPrint, familie, kryds, budget, onKryds, onB
     h('p', null, 'Hele pakninger for alle, lagt sammen. Tjek skabet først.'),
     h('ul', { 'aria-label': 'Hvem og hvilke dage' }, ...indkoeb.personer.map(p => h('li', { key: p.athleteId }, `${p.navn}: ${periode(p.dates)}`)),
       ...indkoeb.udenPlan.map(p => h('li', { key: 'uden:' + p.navn }, `${p.navn}: ${p.grund}, ikke med i listen`))),
-    faellesDage.length > 0 && h('p', { role: 'note' }, `Fælles aftensmad ${faellesDage.map(m => `${dagTekst(m.dato, today)} (${opskrift(m.opskrift_id)?.name ?? m.opskrift_id})`).join(', ')} er lagt til. Egne aftensmåltider fra kostugen de dage står stadig på listen.`),
+    faellesDage.length > 0 && h('p', { role: 'note' }, `Fælles aftensmad ${faellesDage.map(m => `${dagTekst(m.dato, today)} (${opskrift(m.opskrift_id)?.name ?? m.opskrift_id})`).join(', ')} er lagt til. Egne aftensmåltider fra kostugen de dage er taget af listen.`),
     familie && h('div', { 'aria-label': 'Budget', style: { border: '1px solid #414139', borderRadius: 8, padding: 12, marginTop: 8 } },
       h('p', { role: 'status', style: { margin: 0, fontWeight: 700 } }, status.budget === null ? `Brugt ${krTekst(status.brugt)}. Intet budget sat.` : `Brugt ${krTekst(status.brugt)} af ${krTekst(status.budget)}.`),
       h('p', { style: { margin: '4px 0 0' } }, `Hele listen vejledende ca. ${krTekst(status.skoen)}${status.udenPris ? ` (${status.udenPris} linjer uden pris)` : ''}. ${status.krydset} af ${status.antal} linjer købt.${status.over ? ' Skønnet er over budgettet.' : ''}`),
@@ -146,7 +146,9 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
     setArbejder(true); setStatus('Lægger ugerne sammen…')
     try {
       const ekstra = harFamilie ? [faellesIndkoebsPost(maaltider, personerListe, dates)].filter(Boolean) : []
-      setIndkoeb(await laesFaellesIndkoeb({ client, today, medlemmer, ekstra })); setStatus('')
+      // 4165: de dage tælles medlemmernes egne aftensmåltider fra kostugen ikke med; den fælles aftensmad står der i stedet.
+      const faellesDage = harFamilie ? maaltider.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && opskrift(m.opskrift_id) && dates.includes(m.dato)).map(m => m.dato) : []
+      setIndkoeb(await laesFaellesIndkoeb({ client, today, medlemmer, ekstra, faellesDage })); setStatus('')
     } catch (e) { setStatus(e.message || 'Listen kunne ikke laves.') } finally { setArbejder(false) }
   }
   const onKryds = (noegle, valgt, pris) => {

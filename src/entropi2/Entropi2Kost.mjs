@@ -57,7 +57,7 @@ export function KostTrackerHost({ session, screen, weight }) {
 function KostShoppingFrame(props) {
   return createElement('div', null,
     createElement(KostDayFrame, { ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
-      today: props.date, client: props.client, currentDay: props.currentDay }) }),
+      today: props.date, client: props.client, currentDay: props.currentDay, husstand: true }) }),
     // 4099: Fælles (husstand). Vises kun, når husstandens tabeller findes.
     createElement(KostFaelles, { enabled: true, athleteId: props.athleteId, today: props.date, client: props.client }))
 }

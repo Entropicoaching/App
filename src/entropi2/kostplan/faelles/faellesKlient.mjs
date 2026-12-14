@@ -83,12 +83,24 @@ export const vaelgMaaltid = (client, { dato, opskrift = null, slot = 'aftensmad'
 export const kryds = (client, { uge, noegle, kryds: valgt, pris = null }) =>
   kald(client, 'kost_husstand_v1_kryds', { p_uge: uge, p_noegle: noegle, p_kryds: valgt === true, p_pris: pris === null || pris === '' || Number.isNaN(Number(pris)) ? null : Number(pris) })
 
+// 4165: datoer blandt dates med fælles aftensmad i min husstand (RLS giver kun husstandens rækker).
+// Findes tabellen ikke, eller fejler læsningen, er der ingen; så står eget aftensmåltid på listen som før.
+export async function laesFaellesAftensmad(client, dates) {
+  try {
+    const svar = await client.from('kost_husstand_maaltid_v1').select('dato,slot,opskrift_id')
+    if (svar?.error || !Array.isArray(svar?.data)) return []
+    return [...new Set(svar.data.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && m.opskrift_id && dates.includes(m.dato)).map(m => m.dato))].sort()
+  } catch { return [] }
+}
+
 // Hvert medlems resten af den sendte uge med den samme læsning som "Indkøb fra kostplanen"; én ad gangen.
 // ekstra: færdige poster i samme form (4150: fælles aftensmad), lægges til sidst.
-export async function laesFaellesIndkoeb({ client, today, medlemmer, ekstra = [], isCurrent = () => true }) {
+// faellesDage (4165): datoer med fælles aftensmad; de dage tælles medlemmernes egne aftensmåltider ikke med.
+export async function laesFaellesIndkoeb({ client, today, medlemmer, ekstra = [], faellesDage = [], isCurrent = () => true }) {
   const fundet = [], udenPlan = []
   for (const m of medlemmer) {
-    const shopping = createApprovedShopping({ enabled: true, client, athleteId: m.athleteId, today, isCurrent })
+    const shopping = createApprovedShopping({ enabled: true, client, athleteId: m.athleteId, today, isCurrent,
+      ...(faellesDage.length ? { faellesAftensmad: async valgte => faellesDage.filter(d => valgte.includes(d)) } : {}) })
     try {
       await shopping.load()
       const s = shopping.snapshot()
