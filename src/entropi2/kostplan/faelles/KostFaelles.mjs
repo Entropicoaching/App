@@ -8,6 +8,20 @@ import { faellesFindes, familieFindes, laesFaelles, laesFamilie, laesFaellesIndk
 import { afdelingsgrupper, periode, budgetStatus, krTekst } from './faellesIndkoeb.mjs'
 import { personer, ugeMandag, plusDage, faellesIndkoebsPost, opskrift, dagTekst } from './faellesMaaltid.mjs'
 import { MineOplysninger, Boern, FaellesAftensmad, control, felt, heading, raekke } from './KostFamilie.mjs'
+import { laesPraef } from '../praeferencer/praefKlient.mjs'
+
+// 4191: "Sådan kommer I i gang" for en ny familie: hvert trin med ✓, når det er gjort. Vises, til alle trin er gjort.
+export function startTrin({ andre = [], egne = [], profiler = [], mig = null, maaltider = [], harUge = false }) {
+  const trin = [
+    { tekst: 'Invitér din partner: tryk Invitér og giv koden videre (eller skriv en e-mail).', gjort: andre.length > 0 || egne.length > 0 },
+    { tekst: 'Partneren logger ind, åbner Kost, Fælles og skriver koden under Har du en kode?', gjort: andre.length > 0 },
+    { tekst: 'Tilføj børnene under Husstanden (navn, alder, portion, allergier). De får ingen konto.', gjort: profiler.length > 0 },
+    { tekst: 'Svar på Dine kostønsker (over Fælles) og sæt allergier under Mig i den fælles mad.', gjort: Boolean(mig && ((mig.allergier?.length ?? 0) > 0 || (mig.ikke_lide?.length ?? 0) > 0 || mig.praefSvaret)) },
+    { tekst: 'Vælg fælles aftensmad for de næste dage.', gjort: maaltider.length > 0 },
+    { tekst: 'Coachen sender jeres første kostuger; så kan I lave den fælles indkøbsliste.', gjort: harUge },
+  ]
+  return { trin, faerdig: trin.every(t => t.gjort), naeste: trin.findIndex(t => !t.gjort) }
+}
 
 const printCss = `@media print { body * { visibility: hidden !important } [data-faelles-indkoeb], [data-faelles-indkoeb] * { visibility: visible !important; color: #000 !important; background: #fff !important }
   [data-faelles-indkoeb] { position: absolute; left: 0; top: 0; width: 100% } [data-faelles-indkoeb] button, [data-faelles-indkoeb] input[type=number] { display: none !important } }`
@@ -73,6 +87,8 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
   const [arbejder, setArbejder] = useState(false)
   const gen = useRef(0)
   const kopieret = useRef(false)
+  const synket = useRef(false)
+  const [praefSvaret, setPraefSvaret] = useState(false)
   const ventende = useRef(0)
   const uge = today ? ugeMandag(today) : null
   const dates = today ? Array.from({ length: 7 }, (_, i) => plusDage(today, i)) : []
@@ -93,6 +109,20 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
       if (harFamilie && ny.husstand) {
         // Første gang: kopiér coachens mål til min række, så min portion kan regnes.
         const mig = ny.medlemmer.find(m => m.mig)
+        // 4191: allergier og "kan ikke lide" fra kostønskerne (de seks spørgsmål) kopieres til min række første gang, så de
+        // fælles retter undgår dem uden at svare to gange. Kun når min række er tom; derefter retter man under Husstanden.
+        let praef = null
+        if (mig && !synket.current) {
+          synket.current = true
+          try { praef = (await laesPraef(client, athleteId)).praef } catch { praef = null }
+          setPraefSvaret(Boolean(praef))
+          const tom = !(mig.allergier?.length) && !(mig.ikke_lide?.length)
+          if (praef && tom && ((praef.allergier?.length ?? 0) + (praef.ikke_lide?.length ?? 0) > 0)) {
+            kopieret.current = true
+            try { await saetMedlem(client, { allergier: praef.allergier ?? [], ikkeLide: praef.ikke_lide ?? [] }) } catch { /* kan sættes manuelt */ }
+            Object.assign(ny, await laesFaelles({ client, athleteId, today, familie: true }))
+          }
+        }
         if (mig && (!mig.kcal_maal || !mig.protein_maal) && !kopieret.current) {
           kopieret.current = true
           try { await saetMedlem(client, {}) } catch { /* mål kan sættes manuelt */ }
@@ -160,16 +190,25 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
       .finally(() => { if (--ventende.current === 0) void hentKryds() })
   }
   const maalTekst = m => (m.kcal_maal && m.protein_maal ? ` · mål ${dk.format(m.kcal_maal)} kcal, ${m.protein_maal} g protein` : '')
+  // 4191: trinlisten for en ny familie, til alle trin er gjort. harUge: ingen medlem står som "ingen sendt kostuge" på listen.
+  const start = harFamilie && data ? startTrin({ andre, egne: data.egne, profiler, mig: mig ? { ...mig, praefSvaret } : null, maaltider,
+    harUge: Boolean(indkoeb && indkoeb.personer.some(p => p.athleteId !== 'faelles')) }) : null
   return h('section', { 'aria-label': 'Fælles', 'data-kost-faelles': 'aaben', 'aria-busy': !data || arbejder, style: { padding: 16, overflowWrap: 'anywhere' } },
     h('h2', { style: heading }, 'Fælles'),
     h('p', { role: 'status', 'aria-live': 'polite' }, status || (!data ? 'Henter fællesskabet…' : '')),
+    start && !start.faerdig && h('div', { 'aria-label': 'Sådan kommer I i gang', 'data-start-trin': start.naeste + 1, style: { border: '1px solid #414139', borderRadius: 8, padding: 12, marginBottom: 12 } },
+      h('h3', { style: { ...heading, margin: 0 } }, 'Sådan kommer I i gang'),
+      h('ol', { style: { paddingLeft: 20, margin: '6px 0 0' } }, ...start.trin.map((t, i) => h('li', { key: i, 'aria-current': i === start.naeste ? 'step' : undefined,
+        style: { marginBottom: 4, opacity: t.gjort ? 0.65 : 1, fontWeight: i === start.naeste ? 700 : 400 } }, t.gjort ? '✓ ' : '', t.tekst)))),
     data && h('div', null,
       h('h3', { style: heading }, 'Koblet på din kost'),
-      andre.length === 0 && h('p', null, 'Ingen er koblet på endnu. De ser intet, før de har accepteret.'),
+      andre.length === 0 && h('p', null, data.egne.length > 0 ? 'Koden venter på accept. Tryk Opdatér, når din partner har brugt den.' : 'Ingen er koblet på endnu. De ser intet, før de har accepteret.'),
       medlemmer.length > 0 && h('ul', { 'aria-label': 'Medlemmer', style: { paddingLeft: 20 } },
         ...medlemmer.map(m => h('li', { key: m.athleteId, style: { marginBottom: 6 } },
           h('strong', null, m.mig ? `${m.navn} (dig)` : m.navn), ` · i dag ${tal(m.kcal, 'kcal')}, ${tal(m.protein, 'g protein')}`, harFamilie ? maalTekst(m) : '',
           harFamilie && m.allergier?.length ? ` · allergi: ${m.allergier.join(', ')}` : ''))),
+      // 4191: den anden kan have brugt koden, mens Fælles står åben; én knap læser igen (før måtte man lukke og åbne).
+      h('div', { style: raekke }, h('button', { type: 'button', style: control, disabled: arbejder, 'data-opdater-medlemmer': true, onClick: () => { setStatus(''); void hent() } }, 'Opdatér')),
       data.tilMig.length > 0 && h('div', null,
         h('h3', { style: heading }, 'Invitationer til dig'),
         ...data.tilMig.map(i => h('div', { key: i.id, style: { marginBottom: 8 } },

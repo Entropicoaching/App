@@ -1,0 +1,60 @@
+1. A: skriver e-mail
+2. A: skriver kodeord
+3. A: Log ind
+4. A: Mere
+5. A: Kost er ikke slået til
+   Under Mere: Kost er ikke slået til | Kost er et tilkøb, som din coach slår til. Når det er slået til, får du kostplan og madlog her i appen. | Skriv til din coach
+STOP: Ingen Kost-fane uden sendt kostuge (kostpakke, 4158): familien kan hverken invitere, oprette børn eller skrive ønsker, før coachen har sendt en uge.
+6. A: åbner appen igen (coachen har slået kost til)
+7. A: fanen Kost
+   Fælles ligger nederst på Kost efter Kost i dag; man skal rulle for at finde den.
+8. A: Åbn Fælles
+   A ser i Fælles: Fælles | Koblet på din kost | Ingen er koblet på endnu. De ser intet, før de har accepteret. | Invitér | E-mail (valgfri) | Invitér | Har du en kode? | Kode | Brug kode | Luk Fælles
+9. A: Invitér (uden e-mail)
+   A fik koden S4W4QWAB. Teksten: Kode: S4W4QWAB. Giv koden til den, du vil koble på. Den gælder i 14 dage.
+   A's Fælles efter invitationen: Fælles | Invitationen er lavet. | Koblet på din kost | Ingen er koblet på endnu. De ser intet, før de har accepteret. | Forælder A (dig) · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein | Invitér | E-mail (valgfri) | Invitér | Kode: S4W4QWAB. Giv koden til den, du vil koble på. Den gælder i 14 dage. | S4W4QWAB: venter på accept | Har du en kode? | Kode | Brug kode | Husstanden | Mig i den fælles mad | Din portion af fælles retter regnes efter dit mål. Tomt felt bruger coachens mål. | Kcal pr. dag | Protein g pr. dag | Allergier (fælles retter undgår dem) | mælk | gluten | æg | fisk | skaldyr | nødder | jordnødder | soja | sesam | selleri | sennep | Kan ikke lide (ord med komma, fx svampe, fisk) | Gem mine oplysninger | Børn i husstanden | Børn har ingen konto. Kun husstanden ser dem; coachen gør ikke. | Ingen børn endnu. | Tilføj barn | Fælles aftensmad | Samme ret til alle, hver sin portion i gram efter eget mål. | i dag 14.12. | i morgen 15.12. | onsdag 16.12. | torsdag 17.12. | fredag 18.12. | lørdag 19.12. | søndag 20.12. | 28 retter passer alle i husstanden i dag 14.12.. | Pasta bolognese med gulerod · Italiensk 30 min | Vælg Pasta bolognese med gulerod | Rød karry med kylling, kokosmælk og ris · Thailandsk 25 min | Vælg Rød karry med kylling, kokosmælk og ris | Hakkebøf med kartofler, bløde løg og ærter · Dansk 30 min | Vælg Hakkebøf med kartofler, bløde løg og ærter | Shawarmakylling med bulgur, hummus og salat · Mellemøstlig 25 min | Vælg Shawarmakylling med bulgur, hummus og salat | Fajitas med oksestrimler, peberfrugt og salsa · Mexicansk 25 min | Vælg Fajitas med oksestrimler, peberfrugt og salsa | Ovnbagt laks med kartofler, gulerødder og skyrdressing · Dansk 35 min | Vælg Ovnbagt laks med kartofler, gulerødder og skyrdressing | Chili con carne med ris · Mexicansk 45 min | Vælg Chili con carne med ris | Mørbradbøffer med champignonsovs, kartofler og ærter · Dansk 30 min | Vælg Mørbradbøffer med champignonsovs, kartofler og ærter | Kylling tikka i tomat og yoghurt med ris og spinat · Indisk 30 min | Vælg Kylling tikka i tomat og yoghurt med ris og spinat | Pasta med kylling, champignon og spinat i let flødesovs · Italiensk 25 min | Vælg Pasta med kylling, champignon og spinat i let flødesovs | Wok med svinekød, grøntsager og ris · Kinesisk 20 min | Vælg Wok med svinekød, grøntsager og ris | Kalkunkøfte med couscous og tzatziki · Tyrkisk 25 min | Vælg Kalkunkøfte med couscous og tzatziki | Teriyakilaks med ris, edamame og agurk · Japansk 20 min | Vælg Teriyakilaks med ris, edamame og agurk | Stegt torsk med kartofler, rødbeder og persillesovs · Dansk 30 min | Vælg Stegt torsk med kartofler, rødbeder og persillesovs | Kyllingetagine med kikærter, gulerod og couscous · Marokkansk 30 min | Vælg Kyllingetagine med kikærter, gulerod og couscous | Bulgogi af hakket oksekød med ris og sprød kålsalat · Koreansk 20 min | Vælg Bulgogi af hakket oksekød med ris og sprød kålsalat | Boller i karry med porre, æble og ris · Dansk 30 min | Vælg Boller i karry med porre, æble og ris | Laks på linser med kartofler, rødbeder og yoghurtdressing · Nordisk 30 min | Vælg Laks på linser med kartofler, rødbeder og yoghurtdressing | Pasta puttanesca med tun, tomat og broccoli · Italiensk 20 min | Vælg Pasta puttanesca med tun, tomat og broccoli | Burger med salat og ovnbagte søde kartofler · Amerikansk 40 min | Vælg Burger med salat og ovnbagte søde kartofler | Oksegullasch med peberfrugt og kartofler · Ungarsk 90 min | Vælg Oksegullasch med peberfrugt og kartofler | Keema af hakket oksekød med blomkål, ærter, ris og raita · Indisk 30 min | Vælg Keema af hakket oksekød med blomkål, ærter, ris og raita | Fiskegryde med torsk, laks, rejer, porre og kartofler · Fransk 30 min | Vælg Fiskegryde med torsk, laks, rejer, porre og kartofler | Stegt svinekam med kartofler, rødkål og rosenkål · Dansk 30 min | Vælg Stegt svinekam med kartofler, rødkål og rosenkål | Risotto med kylling, porre, ærter og parmesan · Italiensk 30 min | Vælg Risotto med kylling, porre, ærter og parmesan | Arroz con pollo med kyllingelår, peberfrugt og ærter · Spansk 30 min | Vælg Arroz con pollo med kyllingelår, peberfrugt og ærter | Biksemad med spejlæg og rødbeder · Dansk 25 min | Vælg Biksemad med spejlæg og rødbeder | Grønlangkål med hamburgerryg og kartofler · Dansk 60 min | Vælg Grønlangkål med hamburgerryg og kartofler | Lav fælles indkøbsliste | Forlad fællesskabet | Luk Fælles
+10. B: skriver e-mail
+11. B: skriver kodeord
+12. B: Log ind
+13. B: fanen Kost
+   Fælles ligger nederst på Kost efter Kost i dag; man skal rulle for at finde den.
+14. B: Åbn Fælles
+15. B: skriver koden
+16. B: Brug kode
+   B ser: Forælder B (dig) · i dag 0 kcal, 0 g protein · mål 1.900 kcal, 115 g protein | Forælder A · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein
+STOP: A ser stadig kun sig selv (Forælder A (dig) · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein); der er ingen Opdatér i medlemslisten. A må lukke og åbne Fælles.
+17. A: Luk Fælles
+18. A: Åbn Fælles igen
+   A ser nu: Forælder A (dig) · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein | Forælder B · i dag 0 kcal, 0 g protein · mål 1.900 kcal, 115 g protein
+19. A: Tilføj barn
+20. A: barnets navn (Lille)
+21. A: barnets alder (6)
+22. A: barnets allergi nødder
+23. A: Gem barn
+24. A: Tilføj barn
+25. A: barnets navn (Store)
+26. A: barnets alder (11)
+27. A: Gem barn
+   Børn: Lille · 6 år · 0,5 voksenportion · allergi: nødder | Ret Lille | Fjern Lille | Store · 11 år · 0,5 voksenportion | Ret Store | Fjern Store
+28. A: Min allergi fisk
+29. A: kan ikke lide
+30. A: Gem mine oplysninger
+   Der spørges ikke om kan lide, budget pr. uge, tid pr. dag eller antal måltider (kostskillens seks spørgsmål).
+   Retter til i dag: Pasta bolognese med gulerod · Italiensk 30 min | Vælg Pasta bolognese med gulerod | Rød karry med kylling, kokosmælk og ris · Thailandsk 25 min | Vælg Rød karry med kylling, kokosmælk og ris | Hakkebøf med kartofler, bløde løg og ærter · Dansk 30 min | Vælg Hakkebøf med kartofler, bløde løg og ærter
+31. A: Vælg første ret
+   Valgt ret: Aftensmad i dag 14.12.: Pasta bolognese med gulerod | Italiensk · 30 minutter | Vare Forælder A Forælder B Lille Store I alt | Hakket oksekød 8% 85 g 75 g 85 g 85 g 330 g | Pasta kogt 330 g 270 g 140 g 140 g 880 g | Tomat 100 g 75 g 100 g 100 g 375 g | Løg 25 g 20 g 25 g 25 g 95 g | Gulerod 30 g 30 
+32. A: Lav fælles indkøbsliste
+   Fælles indkøbsliste: Fælles indkøbsliste | Hele pakninger for alle, lagt sammen. Tjek skabet først. | Fælles aftensmad: 14.12. | Forælder A: ingen sendt kostuge, ikke med i listen | Forælder B: ingen sendt kostuge, ikke med i listen | Fælles aftensmad i dag 14.12. (Pasta bolognese med gulerod) er lagt til. Egne aftensmåltider fra kostugen de dage er taget af listen. | Brugt 0 kr. Intet budget sat. | Hele listen vejledende ca. 112 kr. 0 af 8 linjer købt. | Ugebudget i kr | Gem budget | Opdatér | Frugt og grønt | 1 pk Gulerødder 1 kg (planen bruger 120 g) · Fælles aftensmad | kr | 1 pk Løg 1 kg (planen bruger 95 g) 
+STOP: Ingen af de voksne har en sendt kostuge. Familien kan ikke komme videre i appen uden coachen.
+   Vandret bredde 390: 390
+33. Coach: skriver e-mail
+34. Coach: skriver kodeord
+35. Coach: Log ind
+   Coachens klientliste: Forælder A || Forælder B Kostklient
+STOP: Coachen ser to klienter uden tegn på, at de er én familie.
+36. Coach: Åbn programmet for Forælder A
+37. Coach: Kost & mål
+   Coachens Kost & mål for A (uddrag): Entropi. COACH PORTAL FORSIDE MIN TRÆNING KALENDER COACH BRIEFING BIBLIOTEK ATLETER FA Forælder A. Uge 1 FB Forælder B. Intet program SE SOM ATLET VÆRKTØJER ▾ Forælder A ⚡ MIN TRÆNING ← TILBAGE TIL ATLETER FA Forælder A atlet@e2e.test Supportoplysninger Aktiv i dag AKTIV FJERN Login oprettet ENKEL VISNING ATLETENS VALG TIL FRA Atleten vælger selv under Mig. 🏋️Program 📊Oversigt 💬Beskeder 🍽️Kost & mål Mere ▾ Kostmål Energi 2.400 kcal Protein 150 g Mål: Vedligehold Ingen kostlog endnu Rediger Vægt Ingen vejninger endnu. Vægtgrundlag Hjælp til kostmål Atleten har endnu ingen kostplan. Ret
+STOP: Intet forslag og ingen knap til at lave en uge ud fra familiens oplysninger; ugen laves uden for appen (skillen entropi-kost).
+Tryk i alt: 37
+Sidefejl: []

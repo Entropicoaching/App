@@ -4,6 +4,7 @@ import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
+import FoersteUge from './FoersteUge.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -109,7 +110,12 @@ export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
       h('button', { type: 'button', style: button, onClick: () => setAttempt(n => n + 1) }, 'Prøv igen'))
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
-  if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return null
+  // 4191: uden uge står i stedet "Første uge ud fra kostønskerne", der laver ugen som udkast med ét tryk.
+  const foerste = state.week.state === 'empty' && h(FoersteUge, { key: 'foerste', client, athlete, today,
+    onUge: week => setState({ week, error: '', sending: false, kopiSpoerg: false }) })
+  if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return foerste
+  if (state.week.state === 'empty') return h(React.Fragment, null, claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+    kopiSpoerg: state.kopiSpoerg, onKopiNej: () => setState(s => ({ ...s, kopiSpoerg: false })), onKopi: () => {} }), foerste)
   return claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     kopiSpoerg: state.kopiSpoerg, onKopiNej: () => setState(s => ({ ...s, kopiSpoerg: false })),
     onKopi: async ja => {

@@ -24,6 +24,7 @@
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { husstandRpc } from './husstand-rpc.mjs'
 
 // Tabel -> { embedNavn: { type: 'children'|'parent', table, fk } }
 //   children: fremmedtabellens `fk`-kolonne peger PÅ denne række (én-til-mange)
@@ -606,6 +607,10 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
       if (athlete) athlete.onboarding_completed_at = new Date().toISOString()
       return null
     },
+    // ORDRE 4191: husstandens funktioner (supabase/migrations/20261213130000_kost_husstand.sql, 20261213170000_kost_husstand_familie.sql
+    // og 20261214120000_kost_husstand_praeferencer_4191.sql) spillet mod mockens egne tabeller, så en familie kan gå hele vejen
+    // fra invitation til første uge i e2e. Ingen RLS her: skærmene læser tabellerne som ellers.
+    ...husstandRpc(db, ensure, usersById),
   }
 
   async function handleRpc(req, res, url) {
