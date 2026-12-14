@@ -102,7 +102,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4191: samlegren q (1105425) plus husstanden 4099 til 4170 flettet ind (ca. 9 kB: Kost, Fælles, familie, priser) plus
 // kostønsker (KostPraeferencer, praefKlient), Første uge i coachens Kost & mål (FoersteUge, foersteUgeModel) og regnemodellen
 // opskriftUge som egen chunk via import() (hentes først ved tryk); maalt samlet 1134016; samletGzipJs haeves 1052800 -> 1081000 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1081000, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4191: coachens forside laeser husstandene (useHusstande, husstandTekst) og viser maerket Familie; dashboardGzip maalt 171261;
+// tallet haeves 162900 -> 163200 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1081000, dashboardGzip: 163200, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
