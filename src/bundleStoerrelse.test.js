@@ -105,7 +105,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4182: samlegren r (q plus 4179 plus familiekost 4099, 4150, 4165, 4170) maaltes samlet 1120141 (husstandens kode i kostchunken); samletGzipJs 1052900 -> 1066900 (maalt/1,05 rundet op, graense 1120245).
 // ORDRE 4195: svar paa video under klippet, Filmet-linje og nye svar i samtalen (ConversationView, conversationModel) maaltes samlet 1105964 (+539 over 4176); samletGzipJs 1052800 -> 1053300 (maalt/1,05 rundet op, graense 1105965), dashboardGzip uaendret.
 // ORDRE 4204: samlegren s (r plus 4202, 4195, 4201) maaltes samlet 1122712; samletGzipJs 1066900 -> 1069300 (maalt/1,05 rundet op, graense 1122765).
-const TAL = { samletGzipJs: 1069300, dashboardGzip: 162900, athleteViewGzip: 99446 }
+// ORDRE 4208: samlegren t (s plus 4199, 4197, 4198, 4194) maaltes samlet 1127378; samletGzipJs 1069300 -> 1073700 (maalt/1,05 rundet op, graense 1127385).
+const TAL = { samletGzipJs: 1073700, dashboardGzip: 162900, athleteViewGzip: 99446 }
 // ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 // ORDRE 4199: samlegren q plus 4156 maaltes 1106855; check-in-signal, Seneste vaegte og smertemaerket hos coachen giver 1107803 (+948); samletGzipJs haeves 1052800 -> 1055100 (maalt/1,05 rundet op).
 // ORDRE 4197: Generer naeste uge viser dage, oevelser, saet og kg og danske fejltekster (naesteUgeUdkast.js og udkastpanelet i ProgramTab.jsx); q maaltes samlet 1105425, med 4197 1106172 (+747); samletGzipJs 1052800 -> 1053500 (maalt/1,05 rundet op, graense 1106175), dashboardGzip uaendret.
