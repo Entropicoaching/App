@@ -14,8 +14,8 @@
      JS er slået fra. Rører kun <head> — ingen sporingskode. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
 <style>
   /* Entropi-tema: samme mørke bund og guld-accent som appen */
   :root { --bg:#141410; --panel:#1c1a16; --accent:#c8923a; --text:#edeae2;
@@ -1136,14 +1136,16 @@ body.athlete #dropHint #athFilmGuide li::before { content:none; }
 #athFilmGuide li { margin:0 0 8px; }
 #athFilmGuide .note { font-size:0.9em; }
 </style>
+<!-- Ordre 4194: appens udtryk (skrift, farver, 44 px), indlæses sidst så den vinder. -->
+<link rel="stylesheet" href="videocoach-udtryk.css?v=4194">
 </head>
 <body>
 <nav id="vcSystemBar" aria-label="VideoCoach arbejdsflow">
   <div class="vcSystemBrand"><b>ENTROPI</b><i></i><span>VIDEOCOACH</span></div>
   <div id="vcWorkspaceTabs" role="tablist" aria-label="Arbejdstrin">
     <button id="vcTabVideo" type="button" role="tab" data-view="video" aria-selected="true">Video</button>
-    <button id="vcTabReview" type="button" role="tab" data-view="review" aria-selected="false" disabled>Bane</button>
-    <button id="vcTabExport" type="button" role="tab" data-view="export" aria-selected="false" disabled>Eksport</button>
+    <button id="vcTabReview" type="button" role="tab" data-view="review" aria-selected="false" disabled>Stangbane</button>
+    <button id="vcTabExport" type="button" role="tab" data-view="export" aria-selected="false" disabled>Gem video</button>
   </div>
   <div id="vcSystemState"><i></i><span>Klar til video</span></div>
   <div id="vcSystemActions"><div id="vcLiftSlot"></div><button id="vcBackStep" type="button" disabled>Tilbage</button><button id="vcContinueStep" type="button">Næste</button><div id="vcUtilityActions"></div></div>
@@ -1515,7 +1517,7 @@ function vcSyncSystem() {
   next.disabled = tracking || state === 'target';
   next.textContent = !video.src ? 'Vælg video'
     : path && view === 'video' ? 'Se bane'
-    : path && view === 'review' ? 'Eksport'
+    : path && view === 'review' ? 'Gem video'
     : path && view === 'export' ? 'Til bane'
     : state === 'confirm' ? 'Start analyse' : 'Fortsæt';
 }
@@ -12286,8 +12288,8 @@ if (ATHLETE) {
       '<span class="athKicker">Din VideoCoach</span>' +
       '<strong>Send dit sæt til din coach</strong>' +
       '<span class="athCopy">Vælg videoen, vælg løft, og tryk Send til coach. Vil du se din stangbane først, markerer du skiven én gang.</span>' +
-      '<div id="athFilmGuide"></div>' +
-      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Åbn video</button>';
+      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Optag eller vælg video</button>' +
+      '<div id="athFilmGuide"></div>';
   }
   renderFilmGuide();
   const chooseAthleteVideo = () => document.getElementById('fileInput').click();
@@ -12821,6 +12823,9 @@ function saveRec(mime, mic) {
   downloadLink.href = URL.createObjectURL(blob);
   downloadLink.download = `${recPrefix}-${ath}-${d}.${ext}`;
   downloadLink.textContent = `💾 Hent færdig video (.${ext})`;
+  // 4194: footerens backdrop-filter gør den til ramme for position:fixed, så linket endte under
+  // resultatpanelet i bunden. Hos atleten flyttes det ud i body og lægges øverst (videocoach-udtryk.css).
+  if (ATHLETE && downloadLink.parentElement !== document.body) document.body.appendChild(downloadLink);
   downloadLink.hidden = false;
 }
 // Klassisk scope: kaldes af vcV3 feedback- og gemmefunktionerne ovenfor; modulscriptet ser den ogsaa.
