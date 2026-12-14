@@ -1,6 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { athleteAuthErrorMessage } from './athleteOnboarding'
+import { linkFejl, LINK_UDLOEBET } from './adgangLink.mjs'
+
+// Ordre 4157: så længe venter vi på, at linket giver en session, før vi siger,
+// at det ikke virkede. Normalt tager det under et sekund.
+export const LINK_VENTETID_MS = 10000
 
 // Vises når siden åbnes fra et "glemt adgangskode"-link (se
 // isPasswordRecoveryUrl/PASSWORD_RECOVERY i supabase.js/App.jsx). Sessionen er
@@ -10,6 +15,15 @@ export default function SetNewPassword({ ready, onDone }) {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  // Ordre 4157: udløbet eller brugt link. Før stod "Bekræfter linket..." for evigt.
+  const [linkDoed, setLinkDoed] = useState(() => {
+    try { return linkFejl(window.location.hash, window.location.search) } catch { return null }
+  })
+  useEffect(() => {
+    if (ready || linkDoed) return
+    const ur = setTimeout(() => setLinkDoed(LINK_UDLOEBET), LINK_VENTETID_MS)
+    return () => clearTimeout(ur)
+  }, [ready, linkDoed])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -45,7 +59,23 @@ export default function SetNewPassword({ ready, onDone }) {
           Ny adgangskode
         </div>
 
-        {!ready ? (
+        {!ready && linkDoed ? (
+          <div role="alert">
+            <div style={{ fontSize: '0.85rem', color: '#e05555', lineHeight: 1.55, marginBottom: '1.5rem', padding: '0.75rem 0.85rem', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)' }}>
+              {linkDoed}
+            </div>
+            <button
+              type="button"
+              onClick={onDone}
+              style={{
+                width: '100%', background: '#c8923a', color: '#141410',
+                fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.68rem', fontWeight: 500,
+                letterSpacing: '0.1em', textTransform: 'uppercase', border: 'none',
+                padding: '0.85rem', minHeight: '44px', boxSizing: 'border-box', cursor: 'pointer',
+              }}
+            >Tilbage til log ind</button>
+          </div>
+        ) : !ready ? (
           <div style={{ color: '#7a7770', fontSize: '0.85rem' }}>Bekræfter linket...</div>
         ) : (
           <form onSubmit={handleSubmit}>

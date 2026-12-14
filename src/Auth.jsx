@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { athleteAuthErrorMessage, normalizeAthleteLoginEmail, NO_CONNECTION_MESSAGE } from './athleteOnboarding'
+import { linkFejl, adresseUdenLinkFejl, adresseUdenInvitation } from './adgangLink.mjs'
 
 // Ordre 2752: invitationens link (?opret=1&mail=...) åbner Opret med mailen udfyldt. Læses kun ved start.
 function startFraLink() {
@@ -13,6 +14,37 @@ function startFraLink() {
   }
 }
 
+// Ordre 4157: et udløbet eller brugt link fra en mail giver en forståelig besked
+// på Log ind, og fejlfelterne fjernes fra adressen. Adressen læses, når modulet
+// indlæses, før auth-js når at rydde hash'en, og beskeden vises kun én gang.
+let linkFejlFraAdresse = (() => {
+  try { return typeof window === 'undefined' ? null : linkFejl(window.location.hash, window.location.search) } catch { return null }
+})()
+function linkFejlVedStart() {
+  const besked = linkFejlFraAdresse
+  linkFejlFraAdresse = null
+  try {
+    if (besked) window.history.replaceState(null, '', adresseUdenLinkFejl(window.location.pathname, window.location.search))
+  } catch { /* adressen er kun pynt */ }
+  return besked
+}
+
+function invitationBrugt() {
+  try {
+    const ny = adresseUdenInvitation(window.location.pathname, window.location.search)
+    if (ny !== window.location.pathname + window.location.search) window.history.replaceState(null, '', ny)
+  } catch { /* adressen er kun pynt */ }
+}
+
+// Supabase svarer med en bruger uden identiteter og uden fejl, når mailen
+// allerede har en bekræftet konto (så mails ikke kan aflures). Mocken svarer 422.
+function kontoFindesAllerede(result) {
+  const rawMessage = typeof result.error?.message === 'string' ? result.error.message.toLowerCase() : ''
+  if (rawMessage.includes('user already registered')) return true
+  const identities = result.data?.user?.identities
+  return !result.error && !result.data?.session && Array.isArray(identities) && identities.length === 0
+}
+
 const skiftKnap = {
   color: '#a8a59c', cursor: 'pointer', padding: '0.4rem 0.2rem', minHeight: '44px', boxSizing: 'border-box',
   display: 'inline-flex', alignItems: 'center', background: 'none', border: 'none', font: 'inherit',
@@ -23,7 +55,9 @@ export default function Auth() {
   const [email, setEmail] = useState(start.email)
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(linkFejlVedStart)
+  // Ordre 4157: mailen nulstillingslinket er bedt sendt til; viser kvitteringen i stedet for formularen.
+  const [sendtTil, setSendtTil] = useState(null)
   const [notice, setNotice] = useState(null)
   const [mode, setMode] = useState(start.mode) // 'login', 'signup' eller 'reset'
   const [unconfirmedEmail, setUnconfirmedEmail] = useState(null)
@@ -57,7 +91,7 @@ export default function Auth() {
         redirectTo: window.location.origin,
       })
       if (error) setError(athleteAuthErrorMessage(error, 'reset'))
-      else setNotice(`Hvis ${normalizedEmail} har en konto, er der sendt en mail med et link til at vælge en ny adgangskode.`)
+      else setSendtTil(normalizedEmail)
       setLoading(false)
       return
     }
@@ -69,7 +103,11 @@ export default function Auth() {
       result = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: window.location.origin } })
     }
 
-    if (result.error) {
+    if (mode === 'signup' && kontoFindesAllerede(result)) {
+      setPassword('')
+      setMode('login')
+      setNotice(`Der findes allerede en konto med ${normalizedEmail}. Log ind med din adgangskode, eller tryk Glemt adgangskode.`)
+    } else if (result.error) {
       setError(athleteAuthErrorMessage(result.error, mode))
       const rawMessage = typeof result.error?.message === 'string' ? result.error.message.toLowerCase() : ''
       if (mode === 'login' && rawMessage.includes('email not confirmed')) setUnconfirmedEmail(normalizedEmail)
@@ -78,6 +116,7 @@ export default function Auth() {
       setMode('login')
       setNotice(`Tjek din email. Vi har sendt et bekræftelseslink til ${normalizedEmail}. Når du har bekræftet, kan du logge ind her.`)
     }
+    if (!result.error && result.data?.session) invitationBrugt()
     setLoading(false)
   }
 
@@ -138,6 +177,36 @@ export default function Auth() {
           </div>
         )}
 
+        {mode === 'reset' && sendtTil ? (
+          <div role="status" aria-live="polite">
+            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.15rem', color: '#edeae2', marginBottom: '0.75rem' }}>
+              Tjek din mail
+            </div>
+            <div style={{
+              fontSize: '0.85rem', color: '#9fbd9a', lineHeight: 1.55, marginBottom: '0.75rem', padding: '0.75rem 0.85rem',
+              background: 'rgba(108,186,108,0.08)', border: '1px solid rgba(108,186,108,0.22)', overflowWrap: 'anywhere',
+            }}>
+              Hvis {sendtTil} har en konto, er der sendt en mail med et link til at vælge en ny adgangskode.
+            </div>
+            <div style={{ fontSize: '0.8rem', color: '#9b978f', lineHeight: 1.55, marginBottom: '1.5rem' }}>
+              Åbn linket på denne telefon. Kan du ikke finde mailen, så kig i spam, eller send linket igen om et par minutter. Linket virker kun én gang.
+            </div>
+            <button
+              type="button"
+              onClick={() => { setMode('login'); setSendtTil(null); setError(null); setNotice(null) }}
+              style={{
+                width: '100%', background: '#c8923a', color: '#141410', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.68rem',
+                fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', border: 'none', padding: '0.85rem',
+                minHeight: '44px', boxSizing: 'border-box', cursor: 'pointer',
+              }}
+            >Tilbage til log ind</button>
+            <div style={{ textAlign: 'center', marginTop: '0.75rem' }}>
+              <button type="button" onClick={() => { setSendtTil(null); setError(null); setNotice(null) }} style={skiftKnap}>
+                Send linket igen
+              </button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: '1rem' }}>
             <label htmlFor="athlete-auth-email" style={{
@@ -208,7 +277,7 @@ export default function Auth() {
           {mode === 'login' && (
             <div style={{ textAlign: 'right', marginBottom: '1.5rem' }}>
               <span
-                onClick={() => { setMode('reset'); setError(null); setNotice(null); setUnconfirmedEmail(null) }}
+                onClick={() => { setMode('reset'); setError(null); setNotice(null); setUnconfirmedEmail(null); setSendtTil(null) }}
                 style={{ fontSize: '0.76rem', color: '#7a7770', cursor: 'pointer', padding: '0.4rem 0', minHeight: '44px', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center' }}
               >Glemt adgangskode?</span>
             </div>
@@ -274,6 +343,7 @@ export default function Auth() {
             {loading ? 'Vent...' : mode === 'login' ? 'Log ind' : mode === 'reset' ? 'Send nulstillingslink' : 'Opret konto'}
           </button>
         </form>
+        )}
 
         <div style={{
           marginTop: '1.5rem',
@@ -284,13 +354,13 @@ export default function Auth() {
           {mode === 'login' ? (
             <>Ingen konto? <button
               type="button"
-              onClick={() => { setMode('signup'); setError(null); setNotice(null); setUnconfirmedEmail(null) }}
+              onClick={() => { setMode('signup'); setError(null); setNotice(null); setUnconfirmedEmail(null); setSendtTil(null) }}
               style={skiftKnap}
             >Opret her</button></>
           ) : (
             <>Har du en konto? <button
               type="button"
-              onClick={() => { setMode('login'); setError(null); setNotice(null); setUnconfirmedEmail(null) }}
+              onClick={() => { setMode('login'); setError(null); setNotice(null); setUnconfirmedEmail(null); setSendtTil(null) }}
               style={skiftKnap}
             >Log ind</button></>
           )}
