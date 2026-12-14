@@ -81,7 +81,8 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
     assert.ok(all(r.layer(), 'section').some(n => n.getAttribute('aria-label') === name), name)
   assert.ok(all(r.layer(), 'summary').some(n => n.textContent === 'Kostlog og vejning'))
   assert.ok(button(r.layer(), 'Log mad'))
-  assert.match(r.card().textContent, /I dag 0 af .* kcal · 0 af .* g protein/)
+  // 4176: hovedlinjen er bidder (spans); prøve-DOM'en sætter mellemrum mellem børn, browserens tekst er uændret.
+  assert.match(r.card().textContent, /I dag 0 af .* kcal\s+·\s+0 af .* g protein/)
 
   await r.press(r.labelled('Frokost <syntetisk>: spist som planlagt'))
   assert.deepEqual(r.inserts().map(c => c.value.meal), ['Frokost <syntetisk>'])
@@ -140,7 +141,7 @@ test('Kost i dag: tallet vises straks som ventende, og en fejlet gemning siger d
   const knap = r.labelled('Spist igen: Havregrød med skyr')
   assert.ok(knap, r.card().textContent)
   await act(async () => { propsOf(knap).onClick(); for (let i = 0; i < 6; i++) await tick() })
-  assert.match(r.card().textContent, /I dag 520 af .* kcal · 35 af .* g protein \(gemmer\)/)
+  assert.match(r.card().textContent, /I dag 520 af .* kcal\s+·\s+35 af .* g protein\s+\(gemmer\)/)
   assert.match(r.card().textContent, /Gemmer Havregrød med skyr…/)
   await act(async () => { release(); for (let i = 0; i < 12; i++) await tick() })
   const alert = all(r.card(), '[role="alert"]')[0]
