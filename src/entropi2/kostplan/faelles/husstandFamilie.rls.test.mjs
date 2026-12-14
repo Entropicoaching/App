@@ -8,7 +8,7 @@ import { lt } from '../lastTimeout.mjs'
 
 const kostplan = readFileSync(new URL('../../../../supabase/sql/udkast/20261104211000_kostplan_v1_DRAFT.sql', import.meta.url), 'utf8')
 const husstand = readFileSync(new URL('../../../../supabase/migrations/20261213130000_kost_husstand.sql', import.meta.url), 'utf8')
-const familie = readFileSync(new URL('../../../../supabase/migrations/20261213170000_kost_husstand_familie.sql', import.meta.url), 'utf8')
+const familie = readFileSync(new URL('../../../../supabase/migrations/20261213172000_kost_husstand_familie.sql', import.meta.url), 'utf8')
 const id = n => `41500000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [uA, uB, uX, coachA, aA, aB, aX] = Array.from({ length: 7 }, (_, i) => id(i + 1))
 const mail = { [uA]: 'a@proeve.test', [uB]: 'b@proeve.test', [uX]: 'x@proeve.test' }
