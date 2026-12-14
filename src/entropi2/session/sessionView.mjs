@@ -416,9 +416,12 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
           const film = el('button', 'Film sættet', filmedBefore
             ? { type: 'button', class: 'film-set-link', 'data-u11-film': '', 'aria-label': `Film sættet, sæt ${n.setNumber}` }
             : { type: 'button', class: 'film-set', 'data-u11-film': '' })
-          film.addEventListener('click', action(() => { controller.close(); p.onFilmSet() }))
+          // Ordre 4154: videosiden får sættet med, så øvelsen er valgt, og passet kan vise det sendte klip.
+          film.addEventListener('click', action(() => { controller.close(); p.onFilmSet({ exerciseId: ex.id, exerciseName: ex.name, setNumber: n.setNumber }) }))
           if (filmedBefore) setRow.append(film)
           else body.append(film)
+          const sendt = typeof p.filmSendt === 'function' ? p.filmSendt(ex.id) : ''
+          if (sendt) body.append(el('p', sendt, { class: 'hint', role: 'status', 'data-film-sendt': '' }))
         }
         body.append(form)
         if (typeof p.onSkipSet === 'function' || typeof p.onSkipExercise === 'function') {
