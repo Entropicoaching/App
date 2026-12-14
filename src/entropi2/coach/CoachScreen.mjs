@@ -39,7 +39,7 @@ import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede } f
 import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedId } from './fortrydFjern4104.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
-import CoachPushKort, { CoachPushRyd, useCoachPush } from './CoachPushKort.mjs'
+import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -584,7 +584,18 @@ export function CoachView(input = {}) {
         ])]),
     // Ordre 4190: Indstillinger er en lukket fold nederst på forsiden med push-kontakten (fra som standard).
     pushKort && h(CoachPushRyd, { setup: pushKort.setup, aabne }),
-    !inbox && pushKort && h('details', { 'aria-label': 'Indstillinger', 'data-coach-fold': 'indstillinger', style: fold },
-      h('summary', { style: foldSummary }, arrow, h('h2', { style: foldHeading }, 'Indstillinger')),
-      h(CoachPushKort, { client: props.notesClient, coachId: props.readContext?.coachId, setup: pushKort.setup, onSetup: pushKort.setSetup })))
+    !inbox && pushKort && h(IndstillingerFold, { client: props.notesClient, coachId: props.readContext?.coachId, setup: pushKort.setup, onSetup: pushKort.setSetup,
+      styles: { fold, foldSummary, foldHeading }, arrow }))
+}
+
+// Ordre 4190: folden er lukket som standard, og kortet (CoachPushKort.mjs) hentes først, når den åbnes, så coachens chunk ikke vokser.
+export function IndstillingerFold({ client, coachId, setup, onSetup, styles, arrow }) {
+  const [Kort, setKort] = useState(null)
+  const [fejl, setFejl] = useState(false)
+  const hent = () => { if (Kort) return; import('./CoachPushKort.mjs').then(m => setKort(() => m.default), () => setFejl(true)) }
+  return h('details', { 'aria-label': 'Indstillinger', 'data-coach-fold': 'indstillinger', style: styles.fold, onToggle: event => { if (event.target?.open) hent() } },
+    h('summary', { style: styles.foldSummary, onClick: hent }, arrow, h('h2', { style: styles.foldHeading }, 'Indstillinger')),
+    Kort ? h(Kort, { client, coachId, setup, onSetup })
+      : h('p', { role: fejl ? 'alert' : 'status', 'data-coach-push': fejl ? 'error' : 'loading', style: { color: '#b9b4a8', paddingInline: 4 } },
+        fejl ? 'Indstillingerne kunne ikke hentes. Prøv igen om lidt.' : 'Henter indstillinger…'))
 }

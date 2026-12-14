@@ -1,57 +1,19 @@
 // Ordre 4190: coachens push-notifikationer bag én kontakt under Indstillinger på forsiden. Kontakten er FRA som standard
 // (coach_push_v1.aktiv = false), og intet pushes, før Marc selv slår den til. Marc 12. dec.: "vent til den er blevet udbedret
 // og færdig arbejdet". Uden tabellerne eller u8-push siger kortet, at push ikke er klar, og kontakten kan ikke slås til.
+// Kortet hentes lazy fra CoachScreen, når folden åbnes; læsning, tilstand og rydning ligger i coachPushVaert.mjs.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { browserEnv } from '../u8/PushCard.mjs'
 import { pushSupport } from '../u8/pushModel.mjs'
 import { HAENDELSER, SMERTE_GRAENSER, STILLE_TIDER, danskTid, valgFraRaekke } from './coachPushRegler.mjs'
-import { gemCoachPushValg, hentOffentligNoegle, laesCoachPush, rydCoachPush, slaaCoachPushFra, slaaCoachPushTil, tilmeldEnhed } from './coachPushData.mjs'
+import { gemCoachPushValg, hentOffentligNoegle, slaaCoachPushFra, slaaCoachPushTil, tilmeldEnhed } from './coachPushData.mjs'
+import { browserEnv, coachPushTilstand, registrationOf, useCoachPush } from './coachPushVaert.mjs'
+export { CoachPushRyd, coachPushTilstand, useCoachPush } from './coachPushVaert.mjs'
 
 const knap = { minHeight: 48, padding: '10px 16px', font: 'inherit', color: '#edeae2', background: '#1c1c18', borderWidth: 1, borderStyle: 'solid',
   borderColor: '#59564c', borderRadius: 12, cursor: 'pointer', textAlign: 'left', overflowWrap: 'anywhere', marginTop: 8, marginRight: 8 }
 const primaer = { ...knap, borderColor: '#c8923a' }
 const felt = { ...knap, marginTop: 4, padding: '0 12px', background: '#171814', minWidth: 110 }
 const tekst = { margin: '6px 0 0', color: '#b9b4a8', overflowWrap: 'anywhere' }
-const within = (promise, ms) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(null), ms))])
-const registrationOf = env => env?.registration ? Promise.resolve(env.registration) : within(env?.navigator?.serviceWorker?.ready ?? Promise.resolve(null), 4000)
-
-// Én læsning pr. coach og klient. Værten (CoachScreen) holder den, så forsiden og indbakken deler svaret.
-export function useCoachPush({ client, coachId, enabled = true } = {}) {
-  const [setup, setSetup] = useState({ status: 'loading' })
-  useEffect(() => {
-    if (!enabled || !client || !coachId) return undefined
-    let active = true
-    laesCoachPush({ client, coachId }).then(result => { if (active) setSetup(result) }, () => { if (active) setSetup({ status: 'error' }) })
-    return () => { active = false }
-  }, [client, coachId, enabled])
-  return { setup, setSetup }
-}
-
-// Kortets tilstand: 'missing', 'error', 'loading', 'off' eller 'on'. Kontakten er fælles for alle enheder; enheden vises for sig.
-export function coachPushTilstand(setup) {
-  if (!setup || setup.status === 'loading') return 'loading'
-  if (setup.status !== 'ready') return setup.status
-  return setup.valg?.aktiv === true ? 'on' : 'off'
-}
-
-// Fjern og Læst fjerner også push-tælleren: når antallet af åbne opgaver falder, lukkes coachens notifikation,
-// og appens ikon-tal følger med. Kun når kontakten er til; ellers gøres intet (ingen tal på ikonet uden push).
-export function CoachPushRyd({ setup, aabne, env: given }) {
-  const env = useRef(null)
-  env.current ??= given ?? browserEnv()
-  const paa = coachPushTilstand(setup) === 'on'
-  const sidst = useRef(null)
-  useEffect(() => {
-    if (!paa || !Number.isInteger(aabne)) return undefined
-    if (sidst.current !== null && aabne >= sidst.current) { sidst.current = aabne; return undefined }
-    sidst.current = aabne
-    let active = true
-    registrationOf(env.current).then(registration => { if (active) return rydCoachPush({ registration, navigator: env.current.navigator, aabne }) }, () => {})
-    return () => { active = false }
-  }, [paa, aabne])
-  return null
-}
-
 export default function CoachPushKort({ client, coachId, setup: given, onSetup, env: givenEnv }) {
   const env = useRef(null)
   env.current ??= givenEnv ?? browserEnv()

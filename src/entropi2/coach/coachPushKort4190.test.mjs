@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gemCoachPushValg, laesCoachPush, rydCoachPush, slaaCoachPushFra, slaaCoachPushTil, tilmeldEnhed } from './coachPushData.mjs'
-import { coachPushTilstand } from './CoachPushKort.mjs'
+import { coachPushTilstand } from './coachPushVaert.mjs'
 import { STANDARD_VALG } from './coachPushRegler.mjs'
 
 const COACH = '41900000-0000-4000-8000-000000000c01'
@@ -230,7 +230,7 @@ test('4190 kort: kontakten er til fra en anden enhed: denne enhed kan tilmeldes;
 })
 
 test('4190 kort: CoachPushRyd rydder kun med kontakten til, og kun når tallet falder', gate, async () => {
-  const { CoachPushRyd } = await import('./CoachPushKort.mjs')
+  const { CoachPushRyd } = await import('./coachPushVaert.mjs')
   const phone = fakePhone()
   const setupTil = { status: 'ready', valg: { ...STANDARD_VALG, aktiv: true }, enheder: [] }
   const view = await mount(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 3, env: env(phone) }))
