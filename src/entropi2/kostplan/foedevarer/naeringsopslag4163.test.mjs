@@ -60,17 +60,21 @@ test('ugesnit deler med antal dage', () => {
 })
 
 test('en ukendt fødevare gør ikke dagen ukendt; den nævnes ved navn', () => {
-  const m = mikroSum(maaltid('hummus-aeg').foods)
+  // 4206: Hummus har nu en nærmeste række (kogte kikærter); Quinoa kogt er stadig uden.
+  const m = mikroSum(maaltid('linse-quinoa').foods)
   const jern = stof(m, 'ironMg')
   assert.ok(jern.value > 0)
-  assert.deepEqual(jern.mangler, ['Hummus'])
-  assert.deepEqual(maaltidsTabel(maaltid('hummus-aeg')).mangler, ['Hummus'])
+  assert.deepEqual(jern.mangler, ['Quinoa kogt'])
+  assert.deepEqual(maaltidsTabel(maaltid('linse-quinoa')).mangler, ['Quinoa kogt'])
+  assert.deepEqual(maaltidsTabel(maaltid('hummus-aeg')).mangler, [])
 })
 
-test('alle opskrifternes fødevarer er koblet, undtagen de tre Frida ikke har', () => {
+test('alle opskrifternes fødevarer er koblet, undtagen dem Frida ikke har', () => {
   const navne = new Set(RECIPES.flatMap(r => r.ingredients.map(navnAf)))
   const ukoblet = [...navne].filter(n => !fridaRaekke({ name: n })).sort()
-  assert.deepEqual(ukoblet, [...MANGLER_I_FRIDA].sort())
+  // 4206: Hummus og Tortilla wrap har nu nærmeste række; i coachens liste mangler kun Quinoa kogt.
+  assert.deepEqual(ukoblet, ['Quinoa kogt'])
+  for (const n of ukoblet) assert.ok(MANGLER_I_FRIDA.includes(n), n)
   for (const [navn, id] of Object.entries(FRIDA_KOBLING)) assert.equal(`frida55:${LOKAL_TIL_FRIDA[navn].foodId}`, id, navn)
 })
 

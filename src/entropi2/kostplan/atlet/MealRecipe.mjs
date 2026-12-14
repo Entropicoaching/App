@@ -1,8 +1,5 @@
 import { createElement as h } from 'react'
-import * as opskrifter from '../husstand/opskrifter.mjs'
-
-// 3940 tilføjer KOSTUGE_OPSKRIFTER og ALLE_OPSKRIFTER; findes de ikke endnu, bruges husstandsopskrifterne.
-const ALLE = opskrifter.ALLE_OPSKRIFTER ?? opskrifter.HUSSTAND_OPSKRIFTER
+import { opskriftTilMaaltid } from '../opskrifter/opslag.mjs'
 
 // 3941: "Se opskrift" under et planmåltid med opskriftId. Gram er planens (den skalerede portion),
 // aldrig opskriftens grundportion. Ukendt id viser ingenting, så måltidet står som før.
@@ -10,7 +7,8 @@ const control = { minHeight: 44, paddingBlock: 12, cursor: 'pointer', font: 'inh
 const number = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 
 // 4101: ugeoverblikket viser rettens navn fra samme opskrift.
-export const opskriftFor = meal => (meal?.opskriftId && ALLE.find(item => item.id === meal.opskriftId)) || null
+// 4206: også coachens opskrifter, fundet via opskriftId eller måltidets fødevarer (opskrifter/opslag.mjs).
+export const opskriftFor = meal => opskriftTilMaaltid(meal)
 
 export default function MealRecipe({ meal, onSpistOpskrift, disabled, open = false }) {
   const recipe = opskriftFor(meal)
