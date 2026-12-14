@@ -47,6 +47,8 @@ try {
       const li = c.locator(`li[data-day="${s.today}"]`)
       const gammelKcal = (await li.locator('summary').innerText()).match(/([\d.]+) kcal/)[1]
       await li.locator('summary').click(); await li.getByRole('button', { name: 'Ret denne dag' }).click()
+    // 4198: Ret denne dag retter gram under dagen; den udfyldte editor ligger bag Flere rettelser.
+    await li.getByRole('button', { name: 'Flere rettelser i kostplan-editoren' }).click()
       await c.getByText('Plandato', { exact: true }).waitFor({ timeout: 15000 }); await c.waitForTimeout(1500)
       const foer = await c.locator('select[name="template-food-1-0"]').inputValue()
       const valg = await c.locator('select[name="template-food-1-0"] option').evaluateAll(o => o.map(x => ({ v: x.value, t: x.text })).filter(x => x.v))

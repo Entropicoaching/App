@@ -47,7 +47,8 @@ try {
       assert.equal(await p.locator('[data-ret-panel]').count(), 1, 'een editor')
       assert.equal(await panel.locator('input').count(), 4, 'kun dagens fire portioner')
       assert.equal(await p.locator('input[name="plan-date"]').count(), 0, 'den gamle kostplan-editor er ikke aabnet')
-      assert.ok(sidehoejde < 4000, `siden er kort: ${sidehoejde} px`)
+      // Foer 4198: 7732 px ved 390 px. Knappen "Flere rettelser" giver ca. 70 px (4053 px ved 1280 px).
+      assert.ok(sidehoejde < 4200, `siden er kort: ${sidehoejde} px`)
       // Gem og Fortryd ses i vinduet lige efter tryk paa "Ret denne dag" (editoren rulles frem).
       for (const navn of ['Gem', 'Fortryd']) {
         const box = await panel.getByRole('button', { name: navn, exact: true }).boundingBox()

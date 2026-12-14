@@ -11,7 +11,7 @@ import { skrivForslag } from '../../../../scripts/kostplan/skriv-forslag.mjs'
 import { FOODS } from '../foedevarer/catalog.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { plusDage, readClaudeWeek, sendClaudeWeek } from './claudeWeekModel.mjs'
-import { claudeWeekView } from './ClaudeWeek.mjs'
+import { claudeWeekView, retDagHer, retDagView } from './ClaudeWeek.mjs'
 import { gemRetDag, retDagPlan, retDagRaekker, retDagTotal } from './retDag.mjs'
 
 const id = new Map(FOODS.map(food => [food.name, food.id]))
@@ -68,10 +68,28 @@ test('4198: editoren står under den dag, der blev trykket på, med kun dagens m
   assert.doesNotMatch(html, /Plandato|Brug måltider og generér dagsplan/)
 })
 
-test('4198: Ret denne dag vises ikke på dage, der er forbi', () => {
+test('4198: dage, der er forbi, og fødevarer uden tal går til den udfyldte editor som før', () => {
   const week = ugeMedDag()
-  const html = renderToStaticMarkup(claudeWeekView(week, { today: plusDage(today, 3), onRetDag: () => {} }))
-  assert.equal(html.split('>Ret denne dag<').length, 5)
+  const html = renderToStaticMarkup(claudeWeekView(week, { onRetDag: () => {} }))
+  assert.equal(html.split('>Ret denne dag<').length, 8)
+  assert.equal(retDagHer(week.days[2], plusDage(today, 3)), false)
+  assert.equal(retDagHer(week.days[3], plusDage(today, 3)), true)
+  const ukendt = { ...week.days[4], meals: [{ name: 'x', portions: [{ foodId: 'syn:ukendt', name: 'x', grams: 1 }] }] }
+  assert.equal(retDagHer(ukendt, today), false)
+})
+
+test('4198: panelet har "Flere rettelser i kostplan-editoren", som åbner den udfyldte editor for dagen', () => {
+  const week = ugeMedDag()
+  const d = week.days[1]
+  const ret = { date: d.date, raekker: retDagRaekker(d), saving: false, error: '' }
+  const html = renderToStaticMarkup(claudeWeekView(week, { onRetDag: () => {}, onRetMere: () => {}, ret }))
+  assert.match(html, new RegExp(`data-ret-mere="${d.date}"[^>]*>Flere rettelser i kostplan-editoren<`))
+  let aabnet = null
+  const knap = retDagView(d, ret, { onRetMere: dag => { aabnet = dag.date } }).props.children.at(-1)
+  knap.props.onClick()
+  assert.equal(aabnet, d.date)
+  // Uden vært (ingen editor) vises knappen ikke.
+  assert.doesNotMatch(renderToStaticMarkup(claudeWeekView(week, { onRetDag: () => {}, ret })), /Flere rettelser/)
 })
 
 test('4198: gram rettes, 0 g fjerner en fødevare, ugyldige gram kan ikke gemmes', () => {

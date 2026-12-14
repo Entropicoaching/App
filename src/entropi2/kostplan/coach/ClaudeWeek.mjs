@@ -53,7 +53,8 @@ export function kopiView(week, { onKopi, kopiSpoerg = false, onKopiNej, sending 
 
 // 4198: dagens editor. Kun dagens måltider og gram. Gem og Fortryd står øverst (og klæber, hvor siden tillader det),
 // og editoren rulles frem, når den åbner, så knapperne ses ved 390 px.
-export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd } = {}) {
+// "Flere rettelser" åbner den udfyldte kostplan-editor som før (byt fødevare, kcal og fedt, plandato).
+export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMere } = {}) {
   const total = retDagTotal(ret.raekker)
   return h('div', { 'data-ret-panel': d.date, role: 'group', 'aria-label': `Ret ${d.label}`, style: { margin: '0 0 10px', scrollMarginTop: 72 } },
     h('div', { 'data-ret-knapper': true, style: { position: 'sticky', top: 0, zIndex: 1, background: 'Canvas', padding: '8px 0' } },
@@ -72,10 +73,15 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd } = {}) {
         h('input', { type: 'text', inputMode: 'decimal', value: p.grams, name: `ret-${mi}-${pi}`, disabled: ret.saving,
           'aria-label': `Gram ${p.name} i ${meal.name}`, style: { width: '5.5rem', minHeight: 44, boxSizing: 'border-box', padding: '0 8px', font: 'inherit' },
           onChange: event => onRetGram?.(mi, pi, event.currentTarget.value) }),
-        h('span', { 'aria-hidden': true }, 'g'))))))
+        h('span', { 'aria-hidden': true }, 'g'))))),
+    onRetMere && h('button', { type: 'button', 'data-ret-mere': d.date, style: { ...button, margin: '0 0 10px' }, disabled: ret.saving,
+      onClick: () => onRetMere(d) }, 'Flere rettelser i kostplan-editoren'))
 }
 
-export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, today, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
+// 4198: retter coachen dagen her under dagen, eller i den udfyldte editor (dage, der er forbi, eller fødevarer uden tal)?
+export const retDagHer = (d, today) => !(today && d.date < today) && Boolean(retDagRaekker(d))
+
+export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
   const kopi = kopiView(week, { onKopi, kopiSpoerg, onKopiNej, sending })
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
     h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'), kopi,
@@ -94,12 +100,12 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
         h('summary', { style: { minHeight: 44, padding: '10px 0', cursor: 'pointer' } },
           `${d.label} · ${tal(d.kcal)} kcal · ${tal(d.protein)} g protein `,
           h('span', { 'aria-label': d.ok ? 'inden for målet' : 'advarsel' }, d.ok ? '✓' : '⚠')),
-        ret?.date === d.date ? retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd }) : [
+        ret?.date === d.date ? retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMere }) : [
           d.mealCount ? h('ul', { key: 'm', style: { paddingLeft: 18, margin: '0 0 10px' } }, ...d.meals.map((meal, i) => h('li', { key: i },
             h('strong', null, meal.name), ': ', meal.portions.map(p => `${p.name} ${tal(p.grams)} g`).join(', '))))
             : h('p', { key: 'm' }, d.state === 'mangler' ? 'Ingen plan.' : d.unreadable ? 'Kan ikke læses.' : '0 måltider.'),
-          // 2490/4198: åbner dagens egen editor lige her under dagen med dagens måltider udfyldt.
-          onRetDag && d.mealCount > 0 && !(today && d.date < today) && retDagRaekker(d) && h('button', { key: 'r', type: 'button',
+          // 2490/4198: åbner dagens egen editor lige her under dagen med dagens måltider udfyldt (se retDagHer).
+          onRetDag && d.mealCount > 0 && h('button', { key: 'r', type: 'button',
             style: { ...button, margin: '0 0 10px' }, 'data-ret-dag': d.date, disabled: Boolean(ret?.saving),
             onClick: () => onRetDag(d) }, 'Ret denne dag')])))),
     ugeMikronaeringView(h, week.mikro),
@@ -120,7 +126,7 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
 }
 
 // Monteres kun med en eksplicit klient fra værten (coachens egen session).
-export default function ClaudeWeek({ client, athlete, today }) {
+export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   const [state, setState] = React.useState({ week: null, error: '', sending: false, kopiSpoerg: false })
   const [attempt, setAttempt] = React.useState(0)
   // 4198: den dag, coachen retter lige nu ({ date, raekker, saving, error }), eller null.
@@ -144,12 +150,13 @@ export default function ClaudeWeek({ client, athlete, today }) {
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
   if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return null
-  return claudeWeekView(state.week, { today, ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+  return claudeWeekView(state.week, { ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onRetDag: d => {
       if (state.sending || retLive.current?.saving) return
-      const raekker = retDagRaekker(d)
-      if (raekker) setRet({ date: d.date, raekker, saving: false, error: '' })
+      if (retDagHer(d, today)) setRet({ date: d.date, raekker: retDagRaekker(d), saving: false, error: '' })
+      else { setRet(null); onRetMere?.(d) }
     },
+    onRetMere: onRetMere && (d => { if (!retLive.current?.saving) { setRet(null); onRetMere(d) } }),
     onRetGram: (mi, pi, value) => setRet(r => r && !r.saving ? { ...r, error: '', raekker: r.raekker.map((meal, m) => m !== mi ? meal
       : { ...meal, portions: meal.portions.map((p, i) => i !== pi ? p : { ...p, grams: value }) }) } : r),
     onRetFortryd: () => setRet(r => r?.saving ? r : null),

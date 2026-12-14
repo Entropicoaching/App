@@ -39,6 +39,10 @@ try {
       const dato = (await p.locator('[data-claude-week] li[data-day]').nth(1).getAttribute('data-day'))
       const li = p.locator(`li[data-day="${dato}"]`)
       await klik(li.locator('summary')); await klik(li.getByRole('button', { name: 'Ret denne dag' }))
+      // 4198: kommende dage med kendte foedevarer rettes under dagen; den udfyldte editor ligger bag Flere rettelser (et tryk mere).
+      // Dage, der er forbi, og ukendt foedevare gaar direkte til editoren.
+      const mere = li.locator('[data-ret-mere]')
+      if (await mere.waitFor({ timeout: 3000 }).then(() => true, () => false)) await klik(mere)
       await p.getByText('Plandato', { exact: true }).waitFor({ timeout: 15000 }); await p.waitForTimeout(1500)
       assert.equal(await p.locator('input[name="plan-date"]').inputValue(), dato, 'editoren staar paa den rettede dag')
       const gram = p.locator('input[name^="template-grams-"]'); const udfyldt = await gram.evaluateAll(l => l.filter(e => e.value).length)
