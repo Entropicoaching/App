@@ -19,11 +19,15 @@ Opdigtet testatlet fra e2e/fixtures.mjs, pas Dag 1 Squat med 4 sæt.
 Bemærk: i dev-serveren kan siden ikke hentes, når hele browseren er offline (ingen service worker). Derfor simulerer prøven en telefon, der melder offline (navigator.onLine) med siden fra cache, og afbryder kald til Supabase.
 
 ## Hvad der er ændret
-- `src/entropi2/session/sessionModel.mjs`: sæt i telefonens kø tæller som klaret for valget af næste sæt (ikke som bekræftet: tælling, vurdering af passet og opsummering bruger stadig kun serverens rækker). Et sæt i køen ruller ikke længere sættene bag sig tilbage; de lægges i køen efter det. Spring over uden net virker som før.
+- `src/entropi2/session/sessionModel.mjs`: sæt i telefonens kø tæller som klaret for valget af næste sæt (ikke som bekræftet: tælling, vurdering af passet og opsummering bruger stadig kun serverens rækker). Et sæt i køen ruller ikke længere sættene bag sig tilbage; de lægges i køen efter det. Spring over uden net virker som før. Er passets sidste sæt kun i køen, venter passet på det som før (ordre 3086) i stedet for at vise opsummeringen; mærket viser antallet.
 - `src/entropi2/session/sessionView.mjs`: mærket "N sæt venter på net" under sætlinjen og i opsummeringen.
 - Køen selv (`offlineSetQueue.js`, `sessionSetSave.mjs`, `flushOfflineSets` i `saetSkrivning.js`) var allerede den rigtige: klient-id før første forsøg, 23505 tæller som gemt, én runde ad gangen, rækkefølge efter logningstid. Den er ikke ændret. Kostens kø (`maaltidKoe.mjs`) bruger samme mønster og blev ikke importeret, da sætkøen allerede findes.
 
 ## Prøver
 - Nye enhedsprøver: `src/entropi2/session/saetKoe4155.test.mjs` (7): tre sæt i træk uden net, synligt mærke, genindlæsning, én afsendelse i rækkefølge ved to samtidige runder, tabt svar uden dublet, serverfejl holder køen i orden, intet bekræftet uden net. 6 af 7 røde før (`enhed-roed-foer.log`), 7 grønne efter.
-- Ændrede ældre prøver, fordi de krævede den gamle lås: `sessionOffline.test.mjs` (3 prøver), `sessionQuickSet.test.mjs` (1), `saetUdenNet3864.test.mjs` (1). De beholder kravene om bevarede tal, ingen dublet og ikke bekræftet.
+- Ændrede ældre prøver, fordi de krævede den gamle lås: `sessionOffline.test.mjs` (2 prøver), `sessionQuickSet.test.mjs` (1), `saetUdenNet3864.test.mjs` (1). De beholder kravene om bevarede tal, ingen dublet og ikke bekræftet.
 - e2e: `e2e-efter.log`, GRØN.
+
+## Suite
+- Før: 2903 prøvefiler, 0 røde (cache).
+- Første kørsel efter cad2a52c: 4 røde i src/entropi2/home/homePendingSets.test.mjs (sidste sæt i køen gav opsummering). Rettet i næste commit, så passet venter på sit sidste sæt som før.

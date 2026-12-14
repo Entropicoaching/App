@@ -124,5 +124,7 @@ test('et sæt der venter på net står ikke som bekræftet, og passet kan ikke a
   const s = f.view.controller.state()
   assert.equal(s.done, 0, 'intet er bekræftet uden net')
   assert.equal(s.feeling, null, 'passets vurdering kræver bekræftede sæt')
+  // Som ved et sæt der gemmes: passet venter på sit sidste sæt i stedet for at vise opsummeringen.
+  assert.equal(s.summary, false); assert.equal(s.next.setNumber, 4); assert.equal(s.phase, 'queued')
   assert.match(tekst(f), /4 sæt venter på net/)
 })

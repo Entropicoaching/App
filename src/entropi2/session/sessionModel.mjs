@@ -115,6 +115,12 @@ export function createSessionController(latest, changed = () => {}) {
   }
   // Ordre 4155: et sæt i telefonens kø er klaret for atleten, så næste sæt kan logges uden net.
   // Det er stadig ikke bekræftet: done, vurdering og opsummering tæller kun serverens rækker.
+  function lastWaiting(session, net) {
+    let last = null
+    for (const ex of session.exercises || []) for (let setNumber = 1; setNumber <= (ex.sets || 0); setNumber++)
+      if (net.some(l => l.exercise_id === ex.id && l.set_number === setNumber)) last = { exercise: ex, setNumber, totalSets: ex.sets }
+    return last
+  }
   function waitingForNet(p, session) {
     if (!session) return []
     const stamp = programStamp(p), own = l => l.athlete_id == null || l.athlete_id === p.athleteId
@@ -260,7 +266,8 @@ export function createSessionController(latest, changed = () => {}) {
     // Ordre 3086: et godkendt sæt, der stadig gemmes, står som klaret, så næste sæt kan trykkes straks.
     // Er det passets sidste sæt, venter passet på svaret som før (opsummeringen tæller kun bekræftede sæt).
     const ahead = saving(p), net = waitingForNet(p, session), handled = [...logs, ...net], withAhead = [...handled, ...ahead]
-    const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, handled) : null
+    // Som ved et sæt der gemmes: er passets sidste sæt kun i køen, venter passet på det (opsummeringen kræver bekræftede sæt).
+    const next = session ? nextSetInSession(session, withAhead) || nextSetInSession(session, handled) || lastWaiting(session, net) : null
     const key = setKey(next), phase = key ? status(p, key) : 'idle'
     const suggestion = setSuggestion(p, next, withAhead)
     const input = defaults(p, next, suggestion, edits.get(`${selection?.stamp}:${key}`))

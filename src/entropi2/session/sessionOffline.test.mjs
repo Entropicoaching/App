@@ -104,9 +104,7 @@ test('pending real-looking rows cannot count as saved or unlock completion', t =
   f.p.exerciseLogs = [1, 2, 3].map(set_number => ({ athlete_id: 'synthetic-a', exercise_id: 'lift', set_number }))
   f.p.pendingSyncKeys = ['lift_1']; f.view.update()
   assert.equal(f.view.controller.state().done, 2)
-  // Ordre 4155: sættet i køen er klaret for atleten (ingen næste sæt), men tæller ikke som bekræftet.
-  assert.equal(f.view.controller.state().next, null)
-  assert.equal(f.view.controller.state().waitingForNet, 1)
+  assert.equal(f.view.controller.state().next.setNumber, 1)
   assert.equal(f.view.controller.state().feeling, null)
 })
 
