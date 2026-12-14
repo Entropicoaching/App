@@ -25,6 +25,7 @@ import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forr
 import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 import { maaLaeseProgram } from './programLive.mjs'
+import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -98,8 +99,20 @@ function enkelKostBasis(props) {
 export default function HomeSession(hostProps) {
   // Ordre 3432: værtens beskeder plus dem, samtalen har hentet siden, så Hjem viser coachens nyeste besked.
   // Ordre 4162: coachens opvarmningsøvelser står som én blok i passet og tæller ikke som passets sæt.
-  const props = hostProps.enabled === true && hostProps.athlete?.id
+  // Ordre 4199: et sendt check-in er et varigt signal på Hjem (ingen toast): Hjem tegnes igen, så påmindelsen går væk,
+  // og check-in'ets vejning står i Hjems vægt, til værten selv har en nyere vægtliste.
+  const [checkinSendt, setCheckinSendt] = useState(null)
+  const vaert = useRef(hostProps)
+  vaert.current = hostProps
+  useEffect(() => lytCheckinSendt(signal => {
+    const current = vaert.current
+    if (current.enabled === true && signal.athleteId === current.athlete?.id)
+      setCheckinSendt(prev => ({ athleteId: signal.athleteId, base: current.weightLogs, n: (prev?.n ?? 0) + 1 }))
+  }), [])
+  const basis = hostProps.enabled === true && hostProps.athlete?.id
     ? withWarmupBlocks({ ...hostProps, messages: withConversationMessages(hostProps.messages, hostProps.athlete.id) }) : hostProps
+  const props = checkinSendt && checkinSendt.athleteId === basis.athlete?.id && basis.enabled === true
+    ? { ...basis, weightLogs: medCheckinVaegt(basis.weightLogs, checkinSendt.athleteId, checkinSendt.base) } : basis
   const root = useRef(null), latest = useRef(props), bridge = useRef(null)
   const records = useRef(null)
   if (!records.current) records.current = createSessionRecordReceipts()

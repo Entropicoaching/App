@@ -2,6 +2,7 @@
 // public.weekly_checkin_v1, én række pr. atlet og mandag. Kladden bliver på telefonen indtil Send og efter.
 // Mangler tabellen (42P01/PGRST205), er formen ren kladde som før. Importen læser og skriver intet.
 import { draftKey, parseWeight, validDraft } from './weeklyDraft.mjs'
+import { meldCheckinSendt } from './checkinSendtSignal.mjs'
 
 export const WEEKLY = 'weekly_checkin_v1'
 const COLUMNS = 'athlete_id, week_start, sleep_hours, energy, stress, pain, comment, sent_at'
@@ -41,7 +42,7 @@ export async function sendWeight({ client, athleteId, draft }) {
       ? await client.from('weight_logs').update({ weight: kg }).eq('id', id).select('id')
       : await client.from('weight_logs').insert({ athlete_id: athleteId, weight: kg, logged_at: day }).select('id')
     if (result?.error || (id && Array.isArray(result?.data) && result.data.length === 0)) return { state: 'error' }
-    return { state: 'sent' }
+    return { state: 'sent', day, kg }
   } catch { return { state: 'error' } }
 }
 
@@ -52,12 +53,13 @@ export async function sendWeekly({ client, athleteId, weekStart, draft }) {
   if (!client || typeof client.from !== 'function') return { state: 'error' }
   if (!row) {
     const alone = await sendWeight({ client, athleteId, draft })
-    return alone.state === 'sent' ? { state: 'sent', sentAt: new Date().toISOString() } : { state: 'error' }
+    return alone.state === 'sent' ? { state: 'sent', sentAt: new Date().toISOString(), weight: { day: alone.day, kg: alone.kg } } : { state: 'error' }
   }
   const weekly = await sendWeeklyRow(client, row)
   if (weekly.state !== 'sent' || weight === null) return weekly
   // Ugen er nået frem; fejler vægten, står Send som ikke sendt og prøves igen (ugerækken rettes da blot igen).
-  return (await sendWeight({ client, athleteId, draft })).state === 'sent' ? weekly : { state: 'error' }
+  const vejet = await sendWeight({ client, athleteId, draft })
+  return vejet.state === 'sent' ? { ...weekly, weight: { day: vejet.day, kg: vejet.kg } } : { state: 'error' }
 }
 
 async function sendWeeklyRow(client, row) {
@@ -133,6 +135,8 @@ export function sendOgHusk({ client, athleteId, weekStart, draft, storage, onlyI
     saveSendStatus(athleteId, weekStart, sentBefore ? { ...sentBefore, resend: true } : { state: 'pending' }, storage)
     const result = await sendWeekly({ client: await client().catch(() => null), athleteId, weekStart, draft: current })
     if (result.state === 'sent') saveSendStatus(athleteId, weekStart, { state: 'sent', at: result.sentAt }, storage)
+    // Ordre 4199: Hjem får besked (påmindelse og vægt), uanset hvilket kort der sendte.
+    if (result.state === 'sent') meldCheckinSendt({ athleteId, weekStart, weight: result.weight })
     else if (result.state === 'missing' || result.state === 'empty') saveSendStatus(athleteId, weekStart, sentBefore, storage)
     return result
   })

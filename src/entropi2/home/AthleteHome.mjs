@@ -21,6 +21,7 @@ import { buildAthleteWeek } from '../tracking/ugeatlet/athleteWeekModel.mjs'
 import { useHomeRecordSnapshot, recordFor } from './homeRecordHook.mjs'
 import { formatHistoryKg } from '../analysis/fourWeekHistory.mjs'
 import TodayCard from './today/TodayCard.mjs'
+import SenesteVaegte from './SenesteVaegte.mjs'
 import { u5TodayEnabled } from './today/flag.mjs'
 import DayFeeling from '../u7/DayFeeling.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
@@ -367,6 +368,8 @@ export default function AthleteHome(props) {
     todayCardShown && h(TodayCard, { ...props, key: `u5:${athlete?.id}:${model.today}`, today: model.today, trackingData, visKost, kortDagsform: kostKlient,
       u5Training: model.kind === 'today' || model.kind === 'done' ? { kind: model.kind, logged: model.logged, total: model.total,
         exercises: target?.session.exercises } : null }),
+    // Ordre 4199: de seneste vejninger, også den fra ugens check-in, som ét lille kort under "I dag".
+    !props.sessionReadOnly && model.kind !== 'holiday' && h(SenesteVaegte, { weightLogs: props.weightLogs, athleteId: athlete?.id, today: model.today }),
     record && h(HomeRecordCard, { record }),
     // Ordre 1542 (Marc 16. nov.: "pas på at det ikke er gentagelser på siderne"): når "I dag" vises,
     // står vægt og dagsform kun dér; QuickLogs beholder den fulde dagsform, som "Udfyld dagsform" åbner.

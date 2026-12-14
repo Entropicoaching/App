@@ -49,12 +49,13 @@ async function koer(browser, viewport, navn) {
     const kort = page.locator('[data-checkin-aabner-selv]')
     await kort.waitFor({ state: 'visible', timeout: 15000 })
     assert.equal(await kort.getByLabel('Søvn (timer pr. nat)').inputValue(), '8', 'søvn fra dagsformen')
-    assert.equal(await kort.getByLabel('Energi').inputValue(), '4', 'energi fra dagsformen')
+    // Ordre 4199: energi og smerte er knapper siden 4156 (radiogruppe med value), ikke valglister.
+    assert.equal(await kort.getByRole('radiogroup', { name: 'Energi', exact: true }).getAttribute('value'), '4', 'energi fra dagsformen')
     assert.match(await kort.innerText(), /Pas: 1 af 1 klaret/)
     // Ordre 3052: én kort linje før felterne; Søvn og Energi står over folden, når kortet står øverst.
     // Toplinjen og bundmenuen dækker hver ca. 60 px; kortet rulles til lige under toplinjen.
     await kort.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 64))
-    const energi = await kort.getByLabel('Energi').boundingBox()
+    const energi = await kort.getByRole('radiogroup', { name: 'Energi', exact: true }).boundingBox()
     const soevn = await kort.getByLabel('Søvn (timer pr. nat)').boundingBox()
     assert.ok(soevn.y >= 60 && energi.y + energi.height <= viewport.height - 60,`Søvn og Energi over folden (${Math.round(energi.y + energi.height)} px)`)
     assert.equal(await kort.locator('[data-checkin-om-kladden]').evaluate(el => el.open), false, 'Om kladden er lukket')
@@ -75,7 +76,7 @@ async function koer(browser, viewport, navn) {
     // 3. Linjen åbner formen; Send giver kvittering og rækken hos coachen.
     await linje.click()
     await kort.waitFor({ state: 'visible' })
-    await kort.getByLabel('Smerte').selectOption('1')
+    await kort.getByRole('button', { name: 'Smerte 1', exact: true }).click()
     await kort.getByRole('button', { name: 'Send til coach', exact: true }).click()
     await until(() => rows(mock).length === 1)
     const [row] = rows(mock)
