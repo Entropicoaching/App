@@ -73,7 +73,7 @@ test('4152: med plan og ét logget måltid står kosttallet på Hjem, og Se ugen
   try {
     assert.equal(tal(m.host), '1 af 3 måltider · 650 af 1.696 kcal · 45 af 139 g protein')
     assert.match(m.tekst(), /Frokost som planlagt/)
-    assert.equal(m.tekst().split('Din kostplan i dag').length - 1, 1)
+    assert.equal(m.tekst().split('Din kostplan i dag').length - 1, 0) // 4169: tallet står kun i kosttallet
     tagSeUgen()
     await act(async () => { click(m.host, 'Se ugens måltider'); await new Promise(r => setTimeout(r, 0)) })
     assert.deepEqual(tabs, ['kost'])

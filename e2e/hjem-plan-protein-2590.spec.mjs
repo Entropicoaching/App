@@ -36,9 +36,11 @@ try {
     page.on('pageerror', err => errors.push(`${sc}: ${err.message}`))
     try {
       await login(page); await hjem(page).waitFor({ timeout: 20000 }); await tema(page, sc)
-      await page.waitForFunction(() => /Din kostplan i dag:/.test(document.querySelector('[data-u5-today]')?.textContent ?? ''), null, { timeout: 20000 })
-      const linje = (await hjem(page).innerText()).match(/Din kostplan i dag:[^\n]*?\.(?=\s|$)/)?.[0] ?? ''
-      krav(/^Din kostplan i dag: \d+ måltider?, [\d.]+ kcal, [\d.]+ g protein\./.test(linje), `Planlinjen skal nævne protein: "${linje}"`)
+      // 4169: dagens tal står ét sted, i kosttallet fra 4152 (den gamle planlinje står kun uden kosttal).
+      await page.waitForFunction(() => document.querySelector('[data-u5-today] [data-hjem-kost-tal]'), null, { timeout: 20000 })
+      const linje = await page.locator('[data-u5-today] [data-hjem-kost-tal]').innerText()
+      krav(/^\d+ af \d+ måltider? · [\d.]+ af [\d.]+ kcal · [\d.]+ af [\d.]+ g protein$/.test(linje), `Kosttallet skal nævne protein: "${linje}"`)
+      krav(!/Din kostplan i dag/.test(await hjem(page).innerText()), 'Den gamle planlinje må ikke stå ved siden af kosttallet')
       krav((await hjem(page).innerText()).split('g protein').length === 2, 'Protein må kun stå én gang i Hjems kort')
       await ingenScroll(page, sc); console.log(`OK ${linje} ${sc}`)
       if (process.env.UD_MAPPE) await page.screenshot({ path: `${process.env.UD_MAPPE}/2590-hjem-plan-protein-${sc}.png` })

@@ -364,6 +364,9 @@ export default function TodayCard(props) {
   const seUgenKnap = () => planNames && typeof props.setTab === 'function' ? h('button', { key: 'se-ugen', type: 'button', style: { ...s.link, width: 'auto', minHeight: 32, fontSize: 14 }, 'data-hjem-se-ugen': '',
     onClick: () => { bestilSeUgen(); latest.current.setTab?.('kost') } }, 'Se ugens måltider') : null
   // Én linje: tallet og vejen til Ugen side om side, så Hjem ikke bliver længere end nødvendigt (vægt og dagsform står under).
+  // 4169: står kosttallet, er det dagens tal ét sted; den gamle planlinje skjules, og kun fri mad står kort under.
+  // Uden kosttal (ingen plannavne eller måltider endnu) står planlinjen som før.
+  const planTextVist = kostTal ? (mealData?.free > 0 ? '+ ' + mealData.free + (plan.friPct > 0 ? ' fri.' : ' uden for planen.') : null) : planText
   const kostTalLine = () => kostTal ? h('div', { key: 'kost-tal', style: { ...hint, margin: '6px 0 0', color: '#edeae2', display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 } },
     h('span', { 'data-hjem-kost-tal': '' }, kostTal), seUgenKnap()) : null
   // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
@@ -386,8 +389,8 @@ export default function TodayCard(props) {
     kostTalLine(),
     copy?.undoResult ? undoResultLine()
       : partialLine() ? partialLine()
-          : (planText || copyList.length) ? h('p', { style: hint, ...(planText ? { 'data-u5-meal-plan': '' } : {}) }, planText
-            || 'Spiste du andet? Ret det under Kost.') : null)
+          : planTextVist ? h('p', { style: hint, 'data-u5-meal-plan': '' }, planTextVist)
+            : copyList.length && !kostTal ? h('p', { style: hint }, 'Spiste du andet? Ret det under Kost.') : null)
 
   const rows = { weight: weightRow, readiness: readinessRow, meal: mealRow }
   // U6 (kontrollens U5-bemærkning): Mad står øverst i kortet, så knappen ses over bundmenuen ved åbning
