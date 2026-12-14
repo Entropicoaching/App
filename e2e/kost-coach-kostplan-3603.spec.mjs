@@ -47,6 +47,8 @@ try {
       await c.getByRole('button', { name: 'Åbn programmet for Atlet W' }).click(); await c.getByRole('button', { name: /Kost & mål/ }).first().click()
       const li = c.locator(`li[data-day="${s.today}"]`)
       await li.locator('summary').click(); await li.getByRole('button', { name: 'Ret denne dag' }).click()
+    // 4198: Ret denne dag retter gram under dagen; den udfyldte editor ligger bag Flere rettelser.
+    await li.getByRole('button', { name: 'Flere rettelser i kostplan-editoren' }).click()
       await c.getByText('Plandato', { exact: true }).waitFor({ timeout: 15000 }); await c.waitForTimeout(1500)
       await c.getByRole('button', { name: 'Generér forslag' }).click()
       // Kladde med min og max pr. portion (3558).

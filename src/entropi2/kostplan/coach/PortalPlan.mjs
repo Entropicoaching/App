@@ -117,8 +117,9 @@ function ScopedPortalPlan(props) {
   // callbacks synchronously at detachment, including StrictMode ref replays.
   // U10b: with the host's own client, Claude's week comes first and the manual
   // builder (and its local four-day overview) moves behind "Ret".
+  // 4198: "Ret denne dag" retter gram lige under dagen (ClaudeWeek); herfra åbner "Flere rettelser" den udfyldte editor som før.
   const week = props.weekClient && h(ClaudeWeek, { client: props.weekClient, athlete: props.athlete, today: props.date,
-    onRetDag: dag => {
+    onRetMere: dag => {
       if (!current.current) return
       if (!retDagTilladt(editorState.current, globalThis.confirm)) return
       setPrefill({ date: dag.date, rows: dagTilRaekker(dag) })

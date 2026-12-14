@@ -3,6 +3,7 @@ import { copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaud
 import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
+import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
@@ -50,7 +51,37 @@ export function kopiView(week, { onKopi, kopiSpoerg = false, onKopiNej, sending 
     h('p', { style: { margin: '6px 0 0', fontSize: 14 } }, `Ugen ${uge} som usendt udkast. Intet sendes til atleten.`))
 }
 
-export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
+// 4198: dagens editor. Kun dagens måltider og gram. Gem og Fortryd står øverst (og klæber, hvor siden tillader det),
+// og editoren rulles frem, når den åbner, så knapperne ses ved 390 px.
+// "Flere rettelser" åbner den udfyldte kostplan-editor som før (byt fødevare, kcal og fedt, plandato).
+export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMere } = {}) {
+  const total = retDagTotal(ret.raekker)
+  return h('div', { 'data-ret-panel': d.date, role: 'group', 'aria-label': `Ret ${d.label}`, style: { margin: '0 0 10px', scrollMarginTop: 72 } },
+    h('div', { 'data-ret-knapper': true, style: { position: 'sticky', top: 0, zIndex: 1, background: 'Canvas', padding: '8px 0' } },
+      h('p', { 'data-ret-total': true, role: 'status', style: { margin: '0 0 8px' } },
+        total ? `I alt ${tal(total.kcal)} kcal · ${tal(total.protein)} g protein` : 'Skriv gram som tal.'),
+      ret.error && h('p', { role: 'alert', style: { margin: '0 0 8px' } }, ret.error),
+      h('div', { style: { display: 'flex', gap: 8 } },
+        h('button', { type: 'button', style: { ...primaryButton, flex: 1, minHeight: 44 }, disabled: ret.saving || !total, onClick: onRetGem },
+          ret.saving ? 'Gemmer…' : 'Gem'),
+        h('button', { type: 'button', style: { ...button, flex: 1, minHeight: 44 }, disabled: ret.saving, onClick: onRetFortryd }, 'Fortryd'))),
+    h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, 'Ret gram for dagen. 0 g fjerner fødevaren. Gem sender den rettede dag til atleten.'),
+    ...ret.raekker.map((meal, mi) => h('fieldset', { key: mi, style: { minWidth: 0, margin: '0 0 10px', padding: '6px 10px', border: '1px solid rgba(127,127,127,.3)', borderRadius: 8 } },
+      h('legend', null, meal.name),
+      ...meal.portions.map((p, pi) => h('label', { key: pi, style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 } },
+        h('span', { style: { flex: 1, minWidth: 0 } }, p.name),
+        h('input', { type: 'text', inputMode: 'decimal', value: p.grams, name: `ret-${mi}-${pi}`, disabled: ret.saving,
+          'aria-label': `Gram ${p.name} i ${meal.name}`, style: { width: '5.5rem', minHeight: 44, boxSizing: 'border-box', padding: '0 8px', font: 'inherit' },
+          onChange: event => onRetGram?.(mi, pi, event.currentTarget.value) }),
+        h('span', { 'aria-hidden': true }, 'g'))))),
+    onRetMere && h('button', { type: 'button', 'data-ret-mere': d.date, style: { ...button, margin: '0 0 10px' }, disabled: ret.saving,
+      onClick: () => onRetMere(d) }, 'Flere rettelser i kostplan-editoren'))
+}
+
+// 4198: retter coachen dagen her under dagen, eller i den udfyldte editor (dage, der er forbi, eller fødevarer uden tal)?
+export const retDagHer = (d, today) => !(today && d.date < today) && Boolean(retDagRaekker(d))
+
+export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
   const kopi = kopiView(week, { onKopi, kopiSpoerg, onKopiNej, sending })
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
     h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'), kopi,
@@ -65,16 +96,18 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, onKopi
     h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, `Mål ${tal(kcal)} kcal · ${tal(protein)} g protein · ugen slutter ${kortDato(week.end)}`),
     h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...week.days.map(d => h('li', { key: d.date, 'data-day': d.date,
       'data-meals': d.mealCount, style: { borderTop: '1px solid rgba(127,127,127,.3)' } },
-      h('details', null,
+      h('details', ret?.date === d.date ? { open: true } : null,
         h('summary', { style: { minHeight: 44, padding: '10px 0', cursor: 'pointer' } },
           `${d.label} · ${tal(d.kcal)} kcal · ${tal(d.protein)} g protein `,
           h('span', { 'aria-label': d.ok ? 'inden for målet' : 'advarsel' }, d.ok ? '✓' : '⚠')),
-        d.mealCount ? h('ul', { style: { paddingLeft: 18, margin: '0 0 10px' } }, ...d.meals.map((meal, i) => h('li', { key: i },
-          h('strong', null, meal.name), ': ', meal.portions.map(p => `${p.name} ${tal(p.grams)} g`).join(', '))))
-          : h('p', null, d.state === 'mangler' ? 'Ingen plan.' : d.unreadable ? 'Kan ikke læses.' : '0 måltider.'),
-        // 2490: åbner kostplan-editoren på denne dag med dagens måltider udfyldt.
-        onRetDag && d.mealCount > 0 && h('button', { type: 'button', style: { ...button, margin: '0 0 10px' }, 'data-ret-dag': d.date,
-          onClick: () => onRetDag(d) }, 'Ret denne dag'))))),
+        ret?.date === d.date ? retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMere }) : [
+          d.mealCount ? h('ul', { key: 'm', style: { paddingLeft: 18, margin: '0 0 10px' } }, ...d.meals.map((meal, i) => h('li', { key: i },
+            h('strong', null, meal.name), ': ', meal.portions.map(p => `${p.name} ${tal(p.grams)} g`).join(', '))))
+            : h('p', { key: 'm' }, d.state === 'mangler' ? 'Ingen plan.' : d.unreadable ? 'Kan ikke læses.' : '0 måltider.'),
+          // 2490/4198: åbner dagens egen editor lige her under dagen med dagens måltider udfyldt (se retDagHer).
+          onRetDag && d.mealCount > 0 && h('button', { key: 'r', type: 'button',
+            style: { ...button, margin: '0 0 10px' }, 'data-ret-dag': d.date, disabled: Boolean(ret?.saving),
+            onClick: () => onRetDag(d) }, 'Ret denne dag')])))),
     ugeMikronaeringView(h, week.mikro),
     // 2137: niveau for fri kcal-pulje; protein ligger altid i basen. Kan sættes, til ugen er sendt.
     h('div', { 'data-fri-niveau': week.friPct ?? 'blandet', role: 'group', 'aria-label': 'Fri pulje', style: { marginTop: 12 } },
@@ -93,9 +126,16 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, onKopi
 }
 
 // Monteres kun med en eksplicit klient fra værten (coachens egen session).
-export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
+export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   const [state, setState] = React.useState({ week: null, error: '', sending: false, kopiSpoerg: false })
   const [attempt, setAttempt] = React.useState(0)
+  // 4198: den dag, coachen retter lige nu ({ date, raekker, saving, error }), eller null.
+  const [ret, setRet] = React.useState(null)
+  const retLive = React.useRef(null)
+  retLive.current = ret
+  React.useEffect(() => {
+    if (ret?.date) globalThis.document?.querySelector(`[data-ret-panel="${ret.date}"]`)?.scrollIntoView?.({ block: 'start' })
+  }, [ret?.date])
   React.useEffect(() => {
     let current = true
     readClaudeWeek({ client, athlete, today })
@@ -110,7 +150,31 @@ export default function ClaudeWeek({ client, athlete, today, onRetDag }) {
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
   if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return null
-  return claudeWeekView(state.week, { onRetDag, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+  return claudeWeekView(state.week, { ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+    onRetDag: d => {
+      if (state.sending || retLive.current?.saving) return
+      if (retDagHer(d, today)) setRet({ date: d.date, raekker: retDagRaekker(d), saving: false, error: '' })
+      else { setRet(null); onRetMere?.(d) }
+    },
+    onRetMere: onRetMere && (d => { if (!retLive.current?.saving) { setRet(null); onRetMere(d) } }),
+    onRetGram: (mi, pi, value) => setRet(r => r && !r.saving ? { ...r, error: '', raekker: r.raekker.map((meal, m) => m !== mi ? meal
+      : { ...meal, portions: meal.portions.map((p, i) => i !== pi ? p : { ...p, grams: value }) }) } : r),
+    onRetFortryd: () => setRet(r => r?.saving ? r : null),
+    onRetGem: async () => {
+      const r = retLive.current, dag = state.week.days.find(d => d.date === r?.date)
+      if (!r || r.saving || !dag) return
+      setRet({ ...r, saving: true, error: '' })
+      try {
+        await gemRetDag({ client, athlete, dag, raekker: r.raekker })
+        // Dagen læses igen, så den viser de gemte tal; editoren lukker.
+        const week = await readClaudeWeek({ client, athlete, today }).catch(() => null)
+        if (week) setState(s => ({ ...s, week, error: '' }))
+        else setAttempt(n => n + 1)
+        setRet(null)
+      } catch (error) {
+        setRet({ ...r, saving: false, error: error?.message || 'Dagen kunne ikke gemmes. Prøv igen.' })
+      }
+    },
     kopiSpoerg: state.kopiSpoerg, onKopiNej: () => setState(s => ({ ...s, kopiSpoerg: false })),
     onKopi: async ja => {
       if (state.sending) return
