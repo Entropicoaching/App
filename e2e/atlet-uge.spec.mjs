@@ -163,7 +163,8 @@ export async function runAtletUge(page, { appUrl, mockUrl, outDir, clipPath }) {
   if (await lukPas.first().isVisible().catch(() => false)) await lukPas.first().click()
 
   // ---- 4) Volumen (bundmenuens fold "Mere"): tre sæt Squat giver 3 vægtede sæt på Knæ-strækkere ----
-  await page.locator('[data-entropi2-bundnav] summary').click()
+  // 4158 (7acd1523): uden kostpakke ligger også 'Kost er ikke slået til' som summary i Mere-folden.
+  await page.locator('[data-entropi2-bundnav] summary').filter({ hasText: /^Mere$/ }).click()
   await page.getByRole('button', { name: 'Volumen', exact: true }).click()
   await page.getByText('Knæ-strækkere').waitFor({ state: 'visible', timeout: 10000 })
   const kneeRowText = await page.locator('tr', { hasText: 'Knæ-strækkere' }).innerText()
