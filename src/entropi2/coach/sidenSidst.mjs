@@ -14,7 +14,8 @@ const raekker = result => !result || result.error || !Array.isArray(result.data)
 // Ordre 3980: kostdato og træningsdag sammenlignes som lokal dato, ikke UTC-dato.
 const DAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Copenhagen' })
 export const lokalDag = iso => Number.isFinite(stamp(iso)) ? DAG.format(new Date(iso)) : ''
-export const AFKORTET_TEKST = 'Viser de seneste 1000 pr. type: tallene kan være højere.'
+// Ordre 4201: kort og uden appens mekanik; coachen skal kun vide, at tallet kan være for lavt.
+export const AFKORTET_TEKST = 'Tallene kan være højere end vist.'
 const stamp = value => typeof value === 'string' ? Date.parse(value) : NaN
 
 // { since, seenAt } (ISO). since er tidspunktet, der tælles fra; seenAt er sidste åbning.
@@ -41,9 +42,11 @@ export function nextSidst(old, nowIso) {
 
 // Ordre 3935: én forklarende linje ved første åbning og ved genåbning inden GENOPEN_MIN. Tidspunktet bor kun i denne browser.
 // Ordre 4107: med tabellen huskes tidspunktet på alle coachens enheder, og teksten siger det.
-export const sidstForklaring = (mode, tabel = false) => mode === 'foerste'
-  ? 'Første gang: herfra vises det nye siden dit besøg.'
-  : mode === 'genaabnet' ? `Du var her for under ${GENOPEN_MIN} minutter siden, så tallene tæller stadig fra dit forrige besøg. ${tabel ? 'Det huskes på alle dine enheder.' : 'Det huskes kun i denne browser.'}` : null
+// Ordre 4201 (gennemgang K: "Første gang: herfra viser listen ..." var lang metatekst): én kort sætning om, hvad coachen ser
+// og kan gøre. Hvor tidspunktet huskes (tabel eller browser), står ikke længere i teksten.
+export const sidstForklaring = mode => mode === 'foerste'
+  ? 'Ved dit næste besøg står det nye ud for hver atlet.'
+  : mode === 'genaabnet' ? 'Nyt tælles fra dit forrige besøg. Tryk på en atlet for at se det.' : null
 
 const TAELLERE = [
   { key: 'besked', table: 'messages', cols: 'athlete_id,created_at,sender_role', time: 'created_at', ok: row => row.sender_role === 'athlete' },
@@ -156,6 +159,6 @@ export function useSidenSidst({ client, coachId, athleteIds }) {
     return () => { active = false }
   }, [key, client])
   const ready = key && result?.key === key
-  const forklaring = ready ? [sidstForklaring(result.mode, result.tabel === true), result.afkortet ? AFKORTET_TEKST : null].filter(Boolean).join(' ') || null : null
+  const forklaring = ready ? [sidstForklaring(result.mode), result.afkortet ? AFKORTET_TEKST : null].filter(Boolean).join(' ') || null : null
   return { set: ready ? result.set : null, forklaring }
 }

@@ -44,5 +44,5 @@ test('loftet henter de nyeste rækker og siger det i teksten', async () => {
   assert.ok(log.includes('messages:order:created_at'))
   // De fem ældste (syn-b) falder bort, når de nyeste 1000 hentes.
   assert.equal(ud['syn-b'], undefined)
-  assert.match(AFKORTET_TEKST, /seneste 1000/)
+  assert.match(AFKORTET_TEKST, /kan være højere/) // Ordre 4201: kortere tekst
 })

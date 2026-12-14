@@ -38,7 +38,9 @@ test('real React: task limit, order, closed remainder and inbox portions for zer
     assert.doesNotMatch(inbox, /Vis resten|type="search"/)
     assert.equal((inbox.match(/data-coach-action=/g) ?? []).length, Math.min(10, model.inbox.length))
     if (count === 0) assert.doesNotMatch(inbox, /0 af 0|opgaver i alt/)
-    else assert.match(inbox, new RegExp(`${Math.min(10, count)} af ${count}`))
+    // Ordre 4201: tællingen står kun, når der er flere end vist.
+    else if (count > 10) assert.match(inbox, new RegExp(`10 af ${count}`))
+    else assert.doesNotMatch(inbox, /data-coach-inbox-count/)
     assert.equal(inbox.includes('Vis 10 flere'), count > 10)
     const expanded = render(h(CoachView, { ...p, tab: 'inbox', inboxLimit: 20 }))
     assert.deepEqual([...expanded.matchAll(/data-coach-action="([^"]+)"/g)].map(m => m[1]), model.inbox.map(r => r.key))
@@ -59,7 +61,8 @@ test('real React: remounted inbox respects the host portion and keeps remaining 
     const html = render(h(CoachScreen, { ...p, tab: 'inbox', inboxLimit, onShowMoreInbox() {} }))
     assert.deepEqual([...html.matchAll(/data-coach-action="([^"]+)"/g)].map(m => m[1]),
       expected.slice(0, inboxLimit).map(row => row.key))
-    assert.match(html, new RegExp(`${Math.min(inboxLimit, 25)} af 25`))
+    if (inboxLimit < 25) assert.match(html, new RegExp(`${inboxLimit} af 25`))
+    else assert.doesNotMatch(html, /data-coach-inbox-count/) // Ordre 4201
     assert.equal(html.includes('Vis 10 flere'), inboxLimit < 25)
   }
 })
