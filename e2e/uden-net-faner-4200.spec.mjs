@@ -173,6 +173,33 @@ async function main() {
     const forældede = gamle.filter(p => !nyeFiler.has(p))
     kraev(forældede.length === 0, `den gamle udgaves filer er ryddet af cachen (${forældede.length} tilbage af ${gamle.length})`)
     await off2.close()
+
+    // Mangler en fanes fil alligevel (fx første besøg afbrudt før install var færdig), vises en dansk besked i
+    // stedet for en hvid side, og fanen åbner af sig selv, når nettet er tilbage.
+    const off3 = await context.newPage()
+    await off3.goto(APP_URL, { timeout: 90000 })
+    await off3.getByText(HJEM).first().waitFor({ timeout: 45000 })
+    const slettet = await off3.evaluate(async () => {
+      const c = await caches.open('entropi-assets-v1')
+      const ud = []
+      for (const r of await c.keys()) if (/\/assets\/ProgramTab-/.test(new URL(r.url).pathname)) { await c.delete(r); ud.push(r.url) }
+      return ud.length
+    })
+    if (process.env.E2E_4200_SPOR) {
+      off3.on('console', m => console.log('SPOR3', m.text().slice(0, 200)))
+      off3.on('pageerror', e => console.log('SPOR3 sidefejl', e.message.slice(0, 200)))
+      off3.on('framenavigated', f => { if (f === off3.mainFrame()) console.log('SPOR3 navigeret', f.url()) })
+    }
+    await off3.getByRole('button', { name: 'Program', exact: true }).first().click()
+    if (process.env.E2E_4200_SPOR) { await off3.waitForTimeout(6000); console.log('SPOR3 tekst', (await tekst(off3)).slice(0, 400), await off3.evaluate(() => [navigator.onLine, document.getElementById('root')?.innerHTML.length, JSON.stringify(sessionStorage)])) }
+    const besked = await off3.getByText('Fanen kan ikke åbnes uden net').first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false)
+    await skud(off3, 'fil-mangler-uden-net')
+    kraev(slettet > 0 && besked, `mangler fanens fil uden net, står der en dansk besked (${slettet} fil(er) fjernet)`)
+    await context.setOffline(false)
+    const aaben = await off3.getByText(/Næste pas|Dagens pas|Din blok/).first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false)
+    await skud(off3, 'fil-mangler-net-tilbage')
+    kraev(aaben, 'når nettet er tilbage, åbner Program af sig selv')
+    await off3.close()
     await context.close()
   } finally {
     await browser.close().catch(() => {})

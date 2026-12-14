@@ -100,3 +100,11 @@ test('uden net genindlæses intet, og fejlen er mærket offline (4200)', async (
   }), err => err.offline === true)
   assert.equal(calls, 2)
 })
+
+test('isOffline må være asynkron (serveren spørges) (4200)', async () => {
+  await assert.rejects(loadChunkWithRetry(async () => { throw chunkError() }, {
+    wait: async () => {}, hasReloadedOnce: () => false,
+    markReloaded: () => assert.fail('ingen markering'), reload: () => assert.fail('ingen genindlæsning'),
+    isOffline: async () => true,
+  }), err => err.offline === true)
+})

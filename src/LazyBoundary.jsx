@@ -17,13 +17,23 @@ import { loadChunkWithRetry } from './lazyChunkLoad'
 // virker ikke, React cacher permanent et afvist import-løfte på selve
 // objektet). Selve genforsøgs-/back-off-logikken bor i lazyChunkLoad.js (ren,
 // enhedstestet — se lazyChunkLoad.test.js).
+// ORDRE 4200: navigator.onLine siger ofte "på net", selv når intet kan hentes. Spørg serveren
+// (version.json, uden om alle caches); svarer den ikke, er telefonen uden net.
+async function utenNet() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
+  try {
+    const res = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' })
+    return !res
+  } catch { return true }
+}
+
 async function loadWithRetry(factory, label) {
   const flag = `reloaded_chunk_${label}`
   const mod = await loadChunkWithRetry(factory, {
     hasReloadedOnce: () => !!sessionStorage.getItem(flag),
     markReloaded: () => sessionStorage.setItem(flag, '1'),
     reload: () => window.location.reload(),
-    isOffline: () => typeof navigator !== 'undefined' && navigator.onLine === false,
+    isOffline: utenNet,
   })
   // Lykkedes hentningen (evt. efter genforsøg): ryd flaget, så en SENERE,
   // ny deploy igen kan udløse ét frisk genindlæsningsforsøg i denne fane.
@@ -104,12 +114,14 @@ export default function LazyBoundary({ factory, label, loading, componentProps =
   // eslint-disable-next-line react-hooks/exhaustive-deps -- retryKey er bevidst med selvom den ikke læses i callbacken, se kommentaren ovenfor
   const Comp = useMemo(() => lazy(() => loadWithRetry(factory, label)), [retryKey, factory, label])
   // ORDRE 4200: kommer nettet tilbage, prøves fanen igen af sig selv (et frisk lazy()-objekt).
+  // 'online' fyrer ikke altid (navigator.onLine kan have sagt "på net" hele tiden), så serveren spørges også hvert 10. s.
   const [ventNet, setVentNet] = useState(false)
   useEffect(() => {
     if (!ventNet) return undefined
     const igen = () => { setVentNet(false); setRetryKey((k) => k + 1) }
+    const tjek = setInterval(() => { utenNet().then((uden) => { if (!uden) igen() }) }, 10000)
     window.addEventListener('online', igen)
-    return () => window.removeEventListener('online', igen)
+    return () => { clearInterval(tjek); window.removeEventListener('online', igen) }
   }, [ventNet])
   return (
     <LocalCatch key={retryKey} label={label} onOffline={() => setVentNet(true)}

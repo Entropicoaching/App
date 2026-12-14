@@ -38,7 +38,8 @@ export async function loadChunkWithRetry(factory, {
   }
   // ORDRE 4200: uden net hjælper en genindlæsning ikke (siden blev hvid, mens den
   // ventede på serveren). Fejlen gives videre, mærket, så fanen viser en dansk besked.
-  if (isOffline()) {
+  // isOffline må være asynkron (LazyBoundary spørger serveren, navigator.onLine lyver ofte).
+  if (await isOffline()) {
     lastErr.offline = true
     throw lastErr
   }
