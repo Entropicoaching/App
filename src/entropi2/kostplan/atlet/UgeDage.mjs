@@ -3,11 +3,12 @@ import { TYPER, maaltidsType, rettensNavn, ugedagKort } from './ugeOverblikModel
 import { mealValues } from './dayModel.mjs'
 import { opskriftFor } from './MealRecipe.mjs'
 import MealFoodData from './MealFoodData.mjs'
+import MaaltidHandling from './MaaltidHandling.mjs'
 import { heleKcal } from '../kcalVisning.mjs'
 
 // 4205 (Marc 14. dec.): "lige nu er det lidt or meget tekstvæg ... nemt kan overskue ugens måltider og dykke ned i det enkelte måltid".
 // Ugen som 7 dagknapper, dagens måltider som kort med store tal, og ét tryk åbner måltidet i dybden.
-// Kun læsning: afkrydsning, Ret gram, indkøb og familiens aftensmad bor uændret i Kost i dag og Uge og indkøb.
+// 4238: dagens måltid har Spist, Ret gram og kontrol af blokerede måltider (MaaltidHandling); andre dage er kun læsning.
 const h = React.createElement
 const { useEffect, useRef } = React
 const knap = { minHeight: 44, minWidth: 44, fontFamily: 'inherit', fontSize: 'inherit', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, cursor: 'pointer', boxSizing: 'border-box' }
@@ -73,12 +74,13 @@ export function DagsRaekke({ raekker, today, valgt, onVaelg }) {
     }))
 }
 
-export function MaaltidKort({ meal, spist = false, onAabn }) {
+export function MaaltidKort({ meal, spist = false, blokeret = false, onAabn }) {
   const v = vaerdier(meal), navn = rettensNavn(meal)
   return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, åbn måltidet`,
     style: { ...knap, display: 'block', width: '100%', textAlign: 'left', padding: 12, marginTop: 8, background: '#2e2e27', overflowWrap: 'anywhere' },
     onClick: onAabn },
-  h('span', { style: { ...lille, display: 'block' } }, typeEtiket(meal) || meal.name, spist && h('span', { 'data-spist': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist')),
+  h('span', { style: { ...lille, display: 'block' } }, typeEtiket(meal) || meal.name, spist && h('span', { 'data-spist': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist'),
+    blokeret && h('span', { 'data-blokeret': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · Kontrollér')),
   h('span', { style: { display: 'block', fontWeight: 600, fontSize: 17, margin: '2px 0 6px' } }, navn),
   h('span', { style: { display: 'flex', gap: 16, alignItems: 'baseline', flexWrap: 'wrap' } },
     h('span', { 'data-kort-kcal': '' }, h('span', { style: stort }, v ? kcalTekst(v.kcal) : '?'), h('span', { style: lille }, ' kcal')),
@@ -107,7 +109,7 @@ export function OpskriftPlads({ meal }) {
     h('ol', { style: { paddingInlineStart: '1.25rem', margin: 0 } }, ...recipe.steps.map((step, i) => h('li', { key: i, style: { marginBottom: 6 } }, step))))
 }
 
-export function MaaltidDybde({ meal, dato, spist = false, koen, onTilbage }) {
+export function MaaltidDybde({ meal, dato, spist = false, koen, styring = null, onTilbage }) {
   const top = useRef(null)
   useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }) }, [meal.id])
   const v = vaerdier(meal)
@@ -127,6 +129,8 @@ export function MaaltidDybde({ meal, dato, spist = false, koen, onTilbage }) {
         h('span', { style: { ...lille, gridColumn: '1 / -1' } }, [
           `${kcalTekst(foodTal(food, 'kcal'))} kcal`, `${gramTekst(foodTal(food, 'protein'))} g protein`,
           `${gramTekst(foodTal(food, 'carb'))} g kulh.`, `${gramTekst(foodTal(food, 'fat'))} g fedt`].join(' · '))))),
+    // 4238: Spist, Ret gram og kontrol for dagens måltid (styring kun for i dag; ellers intet).
+    styring && h(MaaltidHandling, { styring, mealId: meal.id }),
     h(OpskriftPlads, { meal }),
     h('div', { style: { marginTop: 12 } }, h(MealFoodData, { meal, koen })))
 }
