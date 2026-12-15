@@ -28,13 +28,17 @@ export const svarFraRaekke = r => ({ kanLide: (r?.kan_lide ?? []).join(', '), ka
 export const allergiSvaret = s => s.ingenAllergi === true || s.allergier.length > 0 || String(s.allergiOrd ?? '').trim().length > 0
 
 // Ren visning: state { svar, status, arbejder, raekke, hvem }, handlers { saet(felt, v), gem() }.
-export function kostPraeferencerView(state, { saet, gem } = {}) {
-  const { svar, status, arbejder, raekke, hvem = 'du' } = state
+// 4233: foldet (kun atletens Kost) viser skemaet bag én lukket knap med svaret eller mangler svar; skift åbner og lukker.
+export function kostPraeferencerView(state, { saet, gem, skift } = {}) {
+  const { svar, status, arbejder, raekke, hvem = 'du', foldet = false, aaben = true } = state
+  if (foldet && !aaben) return h('section', { 'aria-label': 'Kostønsker', 'data-kost-praeferencer': raekke ? 'svaret' : 'tom', style: { padding: '0 16px 8px' } },
+    h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: skift }, `Dine kostønsker (${raekke ? 'svaret' : 'mangler svar'})`))
   const du = hvem === 'du'
   const sp = SPOERGSMAAL.map(s => (du ? s : s.replace('Hvad kan du', 'Hvad kan atleten').replace('kan du ikke', 'kan atleten ikke')))
   const kanGemmes = allergiSvaret(svar) && !arbejder
   return h('section', { 'aria-label': 'Kostønsker', 'data-kost-praeferencer': raekke ? 'svaret' : 'tom', style: { padding: 16, overflowWrap: 'anywhere' } },
     h('h3', { style: { ...heading, margin: 0 } }, du ? 'Dine kostønsker' : 'Kostønsker'),
+    foldet && h('button', { type: 'button', style: { ...control, marginTop: 6 }, 'aria-expanded': true, onClick: skift }, 'Luk kostønsker'),
     h('p', { style: { margin: '4px 0 0' } }, du
       ? 'Seks spørgsmål, som din coach bruger til din kostuge. Allergier bruges som hårdt filter: retter med dem kommer aldrig med.'
       : 'De seks spørgsmål, kostugen bygger på. Udfyld dem fra samtalen, eller lad atleten svare under Kost.'),
@@ -62,7 +66,8 @@ export function kostPraeferencerView(state, { saet, gem } = {}) {
     status && h('p', { role: 'status', 'aria-live': 'polite', style: { margin: '6px 0 0' } }, status))
 }
 
-export default function KostPraeferencer({ client, athleteId, hvem = 'du', onGemt, indlejret = false }) {
+export default function KostPraeferencer({ client, athleteId, hvem = 'du', onGemt, indlejret = false, foldet = false }) {
+  const [aaben, setAaben] = useState(false)
   const [findes, setFindes] = useState(null)
   const [raekke, setRaekke] = useState(null)
   const [svar, setSvar] = useState(svarFraRaekke(null))
@@ -86,5 +91,5 @@ export default function KostPraeferencer({ client, athleteId, hvem = 'du', onGem
       onGemt?.(ny)
     } catch (e) { setStatus(e.message || 'Kostønskerne blev ikke gemt.') } finally { setArbejder(false) }
   }
-  return kostPraeferencerView({ svar, status, arbejder, raekke, hvem }, { saet, gem })
+  return kostPraeferencerView({ svar, status, arbejder, raekke, hvem, foldet, aaben }, { saet, gem, skift: () => setAaben(a => !a) })
 }

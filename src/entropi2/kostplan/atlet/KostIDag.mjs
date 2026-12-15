@@ -198,7 +198,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     if (await (somOpskrift ? controller.markEatenAsRecipe(meal.id) : controller.markEaten(meal.id)) === true) return true
     // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
     const now = controller.snapshot()
-    return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
+    return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Kostlog, vægt og vand.`,
       retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
   })
   // 3178: Hjems "<måltid> som planlagt" er bestilt; når dagen og planen er hentet, gemmes det her med samme knap-vej.
@@ -278,7 +278,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     run(navn, { kcal: nyt.values.kcal - meal.values.kcal, protein: nyt.values.protein - meal.values.protein }, async intent => {
       if (await controller.adjustEaten(meal.id, nyt.grams, (rowId, value) => tracker.update(rowId, value, intent)) === true) return true
       const now = controller.snapshot()
-      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se kostplanen under Uge og indkøb.`,
+      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se kostplanen under Kostlog, vægt og vand.`,
         retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
     })
     setRet(null)
@@ -423,7 +423,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const { ids } = groupRef.current
           const antal = await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(antal === ids.length ? { text: `${ids.length} måltider fra i går er fortrudt.` }
-            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Uge og indkøb.` })
+            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Kostlog, vægt og vand.` })
         } }, 'Fortryd'),
       // 2156: Alt som planlagt fortryder alle sine planrækker (markEaten giver ingen kort fortrydelse; rækkeiderne læses fra kostplanen).
       note?.intent && planGruppeRef.current?.intent === note.intent && typeof tracker?.undoRows === 'function' && h('button', { type: 'button',
@@ -434,7 +434,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           planGruppeRef.current = null
           const antal = ids.length > 0 ? await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`) : 0
           if (alive.current) setNote(antal === mealIds.length ? { text: `${mealIds.length} planmåltider er fortrudt.` }
-            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Uge og indkøb.` })
+            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Kostlog, vægt og vand.` })
         } }, 'Fortryd'),
       note?.intent && fjernRef.current?.intent === note.intent && h('button', { type: 'button',
         style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: pending.length > 0, onClick: fortrydFjern }, 'Fortryd'),
@@ -473,7 +473,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
                 if (await controller.markEaten(meal.id) !== true) {
                   // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
                   const now = controller.snapshot()
-                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Uge og indkøb.`,
+                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Kostlog, vægt og vand.`,
                     retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
                 }
                 gemt.add(meal.id)
@@ -520,7 +520,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
         planNy ? `Gem · ${fmt(planNy.values.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
-    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Uge og indkøb.`),
+    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Kostlog, vægt og vand.`),
 
     // 2137: fast base plus fri kcal-pulje. Kun når coachen har sat et niveau over 0 %; ellers vises intet nyt.
     fri && h('div', { 'data-kost-fri': fri.pulje, role: 'group', 'aria-label': 'Fri pulje i dag' },
@@ -639,6 +639,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd')))
 }
 
+// 4233: laget rummer nu kun det, der ikke står i Kost i dag eller Ugen (kostlog, vægt, kostvane, vand); navnet siger det.
+export const LAG_NAVN = 'Kostlog, vægt og vand'
+export const LAG_SKJUL = 'Skjul kostlog'
 export const INGEN_PLAN_TEKST = 'Ingen kostplan fra din coach i dag. Du kan stadig logge mad og vand.'
 
 const device = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
@@ -647,7 +650,7 @@ const device = () => { try { return typeof localStorage === 'undefined' ? null :
 // skjules kun. Valget huskes pr. atlet på enheden. Uden en skrivbar dag i dag
 // (fremtidig dato, anden dag) vises laget åbent som før.
 export function KostLag({ quick, preview, athleteId, date, checkin, controller, planHenter = false, weight, foodEntry, foodGate, trackerFold, water,
-  noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, ugeOverblik = null, children }) {
+  noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, ugeOverblik = null, indkoeb = null, children }) {
   const [details, setDetails] = useState(() => ({ athleteId, open: laesDetaljer(device(), athleteId) }))
   const detailsOpen = details.athleteId === athleteId ? details.open : laesDetaljer(device(), athleteId)
   const [custom, setCustom] = useState(0)
@@ -699,9 +702,11 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
     // 4101: Ugen (alle ugens måltider på ét blik) står øverst i Kost, uden for laget.
     ugeOverblik,
+    // 4233: indkøb som én knap "Indkøb (N varer)" lige under Ugen; listen hentes efter behov.
+    indkoeb,
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
-        onClick: () => setOpen(!detailsOpen) }, layerOpen ? 'Skjul detaljer' : 'Uge og indkøb')),
+        onClick: () => setOpen(!detailsOpen) }, layerOpen ? LAG_SKJUL : LAG_NAVN)),
     // Ordre 3102 + 3959: vandkortet ligger nederst i det åbne lag, bag en lukket knap.
     h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' },
       ...kids,

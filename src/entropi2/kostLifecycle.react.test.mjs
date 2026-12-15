@@ -114,6 +114,9 @@ test('cost lifecycle: real StrictMode shares the same memoized boundary; weight 
       assert.equal(probes(f), 3)
       assert.equal(ui.owner(), owner)
       assert.match(ui.container.textContent, /Dagens kostplan/)
+      // 4233: indkøb står lukket som én knap; listen åbnes med samme tryk som atleten.
+      const ik = ui.container.querySelector('[data-indkoeb-knap] button'); assert.ok(ik, 'Indkøb-knap')
+      await ui.act(() => ik[Object.keys(ik).find(k => k.startsWith('__reactProps'))].onClick())
       assert.equal(ui.container.querySelector('[data-shopping-complete]').getAttribute('data-shopping-complete'), 'true')
       const input = ui.tracker().querySelector('[data-focus="field-Måltid"]')
       input.value = 'Lifecycle kladde'; input.dispatch('input', { target: input })
