@@ -1,5 +1,6 @@
 import { graenserFor } from './suggestions.mjs'
 import { erMellemmaaltid } from './laveMaal.mjs'
+import { mellemmaaltidLoft } from '../maaltidsRegler.mjs'
 
 // Ordre 4223 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end"): ved høje mål pressede
 // Generér de foreslåede varer op til deres højeste portion (fx skyr 300 g plus havregryn 100 g) og endte alligevel i
@@ -8,11 +9,12 @@ import { erMellemmaaltid } from './laveMaal.mjs'
 export const MAALTID_LOFT_KCAL = 1200
 // 4224 (KONTROL 4223: "Mellemmåltid 2" på 907 kcal ved 4.000 kcal): et foreslået mellemmåltid må højst have en
 // fjerdedel af dagens kcal og højst 600 kcal; resten kommer i hovedmåltiderne eller i endnu et mellemmåltid.
-export const MELLEMMAALTID_LOFT_KCAL = 600
-export const mellemmaaltidLoft = dagKcal => Math.min(MELLEMMAALTID_LOFT_KCAL, Math.round(dagKcal / 4))
+// 4227: loftet står nu i den fælles regelfil maaltidsRegler.mjs (samme regel for lav-uge og Generér).
+export { MELLEMMAALTID_LOFT_KCAL, mellemmaaltidLoft } from '../maaltidsRegler.mjs'
 // Målet skal kunne nås med 15 % luft, så ikke alle varer står på deres højeste portion.
 const LUFT = 0.85
 const MAKS_VARER = 5
+const GRAM_LUFT = 0.75
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
 // Tilbehør pr. manglende makro, i denne rækkefølge (redaktionelt valg, som TILFOEJ i portioner.mjs).
 const TILBEHOER = Object.freeze({ fat: ['Mandler', 'Valnødder', 'Olivenolie'], carb: ['Banan', 'Rugbrød', 'Æble'],
@@ -33,19 +35,22 @@ function holdLoft(rows, mealIndex, maks) {
 }
 
 // 4224: foreslåede mellemmåltider kan højst nå deres loft (bruges også, mens laveMaal.mjs prøver ændringer).
-export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn }) {
-  for (const mi of foreslaaet) if (erMellemmaaltid(navn(mi))) holdLoft(rows, mi, mellemmaaltidLoft(target.kcal))
+// 4227: snackLoft() giver loftet efter antal hoved- og mellemmåltider (maaltidsRegler.mjs).
+export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft = () => mellemmaaltidLoft(target.kcal) }) {
+  for (const mi of foreslaaet) if (erMellemmaaltid(navn(mi))) holdLoft(rows, mi, snackLoft())
 }
 
 // rows: generatorens rækker (ændres). foreslaaet: indeks på måltider, hvor generatoren selv valgte varerne.
 // lavRaekke({ foodId, minGrams, maxGrams }, mealIndex) bygger en række; nytMaaltid() lægger et ekstra måltid med
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
-export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '' }) {
+// 4227: regler() lægger måltidsreglerne (maaltidsRegler.mjs) på igen, før det måles, om dagen kan nås.
+export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '', regler = () => {}, gramLoft = () => Infinity,
+  snackLoft = () => mellemmaaltidLoft(target.kcal) }) {
   if (!foreslaaet.size) return
   const byName = new Map(foods.map(food => [food.name, food]))
-  const loftFor = mi => erMellemmaaltid(navn(mi)) ? mellemmaaltidLoft(target.kcal) : MAALTID_LOFT_KCAL
+  const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : MAALTID_LOFT_KCAL
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
-  holdMellemmaaltidLoft({ rows, foreslaaet, target, navn })
+  holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft })
   const tilfoej = key => {
     const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
       .filter(({ mine }) => mine.length < MAKS_VARER).sort((a, b) => loft(a.mine) - loft(b.mine))
@@ -53,6 +58,8 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
       const g = graenserFor(food)
+      // 4227: tilbehøret skal kunne være i måltidets gramloft med luft, ellers presser mindsteportionerne alle varer ned.
+      if (mine.reduce((sum, row) => sum + row.minGrams, 0) + g.minGrams > GRAM_LUFT * gramLoft(mi)) continue
       const maxGrams = Math.min(g.maxGrams, Math.floor((loftFor(mi) - loft(mine)) / food.nutrientsPer100g.energyKcal * 100 / 5) * 5)
       if (maxGrams < g.minGrams) continue
       rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
@@ -61,6 +68,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     return false
   }
   const mangler = () => {
+    regler()
     const max = Object.fromEntries(KEYS.map((key, k) => [key, rows.reduce((sum, row) => sum + row.macros[k] * row.maxGrams / 100, 0)]))
     return ['fat', 'carb', 'protein', 'kcal'].find(key => max[key] * LUFT < target[key])
   }
@@ -77,5 +85,25 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     foreslaaet.add(mi)
     for (const row of rows.slice(foer)) daemp(row)
     holdLoft(rows, mi, loftFor(mi))
+  }
+}
+
+// 4227 (4224: "ved meget lavt kulhydrat kan et hovedmaaltid blive ca. 130 kcal"): et foreslået hovedmåltid, hvis
+// højeste portioner ikke giver mindst minKcal med luft, får tilbehør (brød, frugt, nødder), så længe der er plads i
+// gramloftet. Coachens egne måltider røres ikke. erHoved(navn) og gramLoft(mealIndex) kommer fra maaltidsRegler.mjs.
+const FYLD = ['Rugbrød', 'Banan', 'Mandler', 'Olivenolie']
+export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, erHoved, minKcal, gramLoft, maxItems, regler = () => {} }) {
+  const byName = new Map(foods.map(food => [food.name, food]))
+  for (const mi of foreslaaet) {
+    if (!erHoved(navn(mi))) continue
+    for (let n = 0; n < 3 && rows.length < maxItems; n++) {
+      regler()
+      const mine = rows.filter(row => row.mealIndex === mi)
+      if (loft(mine) * LUFT >= minKcal || mine.length >= MAKS_VARER) break
+      const food = FYLD.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
+        && mine.reduce((sum, row) => sum + row.minGrams, 0) + graenserFor(food).minGrams <= GRAM_LUFT * gramLoft(mi))
+      if (!food) break
+      rows.push(lavRaekke({ foodId: food.id, ...graenserFor(food) }, mi))
+    }
   }
 }

@@ -132,6 +132,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4235p: samlegren aa (z, 4228, 4229) maaltes samlet 1157509; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op til naermeste 100, graense 1157520), dashboardGzip uaendret.
 // ORDRE 4230: forsidens samlede overblik over det, der venter (venterOverblik4230.mjs i CoachScreen, dashboard-chunken); maalt samlet 1154638 (+ca. 1100), dashboardGzip 172798; samletGzipJs 1098600 -> 1099700 og dashboardGzip 163460 -> 164600 (maalt/1,05 rundet op).
 // ORDRE 4237p: samlegren ab (4230, 4227, 4233) tager den hoejeste graense pr. tal fra aa og 4230.
+// ORDRE 4227: faelles maaltidsregler (maaltidsRegler.mjs) i Generér, hovedmaaltidets femtedel og mildere trin (generator/index.mjs, hoejeMaal.mjs); maalt efter 1157416; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op, graense 1157520); dashboardGzip maalt 171679, 163460 -> 163600 (graense 171780).
 const TAL = { samletGzipJs: 1102400, dashboardGzip: 164600, athleteViewGzip: 99446 }
 // ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
 const MARGEN = 1.05

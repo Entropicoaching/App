@@ -75,7 +75,8 @@ test('4224: lave mål med protein 25 til 40 % og fedt 20 til 35 %: ingen infeasi
 test('4224: en dag uden aftensmad får en aftensmad, før den får flere mellemmåltider', () => {
   const p = plan(RAEKKEFOELGER[0], 3, 4000)
   assert.ok(p.meals.some(meal => meal.name === 'Aftensmad'), p.meals.map(meal => meal.name).join(', '))
-  assert.ok(p.meals.length <= 6, p.meals.map(meal => meal.name).join(', '))
+  // 4227: med måltidsloftet i gram (maaltidsRegler.mjs) bærer 4.000 kcal fra tre måltider op til syv måltider.
+  assert.ok(p.meals.length <= 7, p.meals.map(meal => meal.name).join(', '))
 })
 
 test('4224: 1.400 kcal på fem måltider rammer målet med frugt som mellemmåltid', () => {
