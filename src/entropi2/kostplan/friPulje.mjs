@@ -3,6 +3,7 @@
 // så der er ingen ny kolonne. Mangler det, er det 0, og ugen opfører sig som før.
 // Protein ligger altid i basen; puljen er kcal og aldrig protein. Ren model uden læsning.
 import { isDayReceipt } from '../../mealEvidence.mjs'
+import { normaltSpaend } from './portionSpaend.mjs'
 export const FRI_NIVEAUER = Object.freeze([0, 10, 15, 20, 30])
 export const FRI_MAKS = 30
 export const FRI_UDGANGSPUNKT = 15
@@ -66,7 +67,9 @@ export function skalerMaaltider(meals, pct) {
   // protein og kcal; en lille gradient-pass flytter enkelte fødevarer 5 g, så de to totaler ligger tættest muligt på kravene.
   const TRIN = 5
   const flade = meals.flatMap(meal => meal.foods)
-  const gram = flade.map(food => Math.max(TRIN, Math.round(food.grams * (tung(food) ? b : a) / TRIN) * TRIN))
+  // 4217: en vare med navn går aldrig under sin normale portion (fx havregryn 50 g), medmindre planen selv har mindre.
+  const gulv = flade.map(food => Math.max(TRIN, Math.min(Math.round(food.grams / TRIN) * TRIN, Math.ceil((normaltSpaend(food.name)?.min ?? 0) / TRIN) * TRIN)))
+  const gram = flade.map((food, i) => Math.max(gulv[i], Math.round(food.grams * (tung(food) ? b : a) / TRIN) * TRIN))
   const kcalMaal = baseKcal, proteinMaal = proteinTotal
   const fejl = g => {
     let k = 0, pr = 0
@@ -77,7 +80,7 @@ export function skalerMaaltider(meals, pct) {
     let bedst = fejl(gram), valg = null
     flade.forEach((food, i) => {
       for (const d of [-TRIN, TRIN]) {
-        if (gram[i] + d < TRIN) continue
+        if (gram[i] + d < gulv[i]) continue
         gram[i] += d
         const f = fejl(gram)
         gram[i] -= d

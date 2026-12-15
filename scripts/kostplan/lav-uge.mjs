@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { generateGramPlan } from '../../src/entropi2/kostplan/generator/index.mjs'
 import { DANSKE_DAGLIGVARER, MAKRO_TOLERANCE } from '../../src/entropi2/kostplan/realisme.mjs'
+import { portionSpaend, retForhold } from '../../src/entropi2/kostplan/portioner.mjs'
 import { FOODS } from '../../src/entropi2/kostplan/foedevarer/index.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
@@ -30,8 +31,10 @@ function vare(name, sted) {
   const v = DANSKE_DAGLIGVARER[name]
   if (!v) stop(`${sted}: ${name} findes ikke blandt appens dagligvarer.`)
   const loft = erOlie(name) ? MAX_OLIE_GRAM : erDrikke(name) ? MAX_DRIKKE_GRAM : MAX_VARE_GRAM
-  const minGrams = Math.max(5, Math.ceil(v.minGram / 5) * 5)
-  const maxGrams = Math.max(minGrams, Math.floor(Math.min(v.maxGram, loft) / 5) * 5)
+  // 4217: normale portioner fra portioner.mjs (fx havregryn 50 til 100 g), ikke kun realismeprøvens yderpunkter.
+  const s = portionSpaend(name) ?? { min: v.minGram, max: v.maxGram }
+  const minGrams = Math.max(5, Math.ceil(s.min / 5) * 5)
+  const maxGrams = Math.max(minGrams, Math.floor(Math.min(s.max, loft) / 5) * 5)
   return { foodId: 'local:' + encodeURIComponent(name), minGrams, maxGrams }
 }
 
@@ -85,7 +88,9 @@ export function lavUge(ind, { fri = 0 } = {}) {
     const date = plusDage(start, i)
     const type = dagtyper[i % dagtyper.length]
     const meals = type.map((m, j) => ({ id: 'm' + j, name: m.name, items: begraensMaaltid(m.items.map(n => vare(n, `${date}, ${m.name}`)), `${date}, ${m.name}`) }))
-    const plan = generateGramPlan({ targets: maal, mealCount: meals.length, meals })
+    const genereret = generateGramPlan({ targets: maal, mealCount: meals.length, meals })
+    // 4217: mælk til havregryn holdes på 2 til 3 gange grynenes vægt efter generatoren.
+    const plan = { ...genereret, meals: genereret.meals?.map(m => ({ ...m, items: retForhold(m.items) })) }
     if (!plan.meals?.length) stop(`${date}: generatoren gav ingen gramplan (${plan.message ?? plan.status}).`)
     tjekDagMod(date, meals, plan, maal)
     return { date, meals: plan.meals.map(m => ({ name: m.name,

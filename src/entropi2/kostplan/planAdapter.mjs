@@ -13,7 +13,7 @@ export const opskriftIdFraBasis = (basis, mi) => {
 // 2392: dagsreferencens basemåltider med navn og kcal og protein, som atleten ser dem (skaleret til basen som i dayModel).
 // "Fulgt" i friUge sammenligner det loggede med disse tal. Ukendt tal giver null.
 function maaltidFelter(snapshot, friPct) {
-  const meals = snapshot.meals.map(meal => ({ name: meal.name, foods: meal.portions.map(p => ({ grams: p.grams,
+  const meals = snapshot.meals.map(meal => ({ name: meal.name, foods: meal.portions.map(p => ({ name: p.food.name, grams: p.grams,
     kcal100: p.food.nutrientsPer100g.energyKcal, protein100: p.food.nutrientsPer100g.proteinG })) }))
   const skaleret = skalerMaaltider(meals, friPct).meals
   const sum = (meal, key) => meal.foods.some(f => f[key] === null || f[key] === undefined) ? null : meal.foods.reduce((n, f) => n + f[key] * f.grams / 100, 0)

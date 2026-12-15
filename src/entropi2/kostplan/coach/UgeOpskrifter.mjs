@@ -45,7 +45,7 @@ export function ugeOpskrifterModel({ week, versions, athlete }) {
       const kcal = Number(athlete?.kcal_target)
       if (!(kcal > 0)) shoppingOk = false
       else {
-        const scaled = skalerMaaltider(snapshot.meals.map(meal => ({ name: meal.name, foods: meal.portions.map(p => ({ grams: p.grams,
+        const scaled = skalerMaaltider(snapshot.meals.map(meal => ({ name: meal.name, foods: meal.portions.map(p => ({ name: p.food?.name, grams: p.grams,
           kcal100: metric(p.food, 'energyKcal'), protein100: metric(p.food, 'proteinG') })) })), fri)
         portions = portions.map((list, mi) => list.map((p, fi) => ({ ...p, grams: scaled.meals[mi].foods[fi].grams })))
       }
