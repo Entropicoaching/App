@@ -24,13 +24,15 @@ const klokken = name => /^\s*kl\.?\s*(\d{1,2}[.:]\d{2})/i.exec(String(name ?? ''
 export const typeEtiket = meal => [klokken(meal.name), TYPER.find(t => t.id === maaltidsType(meal.name))?.navn].filter(Boolean).join(' · ')
 
 // Plan for dagen og, for i dag, det spiste af planens måltider. Ukendte tal er ukendte, ikke 0.
+// 4229: spist som Map (måltid -> spiste tal) tæller de rettede gram; et Set tæller planens tal som før.
 export function dagSum(r, spist = null) {
   const meals = dagensMaaltider(r)
-  const sum = (list, key) => list.reduce((n, meal) => { const v = vaerdier(meal); return n === null || !v ? null : n + v[key] }, 0)
+  const sum = (list, key, tal = vaerdier) => list.reduce((n, meal) => { const v = tal(meal); return n === null || !v ? null : n + v[key] }, 0)
   const spiste = spist ? meals.filter(meal => spist.has(meal.id)) : null
+  const spistTal = spist instanceof Map ? meal => spist.get(meal.id) : vaerdier
   return {
     plan: { kcal: sum(meals, 'kcal'), protein: sum(meals, 'protein') },
-    spist: spiste ? { kcal: sum(spiste, 'kcal'), protein: sum(spiste, 'protein') } : null,
+    spist: spiste ? { kcal: sum(spiste, 'kcal', spistTal), protein: sum(spiste, 'protein', spistTal) } : null,
     maal: { kcal: Number.isFinite(r?.maal?.kcal) ? r.maal.kcal : null, protein: Number.isFinite(r?.maal?.protein) ? r.maal.protein : null },
   }
 }

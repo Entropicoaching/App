@@ -131,6 +131,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4228: Fremgang i hovedloeft i passet og linjen top set mod sidst (topSetFremgang, fremgangDom, fremgangRead i passets chunk); maalt samlet 1155398; samletGzipJs 1098600 -> 1100400 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4235p: samlegren aa tager den hoejeste graense (1100500 fra 4224 over 1100400 fra 4228).
 const TAL = { samletGzipJs: 1100500, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

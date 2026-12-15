@@ -80,7 +80,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   if (!dage) return ramme(...indhold, ugensMikro(raekker, koen))
   // 4205: valgt dag (i dag fra start); Tilbage fra et måltid fører til samme dag.
   const dagNu = raekker.find(r => r.date === dagValg?.date && dagValg.today === today) ?? raekker.find(iDag) ?? raekker[0]
-  const iDagSpist = dagNu.date === today && spist instanceof Set ? spist : null
+  const iDagSpist = dagNu.date === today && (spist instanceof Set || spist instanceof Map) ? spist : null
   const maaltid = aaben && aaben.date === dagNu.date ? dagensMaaltider(dagNu).find(meal => meal.id === aaben.id) : null
   if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
