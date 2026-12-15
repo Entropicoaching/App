@@ -4,6 +4,7 @@ import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
 import { suggestFoodItems } from './suggestions.mjs'
 import { udvidVedHoejeMaal } from './hoejeMaal.mjs'
+import { tilpasLaveMaal } from './laveMaal.mjs'
 
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
 const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
@@ -15,6 +16,15 @@ export const GENERATOR_POLICY = Object.freeze({
   maxPortionGrams: 1000, relativeTolerance: 0.05,
   absoluteTolerance: Object.freeze({ kcal: 50, protein: 5, carb: 10, fat: 3 }),
 })
+
+const toleranceFor = target => Object.fromEntries(KEYS.map(key => [key,
+  Math.max(GENERATOR_POLICY.absoluteTolerance[key], target[key] * GENERATOR_POLICY.relativeTolerance)]))
+// 4224: rammer løseren alle fire mål med disse rækker (uden prioriteter og efterjustering)?
+function rammer(rows, target) {
+  const tolerance = toleranceFor(target)
+  const grams = solvePortions(rows, KEYS.map(key => target[key]), KEYS.map(key => tolerance[key]))
+  return KEYS.every((key, k) => Math.abs(rows.reduce((sum, row, i) => sum + row.macros[k] * grams[i] / 100, 0) - target[key]) <= tolerance[key])
+}
 
 /** Pure draft generator. Bounds are explicit editorial choices, never nutrition data. */
 export function generateGramPlan(input) {
@@ -58,15 +68,29 @@ export function generateGramPlan(input) {
     Array.from(suggested ?? meal.items, item => rows.push(lavRaekke(item, mealIndex, seen, suggested)))
     return { id: meal.id, name: meal.name.trim(), items: [] }
   })
+  const tilfoejRaekke = (item, mealIndex) => lavRaekke(item, mealIndex, new Set(rows.filter(row => row.mealIndex === mealIndex).map(row => row.foodId)), true)
+  const navn = mealIndex => normalizedMeals[mealIndex].name
+  // 4224: ved lave mål bliver et foreslået mellemmåltid til frugt, før planen opgives som infeasible.
+  tilpasLaveMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, navn, lavRaekke: tilfoejRaekke,
+    rammer: () => rammer(rows, targets) })
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
-  // varernes højeste portion; coachens egne valg ændres ikke.
+  // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
-    lavRaekke: (item, mealIndex) => lavRaekke(item, mealIndex, new Set(rows.filter(row => row.mealIndex === mealIndex).map(row => row.foodId)), true),
+    navn, lavRaekke: tilfoejRaekke,
     nytMaaltid: () => {
       if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals) return null
       let n = 2
       while (ids.has(`ekstra-${n}`)) n++
-      const mealIndex = normalizedMeals.length, name = `Mellemmåltid ${n}`, seen = new Set()
+      // 4224: mangler dagen en aftensmad eller frokost, kommer den først (hovedmåltidets loft er højere end
+      // mellemmåltidets); ellers det første ledige mellemmåltidsnavn, så der ikke står "Mellemmåltid 2" alene.
+      const brugt = new Set(normalizedMeals.map(meal => meal.name.toLocaleLowerCase('da-DK')))
+      // Bruger coachen egne måltidsnavne, ved vi ikke, hvad der mangler; så kommer der kun mellemmåltider.
+      const kendte = [...brugt].every(name => /^(?:morgenmad|frokost|aftensmad|mellemmåltid(?:\s+\d+)?)$/.test(name))
+      const ledig = kendte ? ['Aftensmad', 'Frokost'].find(name => !brugt.has(name.toLocaleLowerCase('da-DK'))) : undefined
+      let nr = 1
+      while (brugt.has((nr === 1 ? 'Mellemmåltid' : `Mellemmåltid ${nr}`).toLocaleLowerCase('da-DK'))) nr++
+      const mealIndex = normalizedMeals.length, seen = new Set()
+      const name = ledig ?? (nr === 1 ? 'Mellemmåltid' : `Mellemmåltid ${nr}`)
       const suggested = suggestFoodItems(suggestionFoods, targets, { mealName: name, usage })
       if (!suggested.length || rows.length + suggested.length > GENERATOR_POLICY.maxItems) return null
       ids.add(`ekstra-${n}`)
@@ -85,8 +109,7 @@ export function generateGramPlan(input) {
     row.priority = rank < 0 ? 0 : prioritizedFoodIds.length - rank
   }
   const target = Object.fromEntries(KEYS.map(key => [key, targets[key]]))
-  const tolerance = Object.fromEntries(KEYS.map(key => [key,
-    Math.max(GENERATOR_POLICY.absoluteTolerance[key], target[key] * GENERATOR_POLICY.relativeTolerance)]))
+  const tolerance = toleranceFor(target)
   if (normalizedMeals.some((_, index) => !rows.some(row => row.mealIndex === index))) {
     return { policyVersion: GENERATOR_POLICY.version, status: 'no-plan', targets: target, tolerance,
       meals: [], totals: null, displayTotals: null, deviation: null, bounds: null,

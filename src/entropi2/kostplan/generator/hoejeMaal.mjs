@@ -1,10 +1,15 @@
 import { graenserFor } from './suggestions.mjs'
+import { erMellemmaaltid } from './laveMaal.mjs'
 
 // Ordre 4223 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end"): ved høje mål pressede
 // Generér de foreslåede varer op til deres højeste portion (fx skyr 300 g plus havregryn 100 g) og endte alligevel i
 // "infeasible". Nu får de foreslåede måltider et tilbehør, og er de fulde, kommer der et ekstra måltid. Intet måltid
 // kan komme over loftet, fordi summen af varernes højeste portioner holdes under det. Coachens egne varer røres ikke.
 export const MAALTID_LOFT_KCAL = 1200
+// 4224 (KONTROL 4223: "Mellemmåltid 2" på 907 kcal ved 4.000 kcal): et foreslået mellemmåltid må højst have en
+// fjerdedel af dagens kcal og højst 600 kcal; resten kommer i hovedmåltiderne eller i endnu et mellemmåltid.
+export const MELLEMMAALTID_LOFT_KCAL = 600
+export const mellemmaaltidLoft = dagKcal => Math.min(MELLEMMAALTID_LOFT_KCAL, Math.round(dagKcal / 4))
 // Målet skal kunne nås med 15 % luft, så ikke alle varer står på deres højeste portion.
 const LUFT = 0.85
 const MAKS_VARER = 5
@@ -21,18 +26,21 @@ const loft = mine => mine.reduce((sum, row) => sum + kcalMax(row), 0)
 const daemp = row => { row.maxGrams = Math.max(row.minGrams, Math.round((row.minGrams + 0.75 * (row.maxGrams - row.minGrams)) / 5) * 5) }
 
 // Skruer de højeste portioner ned i samme forhold, til måltidet højst kan nå loftet.
-function holdLoft(rows, mealIndex) {
+function holdLoft(rows, mealIndex, maks) {
   const mine = rows.filter(row => row.mealIndex === mealIndex)
-  const f = MAALTID_LOFT_KCAL / loft(mine)
+  const f = maks / loft(mine)
   if (f < 1) for (const row of mine) row.maxGrams = Math.max(row.minGrams, Math.floor(row.maxGrams * f / 5) * 5)
 }
 
 // rows: generatorens rækker (ændres). foreslaaet: indeks på måltider, hvor generatoren selv valgte varerne.
 // lavRaekke({ foodId, minGrams, maxGrams }, mealIndex) bygger en række; nytMaaltid() lægger et ekstra måltid med
-// forslag til og giver dets indeks, eller null når der ikke er plads.
-export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems }) {
+// forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
+export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '' }) {
   if (!foreslaaet.size) return
   const byName = new Map(foods.map(food => [food.name, food]))
+  const loftFor = mi => erMellemmaaltid(navn(mi)) ? mellemmaaltidLoft(target.kcal) : MAALTID_LOFT_KCAL
+  // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
+  for (const mi of foreslaaet) if (erMellemmaaltid(navn(mi))) holdLoft(rows, mi, loftFor(mi))
   const tilfoej = key => {
     const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
       .filter(({ mine }) => mine.length < MAKS_VARER).sort((a, b) => loft(a.mine) - loft(b.mine))
@@ -40,7 +48,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
       const g = graenserFor(food)
-      const maxGrams = Math.min(g.maxGrams, Math.floor((MAALTID_LOFT_KCAL - loft(mine)) / food.nutrientsPer100g.energyKcal * 100 / 5) * 5)
+      const maxGrams = Math.min(g.maxGrams, Math.floor((loftFor(mi) - loft(mine)) / food.nutrientsPer100g.energyKcal * 100 / 5) * 5)
       if (maxGrams < g.minGrams) continue
       rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
       return true
@@ -54,7 +62,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   // Kan dagen nås med luft, er alt som før 4223 (de foreslåede grænser fra graenserFor).
   if (!mangler()) return
   for (const row of rows) if (foreslaaet.has(row.mealIndex)) daemp(row)
-  for (const mi of foreslaaet) holdLoft(rows, mi)
+  for (const mi of foreslaaet) holdLoft(rows, mi, loftFor(mi))
   for (let runde = 0; runde < 40 && rows.length < maxItems; runde++) {
     const key = mangler()
     if (!key) return
@@ -63,6 +71,6 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     if (mi === null) return
     foreslaaet.add(mi)
     for (const row of rows.slice(foer)) daemp(row)
-    holdLoft(rows, mi)
+    holdLoft(rows, mi, loftFor(mi))
   }
 }
