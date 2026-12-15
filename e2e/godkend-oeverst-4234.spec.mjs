@@ -53,6 +53,8 @@ async function godkendSynlig(page, navn) {
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
     return hit === b || b.contains(hit)
   })
+  // Det aktuelle sæt ("Sæt N af M") skal også stå i skærmen uden scroll, ikke kun den faste knap.
+  const saetSynlig = await page.locator('.set-row > p').first().evaluate(n => { const r = n.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight - 76 })
   await page.screenshot({ path: join(OUT_DIR, `4234-${mode}-${navn}.png`), fullPage: false })
   console.log('RECT', navn, JSON.stringify(await page.evaluate(() => {
     const f = document.querySelector('form[aria-label="Registrer sæt"]'), b = f?.querySelector('button.approve'), r = x => x && (({ top, bottom, height }) => ({ top: Math.round(top), bottom: Math.round(bottom), height: Math.round(height) }))(x.getBoundingClientRect())
@@ -69,10 +71,10 @@ async function godkendSynlig(page, navn) {
     for (const n of body?.children || []) { if (n === form) break; const r = n.getBoundingClientRect(); if (r.height > 0) out.push(`${n.tagName.toLowerCase()}${n.getAttribute('aria-label') ? `[${n.getAttribute('aria-label')}]` : n.getAttribute('data-detail') ? `[${n.getAttribute('data-detail')}]` : ''} ${Math.round(r.height)} px: ${(n.textContent || '').trim().slice(0, 50)}`) }
     return out
   })
-  maal[navn] = { synlig, rul, over }
-  console.log(`MAAL ${navn}: godkend synlig uden scroll=${synlig}, rul for at nå godkend=${rul} px`)
+  maal[navn] = { synlig, saetSynlig, rul, over }
+  console.log(`MAAL ${navn}: godkend synlig uden scroll=${synlig}, saet N af M synligt=${saetSynlig}, rul for at nå godkend=${rul} px`)
   for (const linje of over) console.log(`   over: ${linje}`)
-  return synlig
+  return synlig && saetSynlig
 }
 
 try {
