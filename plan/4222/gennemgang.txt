@@ -1,0 +1,36 @@
+kort i dag: ["Morgenmad · ✓ Spist\nHavregrød med skyr, blåbær og appelsin\n478 kcal\n36 g protein\n›","Frokost\nRugbrød med tun, æg og peberfrugt\n434 kcal\n35 g protein\n›","Mellemmåltid\nÆble\n78 kcal\n0 g protein\n›"]
+sum: Spist 478 / 990 kcal 36 / 72 g protein
+== MÅLTIDET ==
+‹ Tilbage til Tir 15.
+
+Morgenmad · ✓ Spist
+
+Havregrød med skyr, blåbær og appelsin
+478
+kcal
+36
+g protein
+63
+g kulh.
+7
+g fedt
+Ingredienser
+Havregryn
+93 g
+347 kcal · 13 g protein · 55 g kulh. · 6 g fedt
+Skyr naturel
+215 g
+131 kcal · 23 g protein · 9 g kulh. · 0 g fedt
+Opskrift
+
+Havregrød med skyr, blåbær og appelsin · 8 min · 1 portion
+
+Kog havregryn og mælk under omrøring i 3 til 4 minutter.
+Rør skyr i, og fordel optøede blåbær og græskarkerner ovenpå.
+Spis appelsinen til: C-vitamin hjælper kroppen med at optage jernet fra havren.
+Fødevaredata for dette måltid
+opskriftsplads: 1
+scrollWidth: 390
+indkøb synligt: true
+browserfejl: []
+RESULTAT: PASS
