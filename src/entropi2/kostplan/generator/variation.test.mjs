@@ -20,10 +20,11 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
   const before = JSON.stringify(input), catalogue = JSON.stringify(FOODS)
   const plan = generateGramPlan(input)
   // 4223: dagens mål (fedt 70 g) kan ikke nås med de magre grundvarer alene, så der kommer tilbehør bag dem.
+  // 4227: med måltidsloftet i gram og hovedmåltidets femtedel af dagen kommer tilbehøret i hovedmåltiderne.
   assert.deepEqual(names(plan), [
-    ['Skyr naturel', 'Havregryn', 'Banan'],
-    ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
-    ['Laks fersk', 'Linser kogte', 'Broccoli'],
+    ['Skyr naturel', 'Havregryn', 'Mandler', 'Banan'],
+    ['Kyllingebryst', 'Ris kogt', 'Broccoli', 'Banan', 'Rugbrød'],
+    ['Laks fersk', 'Linser kogte', 'Broccoli', 'Banan'],
     ['Skyr naturel', 'Mandler', 'Valnødder'],
   ])
   assert.equal(new Set(names(plan).map(JSON.stringify)).size, 4)
@@ -34,7 +35,8 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
     assert.equal(item.prioritetBegrundelse, food.prioritetBegrundelse)
     assert.deepEqual(item.source, food.source)
     const { minGrams, maxGrams } = graenserFor(food) // 4217: varens normale portion; 4223: højst så meget
-    assert.equal(item.minGrams, minGrams); assert.ok(item.maxGrams <= maxGrams)
+    // 4227: hovedretsspændet (maaltidsRegler.mjs) kan løfte mindsteportionen, fx kylling til frokost fra 90 g.
+    assert.ok(item.minGrams >= minGrams); assert.ok(item.maxGrams <= maxGrams)
     assert.ok(item.grams >= minGrams && item.grams <= item.maxGrams && item.grams % 5 === 0)
   }
 })
