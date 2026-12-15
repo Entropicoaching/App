@@ -1,0 +1,30 @@
+ℹ tests 2136
+ℹ pass 2135
+ℹ fail 0
+ℹ skipped 1
+HURTIG GROEN (61 s)
+ℹ tests 2853
+ℹ pass 2853
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 2078
+ℹ pass 2078
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 1587
+ℹ pass 1587
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 1469
+ℹ pass 1469
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 1878
+ℹ pass 1878
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 2070
+ℹ pass 2069
+ℹ fail 0
+ℹ skipped 1
+SUITE 746cf8df03f58247ecb836564e6825e6853d5fce 2853 0 røde (exit 0)
