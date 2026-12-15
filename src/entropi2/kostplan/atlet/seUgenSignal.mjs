@@ -36,3 +36,15 @@ export function rulTilUgenSnart(rul = () => rulTilUgen()) {
   rulTimere.forEach(clearTimeout)
   rulTimere = RUL_IGEN_MS.map(ms => { const t = setTimeout(() => { try { rul() } catch { /* ingen rulning er ikke en fejl */ } }, ms); t.unref?.(); return t })
 }
+
+// 4241 (Marc 15. dec.: "når den samme ting opstår 2 gnge, så giver det forvirring"): Kost i dags næste måltid
+// åbnes med ét tryk i Ugens måltid (Spist, Ret gram) i stedet for at stå som egen liste over Ugen. Kun i hukommelsen.
+const aabnLyttere = new Set()
+export function lytAabnIUgen(lyt) { aabnLyttere.add(lyt); return () => { aabnLyttere.delete(lyt) } }
+// Giver true, når Ugen har åbnet måltidet (og ruller til det); uden Ugen sker intet.
+export function aabnIUgen(mealId, doc = globalThis.document) {
+  if (!aabnLyttere.size) return false
+  aabnLyttere.forEach(lyt => lyt(mealId))
+  rulTilUgen(doc)
+  return true
+}
