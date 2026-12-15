@@ -97,8 +97,8 @@ test('real React shows four distinct named meals, preserves regenerated choices 
   const { controller: c } = openPortalPlan({ ...scope, template, storage: () => storage })
   assert.equal(c.generate(), true)
   const selected = c.snapshot().meals.map(meal => meal.items.map(item => item.food.name))
-  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
-    ['Laks fersk', 'Linser kogte', 'Broccoli'], ['Skyr naturel']])
+  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn', 'Banan'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
+    ['Laks fersk', 'Linser kogte', 'Broccoli'], ['Skyr naturel', 'Mandler', 'Valnødder']]) // 4223: tilbehør ved dagens høje mål
   const render = () => renderToStaticMarkup(h(CoachPlan, { enabled: true, controller: c }))
   assert.equal((render().match(/<legend>/g) ?? []).length, 5)
   assert.equal((render().match(/Mælkeprotein; leucinmængden er ikke registreret\./g) ?? []).length, 2)

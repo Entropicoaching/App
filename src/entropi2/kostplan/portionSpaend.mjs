@@ -8,6 +8,11 @@ const SPAEND = {
   'Skyr naturel': [150, 300],
   'Græsk yoghurt 0%': [100, 300],
   'Mælk minimælk': [100, 300],
+  // 4223: alle mælketyper og plantedrikke til grød har samme spænd som minimælk.
+  'Mælk letmælk': [100, 300],
+  'Mælk sødmælk': [100, 300],
+  'Havremælk': [100, 300],
+  'Sojamælk': [100, 300],
 }
 
 export function normaltSpaend(name) {

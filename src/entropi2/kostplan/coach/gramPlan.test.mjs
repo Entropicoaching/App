@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { profileCalculation, generateCoachGrams } from './gramPlan.mjs'
+import { profileCalculation, generateCoachGrams, iSpaend } from './gramPlan.mjs'
 import { openPortalPlan, draftKey } from './portalModel.mjs'
 import { catalogFoods } from './model.mjs'
 import { memoryStorage } from './portal.fixture.mjs'
@@ -31,7 +31,10 @@ test('generator eligibility uses existing age, weight, goal and date; missing ev
 test('actual calculation and generator populate only selected foods with bounded grams and live deviations', async () => {
   const { controller: c, storage } = setup(), chosen = choices(), before = structuredClone(chosen)
   const expectedTargets = calculateNutrition({ date, adult: true, weightKg: 80, goal: 'maintain' }).targets
-  const expected = generateGramPlan({ targets: expectedTargets, mealCount: chosen.length, meals: chosen })
+  // 4223: generatoren får coachens grænser inden for varens normale portionsspænd.
+  const navn = id => FOODS.find(food => food.id === id).name
+  const expected = generateGramPlan({ targets: expectedTargets, mealCount: chosen.length, meals: chosen.map(meal => ({ ...meal,
+    items: meal.items.map(item => ({ ...item, ...iSpaend(navn(item.foodId), item.minGrams, item.maxGrams) })) })) })
   assert.equal(c.snapshot().calculated, true); assert.equal(c.snapshot().form.maintenanceKcal, '')
   assert.equal(c.generate(chosen), true)
   const s = c.snapshot()
@@ -173,8 +176,8 @@ test('four named coach meals retain variation through scoped save, restore and r
     ({ id: `synthetic-${i}`, name, items: [] }))
   assert.equal(c.generate(template), true)
   const selected = c.snapshot().meals.map(meal => meal.items.map(item => item.food.name))
-  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
-    ['Laks fersk', 'Linser kogte', 'Broccoli'], ['Skyr naturel']])
+  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn', 'Banan'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
+    ['Laks fersk', 'Linser kogte', 'Broccoli'], ['Skyr naturel', 'Mandler', 'Valnødder']]) // 4223: tilbehør ved dagens høje mål
   assert.equal(storage.data.size, 0)
   assert.equal(await c.save(), true)
   assert.deepEqual([...storage.data.keys()], [draftKey(scope.coachId, athlete.id, date)])

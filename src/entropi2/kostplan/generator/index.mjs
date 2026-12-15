@@ -3,6 +3,7 @@ import { calculateMeals } from '../foedevarer.mjs'
 import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
 import { suggestFoodItems } from './suggestions.mjs'
+import { udvidVedHoejeMaal } from './hoejeMaal.mjs'
 
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
 const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
@@ -34,27 +35,47 @@ export function generateGramPlan(input) {
   for (const meal of meals) if (Array.isArray(meal?.items)) for (const item of meal.items) {
     if (catalog.has(item?.foodId)) usage.set(item.foodId, (usage.get(item.foodId) ?? 0) + 1)
   }
-  const ids = new Set(), selected = new Set(), rows = []
+  const ids = new Set(), selected = new Set(), rows = [], foreslaaet = new Set()
+  const lavRaekke = (item, mealIndex, seen, suggested) => {
+    const food = catalog.get(item?.foodId)
+    if (!food || seen.has(food.id)) throw new TypeError('Vælg et kendt katalog-id én gang pr. måltid')
+    seen.add(food.id); selected.add(food.id)
+    if (suggested) usage.set(food.id, (usage.get(food.id) ?? 0) + 1)
+    const { minGrams, maxGrams } = item
+    if (!amount(minGrams, 1000) || !amount(maxGrams, 1000) || minGrams < 5 || minGrams > maxGrams
+      || minGrams % 5 || maxGrams % 5) throw new TypeError('Hver fødevare kræver min/max i trin på 5 g mellem 5 og 1000 g')
+    const macros = NUTRIENTS.map(key => food.nutrientsPer100g[key])
+    if (macros.some(value => !amount(value, 10000))) throw new TypeError('Fødevaren mangler kendte makroer pr. 100 g')
+    return { food, foodId: food.id, mealIndex, minGrams, maxGrams, macros, priority: 0 }
+  }
   const normalizedMeals = Array.from(meals, (meal, mealIndex) => {
     if (!text(meal?.id) || ids.has(meal.id) || !text(meal.name) || !Array.isArray(meal.items)
       || meal.items.length > GENERATOR_POLICY.maxItemsPerMeal) throw new TypeError('Måltid kræver unikt id, navn og højst 12 fødevarer')
     ids.add(meal.id)
     const seen = new Set()
     const suggested = meal.items.length ? null : suggestFoodItems(suggestionFoods, targets, { mealName: meal.name, usage })
-    Array.from(suggested ?? meal.items, item => {
-      const food = catalog.get(item?.foodId)
-      if (!food || seen.has(food.id)) throw new TypeError('Vælg et kendt katalog-id én gang pr. måltid')
-      seen.add(food.id); selected.add(food.id)
-      if (suggested) usage.set(food.id, (usage.get(food.id) ?? 0) + 1)
-      const { minGrams, maxGrams } = item
-      if (!amount(minGrams, 1000) || !amount(maxGrams, 1000) || minGrams < 5 || minGrams > maxGrams
-        || minGrams % 5 || maxGrams % 5) throw new TypeError('Hver fødevare kræver min/max i trin på 5 g mellem 5 og 1000 g')
-      const macros = NUTRIENTS.map(key => food.nutrientsPer100g[key])
-      if (macros.some(value => !amount(value, 10000))) throw new TypeError('Fødevaren mangler kendte makroer pr. 100 g')
-      rows.push({ food, foodId: food.id, mealIndex, minGrams, maxGrams, macros, priority: 0 })
-    })
+    if (suggested?.length) foreslaaet.add(mealIndex)
+    Array.from(suggested ?? meal.items, item => rows.push(lavRaekke(item, mealIndex, seen, suggested)))
     return { id: meal.id, name: meal.name.trim(), items: [] }
   })
+  // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
+  // varernes højeste portion; coachens egne valg ændres ikke.
+  udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
+    lavRaekke: (item, mealIndex) => lavRaekke(item, mealIndex, new Set(rows.filter(row => row.mealIndex === mealIndex).map(row => row.foodId)), true),
+    nytMaaltid: () => {
+      if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals) return null
+      let n = 2
+      while (ids.has(`ekstra-${n}`)) n++
+      const mealIndex = normalizedMeals.length, name = `Mellemmåltid ${n}`, seen = new Set()
+      const suggested = suggestFoodItems(suggestionFoods, targets, { mealName: name, usage })
+      if (!suggested.length || rows.length + suggested.length > GENERATOR_POLICY.maxItems) return null
+      ids.add(`ekstra-${n}`)
+      normalizedMeals.push({ id: `ekstra-${n}`, name, items: [] })
+      for (const item of suggested) rows.push(lavRaekke(item, mealIndex, seen, true))
+      return mealIndex
+    } })
+  // Resultatet læser rækkerne i måltidernes rækkefølge, så tilbehør står under sit eget måltid.
+  rows.sort((a, b) => a.mealIndex - b.mealIndex)
   if (rows.length > GENERATOR_POLICY.maxItems) throw new TypeError('Højst 64 fødevareportioner pr. dag')
   if (!Array.isArray(prioritizedFoodIds) || prioritizedFoodIds.length > selected.size
     || new Set(prioritizedFoodIds).size !== prioritizedFoodIds.length

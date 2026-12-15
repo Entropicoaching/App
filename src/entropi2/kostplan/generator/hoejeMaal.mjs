@@ -1,0 +1,68 @@
+import { graenserFor } from './suggestions.mjs'
+
+// Ordre 4223 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end"): ved høje mål pressede
+// Generér de foreslåede varer op til deres højeste portion (fx skyr 300 g plus havregryn 100 g) og endte alligevel i
+// "infeasible". Nu får de foreslåede måltider et tilbehør, og er de fulde, kommer der et ekstra måltid. Intet måltid
+// kan komme over loftet, fordi summen af varernes højeste portioner holdes under det. Coachens egne varer røres ikke.
+export const MAALTID_LOFT_KCAL = 1200
+// Målet skal kunne nås med 15 % luft, så ikke alle varer står på deres højeste portion.
+const LUFT = 0.85
+const MAKS_VARER = 5
+const KEYS = ['kcal', 'protein', 'carb', 'fat']
+// Tilbehør pr. manglende makro, i denne rækkefølge (redaktionelt valg, som TILFOEJ i portioner.mjs).
+const TILBEHOER = Object.freeze({ fat: ['Mandler', 'Valnødder', 'Olivenolie'], carb: ['Banan', 'Rugbrød', 'Æble'],
+  protein: ['Hytteost', 'Æg helt', 'Skyr naturel'], kcal: ['Rugbrød', 'Banan', 'Mandler'] })
+
+const kcalMax = row => row.macros[0] * row.maxGrams / 100
+const loft = mine => mine.reduce((sum, row) => sum + kcalMax(row), 0)
+
+// Ved høje mål står de foreslåede grundvarer højst tre fjerdedele inde i spændet (skyr 150 til 300 g giver
+// højst 260 g, havregryn 50 til 100 g højst 85 g); resten af energien kommer fra tilbehør og ekstra måltider.
+const daemp = row => { row.maxGrams = Math.max(row.minGrams, Math.round((row.minGrams + 0.75 * (row.maxGrams - row.minGrams)) / 5) * 5) }
+
+// Skruer de højeste portioner ned i samme forhold, til måltidet højst kan nå loftet.
+function holdLoft(rows, mealIndex) {
+  const mine = rows.filter(row => row.mealIndex === mealIndex)
+  const f = MAALTID_LOFT_KCAL / loft(mine)
+  if (f < 1) for (const row of mine) row.maxGrams = Math.max(row.minGrams, Math.floor(row.maxGrams * f / 5) * 5)
+}
+
+// rows: generatorens rækker (ændres). foreslaaet: indeks på måltider, hvor generatoren selv valgte varerne.
+// lavRaekke({ foodId, minGrams, maxGrams }, mealIndex) bygger en række; nytMaaltid() lægger et ekstra måltid med
+// forslag til og giver dets indeks, eller null når der ikke er plads.
+export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems }) {
+  if (!foreslaaet.size) return
+  const byName = new Map(foods.map(food => [food.name, food]))
+  const tilfoej = key => {
+    const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
+      .filter(({ mine }) => mine.length < MAKS_VARER).sort((a, b) => loft(a.mine) - loft(b.mine))
+    for (const { mi, mine } of maaltider) for (const name of TILBEHOER[key]) {
+      const food = byName.get(name)
+      if (!food || mine.some(row => row.foodId === food.id)) continue
+      const g = graenserFor(food)
+      const maxGrams = Math.min(g.maxGrams, Math.floor((MAALTID_LOFT_KCAL - loft(mine)) / food.nutrientsPer100g.energyKcal * 100 / 5) * 5)
+      if (maxGrams < g.minGrams) continue
+      rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
+      return true
+    }
+    return false
+  }
+  const mangler = () => {
+    const max = Object.fromEntries(KEYS.map((key, k) => [key, rows.reduce((sum, row) => sum + row.macros[k] * row.maxGrams / 100, 0)]))
+    return ['fat', 'carb', 'protein', 'kcal'].find(key => max[key] * LUFT < target[key])
+  }
+  // Kan dagen nås med luft, er alt som før 4223 (de foreslåede grænser fra graenserFor).
+  if (!mangler()) return
+  for (const row of rows) if (foreslaaet.has(row.mealIndex)) daemp(row)
+  for (const mi of foreslaaet) holdLoft(rows, mi)
+  for (let runde = 0; runde < 40 && rows.length < maxItems; runde++) {
+    const key = mangler()
+    if (!key) return
+    if (tilfoej(key)) continue
+    const foer = rows.length, mi = nytMaaltid()
+    if (mi === null) return
+    foreslaaet.add(mi)
+    for (const row of rows.slice(foer)) daemp(row)
+    holdLoft(rows, mi)
+  }
+}
