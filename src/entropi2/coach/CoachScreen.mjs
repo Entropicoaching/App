@@ -41,6 +41,7 @@ import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedI
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
+import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -157,6 +158,10 @@ function ClockedCoach(props) {
   const kostKlienter = useKostKlienter({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 4191: husstande (familier koblet på hinanden i Kost, Fælles) vises samlet på forsiden.
   const husstande = useHusstande({ client: props.notesClient, athleteIds: props.readContext?.athleteIds })
+  // Ordre 4230: kostatleter (sendt kostuge) uden kost eller vægt i 4 dage. Kun forsiden læser; intet uden kostatleter.
+  const kostIds = kostKlienter instanceof Map && props.tab !== 'inbox'
+    ? (props.readContext?.athleteIds ?? []).filter(id => kostKlienter.get(id)?.sendtTil) : []
+  const kostVaegtStille = useKostVaegtStille({ client: props.notesClient, athleteIds: kostIds, day: kostDay })
   // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
   const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (ordre 4107: i tabellen, når den findes, ellers i browseren).
@@ -172,6 +177,7 @@ function ClockedCoach(props) {
   const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
   const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
+    ...(props.kostVaegtStille === undefined && kostVaegtStille ? { kostVaegtStille } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     ...(props.coachPush !== false && props.notesClient ? { coachPush } : {}),
@@ -397,6 +403,9 @@ export function CoachView(input = {}) {
     .map(row => ({ athlete: row.athlete, text: checkinTekstFor(row.athlete.id) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = idagAlle.slice(IDAG_MAX)
+  // Ordre 4230: ét samlet overblik over det, der venter (alle besked- og videorækker, check-in med smerte, kost uden log i 4 dage).
+  const venter = inbox ? [] : venterKategorier({ rows: udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean),
+    athletes: model.athletes, checkinSignaler: props.checkinSignaler, stille: props.kostVaegtStille, day: model.day })
   // Ordre 4190: det, der er åbent for coachen lige nu; falder tallet (Fjern, Læst), ryddes push-tælleren på telefonen.
   const pushKort = props.coachPush && typeof props.coachPush === 'object' && props.notesClient ? props.coachPush : null
   const aabne = inbox ? rows.length + checkinAlene.length : idagAlle.length + checkinIdag.length
@@ -507,6 +516,8 @@ export function CoachView(input = {}) {
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,
+          h(VenterOverblik, { kategorier: venter, disabled: !available, button,
+            onRow: row => openCoachRow(row, props, 'list'), onProfile: (athlete, tab) => props.openProfile(athlete, tab, 'forside') }),
           // Ordre 2921: én kort linje om i går, så coachen ikke åbner hver profil for at se, hvem der trænede.
           kanFjerne && (idagAlle.length > 0 || checkinIdag.length > 0) && fjernAlle(() => {
             props.onFjern(idagAlle)
