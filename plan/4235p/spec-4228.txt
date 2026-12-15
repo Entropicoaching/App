@@ -1,0 +1,10 @@
+OK   ingen ændringslinje før top set er logget
+OK   ændringen mod sidst i én linje: "Top set 80 kg × 4: +2,5 kg og e1RM +3 kg mod sidst (7. dec.)"
+OK   linjen fylder én til to linjer (48 px)
+OK   folden "Fremgang i hovedløft" står i passet
+OK   squat har top set pr. uge (3 uger): ["Uge 5180 kg × 4 · e1RM 91 kg","Uge 5077,5 kg × 4 · e1RM 88 kg","Uge 4975 kg × 4 · e1RM 85 kg"]
+OK   nyeste uge viser dagens top set og e1RM
+OK   sidste uges top set (ikke 70 kg × 6)
+OK   passet er stadig åbent
+OK   ingen sidelæns rulning
+OK: top set mod sidst og fremgang ét tryk fra passet
