@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FOODS } from '../../src/entropi2/kostplan/foedevarer/index.mjs'
-import { lavUge } from './lav-uge.mjs'
+import { lavUge, maaltidsLoft } from './lav-uge.mjs'
+import { hovedretSpaend } from '../../src/entropi2/kostplan/portionSpaend.mjs'
 import { skalerMaaltider } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { skrivForslag } from './skriv-forslag.mjs'
 
@@ -20,16 +21,17 @@ const ind = (kcal = 2600, patch = {}) => ({ athleteId: '33333333-3333-4333-8333-
   rationale: 'Syntetisk kostklient.', basisAsOf: '2026-11-25', targets: { kcal, protein: 160, as_of: '2026-11-25' },
   ...fedtG(kcal), start: '2026-12-01', dagtyper: [type1, type2], ...patch })
 
-test('2362 stop 7: ingen måltid over 450 g, ingen vare over 300 g, højst 15 g olie pr. måltid', () => {
+// 4223: måltidsloftet følger kcal og måltidstype (450 g for snacks og op til ca. 2.000 kcal); hovedrettens kulhydrat må over 300 g.
+test('2362 stop 7: intet måltid over sit loft, ingen vare over 300 g, højst 15 g olie pr. måltid', () => {
   const { ugeplan } = lavUge(ind())
   assert.equal(ugeplan.days.length, 7)
   for (const day of ugeplan.days) {
     let kcal = 0, protein = 0
     for (const meal of day.meals) {
-      assert.ok(meal.portions.reduce((s, p) => s + p.grams, 0) <= 450, `${day.date} ${meal.name} over 450 g`)
+      assert.ok(meal.portions.reduce((s, p) => s + p.grams, 0) <= maaltidsLoft(meal.name, 2600), `${day.date} ${meal.name} over loftet`)
       assert.ok(meal.portions.filter(p => /olie/i.test(navn(p.foodId))).reduce((s, p) => s + p.grams, 0) <= 15, `${day.date} ${meal.name} olie over 15 g`)
       for (const p of meal.portions) {
-        assert.ok(p.grams <= 300, `${day.date} ${navn(p.foodId)} ${p.grams} g`)
+        assert.ok(p.grams <= (hovedretSpaend(navn(p.foodId))?.max ?? 300), `${day.date} ${navn(p.foodId)} ${p.grams} g`)
         assert.equal(p.grams % 5, 0)
         kcal += p.grams * byId.get(p.foodId).nutrientsPer100g.energyKcal / 100
         protein += p.grams * byId.get(p.foodId).nutrientsPer100g.proteinG / 100
