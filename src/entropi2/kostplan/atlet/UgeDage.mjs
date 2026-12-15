@@ -23,13 +23,16 @@ export const dagensMaaltider = r => r?.maaltider ?? TYPER.flatMap(t => (r?.celle
 const klokken = name => /^\s*kl\.?\s*(\d{1,2}[.:]\d{2})/i.exec(String(name ?? ''))?.[1]?.replace('.', ':') ?? null
 export const typeEtiket = meal => [klokken(meal.name), TYPER.find(t => t.id === maaltidsType(meal.name))?.navn].filter(Boolean).join(' · ')
 
+// 4239: ét måltids tal til kortet og summen. Spist som Map giver de spiste tal (rettede gram); ellers planens.
+export const maaltidsTal = (meal, spist = null) => spist instanceof Map && spist.has(meal.id) ? spist.get(meal.id) : vaerdier(meal)
+
 // Plan for dagen og, for i dag, det spiste af planens måltider. Ukendte tal er ukendte, ikke 0.
 // 4229: spist som Map (måltid -> spiste tal) tæller de rettede gram; et Set tæller planens tal som før.
 export function dagSum(r, spist = null) {
   const meals = dagensMaaltider(r)
   const sum = (list, key, tal = vaerdier) => list.reduce((n, meal) => { const v = tal(meal); return n === null || !v ? null : n + v[key] }, 0)
   const spiste = spist ? meals.filter(meal => spist.has(meal.id)) : null
-  const spistTal = spist instanceof Map ? meal => spist.get(meal.id) : vaerdier
+  const spistTal = meal => maaltidsTal(meal, spist)
   return {
     plan: { kcal: sum(meals, 'kcal'), protein: sum(meals, 'protein') },
     spist: spiste ? { kcal: sum(spiste, 'kcal', spistTal), protein: sum(spiste, 'protein', spistTal) } : null,
@@ -73,8 +76,9 @@ export function DagsRaekke({ raekker, today, valgt, onVaelg }) {
     }))
 }
 
-export function MaaltidKort({ meal, spist = false, onAabn }) {
-  const v = vaerdier(meal), navn = rettensNavn(meal)
+// 4239: tal er maaltidsTal (samme som dagens sum), så et spist måltid med rettede gram viser det spiste.
+export function MaaltidKort({ meal, spist = false, tal: v = vaerdier(meal), onAabn }) {
+  const navn = rettensNavn(meal)
   return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, åbn måltidet`,
     style: { ...knap, display: 'block', width: '100%', textAlign: 'left', padding: 12, marginTop: 8, background: '#2e2e27', overflowWrap: 'anywhere' },
     onClick: onAabn },

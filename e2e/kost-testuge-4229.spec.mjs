@@ -13,6 +13,9 @@ const MANDAG = process.env.E2E_MANDAG || '2026-12-14'
 const DAGE = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag']
 const SKAERM = process.env.E2E_SKAERM || join(ROOT, 'plan', '4229')
 mkdirSync(SKAERM, { recursive: true })
+// 4239: skærmbillede af Ugen, hvor kortene og summen viser de samme tal.
+const SKAERM_4239 = process.env.E2E_SKAERM_4239 || join(ROOT, 'plan', '4239')
+mkdirSync(SKAERM_4239, { recursive: true })
 const log = []
 const noter = (...a) => { const t = a.join(' '); log.push(t); console.log(t) }
 const s = seed(MANDAG)
@@ -102,6 +105,14 @@ try {
     const spistSum = (await ugen.locator('[data-dag-sum]').first().innerText()).replace(/\n/g, ' ')
     noter('Ugen i dag: ' + spistSum)
     tjek(/751/.test(spistSum), `${DAGE[d]}: Ugen viser 751 kcal spist i dag`)
+    // 4239: kortene for i dag viser det spiste (Morgenmad med 154 g er 239 kcal, ikke planens 478), og de spiste korts kcal er summen.
+    const kortKcal = await ugen.locator('[data-maaltid-kort]').evaluateAll(ns => ns.map(n => ({ spist: !!n.querySelector('[data-spist]'),
+      kcal: Number(n.querySelector('[data-kort-kcal]').textContent.replace(/\D/g, '')), tekst: n.innerText.replace(/\n/g, ' ') })))
+    noter('Ugen kort i dag: ' + kortKcal.map(k => k.tekst).join(' | '))
+    tjek(kortKcal.length === 3 && kortKcal.every(k => k.spist), `${DAGE[d]}: tre spiste kort i dag`)
+    tjek(kortKcal.some(k => k.kcal === 239), `${DAGE[d]}: Morgenmad-kortet viser 239 kcal for de rettede gram`)
+    tjek(kortKcal.reduce((n, k) => n + k.kcal, 0) === 751, `${DAGE[d]}: kortene summer til 751 kcal som dagens sum (fik ${kortKcal.reduce((n, k) => n + k.kcal, 0)})`)
+    if (d === 0) { await ugen.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(SKAERM_4239, 'ugen-kort-og-sum-390.png'), fullPage: false }) }
     if (d < 6) {
       await tryk1(ugen.locator('[data-uge-dag]').nth(d + 1))
       const kort = await ugen.locator('[data-maaltid-kort]').allInnerTexts()
@@ -122,6 +133,8 @@ try {
     const lagKnap = page.locator('button[aria-controls^="kost-detaljer-"]')
     if (await lagKnap.getAttribute('aria-expanded') !== 'true') await tryk1(lagKnap)
     else noter('Uge og indkøb står allerede åbent fra i går')
+    // 4233: indkøb er en knap efter behov; et tryk åbner listen.
+    if (await page.locator('[data-indkoeb-knap] button').count()) await tryk1(page.locator('[data-indkoeb-knap] button').first())
     const indkoeb = page.locator('section[aria-label="Indkøb fra kostplanen"]').first()
     await indkoeb.locator('[data-shopping-complete="true"]').waitFor({ timeout: 20000 })
     const dage = await indkoeb.locator('input[aria-label^="Indkøb "]').evaluateAll(ns => ns.map(n => n.getAttribute('aria-label').replace('Indkøb ', '') + (n.checked ? ' valgt' : '')))
@@ -145,6 +158,8 @@ try {
   const aften = plus(MANDAG, 6) + 'T19:00:00Z'
   mock.setClock(aften); await page.clock.setSystemTime(new Date(aften)); await page.reload()
   await page.getByRole('button', { name: 'Kost', exact: true }).first().click({ timeout: 20000 })
+  await page.locator('[data-indkoeb-knap] button, section[aria-label="Indkøb fra kostplanen"]').first().waitFor({ timeout: 20000 })
+  if (await page.locator('[data-indkoeb-knap] button').count()) await page.locator('[data-indkoeb-knap] button').first().click({ timeout: 15000 })
   const indkoebAften = page.locator('section[aria-label="Indkøb fra kostplanen"]').first()
   await indkoebAften.locator('[data-shopping-complete="true"]').waitFor({ timeout: 20000 })
   const naesteDage = await indkoebAften.locator('input[aria-label^="Indkøb "]').evaluateAll(ns => ns.map(n => n.getAttribute('aria-label').replace('Indkøb ', '')))
