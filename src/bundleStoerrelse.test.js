@@ -109,7 +109,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4213: samlegren u (t plus 4206 med 4205, 4211 med 4200) maaltes samlet 1131905; samletGzipJs 1073700 -> 1078005 (maalt/1,05 rundet op, graense 1131905).
 // ORDRE 4209: forslag til naeste saet i passet (naesteSaetForslag.mjs) maaltes samlet 1123287; samletGzipJs 1069300 -> 1069800 (maalt/1,05 rundet op, graense 1123290).
 // ORDRE 4214: samlegren v (u plus 4209) maaltes samlet 1132461; samletGzipJs 1078005 -> 1078535 (maalt/1,05 rundet op, graense 1132462).
-// ORDRE 4217: portionsregler (portioner.mjs, portionSpaend.mjs) i coachens Generér, fri-puljen og husstandsplanen og antal portioner i opskriften maaltes samlet 1133158 (+697 fra v); samletGzipJs 1078535 -> 1079200 (maalt/1,05 rundet op, graense 1133160). Samlegren x: graensen er w (1098040) og dashboardGzip 163460, den hoejeste af w og 4217, saa 4217 aendrer ingen graense.
+// ORDRE 4217: portionsregler (portioner.mjs, portionSpaend.mjs) i coachens Generér, fri-puljen og husstandsplanen og antal portioner i opskriften maaltes samlet 1133158 (+697 fra v); samletGzipJs 1078535 -> 1079200 (maalt/1,05 rundet op, graense 1133160). Samlegren x (w plus 4217) maaltes samlet 1153450; samletGzipJs 1098040 -> 1098600 (maalt/1,05 rundet op, graense 1153530), dashboardGzip uaendret.
 // ORDRE 4156: check-in med smertested, kropsvaegt, kvittering og send ved online maaltes samlet 1083634 (+1361 fra h); samletGzipJs haeves 1032000 -> 1033000 (graense 1084650).
 // ORDRE 4199: samlegren q plus 4156 maaltes 1106855; check-in-signal, Seneste vaegte og smertemaerket hos coachen giver 1107803 (+948); samletGzipJs haeves 1052800 -> 1055100 (maalt/1,05 rundet op).
 // ORDRE 4197: Generer naeste uge viser dage, oevelser, saet og kg og danske fejltekster (naesteUgeUdkast.js og udkastpanelet i ProgramTab.jsx); q maaltes samlet 1105425, med 4197 1106172 (+747); samletGzipJs 1052800 -> 1053500 (maalt/1,05 rundet op, graense 1106175), dashboardGzip uaendret.
@@ -126,7 +126,7 @@ const ROOT = join(import.meta.dirname, '..')
 // tallet haeves 162900 -> 163200 (maalt/1,05 rundet op).
 // ORDRE 4190: coachens push bag en kontakt (CoachPushKort, coachPushData, coachPushRegler i CoachScreen, badge i sw.js) maaltes samlet 1110950 (+5525 over q 1105425, kortet er en lazy chunk, der hentes naar folden aabnes); samletGzipJs 1052800 -> 1058100 (maalt/1,05 rundet op, graense 1111005); dashboardGzip maalt 171376 (+457 over q 170919, uden lazy chunk var det 175007), 162900 -> 163300 (graense 171465).
 // ORDRE 4218: samlegren w (v 1132461 plus 4191 familie-start og 4190 coach-push) maaltes samlet 1152941; samletGzipJs 1078535 -> 1098040 (maalt/1,05 rundet op, graense 1152942).  dashboardGzip maalt 171632; 163300 -> 163460 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1098040, dashboardGzip: 163460, athleteViewGzip: 99446 }
+const TAL = { samletGzipJs: 1098600, dashboardGzip: 163460, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
