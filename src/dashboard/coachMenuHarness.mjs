@@ -34,6 +34,8 @@ const fakes = {
   weekDates: { nextWeekStartDate: () => { throw Error('Unused synthetic dependency') } },
   coachPriority: { coachPriorityTaskContext: () => { throw Error('Unused synthetic dependency') } },
   'supabase.js': { signOutHard: () => signouts.push('signout') },
+  // Ordre 4242: menuens tal kommer fra forsidens indbakketal; i menuprøverne er det menuens eget tal.
+  'indbakkeTal.mjs': { useIndbakkeTal: fallback => fallback },
 }
 globalThis[Symbol.for('menu.harness')] = { fakes, h }
 const allowed = new Set([...Object.keys(fakes), 'Sidebar.jsx', 'MobilNav.jsx',

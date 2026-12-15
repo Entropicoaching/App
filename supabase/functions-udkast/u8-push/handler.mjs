@@ -144,11 +144,14 @@ export async function runCoachSend({ db, now, send }) {
     const ids = athletes.filter(a => a.coach_id === coach.coach_id).map(a => a.id)
     if (!ids.length) continue
     // Intet fra før den første enhed blev tilmeldt: gamle beskeder giver ikke push den dag, kontakten slås til.
-    const first = mine.map(e => String(e.created_at)).sort()[0]
-    const fra = first && first > since ? first : since
-    const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : []
-    const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : []
-    const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fra}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : []
+    // Ordre 4242: PostgREST giver created_at som "...+00:00". Tiden lægges om til ISO med Z og kodes i URL'en,
+    // ellers bliver "+" et mellemrum, og GET messages svarer 400 (sådan fik coachen aldrig et push).
+    const first = mine.map(e => Date.parse(e.created_at)).filter(Number.isFinite).sort((a, b) => a - b)[0]
+    const fra = first !== undefined && first > Date.parse(since) ? new Date(first).toISOString() : since
+    const fraQ = encodeURIComponent(fra)
+    const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fraQ}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : []
+    const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fraQ}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : []
+    const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fraQ}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : []
     const markoerer = {}
     if (checkins.length) for (const m of await db(`coach_signal_actions?select=athlete_id,acknowledged_at&coach_id=eq.${encodeURIComponent(coach.coach_id)}&detector=eq.entropi2_checkin_set&athlete_id=in.${list(checkins.map(c => c.athlete_id))}`))
       if (typeof m?.acknowledged_at === 'string') markoerer[m.athlete_id] = m.acknowledged_at

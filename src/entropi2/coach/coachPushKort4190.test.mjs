@@ -229,20 +229,28 @@ test('4190 kort: kontakten er til fra en anden enhed: denne enhed kan tilmeldes;
   await ios.done()
 })
 
-test('4190 kort: CoachPushRyd rydder kun med kontakten til, og kun når tallet falder', gate, async () => {
+test('4190 kort: CoachPushRyd følger tallet med kontakten til og rydder uden tal med kontakten fra (ordre 4242)', gate, async () => {
   const { CoachPushRyd } = await import('./coachPushVaert.mjs')
   const phone = fakePhone()
   const setupTil = { status: 'ready', valg: { ...STANDARD_VALG, aktiv: true }, enheder: [] }
   const view = await mount(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 3, env: env(phone) }))
-  // Første visning rydder (notifikationen lukkes, tallet sættes); samme eller højere tal gør intet; lavere tal rydder igen.
+  // Ordre 4242: ikonets tal følger indbakkens tal hver gang det skifter, også op; samme tal gør intet; 0 rydder.
+  assert.deepEqual(phone.log, ['close', ['badge', 3]])
+  await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 3, env: env(phone) }))
   assert.deepEqual(phone.log, ['close', ['badge', 3]])
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 5, env: env(phone) }))
-  assert.deepEqual(phone.log, ['close', ['badge', 3]])
+  assert.deepEqual(phone.log, ['close', ['badge', 3], 'close', ['badge', 5]])
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 0, env: env(phone) }))
-  assert.deepEqual(phone.log, ['close', ['badge', 3], 'close', 'badge-ryd'])
+  assert.deepEqual(phone.log, ['close', ['badge', 3], 'close', ['badge', 5], 'close', 'badge-ryd'])
+  // Tal der ikke er læst endnu (null) gør intet.
+  await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: null, env: env(phone) }))
+  assert.equal(phone.log.length, 6)
   await view.done()
+  // Kontakten fra: gamle coach-notifikationer lukkes og ikonets tal ryddes én gang; der sættes aldrig et tal.
   const fra = fakePhone()
-  const off = await mount(React.createElement(CoachPushRyd, { setup: { status: 'ready', valg: STANDARD_VALG, enheder: [] }, aabne: 0, env: env(fra) }))
-  assert.deepEqual(fra.log, [])
+  const off = await mount(React.createElement(CoachPushRyd, { setup: { status: 'ready', valg: STANDARD_VALG, enheder: [] }, aabne: 4, env: env(fra) }))
+  assert.deepEqual(fra.log, ['close', 'badge-ryd'])
+  await off.render(React.createElement(CoachPushRyd, { setup: { status: 'ready', valg: STANDARD_VALG, enheder: [] }, aabne: 2, env: env(fra) }))
+  assert.deepEqual(fra.log, ['close', 'badge-ryd'])
   await off.done()
 })

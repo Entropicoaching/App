@@ -6,6 +6,7 @@ import { CoachMenuMore, CoachTemaValg } from './coachMenuMore.mjs'
 import { s, initials } from '../dashboardShared.js'
 import { holidayInfo, ferieBadgeLabel } from './coachKonstanter.js'
 import { signOutHard } from '../supabase.js'
+import { useIndbakkeTal } from '../entropi2/coach/indbakkeTal.mjs'
 
 // Ordre 2508: samme navnefilter som Dine atleter paa forsiden (AthleteOverview.mjs): trim og ingen forskel paa store og smaa bogstaver.
 // Staar her og ikke som import, fordi coachRyd-harnesserne kun godkender navngivne moduler.
@@ -26,13 +27,15 @@ function sidebarNavn(ath, athletes) {
 }
 
 export default function Sidebar({ coachRyd = false, programOverblik = false,
-  athletes, athleteWeekSummary, coachPriorityCount, exportBackup, exportingBackup, exportingTraening,
+  athletes, athleteWeekSummary, coachPriorityCount: givetTal, exportBackup, exportingBackup, exportingTraening,
   exportTraeningsdata, goToMyProfile, hiddenAthleteIds, isMobile, lastBackup, onPreviewAthlete,
   openProfile, openVideoCoachV3, pickingMine, previewPickerOpen, selectedAthlete, setMyAthleteId, onSelectOwnAthlete,
   setPickingMine, setPreviewPickerOpen, setSelectedAthlete, setSidebarMoreOpen, setSidebarOpen, setView,
   sidebarMoreOpen, sidebarOpen, todayData, unreadCounts, view,
 }) {
   const [soeg, setSoeg] = useState('')
+  // Ordre 4242: samme tal som indbakkens "N opgaver i alt", når forsiden har regnet det.
+  const coachPriorityCount = useIndbakkeTal(givetTal)
   const synlige = athletes.filter(a => !hiddenAthleteIds.has(a.id))
   const visSoeg = !isMobile && synlige.length >= SIDEBAR_SOEG_FRA
   const matcher = navnMatcher(visSoeg ? soeg : '')

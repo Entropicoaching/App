@@ -53,6 +53,8 @@ export async function app(legacy = false) {
     react: { createElement: h, Fragment, useState: initial => [typeof initial === 'function' ? initial() : initial, stub], useMemo: fn => fn(), useEffect: stub, useRef: value => ({ current: value }) },
     'dashboardShared.js': shared,
     'supabase.js': { signOutHard: () => { throw Error('Signout forbidden') }, supabase: new Proxy({}, { get() { throw Error('Backend access forbidden') } }) },
+    // Ordre 4242: menuens tal fra forsidens indbakke; her er det menuens eget tal.
+    'indbakkeTal.mjs': { useIndbakkeTal: fallback => fallback },
     'coachFremgang.js': { styrkeLinje: shared.styrkeLinje, styrkeSmerteRegel: shared.styrkeSmerteRegel },
     
     'coachKonstanter.js': { statusLabels: { active: 'Aktiv' }, holidayInfo: () => null, ferieBadgeLabel: () => '' },

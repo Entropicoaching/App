@@ -33,18 +33,23 @@ export function coachPushTilstand(setup) {
 
 // Fjern og Læst fjerner også push-tælleren: når antallet af åbne opgaver falder, lukkes coachens notifikation,
 // og appens ikon-tal følger med. Kun når kontakten er til; ellers gøres intet (ingen tal på ikonet uden push).
+// Ordre 4242: ikonets tal følger indbakkens tal hver gang det skifter (også op), så det aldrig står højere end det, coachen
+// kan se og fjerne. Er kontakten fra, lukkes gamle coach-notifikationer og ikonets tal ryddes én gang; der sættes intet tal.
 export function CoachPushRyd({ setup, aabne, env: given }) {
   const env = useRef(null)
   env.current ??= given ?? browserEnv()
-  const paa = coachPushTilstand(setup) === 'on'
+  const tilstand = coachPushTilstand(setup)
+  const paa = tilstand === 'on'
+  const klar = tilstand === 'on' || tilstand === 'off'
   const sidst = useRef(null)
   useEffect(() => {
-    if (!paa || !Number.isInteger(aabne)) return undefined
-    if (sidst.current !== null && aabne >= sidst.current) { sidst.current = aabne; return undefined }
-    sidst.current = aabne
+    if (!klar || !Number.isInteger(aabne)) return undefined
+    const tal = paa ? aabne : 0
+    if (sidst.current === tal) return undefined
+    sidst.current = tal
     let active = true
-    registrationOf(env.current).then(registration => { if (active) return rydCoachPush({ registration, navigator: env.current.navigator, aabne }) }, () => {})
+    registrationOf(env.current).then(registration => { if (active) return rydCoachPush({ registration, navigator: env.current.navigator, aabne: tal }) }, () => {})
     return () => { active = false }
-  }, [paa, aabne])
+  }, [klar, paa, aabne])
   return null
 }

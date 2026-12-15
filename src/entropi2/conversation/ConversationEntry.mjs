@@ -10,6 +10,7 @@ import CoachUgevideo from '../../ugevideo/CoachUgevideo.mjs'
 import { rulSvarfeltNaarKlar, bedOmSvarfeltRul } from './svarfeltRul.mjs'
 import { laesSkjulTraening } from './kostKlientLaesning.mjs'
 import { medFuldTekstLaesning } from './atletLaestFuldTekst.mjs'
+import { lukSvarNotifikationerIBrowseren } from './lukSvarNotifikationer.mjs'
 
 // All names below are existing App/AthleteView/Dashboard capabilities.
 // getEntry must read current render state, not capture a previous athlete/session.
@@ -85,6 +86,11 @@ export default function ConversationEntry({ enabled = false, role, getEntry, con
     return () => { current = false }
   }, [enabled, role, kostPakke, athleteId, ownerId])
   useEffect(() => { controllerRef?.current?.setSkjulTraening?.(skjulRef.current) }, [skjul, athleteId, controllerRef])
+  // Ordre 4242: atletens Beskeder er åben; viste "Coachen har svaret"-notifikationer på telefonen lukkes.
+  useEffect(() => {
+    if (enabled !== true || role !== 'athlete' || !validId(athleteId)) return
+    lukSvarNotifikationerIBrowseren().catch(() => {})
+  }, [enabled, role, athleteId])
   // Ordre 2019: åbnet fra forsidens besked-række står svarfeltet klar, uden fokus.
   // Ordre 2890: atletens Beskeder åbner som en chat, ved nyeste besked med skrivefeltet i synet (fri af bundmenuen).
   useEffect(() => {

@@ -56,6 +56,8 @@ export async function app(legacy = false, previous = false, r2Before = false) {
     'VideoReviewTemplates.mjs': { default: stub, DEFAULT_VIDEO_REVIEW_TEMPLATES: false },
     'dashboardShared.js': shared,
     'supabase.js': { signOutHard: () => { throw Error('Signout forbidden') }, supabase: new Proxy({}, { get() { throw Error('Backend access forbidden') } }) },
+    // Ordre 4242: menuens tal fra forsidens indbakke; her er det menuens eget tal.
+    'indbakkeTal.mjs': { useIndbakkeTal: fallback => fallback },
     'coachFremgang.js': { styrkeLinje: shared.styrkeLinje, styrkeSmerteRegel: shared.styrkeSmerteRegel },
     'hubSektioner.js': { HUB_SECTIONS: ['program','log','beskeder','kost','analyse'].map(key => ({key,label:key,desc:key})) },
     'coachKonstanter.js': { statusLabels: { active: 'Aktiv' }, holidayInfo: () => null, ferieBadgeLabel: () => '' },

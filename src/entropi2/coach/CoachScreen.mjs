@@ -41,6 +41,7 @@ import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedI
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
+import { IndbakkeTalUdgiver } from './indbakkeTal.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
@@ -409,6 +410,9 @@ export function CoachView(input = {}) {
   // Ordre 4190: det, der er åbent for coachen lige nu; falder tallet (Fjern, Læst), ryddes push-tælleren på telefonen.
   const pushKort = props.coachPush && typeof props.coachPush === 'object' && props.notesClient ? props.coachPush : null
   const aabne = inbox ? rows.length + checkinAlene.length : idagAlle.length + checkinIdag.length
+  // Ordre 4242: menuens og ikonets tal er indbakkens åbne opgaver ("N opgaver i alt"), på begge faner og kun når data er læst.
+  const indbakkeTal = (inbox ? rows : udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean)).length
+  const talKlar = !ubesvaretData.isLoading && ubesvaretData.messages.usable === true && ubesvaretData.videos.usable === true
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
   const fold = { marginBlock: 16, borderTop: '1px solid #414139', paddingTop: 8 }
   const foldSummary = { cursor: 'pointer', minHeight: 48, display: 'flex', alignItems: 'center', minWidth: 0, overflowWrap: 'anywhere' }
@@ -599,7 +603,8 @@ export function CoachView(input = {}) {
             h(CoachSessionNotes, { source: props, context: model })),
         ])]),
     // Ordre 4190: Indstillinger er en lukket fold nederst på forsiden med push-kontakten (fra som standard).
-    pushKort && h(CoachPushRyd, { setup: pushKort.setup, aabne }),
+    h(IndbakkeTalUdgiver, { tal: indbakkeTal, klar: talKlar }),
+    pushKort && h(CoachPushRyd, { setup: pushKort.setup, aabne: talKlar ? indbakkeTal : null }),
     !inbox && pushKort && h(IndstillingerFold, { client: props.notesClient, coachId: props.readContext?.coachId, setup: pushKort.setup, onSetup: pushKort.setSetup,
       styles: { fold, foldSummary, foldHeading }, arrow }))
 }

@@ -575,7 +575,8 @@ function nytTilCoach({ valg, beskeder = [], videoer = [], checkins = [], markoer
 	const v = valgFraRaekke(valg);
 	const ids = atletIds instanceof Set ? atletIds : new Set(Array.isArray(atletIds) ? atletIds : []);
 	const egen = (row) => row && typeof row.athlete_id === "string" && ids.has(row.athlete_id);
-	const efter = (row, felt) => typeof row[felt] === "string" && (!fra || row[felt] >= fra);
+	const fraMs = fra ? Date.parse(fra) : NaN;
+	const efter = (row, felt) => typeof row[felt] === "string" && (!fra || (Number.isFinite(fraMs) && Number.isFinite(Date.parse(row[felt])) ? Date.parse(row[felt]) >= fraMs : row[felt] >= fra));
 	const out = {
 		beskeder: [],
 		videoer: [],
@@ -796,11 +797,12 @@ async function runCoachSend({ db, now, send }) {
 		const mine = enheder.filter((e) => e.coach_id === coach.coach_id);
 		const ids = athletes.filter((a) => a.coach_id === coach.coach_id).map((a) => a.id);
 		if (!ids.length) continue;
-		const first = mine.map((e) => String(e.created_at)).sort()[0];
-		const fra = first && first > since ? first : since;
-		const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : [];
-		const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : [];
-		const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fra}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : [];
+		const first = mine.map((e) => Date.parse(e.created_at)).filter(Number.isFinite).sort((a, b) => a - b)[0];
+		const fra = first !== void 0 && first > Date.parse(since) ? new Date(first).toISOString() : since;
+		const fraQ = encodeURIComponent(fra);
+		const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fraQ}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : [];
+		const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fraQ}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : [];
+		const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fraQ}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : [];
 		const markoerer = {};
 		if (checkins.length) {
 			for (const m of await db(`coach_signal_actions?select=athlete_id,acknowledged_at&coach_id=eq.${encodeURIComponent(coach.coach_id)}&detector=eq.entropi2_checkin_set&athlete_id=in.${list(checkins.map((c) => c.athlete_id))}`)) if (typeof m?.acknowledged_at === "string") markoerer[m.athlete_id] = m.acknowledged_at;

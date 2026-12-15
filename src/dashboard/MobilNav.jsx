@@ -4,6 +4,7 @@ import { CoachMenuMore, CoachTemaValg } from './coachMenuMore.mjs'
 // Samme navne som props som i Dashboard; linjerne står i et fragment (ingen DOM-ændring).
 import { s } from '../dashboardShared.js'
 import { signOutHard } from '../supabase.js'
+import { useIndbakkeTal } from '../entropi2/coach/indbakkeTal.mjs'
 
 function CleanMobilNav({ coachRyd = false, programOverblik = false,
   athletes, coachPriorityCount, exportBackup, exportingBackup, exportingTraening, exportTraeningsdata,
@@ -265,5 +266,7 @@ function LegacyMobilNav({ coachRyd = false, programOverblik = false,
 }
 
 export default function MobilNav(props) {
-  return props.coachRyd === true ? <CleanMobilNav {...props} /> : <LegacyMobilNav {...props} />
+  // Ordre 4242: tallet på Coach Briefing er indbakkens åbne opgaver, når forsiden har regnet dem (efter Fjern og Læst).
+  const coachPriorityCount = useIndbakkeTal(props.coachPriorityCount)
+  return props.coachRyd === true ? <CleanMobilNav {...props} coachPriorityCount={coachPriorityCount} /> : <LegacyMobilNav {...props} coachPriorityCount={coachPriorityCount} />
 }

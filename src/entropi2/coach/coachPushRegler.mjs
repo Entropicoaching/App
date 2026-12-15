@@ -54,7 +54,9 @@ export function nytTilCoach({ valg, beskeder = [], videoer = [], checkins = [], 
   const v = valgFraRaekke(valg)
   const ids = atletIds instanceof Set ? atletIds : new Set(Array.isArray(atletIds) ? atletIds : [])
   const egen = row => row && typeof row.athlete_id === 'string' && ids.has(row.athlete_id)
-  const efter = (row, felt) => typeof row[felt] === 'string' && (!fra || row[felt] >= fra)
+  // Ordre 4242: tider sammenlignes som tidspunkter, ikke tekst ("...+00:00" fra PostgREST mod "...Z").
+  const fraMs = fra ? Date.parse(fra) : NaN
+  const efter = (row, felt) => typeof row[felt] === 'string' && (!fra || (Number.isFinite(fraMs) && Number.isFinite(Date.parse(row[felt])) ? Date.parse(row[felt]) >= fraMs : row[felt] >= fra))
   const out = { beskeder: [], videoer: [], checkins: [] }
   if (v.besked) out.beskeder = beskeder.filter(r => egen(r) && r.id != null && efter(r, 'created_at'))
   if (v.video) out.videoer = videoer.filter(r => egen(r) && r.id != null && efter(r, 'created_at'))
