@@ -3,9 +3,8 @@ import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverb
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
-import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider } from './UgeDage.mjs'
-import { blokeredeIds } from './MaaltidHandling.mjs'
-
+import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
+
 const h = React.createElement
 const { useEffect, useRef, useState } = React
 
@@ -91,7 +90,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   return ramme(
     h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
-    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id),
+    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
     // 4217 (Marc 15. dec.: ja til at fjerne den tomme boks): "Ugen pr. måltid" er væk fra atletens Ugen; dagknapperne viser det samme.
