@@ -18,6 +18,13 @@ export async function faellesFindes(client, tabel = FAELLES_TABEL) {
   } catch { return 'fejl' }
 }
 export const familieFindes = client => faellesFindes(client, FAMILIE_TABEL)
+// Ordre 4232: er jeg i en husstand (accepteret)? Så står Fælles øverst under Kost. Fejl eller ingen tabel giver false.
+export async function iHusstand(client, athleteId) {
+  try {
+    const svar = await client.from(FAELLES_TABEL).select('husstand_id').eq('athlete_id', athleteId).eq('status', 'accepteret').limit(1)
+    return !svar?.error && Array.isArray(svar?.data) && svar.data.some(r => r.husstand_id)
+  } catch { return false }
+}
 
 const liste = svar => {
   if (svar?.error || !Array.isArray(svar?.data)) throw Error('Fællesskabet kunne ikke læses.')

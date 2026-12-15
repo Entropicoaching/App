@@ -138,6 +138,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
 // ORDRE 4234: flettet med 4228 (fremgang) og Alle saet klaret (alleSaetKlaret.mjs i passets chunk, ProgramTab) samt godkend fast nederst; maalt samlet 1159651; samletGzipJs 1100500 -> 1104500 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4231: krydset i enkel visning foelger loggen (glem i lavPasLavet, EnkelUge); maalt foer 1159651, efter 1159830 (+179); samletGzipJs 1104500 -> 1104600 (maalt/1,05 rundet op, graense 1159830), dashboardGzip uaendret.
+// FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
+// ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
+// FLETNING 4240p: samlegren ac tager den hoejeste graense pr. tal fra ab, 4234, 4231 og 4232.
 const TAL = { samletGzipJs: 1105800, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
