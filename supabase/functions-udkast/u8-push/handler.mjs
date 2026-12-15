@@ -3,13 +3,14 @@
 //   {action:'public-key'}  appen henter den offentlige VAPID-nøgle. Uden nøgle: null (appen er som U7).
 //   {action:'send'}        kaldes hvert 5. minut af Supabase Cron med headeren x-u8-cron.
 //                          Sender dagens påmindelse på atletens tidspunkt og besked om nye coachsvar.
-// Hemmeligheder (kun i Supabase, aldrig i repoet): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
-// VAPID_SUBJECT og U8_CRON_SECRET. SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY giver Supabase selv.
+// Nøglerne (aldrig i repoet): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT og U8_CRON_SECRET fra miljøet, hvis de
+// findes; ellers laver funktionen dem selv ved første public-key-kald og gemmer dem i Supabase Vault (ordre 4219, noegler.mjs).
+// SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY giver Supabase selv.
 // Uden pakke D svarer databasen fejl, og der sendes intet.
 // Ordre 4190: samme kørsel sender også coachens samlede push (runCoachSend), kun når coach_push_v1.aktiv er true.
 import { u8Enabled } from '../../../src/entropi2/u8/flag.mjs'
-import { validPublicKey } from '../../../src/entropi2/u8/pushModel.mjs'
 import { importVapid, sendPush } from './webPush.mjs'
+import { noeglerKilde } from './noegler.mjs'
 import { copenhagen, reminderDue, newestPerEndpoint, reminderMessage, mealDaysOf, replyMessage } from './plan.mjs'
 import { addCalendarDays } from '../../../src/calendarDate.js'
 import { COACH_PUSH_TABEL, COACH_ENHEDER_TABEL, COACH_LOG_TABEL, coachPushBesked, iStilleTimer, logRaekker, nytTilCoach, valgFraRaekke } from '../../../src/entropi2/coach/coachPushRegler.mjs'
@@ -192,19 +193,18 @@ export async function runAll({ db, now, send }) {
 }
 
 export function createHandler({ env, fetch: http = fetch, now = () => new Date(), crypto = globalThis.crypto, sendEnabled = u8Enabled('send') }) {
+  const noegler = noeglerKilde({ env, fetch: http, crypto })
   return async request => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
     if (request.method !== 'POST') return json({ error: 'Kun POST' }, 405)
     const body = await request.json().catch(() => ({}))
-    const publicKey = env('VAPID_PUBLIC_KEY'), privateKey = env('VAPID_PRIVATE_KEY')
-    const keysReady = validPublicKey(publicKey) && typeof privateKey === 'string' && privateKey.length > 0
-    if (body?.action === 'public-key') return json({ publicKey: keysReady && sendEnabled ? publicKey : null })
+    // Ordre 4219: appens kald laver nøglerne i Vault, hvis de mangler; cron-kaldet læser dem kun.
+    if (body?.action === 'public-key') return json({ publicKey: sendEnabled ? (await noegler({ opret: true }))?.publicKey ?? null : null })
     if (body?.action !== 'send') return json({ error: 'Ukendt handling' }, 400)
-    if (!sameSecret(request.headers.get('x-u8-cron'), env('U8_CRON_SECRET'))) return json({ error: 'Ikke tilladt' }, 401)
+    const n = await noegler()
+    if (!sameSecret(request.headers.get('x-u8-cron'), n?.cronSecret)) return json({ error: 'Ikke tilladt' }, 401)
     if (!sendEnabled) return json({ off: true })
-    if (!keysReady) return json({ missing: 'nøgle' })
-    const subject = env('VAPID_SUBJECT')
-    if (typeof subject !== 'string' || !/^(mailto:|https:\/\/)/.test(subject)) return json({ missing: 'VAPID_SUBJECT' })
+    const { publicKey, privateKey, subject } = n
     try {
       const vapid = await importVapid({ publicKey, privateKey, crypto })
       const at = now()

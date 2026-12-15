@@ -8,11 +8,6 @@ function u8Enabled(part, value) {
 	if (value === void 0) return defaults()[part] === true;
 	return value === true;
 }
-Array.from({ length: 65 }, (_, i) => {
-	const minutes = 360 + i * 15;
-	return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
-var validPublicKey = (value) => typeof value === "string" && /^B[A-Za-z0-9_-]{86}$/.test(value);
 //#endregion
 //#region supabase/functions-udkast/u8-push/webPush.mjs
 var enc = new TextEncoder();
@@ -140,6 +135,93 @@ async function sendPush({ subscription, payload, vapid, subject, fetch: http = f
 	return {
 		status: response.status,
 		gone: response.status === 404 || response.status === 410
+	};
+}
+Array.from({ length: 65 }, (_, i) => {
+	const minutes = 360 + i * 15;
+	return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
+var validPublicKey = (value) => typeof value === "string" && /^B[A-Za-z0-9_-]{86}$/.test(value);
+//#endregion
+//#region supabase/functions-udkast/u8-push/noegler.mjs
+var STANDARD_SUBJECT = "https://app.entropicoaching.dk";
+var PRIVAT = /^[A-Za-z0-9_-]{43}$/;
+var HEMMELIG = /^[A-Za-z0-9_-]{43,}$/;
+async function lavNoegler({ crypto = globalThis.crypto, url }) {
+	const par = await crypto.subtle.generateKey({
+		name: "ECDSA",
+		namedCurve: "P-256"
+	}, true, ["sign", "verify"]);
+	const jwk = await crypto.subtle.exportKey("jwk", par.privateKey);
+	const del = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text.length % 4) % 4)), (c) => c.charCodeAt(0));
+	const offentlig = /* @__PURE__ */ new Uint8Array(65);
+	offentlig[0] = 4;
+	offentlig.set(del(jwk.x), 1);
+	offentlig.set(del(jwk.y), 33);
+	return {
+		publicKey: b64urlEncode(offentlig),
+		privateKey: jwk.d,
+		cronSecret: b64urlEncode(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(32))),
+		url
+	};
+}
+function gyldige(n) {
+	return !!n && validPublicKey(n.publicKey) && typeof n.privateKey === "string" && PRIVAT.test(n.privateKey) && typeof n.cronSecret === "string" && HEMMELIG.test(n.cronSecret);
+}
+function fraMiljoe(env) {
+	const n = {
+		publicKey: env("VAPID_PUBLIC_KEY"),
+		privateKey: env("VAPID_PRIVATE_KEY"),
+		cronSecret: env("U8_CRON_SECRET")
+	};
+	return validPublicKey(n.publicKey) && typeof n.privateKey === "string" && n.privateKey.length > 0 && typeof n.cronSecret === "string" && n.cronSecret.length > 0 ? n : null;
+}
+function noeglerKilde({ env, fetch: http = fetch, crypto = globalThis.crypto }) {
+	let husket = null;
+	const subject = () => {
+		const s = env("VAPID_SUBJECT");
+		return typeof s === "string" && /^(mailto:|https:\/\/)/.test(s) ? s : STANDARD_SUBJECT;
+	};
+	async function rpc(base, key, nye) {
+		const svar = await http(`${base}/rest/v1/rpc/u8_push_noegler`, {
+			method: "POST",
+			body: JSON.stringify({ p_nye: nye }),
+			headers: {
+				apikey: key,
+				Authorization: `Bearer ${key}`,
+				"Content-Type": "application/json"
+			}
+		});
+		if (!svar.ok) return null;
+		const n = JSON.parse(await svar.text() || "null");
+		return gyldige(n) ? {
+			publicKey: n.publicKey,
+			privateKey: n.privateKey,
+			cronSecret: n.cronSecret
+		} : null;
+	}
+	return async ({ opret = false } = {}) => {
+		if (husket) return husket;
+		const miljoe = fraMiljoe(env);
+		if (miljoe) return husket = {
+			...miljoe,
+			subject: subject()
+		};
+		const base = env("SUPABASE_URL"), key = env("SUPABASE_SERVICE_ROLE_KEY");
+		if (typeof base !== "string" || !/^https:\/\//.test(base) || typeof key !== "string" || !key) return null;
+		try {
+			let n = await rpc(base, key, null);
+			if (!n && opret) n = await rpc(base, key, await lavNoegler({
+				crypto,
+				url: `${base.replace(/\/+$/, "")}/functions/v1/u8-push`
+			}));
+			return n ? husket = {
+				...n,
+				subject: subject()
+			} : null;
+		} catch {
+			return null;
+		}
 	};
 }
 //#endregion
@@ -793,6 +875,11 @@ async function runAll({ db, now, send }) {
 	return result;
 }
 function createHandler({ env, fetch: http = fetch, now = () => /* @__PURE__ */ new Date(), crypto = globalThis.crypto, sendEnabled = u8Enabled("send") }) {
+	const noegler = noeglerKilde({
+		env,
+		fetch: http,
+		crypto
+	});
 	return async (request) => {
 		if (request.method === "OPTIONS") return new Response(null, {
 			status: 204,
@@ -800,15 +887,12 @@ function createHandler({ env, fetch: http = fetch, now = () => /* @__PURE__ */ n
 		});
 		if (request.method !== "POST") return json({ error: "Kun POST" }, 405);
 		const body = await request.json().catch(() => ({}));
-		const publicKey = env("VAPID_PUBLIC_KEY"), privateKey = env("VAPID_PRIVATE_KEY");
-		const keysReady = validPublicKey(publicKey) && typeof privateKey === "string" && privateKey.length > 0;
-		if (body?.action === "public-key") return json({ publicKey: keysReady && sendEnabled ? publicKey : null });
+		if (body?.action === "public-key") return json({ publicKey: sendEnabled ? (await noegler({ opret: true }))?.publicKey ?? null : null });
 		if (body?.action !== "send") return json({ error: "Ukendt handling" }, 400);
-		if (!sameSecret(request.headers.get("x-u8-cron"), env("U8_CRON_SECRET"))) return json({ error: "Ikke tilladt" }, 401);
+		const n = await noegler();
+		if (!sameSecret(request.headers.get("x-u8-cron"), n?.cronSecret)) return json({ error: "Ikke tilladt" }, 401);
 		if (!sendEnabled) return json({ off: true });
-		if (!keysReady) return json({ missing: "nøgle" });
-		const subject = env("VAPID_SUBJECT");
-		if (typeof subject !== "string" || !/^(mailto:|https:\/\/)/.test(subject)) return json({ missing: "VAPID_SUBJECT" });
+		const { publicKey, privateKey, subject } = n;
 		try {
 			const vapid = await importVapid({
 				publicKey,

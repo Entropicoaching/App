@@ -173,7 +173,8 @@ test('U8 3/4: offentlig nøgle kun med nøgler og tændt afsendelse; send kræve
   const w = world()
   const on = createHandler({ env: env(), fetch: w.fetch, now: () => AT, sendEnabled: true })
   assert.deepEqual(await (await call(on, { action: 'public-key' })).json(), { publicKey: secrets.VAPID_PUBLIC_KEY })
-  const noKeys = createHandler({ env: env({ VAPID_PUBLIC_KEY: undefined, VAPID_PRIVATE_KEY: undefined }), fetch: w.fetch, sendEnabled: true })
+  // Ordre 4219: uden miljønøgler spørger funktionen Vault (her findes RPC'en ikke); det sker i sin egen verden.
+  const noKeys = createHandler({ env: env({ VAPID_PUBLIC_KEY: undefined, VAPID_PRIVATE_KEY: undefined }), fetch: world().fetch, sendEnabled: true })
   assert.deepEqual(await (await call(noKeys, { action: 'public-key' })).json(), { publicKey: null })
   const off = createHandler({ env: env(), fetch: w.fetch, sendEnabled: false })
   assert.deepEqual(await (await call(off, { action: 'public-key' })).json(), { publicKey: null })
