@@ -35,6 +35,7 @@ import { calendarDay } from '../../calendarDate.js'
 import { createSessionRating } from './afslut/sessionRatingDom.mjs'
 import { hovedloeftUger, topSetAendring } from './fremgang/topSetFremgang.mjs'
 import { createFremgangFold } from './fremgang/fremgangDom.mjs'
+import { alleSaetForOevelse, lavAlleSaetKlaret } from './alleSaet/alleSaetKlaret.mjs'
 
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
 const given = v => v != null && String(v).trim() !== ''
@@ -51,8 +52,31 @@ const messages = { saving: 'Gemmer sættet. Vent på svar.', waiting: 'Afventer 
 // Ordre 1881: vises over forslaget, når coachens opvarmning ikke kunne hentes.
 const COACH_WARMUP_FAILED = 'Coachens opvarmning kunne ikke hentes. Her er et forslag.'
 
-export function mountSession(root, latest, { clock = globalThis } = {}) {
+export function mountSession(root, latest, { clock = globalThis, timers = typeof clock.setTimeout === 'function' ? clock : globalThis } = {}) {
   const doc = root.ownerDocument
+  // Ordre 4234: "Alle sæt klaret" gemmer øvelsens manglende sæt efter 10 sekunder med samme skriver som godkend
+  // (sessionOnly, telefonens kø uden net). Et sæt, der har fået en række i mellemtiden, skrives ikke igen.
+  // Står passet på sættet, går det gennem godkend (controller.approve), så passet følger det som et godkendt sæt,
+  // også i telefonens kø; ellers (passet lukket eller afsluttet) gennem samme skriver direkte.
+  const findes = saet => (latest().exerciseLogs || []).some(l => l && l.exercise_id === saet.exerciseId && l.set_number === saet.setNumber)
+  const alle = lavAlleSaetKlaret({ timers, onChange: () => { if (!dead) render() }, findes,
+    async gem(saet) {
+      const s = dead ? null : controller.state(), key = `${saet.exerciseId}_${saet.setNumber}`
+      if (s?.open && !s.summary && s.key === key && ['idle', 'error'].includes(s.phase)) {
+        if (await controller.approve(key, { ...saet.input, weight: saet.input.weight === '' ? '0' : saet.input.weight }, s.selection.stamp)) return true
+        // Et sæt i telefonens kø svarer ikke "gemt"; værten tegner rækken og køen ind lidt efter (React), så vent kort på den.
+        for (let i = 0; i < 20; i++) {
+          if (findes(saet) || (latest().pendingSyncKeys || []).includes(key)) return true
+          await new Promise(r => globalThis.setTimeout(r, 100))
+        }
+        return false
+      }
+      return latest().onLogSet(saet.ex, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe, saet.input,
+        { preserveMissingRpe: saet.plannedRpe == null, sessionOnly: true })
+    } })
+  // Et ventende tryk gemmes straks, når siden skjules eller lukkes; det må aldrig gå tabt.
+  const flushAlle = () => { void alle.flush() }
+  doc.defaultView?.addEventListener?.('pagehide', flushAlle)
   const rest = createRestTimer(doc, clock)
   let cleanBlocks = [], plateBar = 20
   const clearBlocks = () => { cleanBlocks.forEach(fn => fn()); cleanBlocks = [] }
@@ -208,10 +232,12 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         open: !stepChanged && detailsOpen.includes(detail), aboutOpen: !stepChanged && detailsOpen.includes(`${detail}-about`) }))
     }
     // Ordre 4162: coachens opvarmningsøvelser står samlet øverst; passet åbner på første arbejdssæt.
-    if (!summary && s.session.opvarmning?.length) body.append(createWarmupBlock(doc, { session: s.session, storage: p.storage,
-      readOnly: p.readOnly === true, onChange: () => { if (active()) render() } }))
     const first = nextSetInSession(s.session, [])
     const dailyWarmup = !summary && s.next?.setNumber === 1 && s.next.exercise.id === first?.exercise.id
+    // Ordre 4234: øverst kun før første arbejdssæt; derefter er opvarmningen klaret og står nederst i passet.
+    const warmupBlock = !summary && s.session.opvarmning?.length ? createWarmupBlock(doc, { session: s.session, storage: p.storage,
+      readOnly: p.readOnly === true, onChange: () => { if (active()) render() } }) : null
+    if (warmupBlock && dailyWarmup) body.append(warmupBlock)
     if (dailyWarmup) {
       const warm = el('details', null, { class: 'card', 'data-detail': 'warmup' })
       const mobility = mobilityPlan({ enabled: true, session: s.session })
@@ -234,8 +260,9 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         else body.querySelector('[data-heading]')?.focus()
       } }))
     // Ordre 4228: top set og e1RM pr. hovedløft over uger, ét tryk fra passet.
-    if (typeof p.readHovedloeftFremgang === 'function' && p.athleteId)
-      body.append(createFremgangFold(doc, { state: fremgangFor(p), onOpen: () => { if (!dead) loadFremgang(p) } }))
+    // Ordre 4234: folden står under registreringen, så det aktuelle sæt og godkend står øverst.
+    const fremgangFold = typeof p.readHovedloeftFremgang === 'function' && p.athleteId
+      ? createFremgangFold(doc, { state: fremgangFor(p), onOpen: () => { if (!dead) loadFremgang(p) } }) : null
     // Ordre 4228: efter et loget top set i et hovedløft står ændringen mod sidste gang i én linje.
     const aendring = !p.exerciseLogsError && !p.exerciseLogsLoading
       ? topSetAendring({ logs: s.logs, exercises: s.session.exercises, history: p.lastSetsByName, now: clock.Date.now() }) : null
@@ -255,6 +282,19 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         }
       }
       body.append(status)
+    }
+    // Ordre 4234: hvad "Alle sæt klaret" logger (eller loggede), med Fortryd i de 10 sekunder.
+    const alleBesked = () => {
+      const id = alle.senesteId(), b = id == null ? null : alle.besked(id)
+      if (!b) return null
+      const box = el('section', null, { class: 'card alle-saet-besked', 'aria-label': 'Alle sæt klaret' })
+      box.append(el('p', b.tekst, { role: 'status', 'data-alle-saet-besked': id }))
+      if (b.status === 'venter') {
+        const undo = el('button', 'Fortryd', { type: 'button', class: 'step', 'data-alle-saet-fortryd': id })
+        undo.addEventListener('click', () => { if (!dead) alle.fortryd(id) })
+        box.append(undo)
+      }
+      return box
     }
     const receipt = sessionRecordReceipt(p, s)
     if (receipt) body.append(el('p', receipt.text, { role: 'status', 'data-rekord-fejring': receipt.key, class: 'record-receipt' }))
@@ -298,6 +338,8 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       const comparison = sessionComparisonContent((...args) => historyElement(doc, ...args), comparisons)
       if (comparison) card.append(comparison)
       body.append(card)
+      const besked = alleBesked()
+      if (besked) body.append(besked)
       // Ordre 2980: er sidste sæt godkendt eller sprunget over, slutter passet med én vurdering (1 til 5).
       const rateOf = typeof p.rateSession === 'function' && !s.next && p.readOnly !== true && s.session.id != null
         ? ratingFor(p, s) : null
@@ -333,6 +375,19 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
       // Ordre 4155: mærket står under "Sæt N af M", så længe der er sæt i telefonens kø.
       const waiting = Math.max(s.waitingForNet || 0, s.phase === 'queued' ? 1 : 0)
       if (waiting) body.append(el('p', netWaitText(waiting), { class: 'hint', role: 'status', 'data-venter-paa-net': '' }))
+      // Ordre 4234: "Alle sæt klaret" logger resten af øvelsen med planens tal; beskeden viser, hvad der logges.
+      const mangler = p.readOnly === true || typeof p.onLogSet !== 'function' ? []
+        : alleSaetForOevelse(ex, p.exerciseLogs, p.parsePlannedRpe)
+      const alleStatus = alle.status(ex.id)
+      if (mangler.length && alleStatus !== 'venter' && alleStatus !== 'gemmer') {
+        const knap = el('button', 'Alle sæt klaret', { type: 'button', class: 'alle-saet', 'data-alle-saet-klaret': ex.id,
+          'aria-label': `Alle sæt klaret: ${ex.name}, ${mangler.length} sæt med planens tal` })
+        knap.disabled = s.skip.busy || !['idle', 'error'].includes(s.phase) || !!p.pendingSessionAction || !!p.exerciseLogsLoading || !!p.exerciseLogsError
+        knap.addEventListener('click', action(() => alle.tryk(ex, alleSaetForOevelse(ex, latest().exerciseLogs, latest().parsePlannedRpe))))
+        setRow.append(knap)
+      }
+      const besked = alleBesked()
+      if (besked) body.append(besked)
       // Ordre 4209: det netop loggede sæt og under det forslaget til næste sæt ud fra RPE; uden RPE intet.
       const naeste = sessionForslag(p, ex)?.kind === 'smerte' || typeof p.parsePlannedRpe !== 'function' ? null
         : naesteSaetForslag({ logs: s.logs, next: n, targetRpe: p.parsePlannedRpe(ex.intensity) })
@@ -501,6 +556,8 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         }
       }
     }
+    if (fremgangFold) body.append(fremgangFold)
+    if (warmupBlock && !dailyWarmup) body.append(warmupBlock)
     if (!summary) {
       const finish = el('button', 'Afslut pas', { type: 'button' })
       finish.addEventListener('click', action(() => controller.finish())); body.append(finish)
@@ -553,6 +610,7 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
   return { update: () => { if (!dead) controller.refresh() }, controller,
     dispose() {
       if (dead) return
+      flushAlle(); doc.defaultView?.removeEventListener?.('pagehide', flushAlle)
       dead = true; renderVersion++; controller.dispose()
       rest.dispose(); tearDown(); trigger.removeEventListener('click', start); root.replaceChildren(); root.classList.remove('e2-session')
     } }
