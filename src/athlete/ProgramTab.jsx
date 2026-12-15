@@ -421,6 +421,65 @@ function ProgramTabFuld({
 }) {
   const opvarmning = programOpvarmning()
   if (opvarmning) ({ allWeeks, currentWeek } = opvarmning.withWarmupBlocks({ enabled: true, allWeeks, currentWeek }))
+  // Ordre 4234 (Marc 15. dec.: "klikke en helt øvelse af på en gang ... går tilbage og logger et set"): "Alle sæt klaret"
+  // logger øvelsens manglende sæt med planens kg, reps og planlagte RPE, også i et tidligere pas i ugen. Samme regel,
+  // tekst og 10 sekunders fortryd som i passet (session/alleSaet/alleSaetKlaret.mjs); her uden ny import (u8d), derfor står
+  // noten 'Pas lavet' (PAS_LAVET_NOTE, antaget sæt med planens kg) som tekst; alleSaetKlaret4234.test.mjs holder dem ens.
+  const [, setAlleTick] = useState(0)
+  const alleSeneste = useRef(null)
+  alleSeneste.current = { logSet, exerciseLogs }
+  const alleRef = useRef(null)
+  if (!alleRef.current) {
+    const jobs = new Map()
+    const findes = (id, n) => (alleSeneste.current.exerciseLogs || []).some(l => l && l.exercise_id === id && l.set_number === n)
+    const udfoer = async id => {
+      const job = jobs.get(id)
+      if (!job || job.status !== 'venter') return
+      clearTimeout(job.timer); job.status = 'gemmer'; setAlleTick(n => n + 1)
+      let ok = true
+      for (const saet of job.saet) {
+        await new Promise(r => setTimeout(r, 0))
+        if (findes(saet.exerciseId, saet.setNumber)) continue
+        try { ok = (await alleSeneste.current.logSet(saet.exerciseId, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe,
+          { localFallback: true, inputOverride: saet.input, preserveMissingRpe: saet.plannedRpe == null })) !== false && ok } catch { ok = false }
+      }
+      job.status = ok ? 'gemt' : 'fejl'; setAlleTick(n => n + 1)
+      if (![...jobs.values()].some(j => j.status === 'venter')) alleRef.current.lyt(false)
+    }
+    // Et ventende tryk gemmes straks, hvis atleten lukker appen (pagehide); lytteren findes kun, mens et tryk venter.
+    // Skiftes fanen, løber ventetiden videre og gemmer sættene som planlagt.
+    const flush = () => { for (const [id, job] of jobs) if (job.status === 'venter') void udfoer(id) }
+    const lyt = on => globalThis[on ? 'addEventListener' : 'removeEventListener']?.('pagehide', flush)
+    alleRef.current = { jobs, udfoer,
+      tryk(ex, saet) {
+        if (jobs.get(ex.id)?.status === 'venter' || jobs.get(ex.id)?.status === 'gemmer' || !saet.length) return
+        jobs.set(ex.id, { navn: ex.name || 'Øvelsen', saet, status: 'venter', timer: setTimeout(() => { void udfoer(ex.id) }, 10000) })
+        lyt(true); setAlleTick(n => n + 1)
+      },
+      fortryd(id) { const job = jobs.get(id); if (job?.status !== 'venter') return; clearTimeout(job.timer); jobs.delete(id); setAlleTick(n => n + 1) },
+      lyt,
+      flush }
+  }
+  const alleSaetMangler = ex => {
+    const sets = Number.isSafeInteger(Number(ex?.sets)) && Number(ex.sets) > 0 ? Number(ex.sets) : 0
+    const rp = parseRepsPrescription(ex?.reps), fixed = fixedRepsEntry(ex?.reps)
+    const reps = fixed != null ? Number(fixed) : rp.type === 'range' ? rp.min : null
+    if (!ex?.id || reps == null || !(reps > 0)) return []
+    const kg = ex.recommended_weight == null || ex.recommended_weight === '' ? '' : String(ex.recommended_weight)
+    const plannedRpe = parsePlannedRpe(ex.intensity)
+    const out = []
+    for (let n = 1; n <= sets; n++) if (!(exerciseLogs || []).some(l => l && l.exercise_id === ex.id && l.set_number === n))
+      out.push({ exerciseId: ex.id, setNumber: n, totalSets: sets, reps, plannedRpe,
+        input: { weight: kg, reps: String(reps), rpe: plannedRpe == null ? '' : String(plannedRpe), note: 'Pas lavet' } })
+    return out
+  }
+  const alleSaetBesked = job => {
+    const { weight, reps, rpe } = job.saet[0].input
+    const linje = `${job.saet.length} sæt: ${weight === '' ? '' : `${komma(weight)} kg × `}${reps}${weight === '' ? ` ${antalOrd(Number(reps), 'gentagelse', 'gentagelser')}` : ''}${rpe === '' ? '' : ` · RPE ${komma(rpe)}`}`
+    return job.status === 'venter' ? `Logger ${job.navn}, ${linje}. Du kan fortryde i 10 sekunder.`
+      : job.status === 'gemmer' ? `Gemmer ${job.navn}, ${linje}.` : job.status === 'gemt' ? `Logget i ${job.navn}, ${linje}.`
+        : `${job.navn}: ikke alle sæt blev gemt. Tryk "Alle sæt klaret" igen.`
+  }
           // Følg den aktive uge der blev ankret i fetchProgram (kan være rykket
           // frem til næste uge når den aktuelle er fuldt logget). Fald tilbage til
           // den rene dato-beregning hvis ankeret ikke findes.
@@ -988,6 +1047,25 @@ function ProgramTabFuld({
                                         )
                                       })()}
                                     </div>
+                                    {programAppearanceOn && !readOnly && isCurrentWeek && (() => {
+                                      const job = alleRef.current.jobs.get(ex.id), mangler = alleSaetMangler(ex)
+                                      const travl = job?.status === 'venter' || job?.status === 'gemmer'
+                                      if (!job && !mangler.length) return null
+                                      return (
+                                        <div data-alle-saet={ex.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', margin: '0.3rem 0' }}>
+                                          {mangler.length > 0 && !travl && <button data-alle-saet-klaret={ex.id}
+                                            style={{ ...programTapTarget, ...programGhost, fontSize: '0.7rem', padding: '0.3rem 0.7rem', color: programAppearanceOn ? programColors.text : '#edeae2' }}
+                                            {...a11y({ type: 'button', 'aria-label': `Alle sæt klaret · ${exerciseContext}, ${mangler.length} sæt med planens tal` })}
+                                            disabled={!!pendingSessionAction}
+                                            onClick={() => alleRef.current.tryk(ex, mangler)}>Alle sæt klaret</button>}
+                                          {job && <span role="status" data-alle-saet-besked={ex.id} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: programAppearanceOn ? programColors.text : '#edeae2' }}>{alleSaetBesked(job)}</span>}
+                                          {job?.status === 'venter' && <button data-alle-saet-fortryd={ex.id}
+                                            style={{ ...programTapTarget, ...programGhost, fontSize: '0.7rem', padding: '0.3rem 0.7rem' }}
+                                            {...a11y({ type: 'button', 'aria-label': `Fortryd alle sæt klaret · ${exerciseContext}` })}
+                                            onClick={() => alleRef.current.fortryd(ex.id)}>Fortryd</button>}
+                                        </div>
+                                      )
+                                    })()}
                                     {!isCurrentWeek && showPrescription && ex.recommended_weight != null && (
                                       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: '#c8923a', marginBottom: '0.2rem' }}>
                                         Anbefalet: {komma(ex.recommended_weight)}kg
