@@ -13,8 +13,8 @@ const erMellem = name => /^mellemmåltid(?:\s+\d+)?$/i.test(name)
 const RAEKKEFOELGER = [['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2', 'Mellemmåltid 3'],
   ['Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid', 'Mellemmåltid 2', 'Mellemmåltid 3']]
 
-const plan = (navne, mealCount, kcal) => {
-  const protein = Math.round(kcal * 0.25 / 4), fat = Math.round(kcal * 0.27 / 9)
+const plan = (navne, mealCount, kcal, pp = 0.25, fp = 0.27) => {
+  const protein = Math.round(kcal * pp / 4), fat = Math.round(kcal * fp / 9)
   const targets = { kcal, protein, fat, carb: Math.round((kcal - protein * 4 - fat * 9) / 4) }
   return generateGramPlan({ targets, mealCount, meals: navne.slice(0, mealCount).map((name, i) => ({ id: `m${i}`, name, items: [] })) })
 }
@@ -48,6 +48,28 @@ test('4224: Generér fra 1.200 til 4.000 kcal på 3 til 6 måltider: ingen infea
       assert.equal(new Set(p.meals.map(meal => meal.name)).size, p.meals.length, hvor)
     }
   }
+})
+
+// KONTROL 4224 (første runde): andre makrofordelinger ved lave mål, fx protein 40 % og fedt 35 % (lidt kulhydrat).
+test('4224: lave mål med protein 25 til 40 % og fedt 20 til 35 %: ingen infeasible, ingen vare under mindsteportionen', () => {
+  let ramt = 0, alle = 0
+  for (const navne of RAEKKEFOELGER) for (const pp of [0.25, 0.30, 0.35, 0.40]) for (const fp of [0.20, 0.25, 0.30, 0.35]) {
+    for (let mealCount = 3; mealCount <= 6; mealCount++) for (let kcal = 1200; kcal <= 2000; kcal += 200) {
+      const p = plan(navne, mealCount, kcal, pp, fp), hvor = `${mealCount} måltider, ${kcal} kcal, P${pp} F${fp}`
+      assert.notEqual(p.status, 'infeasible', hvor)
+      alle++; if (p.status === 'matched') ramt++
+      for (const meal of p.meals) {
+        if (erMellem(meal.name)) assert.ok(mealKcal(meal) <= mellemmaaltidLoft(kcal) + 1, `${hvor}: ${meal.name}`)
+        assert.ok(meal.items.length > 0, `${hvor}: ${meal.name} er tomt`)
+        for (const item of meal.items) {
+          const name = byId.get(item.foodId).name, s = portionSpaend(name)
+          assert.ok(!s || item.grams >= s.min, `${hvor}: ${name} ${item.grams} g`)
+        }
+      }
+    }
+  }
+  // Næsten alle dage rammer alle fire mål; resten er "unmet" (tæt på), aldrig "infeasible".
+  assert.ok(ramt / alle >= 0.98, `${ramt} af ${alle} ramt`)
 })
 
 test('4224: en dag uden aftensmad får en aftensmad, før den får flere mellemmåltider', () => {

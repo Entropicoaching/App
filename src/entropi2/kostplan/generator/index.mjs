@@ -3,7 +3,7 @@ import { calculateMeals } from '../foedevarer.mjs'
 import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
 import { suggestFoodItems } from './suggestions.mjs'
-import { udvidVedHoejeMaal } from './hoejeMaal.mjs'
+import { udvidVedHoejeMaal, holdMellemmaaltidLoft } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
@@ -19,11 +19,13 @@ export const GENERATOR_POLICY = Object.freeze({
 
 const toleranceFor = target => Object.fromEntries(KEYS.map(key => [key,
   Math.max(GENERATOR_POLICY.absoluteTolerance[key], target[key] * GENERATOR_POLICY.relativeTolerance)]))
-// 4224: rammer løseren alle fire mål med disse rækker (uden prioriteter og efterjustering)?
-function rammer(rows, target) {
+// 4224: løserens afvigelse ud over tolerancen, summeret i tolerancer (0 = rammer alle fire mål), uden prioriteter
+// og efterjustering.
+function afvigelse(rows, target) {
   const tolerance = toleranceFor(target)
   const grams = solvePortions(rows, KEYS.map(key => target[key]), KEYS.map(key => tolerance[key]))
-  return KEYS.every((key, k) => Math.abs(rows.reduce((sum, row, i) => sum + row.macros[k] * grams[i] / 100, 0) - target[key]) <= tolerance[key])
+  return KEYS.reduce((sum, key, k) => sum + Math.max(0,
+    Math.abs(rows.reduce((total, row, i) => total + row.macros[k] * grams[i] / 100, 0) - target[key]) - tolerance[key]) / tolerance[key], 0)
 }
 
 /** Pure draft generator. Bounds are explicit editorial choices, never nutrition data. */
@@ -70,9 +72,9 @@ export function generateGramPlan(input) {
   })
   const tilfoejRaekke = (item, mealIndex) => lavRaekke(item, mealIndex, new Set(rows.filter(row => row.mealIndex === mealIndex).map(row => row.foodId)), true)
   const navn = mealIndex => normalizedMeals[mealIndex].name
-  // 4224: ved lave mål bliver et foreslået mellemmåltid til frugt, før planen opgives som infeasible.
+  // 4224: ved lave mål bygges de foreslåede måltider om (frugt, nødder, uden stivelse), før planen opgives som infeasible.
   tilpasLaveMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, navn, lavRaekke: tilfoejRaekke,
-    rammer: () => rammer(rows, targets) })
+    afvigelse: () => { holdMellemmaaltidLoft({ rows, foreslaaet, target: targets, navn }); return afvigelse(rows, targets) } })
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,

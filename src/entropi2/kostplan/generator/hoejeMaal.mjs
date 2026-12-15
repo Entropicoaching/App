@@ -32,6 +32,11 @@ function holdLoft(rows, mealIndex, maks) {
   if (f < 1) for (const row of mine) row.maxGrams = Math.max(row.minGrams, Math.floor(row.maxGrams * f / 5) * 5)
 }
 
+// 4224: foreslåede mellemmåltider kan højst nå deres loft (bruges også, mens laveMaal.mjs prøver ændringer).
+export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn }) {
+  for (const mi of foreslaaet) if (erMellemmaaltid(navn(mi))) holdLoft(rows, mi, mellemmaaltidLoft(target.kcal))
+}
+
 // rows: generatorens rækker (ændres). foreslaaet: indeks på måltider, hvor generatoren selv valgte varerne.
 // lavRaekke({ foodId, minGrams, maxGrams }, mealIndex) bygger en række; nytMaaltid() lægger et ekstra måltid med
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
@@ -40,7 +45,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   const byName = new Map(foods.map(food => [food.name, food]))
   const loftFor = mi => erMellemmaaltid(navn(mi)) ? mellemmaaltidLoft(target.kcal) : MAALTID_LOFT_KCAL
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
-  for (const mi of foreslaaet) if (erMellemmaaltid(navn(mi))) holdLoft(rows, mi, loftFor(mi))
+  holdMellemmaaltidLoft({ rows, foreslaaet, target, navn })
   const tilfoej = key => {
     const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
       .filter(({ mine }) => mine.length < MAKS_VARER).sort((a, b) => loft(a.mine) - loft(b.mine))
