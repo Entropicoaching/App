@@ -4,8 +4,9 @@ import { normaltSpaend } from './portionSpaend.mjs'
 
 // Ordre 4217: portionsregler ét sted (spændene står i portionSpaend.mjs med Marcs ord). Realismeprøven ændres ikke.
 
-// Mælk til grød eller havre: 2 til 3 gange havregrynenes vægt.
-export const FORHOLD = Object.freeze([Object.freeze({ base: 'Havregryn', med: 'Mælk minimælk', min: 2, max: 3 })])
+// Mælk til grød eller havre: 2 til 3 gange havregrynenes vægt. 4223: gælder alle mælketyper og plantedrikke.
+export const MAELK_TIL_GROED = Object.freeze(['Mælk minimælk', 'Mælk letmælk', 'Mælk sødmælk', 'Havremælk', 'Sojamælk'])
+export const FORHOLD = Object.freeze(MAELK_TIL_GROED.map(med => Object.freeze({ base: 'Havregryn', med, min: 2, max: 3 })))
 
 // Tilbehør, der kan lægges til, når måltidet ikke kan blive større, i denne rækkefølge: frugt, nødder, brød.
 export const TILFOEJ = Object.freeze(['Banan', 'Mandler', 'Rugbrød'])
@@ -23,6 +24,13 @@ export function portionSpaend(name) {
   if (eget) return eget
   const vare = DANSKE_DAGLIGVARER[name]
   return vare ? { min: vare.minGram, max: vare.maxGram } : null
+}
+
+// 4223: coachens Ret gram må sætte andre gram, men får en rolig advarsel uden for det normale spænd.
+export function usaedvanligPortion(name, grams) {
+  const g = Number(grams), spaend = portionSpaend(name)
+  if (!spaend || grams === '' || grams === null || !(g > 0) || g >= spaend.min && g <= spaend.max) return null
+  return `Usædvanlig portion: normalt ${spaend.min} til ${spaend.max} g`
 }
 
 // Hele tal: under 100 g til 5 g, fra 100 g til 10 g, altid inden for spændet.

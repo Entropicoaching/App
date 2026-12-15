@@ -16,6 +16,9 @@ const VARER = [
   ['Græsk yoghurt 0%', 'Mejeri', 100, 400],
   ['Hytteost', 'Mejeri', 50, 400],
   ['Mælk minimælk', 'Mejeri', 100, 500],
+  // 4223: letmælk og sødmælk med samme grænser som minimælk.
+  ['Mælk letmælk', 'Mejeri', 100, 500],
+  ['Mælk sødmælk', 'Mejeri', 100, 500],
   ['Kakaomælk', 'Mejeri', 200, 500],
   ['Feta', 'Mejeri', 20, 80],
   ['Ost 30+', 'Mejeri', 20, 80],

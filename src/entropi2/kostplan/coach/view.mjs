@@ -4,6 +4,7 @@ import { suggestionReason } from '../generator/reasons.mjs'
 import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { micronutrientsView } from './micronutrients.mjs'
 import { PlanAdvice } from '../atlet/KostplanAtlet.mjs'
+import { usaedvanligPortion } from '../portioner.mjs'
 
 const format = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 const macroText = value => value
@@ -147,6 +148,9 @@ export function coachPlanView(h, snapshot, actions) {
       }, ...s.foods.map(food => h('option', { key: food.id, value: food.id }, food.name)))),
       field(`grams-${mi}-${ii}`, `Gram af ${item.food.name} i ${meal.name}`, item.grams,
         value => actions.editGrams(mi, ii, value)),
+      // 4223: rolig advarsel ved gram uden for det normale spænd; coachen må stadig gemme.
+      usaedvanligPortion(item.food.name, item.grams) && h('span', { 'data-usaedvanlig': true, style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
+        usaedvanligPortion(item.food.name, item.grams)),
       s.gramGenerator && suggestionReason(item.food.id, item.food.nutrition?.prioritetBegrundelse)
         && h('small', { style: { gridColumn: '1 / -1' } },
           suggestionReason(item.food.id, item.food.nutrition.prioritetBegrundelse)))),

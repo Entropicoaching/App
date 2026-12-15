@@ -19,11 +19,12 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
   const input = frozen(request(['Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid']))
   const before = JSON.stringify(input), catalogue = JSON.stringify(FOODS)
   const plan = generateGramPlan(input)
+  // 4223: dagens mål (fedt 70 g) kan ikke nås med de magre grundvarer alene, så der kommer tilbehør bag dem.
   assert.deepEqual(names(plan), [
-    ['Skyr naturel', 'Havregryn'],
+    ['Skyr naturel', 'Havregryn', 'Banan'],
     ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
     ['Laks fersk', 'Linser kogte', 'Broccoli'],
-    ['Skyr naturel'],
+    ['Skyr naturel', 'Mandler', 'Valnødder'],
   ])
   assert.equal(new Set(names(plan).map(JSON.stringify)).size, 4)
   assert.deepEqual(generateGramPlan(input), plan)
@@ -32,9 +33,9 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
     const food = FOODS.find(food => food.id === item.foodId)
     assert.equal(item.prioritetBegrundelse, food.prioritetBegrundelse)
     assert.deepEqual(item.source, food.source)
-    const { minGrams, maxGrams } = graenserFor(food) // 4217: varens normale portion
-    assert.equal(item.minGrams, minGrams); assert.equal(item.maxGrams, maxGrams)
-    assert.ok(item.grams >= minGrams && item.grams <= maxGrams && item.grams % 5 === 0)
+    const { minGrams, maxGrams } = graenserFor(food) // 4217: varens normale portion; 4223: højst så meget
+    assert.equal(item.minGrams, minGrams); assert.ok(item.maxGrams <= maxGrams)
+    assert.ok(item.grams >= minGrams && item.grams <= item.maxGrams && item.grams % 5 === 0)
   }
 })
 
@@ -58,13 +59,13 @@ test('later coach choices influence rotation but retain every explicit food and 
     ({ foodId: id(name), minGrams: 25, maxGrams: 25 }))
   input.prioritizedFoodIds = [id('Kyllingebryst')]
   const plan = generateGramPlan(input)
-  assert.deepEqual(names(plan)[0], ['Tofu fast', 'Linser kogte', 'Broccoli'])
+  assert.deepEqual(names(plan)[0].slice(0, 3), ['Tofu fast', 'Linser kogte', 'Broccoli']) // 4223: tilbehør kan følge efter
   assert.deepEqual(plan.meals[1].items.map(item => [item.foodId, item.grams, item.minGrams, item.maxGrams]),
     input.meals[1].items.map(item => [item.foodId, 25, 25, 25]))
   // Regeneration receives existing selections, so it cannot rotate them away.
   const selected = plan.meals.map(meal => ({ id: meal.id, name: meal.name,
     items: meal.items.map(({ foodId, minGrams, maxGrams }) => ({ foodId, minGrams, maxGrams })) }))
-  assert.deepEqual(names(generateGramPlan({ ...input, meals: selected })), names(plan))
+  assert.deepEqual(names(generateGramPlan({ ...input, mealCount: selected.length, meals: selected })), names(plan)) // 4223: evt. ekstra måltid
 })
 
 test('availability restricts profiles without substituting lunch foods into breakfast or inventing metadata', () => {

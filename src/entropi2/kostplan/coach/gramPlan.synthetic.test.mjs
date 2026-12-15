@@ -24,9 +24,10 @@ const open = tree => nodes(tree).find(n => n.type === 'details').props.onToggle(
 const generate = tree => nodes(tree).find(n => n.type === 'form' && nodes(n).includes(button(tree, 'Generér forslag')))
   .props.onSubmit({ preventDefault() {} })
 function fill(tree) {
-  for (const [mi, name] of ['Ris kogt', 'Kyllingebryst', 'Olivenolie'].entries()) {
+  // 4223: faste gram inden for hver vares normale portion (ris 100 g, kylling 75 g, olivenolie 5 g).
+  for (const [mi, [name, g]] of [['Ris kogt', '100'], ['Kyllingebryst', '75'], ['Olivenolie', '5']].entries()) {
     change(tree, `template-food-${mi}-0`, 'local:' + encodeURIComponent(name))
-    change(tree, `template-minGrams-${mi}-0`, '5'); change(tree, `template-maxGrams-${mi}-0`, '5')
+    change(tree, `template-minGrams-${mi}-0`, g); change(tree, `template-maxGrams-${mi}-0`, g)
   }
 }
 async function withStorage(run) {
@@ -66,7 +67,7 @@ test('actual portal selects explicit bounds, generates, shows deviation, edits a
   fill(tree); tree = screen.render(); generate(tree); tree = screen.render()
   assert.match(text(tree), /kan ikke nås|Afvigelse/)
   assert.match(text(tree), /Foreløbigt vægtbaseret estimat/)
-  assert.equal(named(tree, 'grams-0-0').props.value, 5)
+  assert.equal(named(tree, 'grams-0-0').props.value, 100)
   assert.equal(nodes(tree).filter(n => n.type === 'table').length, 1)
   assert.equal(nodes(tree).filter(n => n.type === 'tr').length, 5)
   assert.equal(storage.data.size, 0)
@@ -80,10 +81,10 @@ test('actual portal selects explicit bounds, generates, shows deviation, edits a
   for (const node of nodes(tree).filter(n => ['input', 'select', 'button', 'summary'].includes(n.type)))
     assert.ok(node.props.style.minHeight >= 44)
   assert.ok(nodes(tree).filter(n => n.type === 'details').every(n => !n.props.open))
-  change(tree, 'maxGrams-0-0', '50'); tree = screen.render()
+  change(tree, 'maxGrams-0-0', '150'); tree = screen.render() // 4223: inden for risens spænd (100 til 550 g)
   assert.equal(button(tree, 'Gem som kladde').props.disabled, true)
   generate(tree); tree = screen.render()
-  assert.ok(named(tree, 'grams-0-0').props.value <= 50)
+  assert.ok(named(tree, 'grams-0-0').props.value <= 150)
   assert.equal(storage.calls.filter(call => call[0] === 'set').length, 1)
 }))
 

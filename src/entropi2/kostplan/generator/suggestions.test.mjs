@@ -5,7 +5,8 @@ import { generateGramPlan } from './index.mjs'
 import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { selection, strengthDays } from './days.fixture.mjs'
 
-const targets = { kcal: 2400, protein: 160, carb: 280, fat: 70 }
+// 4223: ét måltid på 2.400 kcal får nu tilbehør eller et ekstra måltid (portioner4223.test.mjs); her et måltid i normal størrelse.
+const targets = { kcal: 700, protein: 55, carb: 45, fat: 25 }
 const empty = { id: 'empty', name: 'Syntetisk måltid', items: [] }
 const request = extra => ({ targets, mealCount: 1, meals: [empty], ...extra })
 

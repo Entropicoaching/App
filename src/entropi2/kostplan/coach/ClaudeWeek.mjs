@@ -4,6 +4,7 @@ import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
 import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
+import { usaedvanligPortion } from '../portioner.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 import FoersteUge from './FoersteUge.mjs'
 
@@ -69,12 +70,16 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMer
     h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, 'Ret gram for dagen. 0 g fjerner fødevaren. Gem sender den rettede dag til atleten.'),
     ...ret.raekker.map((meal, mi) => h('fieldset', { key: mi, style: { minWidth: 0, margin: '0 0 10px', padding: '6px 10px', border: '1px solid rgba(127,127,127,.3)', borderRadius: 8 } },
       h('legend', null, meal.name),
-      ...meal.portions.map((p, pi) => h('label', { key: pi, style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 } },
-        h('span', { style: { flex: 1, minWidth: 0 } }, p.name),
-        h('input', { type: 'text', inputMode: 'decimal', value: p.grams, name: `ret-${mi}-${pi}`, disabled: ret.saving,
-          'aria-label': `Gram ${p.name} i ${meal.name}`, style: { width: '5.5rem', minHeight: 44, boxSizing: 'border-box', padding: '0 8px', font: 'inherit' },
-          onChange: event => onRetGram?.(mi, pi, event.currentTarget.value) }),
-        h('span', { 'aria-hidden': true }, 'g'))))),
+      ...meal.portions.map((p, pi) => h('div', { key: pi },
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 } },
+          h('span', { style: { flex: 1, minWidth: 0 } }, p.name),
+          h('input', { type: 'text', inputMode: 'decimal', value: p.grams, name: `ret-${mi}-${pi}`, disabled: ret.saving,
+            'aria-label': `Gram ${p.name} i ${meal.name}`, style: { width: '5.5rem', minHeight: 44, boxSizing: 'border-box', padding: '0 8px', font: 'inherit' },
+            onChange: event => onRetGram?.(mi, pi, event.currentTarget.value) }),
+          h('span', { 'aria-hidden': true }, 'g')),
+        // 4223: coachen bestemmer; uden for det normale spænd står blot en rolig linje under feltet.
+        usaedvanligPortion(p.name, p.grams) && h('p', { 'data-usaedvanlig': true, style: { margin: '0 0 6px', fontSize: 14, opacity: 0.8 } },
+          usaedvanligPortion(p.name, p.grams)))))),
     onRetMere && h('button', { type: 'button', 'data-ret-mere': d.date, style: { ...button, margin: '0 0 10px' }, disabled: ret.saving,
       onClick: () => onRetMere(d) }, 'Flere rettelser i kostplan-editoren'))
 }
