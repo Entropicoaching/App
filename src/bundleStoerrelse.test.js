@@ -135,7 +135,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4233: Kost samlet (indkoeb som knap Indkoeb (N varer) i ApprovedPlanShopping, kostoensker foldet, laget omdoebt) maaltes samlet 1155774; samletGzipJs 1100600 -> 1100800 (maalt/1,05 rundet op til naermeste 100, graense 1155840), dashboardGzip uaendret.
 // FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
 // ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1103000, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1103100, dashboardGzip: 163460, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
