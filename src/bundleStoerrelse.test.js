@@ -126,7 +126,8 @@ const ROOT = join(import.meta.dirname, '..')
 // tallet haeves 162900 -> 163200 (maalt/1,05 rundet op).
 // ORDRE 4190: coachens push bag en kontakt (CoachPushKort, coachPushData, coachPushRegler i CoachScreen, badge i sw.js) maaltes samlet 1110950 (+5525 over q 1105425, kortet er en lazy chunk, der hentes naar folden aabnes); samletGzipJs 1052800 -> 1058100 (maalt/1,05 rundet op, graense 1111005); dashboardGzip maalt 171376 (+457 over q 170919, uden lazy chunk var det 175007), 162900 -> 163300 (graense 171465).
 // ORDRE 4218: samlegren w (v 1132461 plus 4191 familie-start og 4190 coach-push) maaltes samlet 1152941; samletGzipJs 1078535 -> 1098040 (maalt/1,05 rundet op, graense 1152942).  dashboardGzip maalt 171632; 163300 -> 163460 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1098600, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1098700, dashboardGzip: 163460, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
