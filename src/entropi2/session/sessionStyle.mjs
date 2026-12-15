@@ -27,6 +27,9 @@ export const sessionStyle = `
 .e2-session .film-set {display:block;width:100%;min-height:48px;margin-top:12px;border-color:#c8923a;font-weight:600}
 .e2-session .set-row {display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
 .e2-session .set-row > p {margin:0}
+.e2-session .set-row > .alle-saet {margin-left:auto;min-height:44px;padding:0 12px}
+.e2-session .alle-saet-besked {margin:8px 0;padding:8px 12px}
+.e2-session .alle-saet-besked > p {margin:0 0 4px}
 .e2-session .film-set-link {display:inline-block;min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:#c8923a;font:inherit;font-weight:600;text-decoration:underline;vertical-align:middle}
 .e2-session .fields {display:grid;grid-template-columns:1fr;gap:10px}
 .e2-session [data-e2-session-feeling] {min-width:0;max-width:100%;box-sizing:border-box}
@@ -71,6 +74,7 @@ export const sessionStyle = `
 .e2-session button:disabled,.e2-session button[aria-pressed="true"]:disabled {background:#30302a;color:#b8b4a8;border-color:#858578;border-style:dashed;opacity:1;cursor:not-allowed}
 @media (max-width:600px) {
 .e2-session dialog {scroll-padding-bottom:96px}
-.e2-session .approve {position:sticky;bottom:12px;z-index:2;box-shadow:0 0 0 12px #141410}
+.e2-session .approve {position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom, 0px));margin:0 auto;width:calc(100% - 40px);max-width:440px;z-index:2;box-shadow:0 0 0 12px #141410}
+.e2-session .frame {padding-bottom:104px}
 }
 `

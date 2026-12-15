@@ -179,7 +179,10 @@ test('ordre 1582: on small screens the set button sticks to the bottom of the di
   const media = sessionStyle.match(/@media \(max-width:(\d+)px\) \{([\s\S]*)\n\}\n$/)
   assert.ok(media, 'small-screen block'); assert.ok(Number(media[1]) >= 480)
   const sticky = media[2].match(/\.e2-session \.approve \{([^}]+)\}/)[1]
-  assert.match(sticky, /position:sticky/); assert.match(sticky, /bottom:\d+px/)
+  // Ordre 4234 (Marc 15. dec.: "man skal scrolle ned for at trykke godkendt"): sticky holdt kun knappen inden for
+  // formularen, som er over 1000 px høj; knappen står nu fast nederst i skærmen, og passet får plads under den.
+  assert.match(sticky, /position:fixed/); assert.match(sticky, /bottom:calc\(\d+px/)
+  assert.match(media[2], /\.e2-session \.frame \{padding-bottom:\d+px\}/)
   assert.match(media[2], /\.e2-session dialog \{scroll-padding-bottom:\d+px\}/)
   assert.match(sessionStyle, /\.e2-session \.approve \{width:100%;min-height:52px/)
 })
