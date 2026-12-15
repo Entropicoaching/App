@@ -11,7 +11,9 @@ const PLANS = 'kostplan_v1_plans', VERSIONS = 'kostplan_v1_versions', APPROVALS 
 export const MAKS_AFVIGELSE_PROCENT = 10
 // Ordre 4243: coachens råd gemmes ikke længere, men uger gemt før 4232 har det i teksten. Ingen læser (familie eller coach) får det med.
 export const FOERSTE_UGE_RAAD = 'Ret dagene og send ugen.'
-export const udenRaad = t => (typeof t === 'string' ? t.replace(` ${FOERSTE_UGE_RAAD}`, '') : t)
+// Kun første uge (kopier af en uge har rådet i sin begrundelse med vilje).
+export const FOERSTE_UGE = 'Første uge ud fra kostønskerne'
+export const udenRaad = t => (typeof t === 'string' && t.startsWith(FOERSTE_UGE) ? t.replace(` ${FOERSTE_UGE_RAAD}`, '') : t)
 // Begrundelsen, planAdapter.activate skriver på en dag, coachen har rettet i hånden.
 export const MANUEL_BEGRUNDELSE = 'Coachen har gennemgået og aktiveret den lokale dagsplan.'
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)

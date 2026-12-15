@@ -4,13 +4,13 @@
 // Kulhydrat og fedt følger skillens regel: fedt 27 % af kcal / 9, mindst 0,5 g pr. kg, rundet til 5 g; kulhydrat
 // er resten. Målet er athletes.kcal_target og protein_target, aldrig et nyt mål.
 // Filnavnet er foersteUgeModel (ikke foersteUge), fordi Windows ikke skelner store og små bogstaver fra FoersteUge.mjs.
-import { readClaudeWeek, plusDage, FOERSTE_UGE_RAAD, udenRaad } from './claudeWeekModel.mjs'
+import { readClaudeWeek, plusDage, FOERSTE_UGE, FOERSTE_UGE_RAAD, udenRaad } from './claudeWeekModel.mjs'
 import { praefTilSkill, praefTekst } from '../praeferencer/praefKlient.mjs'
 
 const PLANS = 'kostplan_v1_plans', VERSIONS = 'kostplan_v1_versions'
 // Ordre 4232: begrundelsen gemmes på versionen, som familien kan læse efter afsendelse, så den er ren fakta.
 // Rådet til coachen står kun i visningen, mens ugen er et udkast (også for uger gemt før 4232 med rådet i teksten).
-export const FOERSTE_UGE = 'Første uge ud fra kostønskerne'
+export { FOERSTE_UGE }
 export { FOERSTE_UGE_RAAD }
 export function begrundelseTekst(week) {
   const r = udenRaad(week?.rationale ?? '')
