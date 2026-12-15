@@ -18,6 +18,11 @@ export const sessionStyle = `
 .e2-session .naeste-saet {margin-top:8px;border-color:#c8923a}
 .e2-session .naeste-saet > p {margin:0 0 4px}
 .e2-session .naeste-forslag {font-size:1.25rem;font-weight:600}
+.e2-session .top-set-aendring {font-weight:600;color:#c8923a;margin:8px 0}
+.e2-session .fremgang {padding:4px 16px;margin:12px 0}
+.e2-session .fremgang h2 {font-size:18px;margin:16px 0 4px}
+.e2-session .fremgang-uger {list-style:none;margin:0;padding:0}
+.e2-session .fremgang-uger li {display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #414139}
 .e2-session .naeste-saet > button {margin-top:8px;min-height:44px}
 .e2-session .film-set {display:block;width:100%;min-height:48px;margin-top:12px;border-color:#c8923a;font-weight:600}
 .e2-session .set-row {display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
