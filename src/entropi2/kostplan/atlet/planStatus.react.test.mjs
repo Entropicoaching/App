@@ -101,7 +101,9 @@ for (const strict of [false, true]) test(`mounted status, StrictMode=${strict}: 
   unchanged()
   f.approve(); await f.clickRetry()
   assert.match(status(f.host).textContent, /godkendte kostplan/)
-  assert.match(f.host.textContent, /Frokost <syntetisk>.*200 g.*Spist som planlagt/)
+  // 4238: den gamle dagsliste (Frokost, 200 g, Spist som planlagt) er væk; måltiderne står i Ugens måltid, der læser igen
+  // ved ny planversion (ugeVersion, kostGammelVaek4238.test.mjs). Fixturens skemaprøve giver her en tom uge.
+  assert.doesNotMatch(f.host.textContent, /Dagens kostplan/)
   unchanged()
   options.error = '42501'; await f.clickRetry()
   assert.match(status(f.host).textContent, /kunne ikke hentes/)

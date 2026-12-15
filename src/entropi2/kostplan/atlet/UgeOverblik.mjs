@@ -104,16 +104,23 @@ function ugensMikro(raekker, koen) {
   return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, koen, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
 }
 
+// 4238: læsenøglen for Ugen: ny plan eller planversion giver ny nøgle; uden plan (mellem to hentninger) beholdes den forrige.
+export const ugeVersion = (forrige, s) => s?.planId && s?.planRevision ? `${s.planId}|${s.planRevision}` : forrige
+
 export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null, styring = null }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
+  // 4238: Ugen læser igen, når dagsmodellen får en ny plan eller planversion (godkendt eller gensendt, mens Kost er åben).
+  // Mellem to hentninger (plan tom) beholdes den sidste version, så et spist måltid ikke læser ugen igen.
+  const version = useRef(null)
+  const laes = version.current = ugeVersion(version.current, styring?.snapshot)
   useEffect(() => {
     let live = true
     readUge({ client, athleteId, today: date, isCurrent: () => live }).then(raekker => {
       if (live) setRes({ athleteId, date, client, raekker })
     }, () => { if (live) setRes(null) })
     return () => { live = false }
-  }, [athleteId, date, client])
+  }, [athleteId, date, client, laes])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
   return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring })

@@ -9,6 +9,7 @@ import { createElement as rh, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MaaltidDybde, MaaltidKort } from './UgeDage.mjs'
 import MaaltidHandling from './MaaltidHandling.mjs'
+import { ugeVersion } from './UgeOverblik.mjs'
 import * as gammel from './KostplanAtlet.mjs'
 import { setup, source } from './day.fixture.mjs'
 
@@ -82,4 +83,14 @@ test('4238: blokeret måltid kontrolleres i Ugens måltid: ingen spist, gram lå
   await tree.find(n => n.props['aria-label'] === 'Frokost <test>: Måltidet står ikke i kostloggen – lås op').props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   assert.doesNotMatch(renderToStaticMarkup(handling(f.model, 'lunch')), /uafklaret eller ændret/)
+})
+
+test('4238: Ugen læser igen ved ny plan eller planversion, ikke mellem to hentninger af samme dag', () => {
+  assert.equal(ugeVersion(null, { mode: 'tracker' }), null)
+  const v1 = ugeVersion(null, { planId: 'p', planRevision: 'r1' })
+  assert.equal(v1, 'p|r1')
+  assert.equal(ugeVersion(v1, { phase: 'loading' }), v1, 'en genhentning efter spist læser ikke ugen igen')
+  assert.equal(ugeVersion(v1, { planId: 'p', planRevision: 'r1' }), v1)
+  assert.notEqual(ugeVersion(v1, { planId: 'p', planRevision: 'r2' }), v1, 'gensendt dag læses igen')
+  assert.notEqual(ugeVersion(v1, { planId: 'q', planRevision: 'r1' }), v1, 'ny godkendt plan læses igen')
 })

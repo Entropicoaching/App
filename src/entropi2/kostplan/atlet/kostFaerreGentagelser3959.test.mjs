@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import KostIDag, { KostLag } from './KostIDag.mjs'
-import { KostplanAtletView } from './KostplanAtlet.mjs'
 import { harOpskrift, kcalProteinLinje } from './maaltidOpskrift.mjs'
 import { athleteId, date, source, setup } from './day.fixture.mjs'
 
@@ -13,7 +12,7 @@ const medOpskrift = id => { const value = source(); if (id) value.plan.meals[0].
 const antal = (html, tekst) => (html.match(new RegExp(tekst, 'g')) ?? []).length
 const dag = async id => { const { model } = setup({ value: medOpskrift(id) }); await model.load(); return model }
 const kostIDag = async id => renderToStaticMarkup(h(KostIDag, { tracker, controller: await dag(id), athleteId, date }))
-const planVisning = async id => renderToStaticMarkup(h(KostplanAtletView, { enabled: true, snapshot: (await dag(id)).snapshot() }))
+// 4238: den gamle dagsliste (planVisning) er væk; ingredienserne står kun i Kost i dag (Se opskrift).
 
 test('model: harOpskrift kun for kendt id, kcal og protein som hele tal', async () => {
   const model = await dag('hh-wrap-kylling-hummus'), meal = model.snapshot().meals[0]
@@ -25,8 +24,8 @@ test('model: harOpskrift kun for kendt id, kcal og protein som hele tal', async 
 })
 
 test('med opskrift står ingredienserne kun i Se opskrift (Ris, Kylling, Grøntsager én gang pr. visning)', async () => {
-  const i = await kostIDag('hh-wrap-kylling-hummus'), p = await planVisning('hh-wrap-kylling-hummus')
-  for (const html of [i, p]) {
+  const i = await kostIDag('hh-wrap-kylling-hummus')
+  for (const html of [i]) {
     assert.equal(antal(html, '>Se opskrift<'), 1)
     assert.equal(antal(html, 'Ris · 200 g'), 1) // kun i opskriften
   }
@@ -36,10 +35,9 @@ test('med opskrift står ingredienserne kun i Se opskrift (Ris, Kylling, Grønts
 
 test('uden opskrift_id eller med ukendt id vises gram som før', async () => {
   for (const id of [null, 'findes-ikke']) {
-    const i = await kostIDag(id), p = await planVisning(id)
+    const i = await kostIDag(id)
     assert.match(i, /Ris 200 g/)
-    assert.match(p, /Ris · 200 g/)
-    assert.doesNotMatch(i + p, /Se opskrift/)
+    assert.doesNotMatch(i, /Se opskrift/)
   }
 })
 

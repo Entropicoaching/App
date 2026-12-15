@@ -21,6 +21,22 @@ const rowsOf = (grams, override = {}) => Object.fromEntries(order.map(label => {
 }))
 const complete = rowsOf(150.5 + 25.25)
 const unknownRows = Object.fromEntries(order.map(label => [label, unknown]))
+// 4238: for i dag findes de planlagte vitaminer kun som Ugens vitaminer og mineraler (snit pr. plandag) i Ugen;
+// "Vitaminer og mineraler i dag" står stadig i Fremtid (UpcomingPlan). Ugens snit er her lig dagens tal, fordi alle plandage er ens.
+const ugenFold = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent.startsWith('Ugens vitaminer og mineraler'))
+const foldRows = fold => Object.fromEntries(all(fold, 'tbody tr').map(tr => [all(tr, 'th')[0].textContent.replace(' ▼ lavt', ''), all(tr, 'td')[0].textContent]))
+async function ugenMikro(ui) {
+  for (let i = 0; i < 600 && !ugenFold(ui.host); i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); await tick() })
+  const fold = ugenFold(ui.host); assert.ok(fold, 'Ugens vitaminer og mineraler ' + ui.host.textContent.slice(0, 300)); return fold
+}
+const cards = host => all(host, 'button').filter(n => n.getAttribute('data-maaltid-kort') !== null)
+const openCard = async (ui, index) => {
+  await ugenMikro(ui)
+  await act(async () => { await propsOf(cards(ui.host)[index]).onClick(); await tick() })
+}
+const backToWeek = async ui => act(async () => {
+  await propsOf(all(ui.host, 'button').find(n => n.getAttribute('data-tilbage') !== null)).onClick(); await tick()
+})
 const click = async (host, label) => {
   const node = button(host, label); assert.ok(node, label)
   await act(async () => { await propsOf(node).onClick(); await tick() })
@@ -28,21 +44,23 @@ const click = async (host, label) => {
 const sideEffects = f => ({ plan: f.plan.writes().length, storage: f.writes.length,
   diary: f.calls.filter(c => c.action !== 'select').length, rows: f.rows.length })
 
-for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual mounted route Today and selected Future: ' + kind + ', fractional grams, explicit units, collapsed native disclosure and no display writes', async t => {
+for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual mounted route Ugen (today) and selected Future: ' + kind + ', fractional grams, explicit units, collapsed native disclosure and no display writes', async t => {
   const f = seeded(kind), original = JSON.stringify(f.plan.data), ui = await mounted(t, f)
   for (const selected of [date, '2026-11-06']) {
-    if (selected !== date) await ui.choose(selected)
-    const scope = selected === date ? ui.today() : ui.future()
-    assert.ok(scope)
-    const fold = nutrientFold(scope); assert.ok(fold)
+    let scope, fold
+    if (selected === date) { fold = await ugenMikro(ui); scope = ui.host } else { await ui.choose(selected); scope = ui.future(); fold = nutrientFold(scope) }
+    assert.ok(scope); assert.ok(fold)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(all(fold, 'summary')[0]).style.minHeight >= 44)
-    assert.match(fold.textContent, /Planlagte mængder for dagen, sammenlignet med de nordiske anbefalinger/)
-    assert.match(fold.textContent, /Rettede gram og spist-markeringer ændrer ikke/)
+    if (selected === date) assert.match(fold.textContent, /Snit pr\. dag af planens \d dage i ugen, sammenlignet med de nordiske anbefalinger/)
+    else {
+      assert.match(fold.textContent, /Planlagte mængder for dagen, sammenlignet med de nordiske anbefalinger/)
+      assert.match(fold.textContent, /Rettede gram og spist-markeringer ændrer ikke/)
+    }
     const expected = kind === 'missing' ? unknownRows
       : kind === 'partial' ? { ...complete, Jern: 'mindst ' + vis(micros.ironMg * 150.5 / 100, 'mg') }
       : kind === 'zero' ? rowsOf(0) : complete
-    assert.deepEqual(nutrientRows(scope), expected)
+    assert.deepEqual(foldRows(fold), expected)
     assert.match(fold.textContent, kind === 'missing' ? /Mangler data i Frida: Syntetisk mad \(alle stoffer\); Syntetisk mad 2 \(alle stoffer\)/
       : kind === 'partial' ? /Syntetisk mad 2 \(C-vitamin, A-vitamin, Jern, Jod, Selen\)/ : /Syntetisk mad \(C-vitamin, A-vitamin, Jod, Selen\)/)
     assert.match(fold.textContent, /nord2023-003/)
@@ -63,7 +81,7 @@ for (const kind of ['complete', 'zero', 'partial', 'missing']) test('actual moun
   assert.deepEqual(sideEffects(f), { plan: 0, storage: 0, diary: 0, rows: 0 })
 })
 
-test('actual mounted Today and Future: a single unknown nutrient keeps the known sum and names the food', async t => {
+test('actual mounted Ugen (today) and Future: a single unknown nutrient keeps the known sum and names the food', async t => {
   const f = seeded(), ui = await mounted(t, f)
   for (const key of Object.keys(labels)) {
     for (const index of [0, 1]) {
@@ -72,48 +90,56 @@ test('actual mounted Today and Future: a single unknown nutrient keeps the known
       v.meals[1].portions[0].food.nutrientsPer100g[key] = null
       f.plan.data[tableNames[1]][index] = freeze(v)
     }
-    await ui.choose(date); await click(ui.host, 'Hent kostplan igen')
+    // Ugen læser planen igen, når atleten skifter og vender tilbage.
+    await ui.choose(date)
+    ui.props.athlete = { id: 'synthetic-other' }; await ui.render()
+    ui.props.athlete = { id: athleteId }; await ui.render()
     const known = { ...complete, [labels[key]]: 'mindst ' + vis(micros[key] * 150.5 / 100, units[key]) }
-    assert.deepEqual(nutrientRows(ui.today()), known, key)
-    assert.match(nutrientFold(ui.today()).textContent, new RegExp(`Syntetisk mad 2 \\([^)]*${labels[key]}`))
+    for (let i = 0; i < 100 && ugenFold(ui.host) && foldRows(ugenFold(ui.host))[labels[key]] !== known[labels[key]]; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); await tick() })
+    assert.deepEqual(foldRows(await ugenMikro(ui)), known, key)
+    assert.match(ugenFold(ui.host).textContent, new RegExp(`Syntetisk mad 2 \\([^)]*${labels[key]}`))
     await ui.choose('2026-11-06')
     assert.deepEqual(nutrientRows(ui.future()), known, key)
   }
   assert.deepEqual(sideEffects(f), { plan: 0, storage: 0, diary: 0, rows: 0 })
 })
 
-test('actual route: approved plantal stay fixed through edited/eaten grams; unsaved tracker draft survives future browsing', async t => {
+test('actual route: approved plantal stay fixed through edited/eaten grams in Ugens måltid; unsaved tracker draft survives future browsing', async t => {
   const f = seeded(), original = JSON.stringify(f.plan.data), ui = await mounted(t, f)
-  const gram = all(ui.today(), 'input').find(n => n.getAttribute('aria-label') === 'Frokost <syntetisk>: Syntetisk mad (g)')
+  await openCard(ui, 0)
+  const gram = all(ui.host, 'input').find(n => n.getAttribute('aria-label') === 'Frokost <syntetisk>: Syntetisk mad (g)')
   await act(async () => { propsOf(gram).onChange({ currentTarget: { value: '12,5' } }); await tick() })
-  assert.deepEqual(nutrientRows(ui.today()), complete)
-  await click(ui.today(), 'Spist med rettede gram')
+  await click(ui.host, 'Spist med rettede gram')
   assert.equal(f.rows.length, 1); assert.equal(f.rows[0].kcal, 13)
-  assert.match(ui.today().textContent, /1 af 2 måltider spist/)
-  assert.deepEqual(nutrientRows(ui.today()), complete)
+  await backToWeek(ui)
+  assert.deepEqual(foldRows(await ugenMikro(ui)), complete)
+  assert.equal(all(ui.host, '[data-spist]').length, 1, 'Frokost er markeret som spist i Ugen')
   const tracker = all(ui.host, '[data-entropi2-kost]')[0], field = byKey(ui.host, 'field-Måltid')
   field.value = 'Ugemt manuel kostlog'; field.dispatch('input', { target: field })
   const protein = byKey(ui.host, 'field-Protein (g)'); protein.value = '12,5'; protein.dispatch('input', { target: protein })
-  const second = all(ui.today(), 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')
+  await openCard(ui, 1)
+  const second = all(ui.host, 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')
   await act(async () => { propsOf(second).onChange({ currentTarget: { value: '22,75' } }); await tick() })
+  await backToWeek(ui)
   const stableField = byKey(ui.host, 'field-Måltid'), stableProtein = byKey(ui.host, 'field-Protein (g)')
   const calls = f.calls.length, writes = f.writes.length, planWrites = f.plan.writes().length
   await ui.choose('2026-11-06'); assert.deepEqual(nutrientRows(ui.future()), complete)
   assert.ok(all(ui.host, '[data-entropi2-kost]')[0] === tracker, 'Tracker host retained')
   assert.ok(byKey(ui.host, 'field-Måltid') === stableField, 'Manual input retained while browsing'); assert.equal(stableField.value, 'Ugemt manuel kostlog')
-  await ui.choose(date); assert.deepEqual(nutrientRows(ui.today()), complete)
+  await ui.choose(date); assert.deepEqual(foldRows(await ugenMikro(ui)), complete)
   assert.ok(byKey(ui.host, 'field-Protein (g)') === stableProtein, 'Protein input retained while browsing'); assert.equal(stableProtein.value, '12,5')
-  assert.equal(propsOf(all(ui.today(), 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')).value, '22,75')
+  await openCard(ui, 1)
+  assert.equal(propsOf(all(ui.host, 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')).value, '22,75')
   assert.equal(f.calls.length, calls); assert.equal(f.writes.length, writes); assert.equal(f.plan.writes().length, planWrites)
   assert.equal(JSON.stringify(f.plan.data), original)
 })
 
-for (const changed of ['date', 'athlete', 'client', 'OFF', 'missing-athlete']) test('actual Today owner replacement: late old response cannot leak nutrients after ' + changed, async t => {
+for (const changed of ['date', 'athlete', 'client', 'OFF', 'missing-athlete']) test('actual Ugen owner replacement: late old response cannot leak nutrients after ' + changed, async t => {
   let release, holding = true
   const gate = new Promise(resolve => { release = resolve })
   const f = seeded('complete', { before: call => holding && call.table === tableNames[1] && call.limit !== 0 ? gate : undefined })
   t.after(() => release())
-  const ui = await mounted(t, f); assert.equal(ui.today(), undefined)
+  const ui = await mounted(t, f); assert.equal(ugenFold(ui.host), undefined)
   if (changed === 'date') ui.props.date = '2026-11-04'
   if (changed === 'athlete') ui.props.athlete = { id: 'synthetic-other' }
   if (changed === 'client') ui.props.client = seeded('missing').client
@@ -121,8 +147,9 @@ for (const changed of ['date', 'athlete', 'client', 'OFF', 'missing-athlete']) t
   if (changed === 'missing-athlete') ui.props.athlete = null
   holding = false; await ui.render()
   await act(async () => { release(); await tick() })
-  if (ui.today()) assert.deepEqual(nutrientRows(ui.today()), unknownRows)
-  else assert.equal(nutrientFold(ui.host), undefined)
+  for (let i = 0; i < 20; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); await tick() })
+  // Ugen læser den nye dags uge selv; kun for en ny dato er egne planer fra samme klient et lovligt svar.
+  if (ugenFold(ui.host)) assert.deepEqual(foldRows(ugenFold(ui.host)), changed === 'date' ? complete : unknownRows)
   if (['OFF', 'missing-athlete'].includes(changed)) assert.equal(ui.host.textContent, '')
   assert.deepEqual(sideEffects(f), { plan: 0, storage: 0, diary: 0, rows: 0 })
 })
