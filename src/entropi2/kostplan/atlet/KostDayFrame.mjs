@@ -90,7 +90,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   const spistIds = new Map(plan && Array.isArray(s.meals) ? s.meals.filter(meal => meal.eaten).map(meal => [meal.id, meal.values]) : [])
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
   return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
-    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
+    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, indkoeb: shopping || null, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
     // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.
@@ -101,8 +101,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
         `${dayLabel(date, day)} · ${new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))}`)))),
     ...(foodDayAvailable ? [
       React.createElement(FoodLogEntry, { key: 'food-entry', entry: foodEntry, gateRef: foodGate, trackerFold })] : []),
-    // 2862 (fund 4): indkøbslisten står øverst i Uge og indkøb (efter kostvanekortet og Log mad), før kostplan og kostlog.
-    ...(shopping ? [shopping] : []),
+    // 4233: indkøbslisten står ikke længere i laget, men som én knap under Ugen (KostLag, indkoeb).
     preview && React.createElement(UpcomingPlan, { athleteId, today: date, date: selected, client, planStart }),
     // This subtree keeps its identity while browsing. No load, date change or
     // disposal reaches today's diary, drafts, receipts or nested week planner.

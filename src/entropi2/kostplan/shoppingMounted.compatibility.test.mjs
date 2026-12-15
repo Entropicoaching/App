@@ -8,6 +8,7 @@ import Entropi2Kost from '../Entropi2Kost.mjs'
 import { sessionReactDocument } from '../session/sessionQuickSetReactDom.mjs'
 import { fixture, athleteId, date, flush } from './atlet/daySession.fixture.mjs'
 import { propsOf } from '../nutrition/diaryTemplate.fixture.mjs'
+import { aabnIndkoeb } from './atlet/aabnIndkoeb4233.fixture.mjs'
 
 async function mounted(storage, fn) {
   const doc = sessionReactDocument(), host = doc.createElement('div')
@@ -49,6 +50,7 @@ test('actual mounted StrictMode entry shares three pending schema probes across 
       const props = { enabled: true, athlete: { id: athleteId, kcal_target: 2000, protein_target: 150 }, date, client: f.client, foods: [] }
       const show = () => act(async () => { root.render(h(StrictMode, null, h(Entropi2Kost, props))); await flush() })
       await show()
+      await aabnIndkoeb(host)
       await act(async () => { release(); for (let i = 0; i < 5; i++) await flush() })
       assert.equal(f.plan.calls.filter(c => c.limit === 0).length, 3)
       assert.match(host.textContent, /Dagens kostplan/)

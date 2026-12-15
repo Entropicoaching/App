@@ -9,6 +9,7 @@ import { shoppingFixture, today, dates, athleteId, tableNames, gate } from './ap
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
 import { samletListe, samledeMarks } from './shoppingRows.fixture.mjs'
+import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
 
 const section = host => all(host, 'section').find(n => n.getAttribute('aria-label') === 'Indkøb fra kostplanen')
 const list = host => samletListe(section(host))
@@ -22,7 +23,7 @@ async function mounted(t, { route = false, ...extra } = {}) {
     foods: [{ id: 'synthetic-search', name: 'Syntetisk søgemad', kcal100: 20, protein100: 0, carb100: 0, fat100: 0 }],
     weightLogs: [], currentDay: () => today, ...extra }
     : { enabled: true, athleteId, today, client: f.client, clipboard: { writeText: text => { clipboard.push(text) } }, ...extra }
-  const render = async () => act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() })
+  const render = async () => { await act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() }); if (route) await aabnIndkoeb(dom.host) }
   const click = async text => {
     const n = button(section(dom.host), text); assert.ok(n, text)
     await act(async () => { await propsOf(n).onClick(); await tick() })

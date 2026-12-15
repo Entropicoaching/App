@@ -54,13 +54,14 @@ export function KostTrackerHost({ session, screen, weight }) {
 }
 
 // Independent read-only shopping state; the normal tracker remains mounted.
-// 1899: indkøb ligger i laget "Vis detaljer" sammen med resten af detaljerne.
+// 4233: indkøb står som én knap "Indkøb (N varer)" under Ugen (KostLag), uden for laget; listen tegnes ved tryk.
 function KostShoppingFrame(props) {
   return createElement('div', null,
     createElement(KostDayFrame, { ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
-      today: props.date, client: props.client, currentDay: props.currentDay, husstand: true }) }),
+      today: props.date, client: props.client, currentDay: props.currentDay, husstand: true, foldet: true }) }),
     // 4191: de seks kostønsker (som skillen entropi-kost). Vises kun, når tabellen findes.
-    createElement(KostPraeferencer, { client: props.client, athleteId: props.athleteId, hvem: 'du' }),
+    // 4233: skemaet ligger bag én lukket knap, så det ikke fylder Kost (1032 px åbent ved 390 px).
+    createElement(KostPraeferencer, { client: props.client, athleteId: props.athleteId, hvem: 'du', foldet: true }),
     // 4099: Fælles (husstand). Vises kun, når husstandens tabeller findes.
     createElement(KostFaelles, { enabled: true, athleteId: props.athleteId, today: props.date, client: props.client }))
 }
