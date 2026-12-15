@@ -86,7 +86,8 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   }
   // 4205: dagens spiste planmåltider vises som ✓ på kortene i Ugen (kun læsning).
   // Ingen ny hook her: KostDayFrames prøver stubber React med kun de hooks, rammen bruger.
-  const spistIds = new Set(plan && Array.isArray(s.meals) ? s.meals.filter(meal => meal.eaten).map(meal => meal.id) : [])
+  // 4229: med dagsmodellens spiste tal (rettede gram), så Ugens "Spist" er det samme som Kost i dag.
+  const spistIds = new Map(plan && Array.isArray(s.meals) ? s.meals.filter(meal => meal.eaten).map(meal => [meal.id, meal.values]) : [])
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
   return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
     weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },

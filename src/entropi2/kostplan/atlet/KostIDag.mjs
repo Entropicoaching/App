@@ -352,11 +352,13 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     try { await logWeight() } catch { /* ejeren viser fejlen; feltet er bevaret */ }
     if (alive.current) setVaegt({ phase: 'checking', value })
   }
-  const vaegtTekst = vaegt?.phase === 'saving' || vaegt?.phase === 'checking' ? `Gemmer ${vaegt.value} kg…`
-    : vaegt?.phase === 'saved' ? `Vægt gemt: ${vaegt.value} kg.`
+  // 4229: beskeden skriver tallet med komma som resten af appen ("82.4" blev stående med punktum).
+  const kgTekst = value => { const n = Number(String(value).replace(',', '.')); return Number.isFinite(n) ? displayNumber(n) : value }
+  const vaegtTekst = vaegt?.phase === 'saving' || vaegt?.phase === 'checking' ? `Gemmer ${kgTekst(vaegt.value)} kg…`
+    : vaegt?.phase === 'saved' ? `Vægt gemt: ${kgTekst(vaegt.value)} kg.`
       : vaegt?.phase === 'error' ? 'Vægten blev ikke gemt. Prøv igen.'
         : vaegt?.phase === 'invalid' ? 'Skriv en vægt over 0 kg.'
-          : vaegt?.phase === 'tjek' ? VAEGT_TJEK_TEKST : vaegt?.phase === 'spoerg' ? `${vaegt.value} kg er langt fra sidst. ${VAEGT_SPOERG_TEKST}` : ''
+          : vaegt?.phase === 'tjek' ? VAEGT_TJEK_TEKST : vaegt?.phase === 'spoerg' ? `${kgTekst(vaegt.value)} kg er langt fra sidst. ${VAEGT_SPOERG_TEKST}` : ''
 
   // 3150 (Marc 7. dec.): vægten kan skrives og ses i Kost; samme ejer (logWeight) som Hjem, intet nyt lager.
   const vaegtOpsummering = kanVeje ? weightSummary(weight.weightStatus?.state === 'ready' ? weight.weightLogs : [], athleteId, date) : null
@@ -508,8 +510,11 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           h('button', { type: 'button', style: fjernKnap, disabled: pending.length > 0, 'aria-label': `Fjern måltid: ${String(raekke.meal ?? '').trim()}`,
             onClick: () => fjern(raekke) }, 'Fjern'))
       })),
-    retPlan && h('div', { role: 'group', 'aria-label': `Ret mængde: ${retPlan.name}`, style: { ...row, alignItems: 'center' } },
-      h('input', { type: 'text', inputMode: 'decimal', value: ret.amount, 'aria-label': `Ny mængde ${retPlan.name}`,
+    // 4229: feltet får fokus med tallet markeret, så det nye tal skrives direkte; Enter gemmer (formular).
+    retPlan && h('form', { role: 'group', 'aria-label': `Ret mængde: ${retPlan.name}`, style: { ...row, alignItems: 'center' },
+      onSubmit: event => { event.preventDefault(); if (planNy && pending.length === 0) gemPlan() } },
+      h('input', { type: 'text', inputMode: 'decimal', value: ret.amount, 'aria-label': `Ny mængde ${retPlan.name}`, autoFocus: true,
+        onFocus: event => event.currentTarget.select?.(),
         style: { ...control, cursor: 'text', width: '5.5rem' }, onChange: event => setRet({ ...ret, amount: event.currentTarget.value }) }),
       h('span', null, 'g'),
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
