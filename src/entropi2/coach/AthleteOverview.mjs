@@ -11,6 +11,7 @@ import { NoterKnap } from './NoterKnap4091.mjs'
 import { FollowUpControl, sortFollowUps } from '../../dashboard/coachFollowUp.mjs'
 import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
+import { husstandTekst } from '../kostplan/praeferencer/praefKlient.mjs'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -141,12 +142,24 @@ export const flereToggle = (id, navn, children, attr = 'data-u11-flere') => h('d
   h('div', { style: { margin: '0 0 8px', paddingInline: 8 } }, ...children))
 
 // Ordre 2566m: søgefeltet er altid synligt (Marc 29. nov.: "nemt have overblik og klikke ind på de forskellige atleter").
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, query = '', onQueryChange }) {
+// Ordre 4191: medlemmer af samme husstand står lige efter hinanden (husstandens første navn er sorteringsnøglen),
+// så coachen ser familien samlet. Uden husstande er rækkefølgen som før.
+export function samlHusstande(rows, husstande) {
+  if (!(husstande instanceof Map) || !husstande.size) return rows
+  const noegle = row => {
+    const h = husstande.get(row.athlete.id)
+    return h ? [row.athlete.name, ...h.andre].sort((a, b) => a.localeCompare(b, 'da'))[0] : row.athlete.name
+  }
+  return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
+}
+
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
   const byId = new Map(model.map(row => [row.athlete.id, row]))
-  const all = foelgOp ? sortFollowUps(model.map(row => row.athlete), foelgOp.marks).map(a => { const note = foelgOpNote(foelgOp, a.id); return note ? { ...byId.get(a.id), note } : byId.get(a.id) }) : model
+  const sorted = foelgOp ? sortFollowUps(model.map(row => row.athlete), foelgOp.marks).map(a => { const note = foelgOpNote(foelgOp, a.id); return note ? { ...byId.get(a.id), note } : byId.get(a.id) }) : model
+  const all = samlHusstande(sorted, husstande)
   if (!all.length) return null
   const needle = query.trim().toLocaleLowerCase('da')
   const rows = all.filter(row => row.athlete.name.toLocaleLowerCase('da').includes(needle))
@@ -155,7 +168,9 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
   // Mærker, program, seneste pas og atletens øvrige tal: alt det, der før stod på hver række.
   const flere = row => {
     const facts = [row.program, row.lastSession, row.competition].filter(Boolean)
-    const extra = typeof details === 'function' ? details(row.athlete)?.filter(Boolean) ?? [] : []
+    const husstandLinje = husstandTekst(husstande?.get?.(row.athlete.id))
+    const extra = [husstandLinje && h('p', { key: 'husstand', 'data-u11-husstand': row.athlete.id, style: { margin: '0 0 6px', color: '#b9b4a8' } }, husstandLinje),
+      ...(typeof details === 'function' ? details(row.athlete)?.filter(Boolean) ?? [] : [])].filter(Boolean)
     if (!row.marks.length && !row.badge && !facts.length && !extra.length && !foelgOp) return null
     return flereToggle(row.athlete.id, row.athlete.name, [
       (row.marks.length > 0 || row.badge) && h('div', { key: 'maerker', style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '0 0 6px' } },
@@ -179,6 +194,9 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     h('strong', { style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 } }, row.athlete.name),
     row.enkel && h('span', { 'data-u11-enkel': row.athlete.id, title: 'Ser den forenklede app',
       style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Enkel'),
+    // 4191: familien står samlet; mærket siger, hvem de hører sammen med (hele linjen under ⋯).
+    husstande?.get?.(row.athlete.id) && h('span', { 'data-u11-familie': row.athlete.id, title: husstandTekst(husstande.get(row.athlete.id)),
+      style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Familie'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
       whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))

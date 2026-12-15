@@ -7,6 +7,7 @@ import { createKostDaySession } from './kostplan/atlet/daySession.mjs'
 import KostDayFrame from './kostplan/atlet/KostDayFrame.mjs'
 import ApprovedPlanShopping from './kostplan/atlet/ApprovedPlanShopping.mjs'
 import KostFaelles from './kostplan/faelles/KostFaelles.mjs'
+import KostPraeferencer from './kostplan/praeferencer/KostPraeferencer.mjs'
 import { markSentWeekSeen, markOncePerVersion } from './kostplan/atlet/markSeen.mjs'
 import { laesKostHul } from './kostplan/atlet/nyKostuge.mjs'
 import { calendarDay } from '../calendarDate.js'
@@ -58,6 +59,8 @@ function KostShoppingFrame(props) {
   return createElement('div', null,
     createElement(KostDayFrame, { ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
       today: props.date, client: props.client, currentDay: props.currentDay, husstand: true }) }),
+    // 4191: de seks kostønsker (som skillen entropi-kost). Vises kun, når tabellen findes.
+    createElement(KostPraeferencer, { client: props.client, athleteId: props.athleteId, hvem: 'du' }),
     // 4099: Fælles (husstand). Vises kun, når husstandens tabeller findes.
     createElement(KostFaelles, { enabled: true, athleteId: props.athleteId, today: props.date, client: props.client }))
 }

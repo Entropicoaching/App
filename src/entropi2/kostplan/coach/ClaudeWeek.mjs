@@ -5,6 +5,7 @@ import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
 import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
+import FoersteUge from './FoersteUge.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -149,8 +150,11 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
       h('button', { type: 'button', style: button, onClick: () => setAttempt(n => n + 1) }, 'Prøv igen'))
       : h('p', { role: 'status' }, 'Henter ugen…'))
   // Fund 8 (2856): intet forslag er allerede sagt af kostfanen; et tomt kort gentager det kun.
-  if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return null
-  return claudeWeekView(state.week, { ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+  // 4191: uden uge står i stedet "Første uge ud fra kostønskerne", der laver ugen som udkast med ét tryk.
+  const foerste = state.week.state === 'empty' && h(FoersteUge, { key: 'foerste', client, athlete, today,
+    onUge: week => setState({ week, error: '', sending: false, kopiSpoerg: false }) })
+  if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return foerste
+  const view = claudeWeekView(state.week, { ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onRetDag: d => {
       if (state.sending || retLive.current?.saving) return
       if (retDagHer(d, today)) setRet({ date: d.date, raekker: retDagRaekker(d), saving: false, error: '' })
@@ -206,4 +210,5 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
       setState(s => ({ ...s, sending: false, error: error?.message || 'Ugen kunne ikke sendes. Prøv igen.' }))
     }
   } })
+  return state.week.state === 'empty' ? h(React.Fragment, null, view, foerste) : view
 }
