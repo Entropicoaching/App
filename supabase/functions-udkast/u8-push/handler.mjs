@@ -6,11 +6,13 @@
 // Hemmeligheder (kun i Supabase, aldrig i repoet): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
 // VAPID_SUBJECT og U8_CRON_SECRET. SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY giver Supabase selv.
 // Uden pakke D svarer databasen fejl, og der sendes intet.
+// Ordre 4190: samme kørsel sender også coachens samlede push (runCoachSend), kun når coach_push_v1.aktiv er true.
 import { u8Enabled } from '../../../src/entropi2/u8/flag.mjs'
 import { validPublicKey } from '../../../src/entropi2/u8/pushModel.mjs'
 import { importVapid, sendPush } from './webPush.mjs'
 import { copenhagen, reminderDue, newestPerEndpoint, reminderMessage, mealDaysOf, replyMessage } from './plan.mjs'
 import { addCalendarDays } from '../../../src/calendarDate.js'
+import { COACH_PUSH_TABEL, COACH_ENHEDER_TABEL, COACH_LOG_TABEL, coachPushBesked, iStilleTimer, logRaekker, nytTilCoach, valgFraRaekke } from '../../../src/entropi2/coach/coachPushRegler.mjs'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -113,6 +115,82 @@ export async function runSend({ db, now, send }) {
   return result
 }
 
+// Ordre 4190: coachens push. Kun coaches med kontakten slået til (coach_push_v1.aktiv = true) og mindst én enhed.
+// Nyt er atletbeskeder coachen ikke har læst, videoer der venter på feedback og check-ins med smerte på eller over
+// grænsen, som coachen ikke har sat som set. Ét samlet push pr. kørsel; i stille timer sendes intet, og det nye
+// venter til næste kørsel uden for dem (vinduet er 24 timer). Loggen sikrer, at intet pushes to gange.
+export const COACH_WINDOW_MS = 24 * 60 * 60 * 1000
+export async function runCoachSend({ db, now, send }) {
+  const result = { coaches: 0, pushed: 0, sent: 0, removed: 0, failed: 0, quiet: 0 }
+  const aktive = await db(`${COACH_PUSH_TABEL}?select=coach_id,aktiv,video,besked,checkin_smerte,smerte_graense,stille_fra,stille_til&aktiv=eq.true&limit=200`)
+  if (!aktive.length) return result
+  const enheder = newestPerEndpoint(await db(`${COACH_ENHEDER_TABEL}?select=coach_id,endpoint,p256dh,auth,created_at&coach_id=in.${list(aktive.map(c => c.coach_id))}&limit=2000`))
+  const coaches = aktive.filter(c => enheder.some(e => e.coach_id === c.coach_id))
+  if (!coaches.length) return result
+  result.coaches = coaches.length
+  const { minute } = copenhagen(now)
+  const since = new Date(now.getTime() - COACH_WINDOW_MS).toISOString()
+  const athletes = (await db(`athletes?select=id,coach_id,hidden&coach_id=in.${list(coaches.map(c => c.coach_id))}&limit=2000`)).filter(a => a.hidden !== true)
+  const claim = rows => db(`${COACH_LOG_TABEL}?on_conflict=coach_id,kind,ref`, { method: 'POST', body: rows, prefer: 'resolution=ignore-duplicates,return=representation' })
+  const unclaim = (coach, rows) => Promise.all(['besked', 'video', 'checkin'].map(kind => {
+    const refs = rows.filter(r => r.kind === kind).map(r => r.ref)
+    return refs.length ? db(`${COACH_LOG_TABEL}?coach_id=eq.${encodeURIComponent(coach)}&kind=eq.${kind}&ref=in.${list(refs)}`, { method: 'DELETE' }) : null
+  }))
+  for (const coach of coaches) {
+    const valg = valgFraRaekke(coach)
+    if (iStilleTimer(minute, valg.stille_fra, valg.stille_til)) { result.quiet++; continue }
+    const mine = enheder.filter(e => e.coach_id === coach.coach_id)
+    const ids = athletes.filter(a => a.coach_id === coach.coach_id).map(a => a.id)
+    if (!ids.length) continue
+    // Intet fra før den første enhed blev tilmeldt: gamle beskeder giver ikke push den dag, kontakten slås til.
+    const first = mine.map(e => String(e.created_at)).sort()[0]
+    const fra = first && first > since ? first : since
+    const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : []
+    const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : []
+    const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fra}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : []
+    const markoerer = {}
+    if (checkins.length) for (const m of await db(`coach_signal_actions?select=athlete_id,acknowledged_at&coach_id=eq.${encodeURIComponent(coach.coach_id)}&detector=eq.entropi2_checkin_set&athlete_id=in.${list(checkins.map(c => c.athlete_id))}`))
+      if (typeof m?.acknowledged_at === 'string') markoerer[m.athlete_id] = m.acknowledged_at
+    const nyt = nytTilCoach({ valg, beskeder, videoer, checkins, markoerer, fra, atletIds: ids })
+    const rows = logRaekker(coach.coach_id, nyt)
+    if (!rows.length) continue
+    // Rækkerne skrives før afsendelsen: to samtidige kørsler kan ikke begge sende, og det samme pushes aldrig igen.
+    const claimed = await claim(rows)
+    if (!claimed?.length) continue
+    const er = (kind, row) => claimed.some(c => c.kind === kind && String(c.ref) === String(row.id))
+    const message = coachPushBesked({ beskeder: nyt.beskeder.filter(r => er('besked', r)).length, videoer: nyt.videoer.filter(r => er('video', r)).length,
+      checkins: nyt.checkins.filter(r => er('checkin', r)), aabne: beskeder.length + videoer.length + nyt.checkins.length })
+    if (!message) continue
+    result.pushed++
+    let delivered = 0, failed = 0
+    for (const enhed of mine) {
+      try {
+        const answer = await send(enhed, JSON.stringify(message), 6 * 3600)
+        if (answer.status >= 200 && answer.status < 300) { delivered++; result.sent++ }
+        else if (answer.gone) {
+          await db(`${COACH_ENHEDER_TABEL}?coach_id=eq.${encodeURIComponent(coach.coach_id)}&endpoint=eq.${encodeURIComponent(enhed.endpoint)}`, { method: 'DELETE' })
+          result.removed++
+        } else { failed++; result.failed++ }
+      } catch { failed++; result.failed++ }
+    }
+    if (!delivered && failed) await unclaim(coach.coach_id, claimed).catch(() => {})
+  }
+  return result
+}
+
+// Atletens og coachens afsendelse kører hver for sig: mangler den enes tabeller, sender den anden stadig.
+// Fejler begge, svarer funktionen fejl (som før pakke D).
+export async function runAll({ db, now, send }) {
+  const result = {}
+  let atletFejl = null, coachFejl = null
+  try { Object.assign(result, await runSend({ db, now, send })) } catch (error) { atletFejl = String(error?.message ?? error).slice(0, 200) }
+  try { result.coach = await runCoachSend({ db, now, send }) } catch (error) { coachFejl = String(error?.message ?? error).slice(0, 200) }
+  if (atletFejl) result.atletFejl = atletFejl
+  if (coachFejl) result.coach = { fejl: coachFejl }
+  if (atletFejl && coachFejl) throw Error(`${atletFejl}; coach: ${coachFejl}`)
+  return result
+}
+
 export function createHandler({ env, fetch: http = fetch, now = () => new Date(), crypto = globalThis.crypto, sendEnabled = u8Enabled('send') }) {
   return async request => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
@@ -133,7 +211,7 @@ export function createHandler({ env, fetch: http = fetch, now = () => new Date()
       const db = rest({ url: env('SUPABASE_URL'), key: env('SUPABASE_SERVICE_ROLE_KEY'), http })
       const send = (subscription, payload, ttl) => sendPush({ subscription, payload, vapid, subject, fetch: http, crypto, ttl,
         nowSeconds: Math.floor(at.getTime() / 1000) })
-      return json(await runSend({ db, now: at, send }))
+      return json(await runAll({ db, now: at, send }))
     } catch (error) {
       return json({ error: String(error?.message ?? error).slice(0, 200) }, 500)
     }

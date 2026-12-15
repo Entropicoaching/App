@@ -40,6 +40,7 @@ import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede } f
 import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedId } from './fortrydFjern4104.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
+import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -162,6 +163,8 @@ function ClockedCoach(props) {
   const { set: sidenSidst, forklaring: sidstTekst } = useSidenSidst({ client: props.notesClient, coachId, athleteIds: props.readContext?.athleteIds })
   // Ordre 3929: coachens opfølgning (slukkes med ?coachFollowUp=0). Ordre 4107: i coach_foelg_op_v1, når tabellen findes.
   const foelgOp = useFoelgOp({ coachId, client: props.notesClient, ...(props.coachFollowUpE2 !== undefined ? { enabled: props.coachFollowUpE2 } : {}) })
+  // Ordre 4190: coachens push bag én kontakt (fra som standard). Læses én gang pr. coach; forsiden og indbakken deler svaret.
+  const coachPush = useCoachPush({ client: props.notesClient, coachId, enabled: props.coachPush !== false && Boolean(props.notesClient) })
   const roster = u3 ? adaptCoachState(props, props.today ?? now) : null
   const attention = useCoachAttention({ enabled: u3 && roster.rosterReady && roster.athletes.length > 0,
     client: props.notesClient, athleteIds: roster ? roster.athletes.map(a => a.id) : [], day: roster?.day })
@@ -171,6 +174,7 @@ function ClockedCoach(props) {
   const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
+    ...(props.coachPush !== false && props.notesClient ? { coachPush } : {}),
     fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? fjernCheckinMedFortryd,
     fortryd: props.fortryd !== undefined ? props.fortryd : fortrydBatch ? { onFortryd: fortryd } : null,
     smerteKvittering: props.smerteKvittering ?? kvitteringer, onKvitterSmerte: props.onKvitterSmerte ?? kvitterSmerte,
@@ -393,6 +397,9 @@ export function CoachView(input = {}) {
     .map(row => ({ athlete: row.athlete, text: checkinTekstFor(row.athlete.id) }))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = idagAlle.slice(IDAG_MAX)
+  // Ordre 4190: det, der er åbent for coachen lige nu; falder tallet (Fjern, Læst), ryddes push-tælleren på telefonen.
+  const pushKort = props.coachPush && typeof props.coachPush === 'object' && props.notesClient ? props.coachPush : null
+  const aabne = inbox ? rows.length + checkinAlene.length : idagAlle.length + checkinIdag.length
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
   const fold = { marginBlock: 16, borderTop: '1px solid #414139', paddingTop: 8 }
   const foldSummary = { cursor: 'pointer', minHeight: 48, display: 'flex', alignItems: 'center', minWidth: 0, overflowWrap: 'anywhere' }
@@ -579,5 +586,21 @@ export function CoachView(input = {}) {
             'aria-label': 'Noter fra passene', 'data-coach-fold': 'noter', style: fold },
             h('summary', { style: foldSummary }, arrow, h('h2', { style: foldHeading }, 'Noter fra passene · Vælg atlet')),
             h(CoachSessionNotes, { source: props, context: model })),
-        ])]))
+        ])]),
+    // Ordre 4190: Indstillinger er en lukket fold nederst på forsiden med push-kontakten (fra som standard).
+    pushKort && h(CoachPushRyd, { setup: pushKort.setup, aabne }),
+    !inbox && pushKort && h(IndstillingerFold, { client: props.notesClient, coachId: props.readContext?.coachId, setup: pushKort.setup, onSetup: pushKort.setSetup,
+      styles: { fold, foldSummary, foldHeading }, arrow }))
+}
+
+// Ordre 4190: folden er lukket som standard, og kortet (CoachPushKort.mjs) hentes først, når den åbnes, så coachens chunk ikke vokser.
+export function IndstillingerFold({ client, coachId, setup, onSetup, styles, arrow }) {
+  const [Kort, setKort] = useState(null)
+  const [fejl, setFejl] = useState(false)
+  const hent = () => { if (Kort) return; import('./CoachPushKort.mjs').then(m => setKort(() => m.default), () => setFejl(true)) }
+  return h('details', { 'aria-label': 'Indstillinger', 'data-coach-fold': 'indstillinger', style: styles.fold, onToggle: event => { if (event.target?.open) hent() } },
+    h('summary', { style: styles.foldSummary, onClick: hent }, arrow, h('h2', { style: styles.foldHeading }, 'Indstillinger')),
+    Kort ? h(Kort, { client, coachId, setup, onSetup })
+      : h('p', { role: fejl ? 'alert' : 'status', 'data-coach-push': fejl ? 'error' : 'loading', style: { color: '#b9b4a8', paddingInline: 4 } },
+        fejl ? 'Indstillingerne kunne ikke hentes. Prøv igen om lidt.' : 'Henter indstillinger…'))
 }

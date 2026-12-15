@@ -154,12 +154,19 @@ self.addEventListener('push', e => {
   try { data = e.data ? e.data.json() : {}; } catch { data = {}; }
   if (!data || typeof data !== 'object') data = {};
   const title = pushText(data.title, 80) || 'Entropi';
-  e.waitUntil(self.registration.showNotification(title, {
+  const shown = self.registration.showNotification(title, {
     body: pushText(data.body, 200),
     tag: pushText(data.tag, 60) || 'entropi',
     icon: '/icon.svg?v=8',
     data: { url: pushUrl(data.url) },
-  }));
+  });
+  // Ordre 4190: coachens samlede push bærer et tal (badge) til appens ikon. Uden Badging API eller tal: intet.
+  const badge = Number.isInteger(data.badge) && data.badge >= 0 && data.badge <= 999 ? data.badge : null;
+  const nav = self.navigator;
+  const kanBadge = badge !== null && nav && typeof nav.setAppBadge === 'function' && typeof nav.clearAppBadge === 'function';
+  const badged = !kanBadge ? Promise.resolve()
+    : new Promise(resolve => resolve(badge > 0 ? nav.setAppBadge(badge) : nav.clearAppBadge())).catch(() => {});
+  e.waitUntil(Promise.all([shown, badged]));
 });
 
 self.addEventListener('notificationclick', e => {

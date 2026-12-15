@@ -92,7 +92,8 @@ const HIDDEN_TABLES = new Set(
 // Mocken efterligner netop det for disse to tabeller; alle andre tabeller er uændrede.
 const OWN_ROW_TABLES = new Set(['push_subscriptions_v1', 'push_preferences_v1'])
 
-function sendTabelFindesIkke(res, table) {
+// 4190: sendJson ligger i createMockSupabase og gives med (som videoRegelFejl); før kastede skjulte tabeller 500.
+function sendTabelFindesIkke(res, table, sendJson) {
   sendJson(res, 400, { code: '42P01', message: `relation "public.${table}" does not exist`, details: null, hint: null })
 }
 
@@ -430,7 +431,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
 
   async function handleRest(req, res, url) {
     const table = decodeURIComponent(url.pathname.replace('/rest/v1/', ''))
-    if (HIDDEN_TABLES.has(table)) return sendTabelFindesIkke(res, table)
+    if (HIDDEN_TABLES.has(table)) return sendTabelFindesIkke(res, table, sendJson)
     const rows = ensure(table)
     const selectStr = url.searchParams.get('select')
     let ownUser = null

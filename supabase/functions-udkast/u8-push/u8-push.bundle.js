@@ -426,6 +426,123 @@ function replyMessage(count) {
 	};
 }
 //#endregion
+//#region src/entropi2/coach/coachPushRegler.mjs
+var COACH_PUSH_TABEL = "coach_push_v1";
+var COACH_ENHEDER_TABEL = "coach_push_enheder_v1";
+var COACH_LOG_TABEL = "coach_push_log_v1";
+var STANDARD_VALG = Object.freeze({
+	aktiv: false,
+	video: true,
+	besked: true,
+	checkin_smerte: true,
+	smerte_graense: 6,
+	stille_fra: "22:00",
+	stille_til: "07:00"
+});
+var SMERTE_GRAENSER = [
+	5,
+	6,
+	7,
+	8
+];
+var STILLE_TIDER = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`);
+Object.freeze([
+	{
+		felt: "video",
+		tekst: "Ny video fra en atlet"
+	},
+	{
+		felt: "besked",
+		tekst: "Ny besked fra en atlet"
+	},
+	{
+		felt: "checkin_smerte",
+		tekst: "Check-in med smerte"
+	}
+]);
+var minutOf = (time) => {
+	const m = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(time ?? ""));
+	return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+var kortTid = (value) => {
+	const m = minutOf(value);
+	return m == null ? null : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+var gyldigStilleTid = (value) => STILLE_TIDER.includes(kortTid(value));
+var gyldigGraense = (value) => SMERTE_GRAENSER.includes(Number(value));
+function valgFraRaekke(row) {
+	const out = { ...STANDARD_VALG };
+	if (!row || typeof row !== "object") return out;
+	for (const felt of [
+		"aktiv",
+		"video",
+		"besked",
+		"checkin_smerte"
+	]) if (typeof row[felt] === "boolean") out[felt] = row[felt];
+	if (gyldigGraense(row.smerte_graense)) out.smerte_graense = Number(row.smerte_graense);
+	if (gyldigStilleTid(row.stille_fra)) out.stille_fra = kortTid(row.stille_fra);
+	if (gyldigStilleTid(row.stille_til)) out.stille_til = kortTid(row.stille_til);
+	return out;
+}
+function iStilleTimer(minut, fra, til) {
+	const a = minutOf(fra), b = minutOf(til);
+	if (a == null || b == null || a === b || !Number.isFinite(minut)) return false;
+	return a < b ? minut >= a && minut < b : minut >= a || minut < b;
+}
+function nytTilCoach({ valg, beskeder = [], videoer = [], checkins = [], markoerer = {}, fra, atletIds }) {
+	const v = valgFraRaekke(valg);
+	const ids = atletIds instanceof Set ? atletIds : new Set(Array.isArray(atletIds) ? atletIds : []);
+	const egen = (row) => row && typeof row.athlete_id === "string" && ids.has(row.athlete_id);
+	const efter = (row, felt) => typeof row[felt] === "string" && (!fra || row[felt] >= fra);
+	const out = {
+		beskeder: [],
+		videoer: [],
+		checkins: []
+	};
+	if (v.besked) out.beskeder = beskeder.filter((r) => egen(r) && r.id != null && efter(r, "created_at"));
+	if (v.video) out.videoer = videoer.filter((r) => egen(r) && r.id != null && efter(r, "created_at"));
+	if (v.checkin_smerte) out.checkins = checkins.filter((r) => egen(r) && r.id != null && efter(r, "sent_at") && Number.isInteger(r.pain) && r.pain >= v.smerte_graense && !(typeof markoerer[r.athlete_id] === "string" && r.sent_at <= markoerer[r.athlete_id]));
+	return out;
+}
+function logRaekker(coachId, nyt) {
+	return [
+		...nyt.beskeder.map((r) => ({
+			coach_id: coachId,
+			kind: "besked",
+			ref: String(r.id)
+		})),
+		...nyt.videoer.map((r) => ({
+			coach_id: coachId,
+			kind: "video",
+			ref: String(r.id)
+		})),
+		...nyt.checkins.map((r) => ({
+			coach_id: coachId,
+			kind: "checkin",
+			ref: String(r.id)
+		}))
+	];
+}
+var antal = (n, en, flere) => `${n} ${n === 1 ? en : flere}`;
+function coachPushBesked({ beskeder = 0, videoer = 0, checkins = [], aabne } = {}) {
+	const smerter = checkins.map((c) => Number(c?.pain)).filter(Number.isInteger);
+	const dele = [
+		beskeder > 0 && antal(beskeder, "ny besked", "nye beskeder"),
+		videoer > 0 && antal(videoer, "video venter på feedback", "videoer venter på feedback"),
+		smerter.length > 0 && `${antal(smerter.length, "check-in", "check-ins")} med smerte ${Math.max(...smerter)}/10`
+	].filter(Boolean);
+	if (!dele.length) return null;
+	const i_alt = beskeder + videoer + smerter.length;
+	const body = dele.length === 1 ? dele[0] : `${dele.slice(0, -1).join(", ")} og ${dele[dele.length - 1]}`;
+	return {
+		title: i_alt === 1 ? "Entropi · 1 ny" : `Entropi · ${i_alt} nye`,
+		body: body.charAt(0).toUpperCase() + body.slice(1) + ". Tryk for at åbne.",
+		url: "/",
+		tag: "coach-nyt",
+		badge: Number.isInteger(aabne) && aabne >= 0 ? aabne : i_alt
+	};
+}
+//#endregion
 //#region supabase/functions-udkast/u8-push/handler.mjs
 var CORS = {
 	"Access-Control-Allow-Origin": "*",
@@ -556,6 +673,125 @@ async function runSend({ db, now, send }) {
 	}
 	return result;
 }
+var COACH_WINDOW_MS = 864e5;
+async function runCoachSend({ db, now, send }) {
+	const result = {
+		coaches: 0,
+		pushed: 0,
+		sent: 0,
+		removed: 0,
+		failed: 0,
+		quiet: 0
+	};
+	const aktive = await db(`${COACH_PUSH_TABEL}?select=coach_id,aktiv,video,besked,checkin_smerte,smerte_graense,stille_fra,stille_til&aktiv=eq.true&limit=200`);
+	if (!aktive.length) return result;
+	const enheder = newestPerEndpoint(await db(`${COACH_ENHEDER_TABEL}?select=coach_id,endpoint,p256dh,auth,created_at&coach_id=in.${list(aktive.map((c) => c.coach_id))}&limit=2000`));
+	const coaches = aktive.filter((c) => enheder.some((e) => e.coach_id === c.coach_id));
+	if (!coaches.length) return result;
+	result.coaches = coaches.length;
+	const { minute } = copenhagen(now);
+	const since = (/* @__PURE__ */ new Date(now.getTime() - COACH_WINDOW_MS)).toISOString();
+	const athletes = (await db(`athletes?select=id,coach_id,hidden&coach_id=in.${list(coaches.map((c) => c.coach_id))}&limit=2000`)).filter((a) => a.hidden !== true);
+	const claim = (rows) => db(`${COACH_LOG_TABEL}?on_conflict=coach_id,kind,ref`, {
+		method: "POST",
+		body: rows,
+		prefer: "resolution=ignore-duplicates,return=representation"
+	});
+	const unclaim = (coach, rows) => Promise.all([
+		"besked",
+		"video",
+		"checkin"
+	].map((kind) => {
+		const refs = rows.filter((r) => r.kind === kind).map((r) => r.ref);
+		return refs.length ? db(`${COACH_LOG_TABEL}?coach_id=eq.${encodeURIComponent(coach)}&kind=eq.${kind}&ref=in.${list(refs)}`, { method: "DELETE" }) : null;
+	}));
+	for (const coach of coaches) {
+		const valg = valgFraRaekke(coach);
+		if (iStilleTimer(minute, valg.stille_fra, valg.stille_til)) {
+			result.quiet++;
+			continue;
+		}
+		const mine = enheder.filter((e) => e.coach_id === coach.coach_id);
+		const ids = athletes.filter((a) => a.coach_id === coach.coach_id).map((a) => a.id);
+		if (!ids.length) continue;
+		const first = mine.map((e) => String(e.created_at)).sort()[0];
+		const fra = first && first > since ? first : since;
+		const beskeder = valg.besked ? await db(`messages?select=id,athlete_id,created_at&sender_role=eq.athlete&read_by_coach=eq.false&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=500`) : [];
+		const videoer = valg.video ? await db(`video_analyses?select=id,athlete_id,created_at&status=eq.draft&source_mode=eq.athlete_submission&created_at=gte.${fra}&athlete_id=in.${list(ids)}&order=created_at.asc&limit=200`) : [];
+		const checkins = valg.checkin_smerte ? await db(`weekly_checkin_v1?select=id,athlete_id,sent_at,pain&sent_at=gte.${fra}&pain=gte.${valg.smerte_graense}&athlete_id=in.${list(ids)}&order=sent_at.asc&limit=200`) : [];
+		const markoerer = {};
+		if (checkins.length) {
+			for (const m of await db(`coach_signal_actions?select=athlete_id,acknowledged_at&coach_id=eq.${encodeURIComponent(coach.coach_id)}&detector=eq.entropi2_checkin_set&athlete_id=in.${list(checkins.map((c) => c.athlete_id))}`)) if (typeof m?.acknowledged_at === "string") markoerer[m.athlete_id] = m.acknowledged_at;
+		}
+		const nyt = nytTilCoach({
+			valg,
+			beskeder,
+			videoer,
+			checkins,
+			markoerer,
+			fra,
+			atletIds: ids
+		});
+		const rows = logRaekker(coach.coach_id, nyt);
+		if (!rows.length) continue;
+		const claimed = await claim(rows);
+		if (!claimed?.length) continue;
+		const er = (kind, row) => claimed.some((c) => c.kind === kind && String(c.ref) === String(row.id));
+		const message = coachPushBesked({
+			beskeder: nyt.beskeder.filter((r) => er("besked", r)).length,
+			videoer: nyt.videoer.filter((r) => er("video", r)).length,
+			checkins: nyt.checkins.filter((r) => er("checkin", r)),
+			aabne: beskeder.length + videoer.length + nyt.checkins.length
+		});
+		if (!message) continue;
+		result.pushed++;
+		let delivered = 0, failed = 0;
+		for (const enhed of mine) try {
+			const answer = await send(enhed, JSON.stringify(message), 21600);
+			if (answer.status >= 200 && answer.status < 300) {
+				delivered++;
+				result.sent++;
+			} else if (answer.gone) {
+				await db(`${COACH_ENHEDER_TABEL}?coach_id=eq.${encodeURIComponent(coach.coach_id)}&endpoint=eq.${encodeURIComponent(enhed.endpoint)}`, { method: "DELETE" });
+				result.removed++;
+			} else {
+				failed++;
+				result.failed++;
+			}
+		} catch {
+			failed++;
+			result.failed++;
+		}
+		if (!delivered && failed) await unclaim(coach.coach_id, claimed).catch(() => {});
+	}
+	return result;
+}
+async function runAll({ db, now, send }) {
+	const result = {};
+	let atletFejl = null, coachFejl = null;
+	try {
+		Object.assign(result, await runSend({
+			db,
+			now,
+			send
+		}));
+	} catch (error) {
+		atletFejl = String(error?.message ?? error).slice(0, 200);
+	}
+	try {
+		result.coach = await runCoachSend({
+			db,
+			now,
+			send
+		});
+	} catch (error) {
+		coachFejl = String(error?.message ?? error).slice(0, 200);
+	}
+	if (atletFejl) result.atletFejl = atletFejl;
+	if (coachFejl) result.coach = { fejl: coachFejl };
+	if (atletFejl && coachFejl) throw Error(`${atletFejl}; coach: ${coachFejl}`);
+	return result;
+}
 function createHandler({ env, fetch: http = fetch, now = () => /* @__PURE__ */ new Date(), crypto = globalThis.crypto, sendEnabled = u8Enabled("send") }) {
 	return async (request) => {
 		if (request.method === "OPTIONS") return new Response(null, {
@@ -595,7 +831,7 @@ function createHandler({ env, fetch: http = fetch, now = () => /* @__PURE__ */ n
 				ttl,
 				nowSeconds: Math.floor(at.getTime() / 1e3)
 			});
-			return json(await runSend({
+			return json(await runAll({
 				db,
 				now: at,
 				send
