@@ -91,9 +91,10 @@ export async function slaaCoachPushFra({ client, coachId, registration, valg } =
 
 // Ordre 4190: Fjern og Læst i appen fjerner også push-tælleren: coachens notifikationer lukkes, og appens
 // ikon-tal sættes til det, der er åbent (0 rydder det). Gør intet uden service worker eller Badging API.
-export async function rydCoachPush({ registration, navigator: nav, aabne = 0 } = {}) {
+// Ordre 4247: notifikationerne lukkes kun, når kalderen siger luk (første åbning eller faldende tal), så en ny notifikation ikke forsvinder, når tallet stiger.
+export async function rydCoachPush({ registration, navigator: nav, aabne = 0, luk = true } = {}) {
   let ryddet = 0
-  try {
+  if (luk) try {
     const liste = typeof registration?.getNotifications === 'function' ? await registration.getNotifications({ tag: 'coach-nyt' }) : []
     for (const n of liste) { try { n.close(); ryddet++ } catch { /* allerede lukket */ } }
   } catch { /* ingen notifikationer at lukke */ }
