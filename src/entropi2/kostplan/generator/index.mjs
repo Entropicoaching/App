@@ -284,6 +284,18 @@ function generer(input, trin) {
     }
     grams = nyt
   }
+  // 4245 (KONTROL: et mellemmåltid med kun en banan på 80 g): et ekstra måltid sidst på dagen under 100 kcal tages
+  // væk, når dagen stadig rammer alle fire mål uden det.
+  for (;;) {
+    const mi = normalizedMeals.length - 1, sidste = normalizedMeals[mi]
+    if (!sidste?.id.startsWith('ekstra-') || maaltidKcal(mi, grams) >= 100) break
+    const behold = rows.map((row, i) => row.mealIndex !== mi ? i : -1).filter(i => i >= 0)
+    const foerRows = rows.slice()
+    rows.splice(0, rows.length, ...behold.map(i => foerRows[i]))
+    const nyt = loes()
+    if (fejlSum(rows, nyt, target, tolerance) > fejlSum(foerRows, grams, target, tolerance) + 1e-9) { rows.splice(0, rows.length, ...foerRows); break }
+    normalizedMeals.pop(); grams = nyt
+  }
   // 4245: mælk til grød står 2 til 3 gange grynene i den færdige plan. Bryder løsningen forholdet, låses grynene på
   // deres gram, mælken får forholdets spænd (inden for sine egne grænser), og dagen løses igen.
   for (const mi of normalizedMeals.keys()) {
@@ -296,18 +308,6 @@ function generer(input, trin) {
     gryn.row.minGrams = gryn.row.maxGrams = grams[gryn.i]
     maelk.minGrams = lav; maelk.maxGrams = hoej
     grams = loes()
-  }
-  // 4245 (KONTROL: et mellemmåltid med kun en banan på 80 g): et ekstra måltid sidst på dagen under 100 kcal tages
-  // væk, når dagen stadig rammer alle fire mål uden det.
-  for (;;) {
-    const mi = normalizedMeals.length - 1, sidste = normalizedMeals[mi]
-    if (!sidste?.id.startsWith('ekstra-') || maaltidKcal(mi, grams) >= 100) break
-    const behold = rows.map((row, i) => row.mealIndex !== mi ? i : -1).filter(i => i >= 0)
-    const foerRows = rows.slice()
-    rows.splice(0, rows.length, ...behold.map(i => foerRows[i]))
-    const nyt = loes()
-    if (fejlSum(rows, nyt, target, tolerance) > fejlSum(foerRows, grams, target, tolerance) + 1e-9) { rows.splice(0, rows.length, ...foerRows); break }
-    normalizedMeals.pop(); grams = nyt
   }
   const totals = Object.fromEntries(KEYS.map((key, k) => [key,
     rows.reduce((sum, row, i) => sum + row.macros[k] * grams[i] / 100, 0)]))
