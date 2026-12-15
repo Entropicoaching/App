@@ -1,0 +1,75 @@
+1. Coach: skriver e-mail
+2. Coach: skriver kodeord
+3. Coach: Log ind
+4. Coach: Åbn programmet for Forælder A
+5. Coach: Kost & mål
+6. Coach: kan lide
+7. Coach: kan ikke lide
+8. Coach: allergi fisk
+9. Coach: budget
+10. Coach: tid
+11. Coach: 5 måltider
+12. Coach: Gem kostønsker
+13. Coach: Lav første uge (udkast)
+14. Coach: Send uge til atleten
+15. Coach: Tilbage til atleter
+16. Coach: Åbn programmet for Forælder B
+17. Coach: Kost & mål
+18. Coach: kan lide
+19. Coach: kan ikke lide
+20. Coach: ingen allergier
+21. Coach: budget
+22. Coach: tid
+23. Coach: 4 måltider
+24. Coach: Gem kostønsker
+25. Coach: Lav første uge (udkast)
+26. Coach: Send uge til atleten
+   Coachen har sendt to uger. A: Forslag fra Claude | Udkast fra Claude | Første uge ud fra kostønskerne (kan lide: kylling, dansk · kan ikke lide: svampe · allergier: fisk · budget: 1800 kr/uge · tid: 45 min/dag · måltider: 5). Ret dagene og send ugen.
+27. A: skriver e-mail
+28. A: skriver kodeord
+29. A: Log ind
+30. A: fanen Kost
+   Fælles ligger nederst på Kost efter Kost i dag; man skal rulle for at finde den.
+31. A: Åbn Fælles
+32. A: Invitér (uden e-mail)
+33. B: skriver e-mail
+34. B: skriver kodeord
+35. B: Log ind
+36. B: fanen Kost
+   Fælles ligger nederst på Kost efter Kost i dag; man skal rulle for at finde den.
+37. B: Åbn Fælles
+38. B: skriver koden
+39. B: Brug kode
+40. A: Opdatér
+41. A: Tilføj barn
+42. A: barnets navn (Lille)
+43. A: barnets alder (6)
+44. A: barnets allergi nødder
+45. A: Gem barn
+46. A: Tilføj barn
+47. A: barnets navn (Store)
+48. A: barnets alder (11)
+49. A: Gem barn
+50. A: Vælg første ret
+51. A: Lav fælles indkøbsliste
+52. Coach: Tilbage til atleter
+53. Coach: åbner forsiden igen
+Tryk i alt: 53
+   ugeA: Forslag fra Claude | Udkast fra Claude | Første uge ud fra kostønskerne (kan lide: kylling, dansk · kan ikke lide: svampe · allergier: fisk · budget: 1800 kr/uge · tid: 45 min/dag · måltider: 5). Ret dagene og send ugen. | Mål 2.400 kcal · 150 g protein · ugen slutter 27. dec. | man. 21. dec. · 2.411 kcal · 151 g protein ✓ | tirs. 22. dec. · 2.403 kcal · 151 g protein ✓ | ons. 23. dec. · 2.410 kcal · 151 g protein ✓ | tors. 24. dec. · 2.396 kcal · 150 g protein ✓ | fre. 25. dec. · 2.406 kcal · 150 g protein ✓ | lør. 26. dec. · 2.382 kcal · 150 g protein ✓ | søn. 27. dec. · 2.409 kcal · 151 g protein ✓ | Mikronæring, 7-dages snit: Jern ukendt · D-vitamin ukendt · Calcium ukendt | Fri pulje: 0
+   ugeB: Forslag fra Claude | Udkast fra Claude | Første uge ud fra kostønskerne (kan lide: okse, asiatisk · kan ikke lide: intet · allergier: ingen · budget: 1800 kr/uge · tid: 45 min/dag · måltider: 4). Ret dagene og send ugen. | Mål 1.900 kcal · 115 g protein · ugen slutter 27. dec. | man. 21. dec. · 1.912 kcal · 116 g protein ✓ | tirs. 22. dec. · 1.917 kcal · 116 g protein ✓ | ons. 23. dec. · 1.913 kcal · 116 g protein ✓ | tors. 24. dec. · 1.912 kcal · 116 g protein ✓ | fre. 25. dec. · 1.901 kcal · 115 g protein ✓ | lør. 26. dec. · 1.883 kcal · 114 g protein ✓ | søn. 27. dec. · 1.915 kcal · 117 g protein ✓ | Mikronæring, 7-dages snit: Jern ukendt · D-vitamin ukendt · Calcium ukendt | Fri pulje: 0
+   praefA: Dine kostønsker | Seks spørgsmål, som din coach bruger til din kostuge. Allergier bruges som hårdt filter: retter med dem kommer aldrig med. | 1. Hvad kan du lide? (retter, råvarer eller køkken, fx kylling, asiatisk, dansk) | 2. Hvad kan du ikke lide? | 3. Allergier og intolerancer? | mælk | gluten | æg | fisk | skaldyr | nødder | jordnødder | soja | sesam | selleri | sennep | Andet (ord, der aldrig må stå i en ret, med komma) | Ingen allergier eller intolerancer | 4. Budget til mad pr. uge i kr? | 5. Tid til madlavning pr. dag i minutter? | 6. 4 eller 5 måltider om dagen? | 4 måltider | 5 måltider | Gem kostønsker
+   guide1: Sådan kommer I i gang | Invitér din partner: tryk Invitér og giv koden videre (eller skriv en e-mail). | Partneren logger ind, åbner Kost, Fælles og skriver koden under Har du en kode? | Tilføj børnene under Husstanden (navn, alder, portion, allergier). De får ingen konto. | Svar på Dine kostønsker (over Fælles) og sæt allergier under Mig i den fælles mad. | Vælg fælles aftensmad for de næste dage. | Coachen sender jeres første kostuger; så kan I lave den fælles indkøbsliste.
+   guide2: Sådan kommer I i gang | ✓ Invitér din partner: tryk Invitér og giv koden videre (eller skriv en e-mail). | Partneren logger ind, åbner Kost, Fælles og skriver koden under Har du en kode? | Tilføj børnene under Husstanden (navn, alder, portion, allergier). De får ingen konto. | ✓ Svar på Dine kostønsker (over Fælles) og sæt allergier under Mig i den fælles mad. | Vælg fælles aftensmad for de næste dage. | Coachen sender jeres første kostuger; så kan I lave den fælles indkøbsliste.
+   medlemmerB: Forælder B (dig) · i dag 0 kcal, 0 g protein · mål 1.900 kcal, 115 g protein | Forælder A · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein · allergi: fisk
+   medlemmerA: Forælder A (dig) · i dag 0 kcal, 0 g protein · mål 2.400 kcal, 150 g protein · allergi: fisk | Forælder B · i dag 0 kcal, 0 g protein · mål 1.900 kcal, 115 g protein
+   boern: Lille · 6 år · 0,5 voksenportion · allergi: nødder | Ret Lille | Fjern Lille | Store · 11 år · 0,5 voksenportion | Ret Store | Fjern Store
+   guide3: Sådan kommer I i gang | ✓ Invitér din partner: tryk Invitér og giv koden videre (eller skriv en e-mail). | ✓ Partneren logger ind, åbner Kost, Fælles og skriver koden under Har du en kode? | ✓ Tilføj børnene under Husstanden (navn, alder, portion, allergier). De får ingen konto. | ✓ Svar på Dine kostønsker (over Fælles) og sæt allergier under Mig i den fælles mad. | Vælg fælles aftensmad for de næste dage. | Coachen sender jeres første kostuger; så kan I lave den fælles indkøbsliste.
+   retter: Pasta bolognese med gulerod · Italiensk 30 min | Vælg Pasta bolognese med gulerod | Rød karry med kylling, kokosmælk og ris · Thailandsk 25 min | Vælg Rød karry med kylling, kokosmælk og ris | Hakkebøf med kartofler, bløde løg og ærter · Dansk 30 min | Vælg Hakkebøf med kartofler, bløde løg og ærter | Shawarmakylling med bulgur, hummus og salat · Mellemøstlig 25 min | Vælg Shawarmakylling med bulg
+   aftensmad: Aftensmad i dag 15.12.: Pasta bolognese med gulerod | Italiensk · 30 minutter | Vare Forælder A Forælder B Lille Store I alt | Hakket oksekød 8% 85 g 75 g 85 g 85 g 330 g | Pasta kogt 330 g 270 g 140 g 140 g 880 g | Tomat 100 g 75 g 100 g 100 g 375 g | Løg 25 g 20 g 25 g 25 g 95 g | Gulerod 30 g 30 g 30 g 30 g 120 g | Tomatpuré 8 g 6 g 8 g 8 g 30 g | Parmesan 5 g 5 g 5 g 5 g 20 g | Olivenolie 3 g 
+   liste: Fælles indkøbsliste | Hele pakninger for alle, lagt sammen. Tjek skabet først. | Forælder A: 21.12. til 27.12. | Forælder B: 21.12. til 27.12. | Fælles aftensmad: 15.12. | Fælles aftensmad i dag 15.12. (Pasta bolognese med gulerod) er lagt til. Egne aftensmåltider fra kostugen de dage er taget af listen. | Brugt 0 kr. Intet budget sat. | Hele listen vejledende ca. 1.310 kr (5 linjer uden pris). 0 af 60 linjer købt. | Ugebudget i kr | Gem budget | Opdatér | Frugt og grønt | 3 stk Agurk (ca. 350 g pr. stk) (planen bruger 1000 g) · Forælder A, Forælder B | kr | 5 stk Appelsiner (ca. 150 g spiselig pr. stk) (planen bruger 635 g) · Forælder A, Forælder B | kr | 14 stk Bananer (ca. 120 g spiselig 
+   guideVaek: 0
+   bredde390: 390
+   forside: Forælder A Familie Kostuge: Ikke læst endnu || Forælder B Familie Kostklient
+   familieMaerker: 2
+   husstandLinje: Husstand med Forælder B · 2 børn
+Sidefejl: []
