@@ -14,8 +14,8 @@
      JS er slået fra. Rører kun <head> — ingen sporingskode. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
 <style>
   /* Entropi-tema: samme mørke bund og guld-accent som appen */
   :root { --bg:#141410; --panel:#1c1a16; --accent:#c8923a; --text:#edeae2;
@@ -412,6 +412,12 @@
   body.athlete #athleteSendBtn { justify-content:center; font-size:11px;
     font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
   body.athlete #allBtn:disabled { opacity:.62; border:1px solid rgba(200,146,58,.22); }
+  /* ORDRE 4154: "Send til coach" straks efter valg af video, uden at stangbanen skal laves først. */
+  body.athlete[data-direkte-send="true"] footer { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+  body.athlete #vcDirekteSendBtn { justify-content:center; font-size:11px; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--accent);
+    background:rgba(200,146,58,.1); border:1px solid rgba(200,146,58,.45); }
+  body.athlete #vcDirekteSendBtn[hidden] { display:none !important; }
   body.athlete #athleteSubmitSheet { position:fixed; inset:0; z-index:420;
     display:none; align-items:flex-end; justify-content:center; padding:12px;
     background:rgba(10,10,8,.8); backdrop-filter:blur(8px);
@@ -1130,14 +1136,16 @@ body.athlete #dropHint #athFilmGuide li::before { content:none; }
 #athFilmGuide li { margin:0 0 8px; }
 #athFilmGuide .note { font-size:0.9em; }
 </style>
+<!-- Ordre 4194: appens udtryk (skrift, farver, 44 px), indlæses sidst så den vinder. -->
+<link rel="stylesheet" href="videocoach-udtryk.css?v=4194">
 </head>
 <body>
 <nav id="vcSystemBar" aria-label="VideoCoach arbejdsflow">
   <div class="vcSystemBrand"><b>ENTROPI</b><i></i><span>VIDEOCOACH</span></div>
   <div id="vcWorkspaceTabs" role="tablist" aria-label="Arbejdstrin">
     <button id="vcTabVideo" type="button" role="tab" data-view="video" aria-selected="true">Video</button>
-    <button id="vcTabReview" type="button" role="tab" data-view="review" aria-selected="false" disabled>Bane</button>
-    <button id="vcTabExport" type="button" role="tab" data-view="export" aria-selected="false" disabled>Eksport</button>
+    <button id="vcTabReview" type="button" role="tab" data-view="review" aria-selected="false" disabled>Stangbane</button>
+    <button id="vcTabExport" type="button" role="tab" data-view="export" aria-selected="false" disabled>Gem video</button>
   </div>
   <div id="vcSystemState"><i></i><span>Klar til video</span></div>
   <div id="vcSystemActions"><div id="vcLiftSlot"></div><button id="vcBackStep" type="button" disabled>Tilbage</button><button id="vcContinueStep" type="button">Næste</button><div id="vcUtilityActions"></div></div>
@@ -1509,7 +1517,7 @@ function vcSyncSystem() {
   next.disabled = tracking || state === 'target';
   next.textContent = !video.src ? 'Vælg video'
     : path && view === 'video' ? 'Se bane'
-    : path && view === 'review' ? 'Eksport'
+    : path && view === 'review' ? 'Gem video'
     : path && view === 'export' ? 'Til bane'
     : state === 'confirm' ? 'Start analyse' : 'Fortsæt';
 }
@@ -2471,6 +2479,11 @@ function vcNormMaybeStart(resumeFn) {
 // (canvas, wake lock, TRÆNINGSMODE-armering) 1:1 med den lokale sti.
 function loadFile(file, remoteUrl = null) {
   if (!file && !remoteUrl) return;
+  // ORDRE 4154: en fil, der ikke er en video, siges med det samme; den forrige video bliver valgt.
+  if (ATHLETE && file && file.type && !/^video\//i.test(file.type)) {
+    say('Det er ikke en video. Vælg en videofil (fx .mp4 eller .mov) fra kamerarullen.');
+    return;
+  }
   if (curUrl) URL.revokeObjectURL(curUrl);   // frigiv forrige video (mobil-RAM)
   if (file) {
     if (vcUploadRetry) { vcUploadRetry.reset(); if (saveBtn) saveBtn.hidden = false; }
@@ -9115,7 +9128,8 @@ async function vcAthleteUploadAndGo() {
   // "Vis mig nu"/Start endte her uden at have åbnet det, se RAPPORT.md).
   const parsed = parseLoad(document.getElementById('loadInput')?.value.trim() || '');
   const athleteNote = document.getElementById('athleteNoteInput')?.value.trim().slice(0, 1000) || null;
-  const mb = (file.size / (1024 * 1024)).toFixed(1);
+  // ORDRE 4154: dansk komma, og et lille klip står som 0,1 MB, ikke 0.0 MB.
+  const mb = Math.max(0.1, file.size / (1024 * 1024)).toFixed(1).replace('.', ',');
   const requestId = vcV3Uuid();
   vcAthleteUploadRequestId = requestId;
   if (saveBtn) { saveBtn.hidden = false; saveBtn.disabled = true; saveBtn.textContent = `Sender (${mb} MB) ...`; }
@@ -9144,6 +9158,9 @@ async function vcAthleteUploadAndGo() {
     // "Sendt til Marc ✓" med klokkeslæt, og det bliver stående (før skjult, og banneret forsvandt efter 8 s).
     const kl = new Intl.DateTimeFormat('da-DK', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(':', '.');
     if (setAthleteState) setAthleteState('sent', `kl. ${kl}. Din coach gennemgår den. Feedbacken kommer i Beskeder under Teknik & løft.`);
+    // ORDRE 4154: passet viser "Video sendt til coach" ved sættet, når videosiden lukkes.
+    // En fejl i markeringen må aldrig gøre en sendt video til "Ikke sendt".
+    try { globalThis.vcFilmSendt?.(); } catch { /* kun lokal markering */ }
     if (setAthleteSubmitOpen) setAthleteSubmitOpen(false);
     const athleteStatusEl = document.getElementById('athleteStatus');
     if (athleteStatusEl) athleteStatusEl.hidden = false;
@@ -12271,8 +12288,8 @@ if (ATHLETE) {
       '<span class="athKicker">Din VideoCoach</span>' +
       '<strong>Send dit sæt til din coach</strong>' +
       '<span class="athCopy">Vælg videoen, vælg løft, og tryk Send til coach. Vil du se din stangbane først, markerer du skiven én gang.</span>' +
-      '<div id="athFilmGuide"></div>' +
-      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Åbn video</button>';
+      '<button id="athleteOpenVideoBtn" class="athCta" type="button">Optag eller vælg video</button>' +
+      '<div id="athFilmGuide"></div>';
   }
   renderFilmGuide();
   const chooseAthleteVideo = () => document.getElementById('fileInput').click();
@@ -12806,6 +12823,9 @@ function saveRec(mime, mic) {
   downloadLink.href = URL.createObjectURL(blob);
   downloadLink.download = `${recPrefix}-${ath}-${d}.${ext}`;
   downloadLink.textContent = `💾 Hent færdig video (.${ext})`;
+  // 4194: footerens backdrop-filter gør den til ramme for position:fixed, så linket endte under
+  // resultatpanelet i bunden. Hos atleten flyttes det ud i body og lægges øverst (videocoach-udtryk.css).
+  if (ATHLETE && downloadLink.parentElement !== document.body) document.body.appendChild(downloadLink);
   downloadLink.hidden = false;
 }
 // Klassisk scope: kaldes af vcV3 feedback- og gemmefunktionerne ovenfor; modulscriptet ser den ogsaa.
@@ -12821,6 +12841,7 @@ import { FILM_GUIDE_KEY, mountUploadFilmGuide } from './videoFilmGuide.mjs';
 import { bindInstantSend } from './vcInstantSend.mjs';
 import { mountUploadRetry } from './vcUploadRetry.mjs';
 import { createSendFremgang } from './vcSendFremgang.mjs';
+import { forvaelgLoeft, markerSendt, mountDirekteSend } from './vcFilmFraPas.mjs';
 if (VC_V3_ATHLETE_BRIDGE) vcUploadRetry = mountUploadRetry(document, () => vcAthleteUploadAndGo());
 // ORDRE 2441v: fremgang under sendingen, se vcAthleteUploadAndGo.
 vcSendFremgang = createSendFremgang;
@@ -12832,6 +12853,19 @@ bindInstantSend({
   state: () => document.body.dataset.athleteState,
   alert: message => window.alert(message),
 });
+// ORDRE 4154: fra passet er øvelsen valgt, og Send til coach står klar straks efter valg af video.
+if (VC_ATHLETE_INSTANT && VC_V3_ATHLETE_BRIDGE) {
+  const lager = (() => { try { return window.localStorage; } catch { return null; } })();
+  forvaelgLoeft(document, lager);
+  mountDirekteSend(document, {
+    footer: document.querySelector('footer'),
+    upload: () => vcAthleteUploadAndGo(),
+    bridgeReady: () => VC_V3_ATHLETE_BRIDGE && vcV3BridgeReady,
+    alert: message => window.alert(message),
+    state: () => document.body.dataset.athleteState,
+  });
+  globalThis.vcFilmSendt = () => markerSendt(lager);
+}
 // ORDRE 2983: guiden foldes først, når atleten har analyseret eller sendt én video (ikke bare set guiden).
 // Modulet skriver markeringen ved visning; her læses den kun, og setAthleteState skriver den efter analyse.
 mountUploadFilmGuide(document, () => ({

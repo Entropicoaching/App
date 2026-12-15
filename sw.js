@@ -9,10 +9,15 @@
 //     HTML'en, men bundtet kunne ikke hentes). Supabase-kald (andet domæne),
 //     version.json og alt andet røres ikke.
 //  4) U8 (ordre 78): push-notifikationer og klik på dem, nederst i filen.
+//  5) ORDRE 4200: alle byggets hashede filer gemmes ved install (også fanernes
+//     chunks, der først hentes ved et tryk), så Program og Kost åbner uden net.
 const APP_SHELL_CACHE = 'entropi-app-shell-v1';
 const ASSET_CACHE = 'entropi-assets-v1';
 // Nok til flere deploys' chunks; ældste smides ud først.
 const ASSET_CACHE_MAX = 120;
+// ORDRE 4200: byggets /assets/-filer. Bygget skriver listen ind her; i dev er den tom.
+const FILER_I_BYGGET = ["/assets/ActivePlan-DbUr6SOG.js","/assets/AnalyseTab-m4GBU7P5.js","/assets/AnalyseUgeevaluering-CsTQXusk.js","/assets/Analysis-DcfeOgKm.js","/assets/AthleteMeetDay-C2CPe_xO.js","/assets/AthleteView-DxraWIKp.js","/assets/BeskederTab-BLZukBnr.js","/assets/BlokFremgang-DPxZ9jRG.js","/assets/CoachAtletUgeStatus2626-Cv8Hi-1V.js","/assets/CoachMonthlyExport-qFdnlS0L.js","/assets/CoachPainHistory-Bx5-qGT0.js","/assets/CoachQuickReplies-aGqpxuvF.js","/assets/CoachRestitution-BOGQ95x3.js","/assets/CoachSleep-DlvsaqMe.js","/assets/Dashboard-BxjrSIk1.js","/assets/EnkelCheckinPaamindelse-B-YKKEWg.js","/assets/EnkelFremgangTab-CUrUr5m_.js","/assets/EnkelHjemTab-C1jsU1JU.js","/assets/EnkelKost-CzTYwNyW.js","/assets/EnkelUge-BZPg4EXR.js","/assets/Entropi2Kost-CFNEqJxT.js","/assets/FremgangTab-jQdRzRU_.js","/assets/HomeCheckinAabner-TCG52eWU.js","/assets/Indbakke2Tab-DJL8WS6S.js","/assets/Indbakke2View-hi671zNp.js","/assets/IndbakkeView-CAIahrJj.js","/assets/KostTab-C3Zu4Rqp.js","/assets/LogTab-BtsgK9if.js","/assets/MobiliseringTab-ynUV2vxm.js","/assets/Mobility-CIwqAvg5.js","/assets/OversigtTab-DAkzNI_d.js","/assets/ProgramEnkel-BWVzQ0wS.js","/assets/ProgramTab-7NCOhAQb.js","/assets/ProgramTab-bvV8TYzh.js","/assets/RestitutionOverview-BGt2Gmzg.js","/assets/SleepOverview-GJMf36-6.js","/assets/StaevnedagTab-1GTrqTlv.js","/assets/UgeOverblik-DY7zDS1g.js","/assets/VolumenGraf-D4Nicomo.js","/assets/VolumenKort-CvZUn5eW.js","/assets/VolumenTab-bEZzCxvW.js","/assets/athleteMeetModel-BWnweXma.js","/assets/athleteMeetSend-BlJFXtdL.js","/assets/atletRo-BwPjEApR.css","/assets/atletVideoTrackerMount-DjAzNDCX.js","/assets/blokslutModel-S0CE1i7O.js","/assets/delt-atlet-Cg9KztOK.css","/assets/delt-atlet-ftkeGDyv.js","/assets/delt-coach-CdtGLc_B.js","/assets/delt-start-DSlQYcSg.js","/assets/entropi2-F_5A8apb.css","/assets/fremgangFokus-B-hlL0wE.js","/assets/frida55-CXrqz2RJ.js","/assets/frida55Extended-BshgCbUT.js","/assets/frida55ExtendedLoader-BexzNUtv.js","/assets/fridaLogFoods-qkzxwgHX.js","/assets/index-1JYwdc5K.css","/assets/index-D5Y8DzF3.js","/assets/invitationTekst-B0bIxnO7.js","/assets/klient-BHMhz9kL.js","/assets/kostMaalKobling-B3nfwyy_.js","/assets/nutrition-FP4UScfv.css","/assets/nutritionReport-BoXgDZdc.js","/assets/overview-M_DW4-t1.js","/assets/painRead-DBqnx1SY.js","/assets/pasKlaret4011-CDKq9uGn.js","/assets/print-Ce65Znfn.js","/assets/programBlokslut-DhJedVbm.js","/assets/react-BNmTiJ-I.js","/assets/reactMount-Ck173V5s.js","/assets/readLetterNutrition-BcdA6YXC.js","/assets/readWeeklyLetter-DxI_5Ip_.js","/assets/repRecords-CSzjPrNH.js","/assets/rolldown-runtime-hePW80VL.js","/assets/sessionView-B8_Sdrqi.js","/assets/videoCoachvideoOverlay-C9Rsm9SK.js","/assets/videoCompression2-BndjgxT1.js","/assets/videoOptag2Upload-lHulLPzH.js","/assets/videoTalesvarOverlay-CapchLmy.js"] // bygget 20261215T134509
+const I_BYGGET = new Set(FILER_I_BYGGET);
 
 // Kost uden net (ordre 3961): forsiden gemmes allerede ved install, så også det
 // første besøg kan genindlæses uden net. En fejlet hentning vælter ikke install.
@@ -27,17 +32,44 @@ async function precacheShell() {
     const assets = await caches.open(ASSET_CACHE);
     await Promise.all(urls.map(u => assets.add(u).catch(() => {})));
   } catch { /* uden net ved install: næste navigation gemmer forsiden */ }
+  await precacheBuild();
+}
+
+// ORDRE 4200: resten af byggets filer (fanernes chunks). Filer, der allerede ligger
+// i cachen fra en tidligere udgave, hentes ikke igen (samme navn = samme indhold).
+async function precacheBuild() {
+  if (!FILER_I_BYGGET.length) return;
+  try {
+    const assets = await caches.open(ASSET_CACHE);
+    await Promise.all(FILER_I_BYGGET.map(async u => {
+      try { if (!(await assets.match(u))) await assets.add(u); } catch { /* en fejlet fil vælter ikke install */ }
+    }));
+  } catch { /* uden cache: fanerne hentes fra nettet som før */ }
+}
+
+// ORDRE 4200: en ny udgave rydder den gamle udgaves filer, så cachen ikke vokser og
+// intet gammelt hænger fast. Uden liste (dev) røres intet.
+async function dropOldAssets() {
+  if (!FILER_I_BYGGET.length) return;
+  try {
+    const assets = await caches.open(ASSET_CACHE);
+    for (const req of await assets.keys()) {
+      if (!I_BYGGET.has(new URL(req.url).pathname)) await assets.delete(req);
+    }
+  } catch { /* oprydning må ikke vælte aktiveringen */ }
 }
 
 self.addEventListener('install', e => {
   e.waitUntil(precacheShell());
   self.skipWaiting();
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(dropOldAssets().then(() => self.clients.claim())));
 
 async function trimAssetCache(cache) {
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - ASSET_CACHE_MAX; i++) await cache.delete(keys[i]);
+  // Byggets egne filer smides aldrig ud her (ORDRE 4200); kun andre, ældste først.
+  const keys = (await cache.keys()).filter(k => !I_BYGGET.has(new URL(k.url).pathname));
+  const over = keys.length + I_BYGGET.size - ASSET_CACHE_MAX;
+  for (let i = 0; i < Math.min(over, keys.length); i++) await cache.delete(keys[i]);
 }
 
 self.addEventListener('fetch', e => {
