@@ -129,8 +129,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4223: Generér ved hoeje maal (hoejeMaal.mjs), coachens graenser i portionsspaendet og Ret gram-advarslen (portioner.mjs i ClaudeWeek og view); maalt foer 1153450, efter 1154579 (+1129); samletGzipJs 1098600 -> 1099600 (maalt/1,05 rundet op, graense 1154580), dashboardGzip uaendret.
 // ORDRE 4224: Generér ved lave maal (laveMaal.mjs) og mellemmaaltidernes loft (hoejeMaal.mjs, index.mjs); maalt foer 1154579, efter 1155450 (+871); samletGzipJs 1099600 -> 1100500 (maalt/1,05 rundet op, graense 1155525), dashboardGzip uaendret.
 // ORDRE 4228: Fremgang i hovedloeft i passet og linjen top set mod sidst (topSetFremgang, fremgangDom, fremgangRead i passets chunk); maalt samlet 1155398; samletGzipJs 1098600 -> 1100400 (maalt/1,05 rundet op), dashboardGzip uaendret.
-// ORDRE 4235p: samlegren aa tager den hoejeste graense (1100500 fra 4224 over 1100400 fra 4228).
-const TAL = { samletGzipJs: 1100500, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4235p: samlegren aa (z, 4228, 4229) maaltes samlet 1157509; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op til naermeste 100, graense 1157520), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1102400, dashboardGzip: 163460, athleteViewGzip: 99446 }
 // ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
 const MARGEN = 1.05
 
