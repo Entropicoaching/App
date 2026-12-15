@@ -75,6 +75,6 @@ export const sessionStyle = `
 @media (max-width:600px) {
 .e2-session dialog {scroll-padding-bottom:96px}
 .e2-session .approve {position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom, 0px));margin:0 auto;width:calc(100% - 40px);max-width:440px;z-index:2;box-shadow:0 0 0 12px #141410}
-.e2-session .frame {padding-bottom:104px}
+.e2-session .frame {padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px))}
 }
 `
