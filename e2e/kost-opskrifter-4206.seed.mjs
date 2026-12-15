@@ -1,13 +1,12 @@
 // 4206: seed til "rigtige opskrifter" ved 390 px. Syntetisk "Atlet W". Måltiderne er sat, som coachens
 // "Hurtigt opskriftsvalg" sætter dem: opskriftens fødevarer i skaleret gram og intet opskrift_id i planen.
 import { buildSeed, ATHLETE_ID } from './fixtures.mjs'
+import { fridaFood } from './frida-foedevare-4222.mjs'
 import { createPlanSnapshot } from '../src/entropi2/kostplan/planSnapshot.mjs'
 
 const uuid = n => `42060000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const plus = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
-const food = (id, name) => ({ id, name, preparation: 'syntetisk', basisGrams: 100,
-  nutrientsPer100g: { energyKcal: 150, proteinG: 10, carbohydrateG: 15, fatG: 4 },
-  source: { citation: 'syntetisk fixture', verification: 'syntetisk' } })
+const food = fridaFood
 // Opskrifterne skyr-havre-baer og tofu-ris (coachens liste), skaleret; Mellemmåltid er en løs vare uden opskrift.
 export const GRAM = {
   morgen: [['Skyr naturel', 300], ['Havregryn', 72], ['Blåbær', 120]],

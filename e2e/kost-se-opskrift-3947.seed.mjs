@@ -1,15 +1,14 @@
 // 3947: seed til "Se opskrift" ved 390 px. Syntetisk "Atlet W". En sendt uge fra i dag minus 2 (Uge og indkøb)
 // og en kommende uge fra i dag plus 3 (kommende plan). Måltid 0 og 1 har opskrift_ids i calculation_basis, måltid 2 har ingen.
 import { buildSeed, ATHLETE_ID } from './fixtures.mjs'
+import { fridaFood } from './frida-foedevare-4222.mjs'
 import { createPlanSnapshot } from '../src/entropi2/kostplan/planSnapshot.mjs'
 
 export const OPSKRIFT_A = 'hh-havregroed-skyr'
 export const OPSKRIFT_B = 'hh-rugbroed-tun-aeg'
 const uuid = n => `39470000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const plus = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
-const food = (id, name) => ({ id, name, preparation: 'syntetisk', basisGrams: 100,
-  nutrientsPer100g: { energyKcal: 150, proteinG: 10, carbohydrateG: 15, fatG: 4 },
-  source: { citation: 'syntetisk fixture', verification: 'syntetisk' } })
+const food = fridaFood
 // Gram afviger bevidst fra opskriftens grundportion (havregryn 80 g, skyr 200 g).
 export const GRAM = { morgen: [['Havregryn', 93], ['Skyr naturel', 215]], frokost: [['Rugbrød', 160], ['Tun i vand', 110]], snack: [['Æble', 150]] }
 const snapshot = () => createPlanSnapshot({ goal: 'vedligehold', intensity: 0, meals: [
