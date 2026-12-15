@@ -82,6 +82,8 @@ export default function EnkelUge(props) {
   const vurdering = useVurdering(props.vurder)
   const ctl = useRef(null)
   const ikkeRef = useRef(new Set())
+  // Ordre 4231: sæt (`pas|øvelse|nr`), som loggen har vist. Forsvinder et af dem igen (slettet via Ret), følger krydset med.
+  const sensILog = useRef(new Set())
   if (!ctl.current) ctl.current = lavPasLavet({ gem: saet => gemEllerSpring(latest.current.gem, latest.current.skipSet)(saet),
     ventetid: props.ventetid ?? FORTRYD_SEKUNDER * 1000, timers: props.timers ?? globalThis,
     onChange: () => setTick(n => n + 1) })
@@ -127,14 +129,24 @@ export default function EnkelUge(props) {
   const pas = (session, i, logs, ret) => {
     // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
     const dag = ret ? pasDag(session, week, props.allWeeks, nu) : null
+    // Ordre 4231: et sæt, loggen har vist, og som nu mangler, er slettet via Ret. Så glemmes boksens og passets "gemt".
+    if (ret && !logsUkendt) for (const ex of session.exercises) for (let n = 1, saet = Math.min(Number(ex?.sets) || 0, 50); n <= saet; n++) {
+      const noegle = `${session.id}|${ex.id}|${n}`
+      if ((Array.isArray(logs) ? logs : []).some(l => l && l.exercise_id === ex.id && l.set_number === n)) { sensILog.current.add(noegle); continue }
+      if (!sensILog.current.delete(noegle)) continue
+      saetCtl.current.glem(noegle)
+      if (ctl.current.glem(session.id)) ikkeRef.current.delete(session.id)
+    }
     const status = ctl.current.status(session.id)
     const { lavet, skrivSelv, udenAntal, sprunget } = pasStatus(session, logs)
     const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt har ikke et fast antal gentagelser. Tag så mange du kan, og skriv tallet under Ret`,
       udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse mangler' : 'øvelser mangler'} antal sæt. Dem skriver du selv. Tryk Ret.`].filter(Boolean)
     const kanSpring = kanGemme && typeof props.skipSet === 'function'
     const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)
+    // Ordre 4231: ventende kryds afløses af "Ikke lavet", så hvert sæt skrives én gang, og den sidste handling vinder.
     const ikkeKnap = kanSpring && ikkeSaet().length > 0 && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ikke-lavet': '',
-      onClick: () => { const saet = ikkeSaet(); if (ctl.current.tryk(session.id, saet)) ikkeRef.current.add(session.id) } }, 'Ikke lavet')
+      onClick: () => { const saet = ikkeSaet(); for (const x of saet) saetCtl.current.fortryd(`${session.id}|${x.exerciseId}|${x.setNumber}`)
+        if (ctl.current.tryk(session.id, saet)) ikkeRef.current.add(session.id) } }, 'Ikke lavet')
     const alleSprunget = status === 'gemt' && ikkeRef.current.has(session.id)
     const top = fremhaevning(session.exercises)
     // Ordre 4202: små bokse pr. sæt. Logget eller gemt sæt er krydset af; sprunget over står med streg. Bokse kan kun trykkes
@@ -149,7 +161,7 @@ export default function EnkelUge(props) {
           const n = i + 1, noegle = `${session.id}|${ex.id}|${n}`
           const raekke = (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === ex.id && l.set_number === n)
           const st = saetCtl.current.status(noegle)
-          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : passetLavet || st === 'gemt' || st === 'gemmer' ? 'lavet'
+          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : alleSprunget ? 'sprunget' : passetLavet || st === 'gemt' || st === 'gemmer' ? 'lavet'
             : st === 'venter' ? 'venter' : st === 'fejl' ? 'fejl' : 'tom'
           const tegn = tilstand === 'lavet' || tilstand === 'venter' ? '✓' : tilstand === 'sprunget' ? '–' : tilstand === 'fejl' ? '!' : String(n)
           const aktiv = kanKrydse && (tilstand === 'tom' || tilstand === 'venter' || tilstand === 'fejl')

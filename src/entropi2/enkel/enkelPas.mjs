@@ -224,6 +224,13 @@ export function lavPasLavet({ gem, ventetid = 10000, timers = globalThis, onChan
       onChange()
       return true
     },
+    // Ordre 4231: er det gemte slettet igen (via Ret), glemmes "gemt", så visningen følger loggen. Ingen onChange: kaldes under tegning.
+    glem(sessionId) {
+      if (venter.has(sessionId) || gemmer.has(sessionId)) return false
+      const fandtes = gemt.has(sessionId) || fejlet.has(sessionId)
+      gemt.delete(sessionId); fejlet.delete(sessionId); skrevet.delete(sessionId)
+      return fandtes
+    },
     flush() { return Promise.all([...venter.keys()].map(udfoer)) },
     status(sessionId) {
       return venter.has(sessionId) ? 'venter' : gemmer.has(sessionId) ? 'gemmer' : gemt.has(sessionId) ? 'gemt' : fejlet.has(sessionId) ? 'fejl' : null

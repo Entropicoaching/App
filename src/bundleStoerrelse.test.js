@@ -130,7 +130,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4224: Generér ved lave maal (laveMaal.mjs) og mellemmaaltidernes loft (hoejeMaal.mjs, index.mjs); maalt foer 1154579, efter 1155450 (+871); samletGzipJs 1099600 -> 1100500 (maalt/1,05 rundet op, graense 1155525), dashboardGzip uaendret.
 // ORDRE 4228: Fremgang i hovedloeft i passet og linjen top set mod sidst (topSetFremgang, fremgangDom, fremgangRead i passets chunk); maalt samlet 1155398; samletGzipJs 1098600 -> 1100400 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4234: flettet med 4228 (fremgang) og Alle saet klaret (alleSaetKlaret.mjs i passets chunk, ProgramTab) samt godkend fast nederst; maalt samlet 1159651; samletGzipJs 1100500 -> 1104500 (maalt/1,05 rundet op), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1104500, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4231: krydset i enkel visning foelger loggen (glem i lavPasLavet, EnkelUge); maalt foer 1159651, efter 1159830 (+179); samletGzipJs 1104500 -> 1104600 (maalt/1,05 rundet op, graense 1159830), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1104600, dashboardGzip: 163460, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
