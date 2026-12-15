@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FOODS } from '../foedevarer/catalog.mjs'
 import { generateGramPlan } from './index.mjs'
-import { suggestFoodItems } from './suggestions.mjs'
+import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { suggestionReason } from './reasons.mjs'
 
 const id = name => 'local:' + encodeURIComponent(name)
@@ -32,8 +32,9 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
     const food = FOODS.find(food => food.id === item.foodId)
     assert.equal(item.prioritetBegrundelse, food.prioritetBegrundelse)
     assert.deepEqual(item.source, food.source)
-    assert.equal(item.minGrams, 5); assert.equal(item.maxGrams, 300)
-    assert.ok(item.grams >= 5 && item.grams <= 300 && item.grams % 5 === 0)
+    const { minGrams, maxGrams } = graenserFor(food) // 4217: varens normale portion
+    assert.equal(item.minGrams, minGrams); assert.equal(item.maxGrams, maxGrams)
+    assert.ok(item.grams >= minGrams && item.grams <= maxGrams && item.grams % 5 === 0)
   }
 })
 

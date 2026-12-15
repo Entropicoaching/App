@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FOODS } from '../foedevarer/catalog.mjs'
 import { generateGramPlan } from './index.mjs'
-import { suggestFoodItems, SUGGESTION_POLICY } from './suggestions.mjs'
+import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { selection, strengthDays } from './days.fixture.mjs'
 
 const targets = { kcal: 2400, protein: 160, carb: 280, fat: 70 }
@@ -20,8 +20,8 @@ test('empty meals use actual marked foods, exact catalogue reasons and bounded m
     assert.ok(food.prioritet && food.prioritetBegrundelse)
     assert.equal(item.prioritet, food.prioritet)
     assert.equal(item.prioritetBegrundelse, food.prioritetBegrundelse)
-    assert.equal(item.minGrams, SUGGESTION_POLICY.minGrams)
-    assert.equal(item.maxGrams, SUGGESTION_POLICY.maxGrams)
+    assert.equal(item.minGrams, graenserFor(food).minGrams)
+    assert.equal(item.maxGrams, graenserFor(food).maxGrams)
     assert.ok(item.grams >= item.minGrams && item.grams <= item.maxGrams && item.grams % 5 === 0)
   }
   for (const [target, nutrient] of [['protein', 'proteinG'], ['carb', 'carbohydrateG'], ['fat', 'fatG']]) {

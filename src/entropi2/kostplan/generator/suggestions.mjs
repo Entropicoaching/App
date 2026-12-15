@@ -1,5 +1,14 @@
+import { portionSpaend } from '../portioner.mjs'
 // Editorial draft bounds, not food-specific advice or a ranking of health value.
 export const SUGGESTION_POLICY = Object.freeze({ minGrams: 5, maxGrams: 300 })
+// 4217: en vare med et normalt portionsspænd (portioner.mjs) bruger det, så Generér aldrig foreslår fx 200 g
+// havregryn eller 30 g havregryn; andre varer beholder de redaktionelle grænser ovenfor.
+export function graenserFor(food) {
+  const spaend = portionSpaend(food?.name)
+  if (!spaend) return { ...SUGGESTION_POLICY }
+  const minGrams = Math.max(5, Math.ceil(spaend.min / 5) * 5), maxGrams = Math.min(1000, Math.floor(spaend.max / 5) * 5)
+  return minGrams < maxGrams ? { minGrams, maxGrams } : { ...SUGGESTION_POLICY }
+}
 const roles = [['protein', 'proteinG'], ['carb', 'carbohydrateG'], ['fat', 'fatG']]
 const marked = food => ['basis', 'god', 'særlig'].includes(food.prioritet)
   && typeof food.prioritetBegrundelse === 'string' && food.prioritetBegrundelse.trim().length > 0
@@ -45,5 +54,5 @@ export function suggestFoodItems(foods, targets, { mealName = '', usage = new Ma
       if (options[0]) selected.add(options[0].id)
     }
   }
-  return [...selected].map(foodId => ({ foodId, ...SUGGESTION_POLICY }))
+  return [...selected].map(foodId => ({ foodId, ...graenserFor(foods.find(food => food.id === foodId)) }))
 }

@@ -90,8 +90,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
     meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id),
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
-    h('details', { key: 'tabel', 'data-uge-tabel': '', open: bred || undefined, style: { marginTop: 16 } },
-      h('summary', { style: { ...knap, display: 'flex', alignItems: 'center' } }, 'Ugen pr. måltid'), ...indhold),
+    // 4217 (Marc 15. dec.: ja til at fjerne den tomme boks): "Ugen pr. måltid" er væk fra atletens Ugen; dagknapperne viser det samme.
     ugensMikro(raekker, koen))
 }
 

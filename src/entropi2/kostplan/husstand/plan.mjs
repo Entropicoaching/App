@@ -1,6 +1,7 @@
 import { FOODS } from '../foedevarer/index.mjs'
-import { tjekMaaltid, DANSKE_DAGLIGVARER } from '../realisme.mjs'
+import { tjekMaaltid } from '../realisme.mjs'
 import { HUSSTAND_OPSKRIFTER } from './opskrifter.mjs'
+import { portionSpaend, retForhold } from '../portioner.mjs'
 
 // Planmotor for en husstand: samme ret til alle, hver sin portion i gram.
 // Hver portion skaleres, så måltidet rammer personens protein- og energiandel:
@@ -25,7 +26,8 @@ export const opskriftFor = id => {
 }
 const per = (food, key) => (food.nutrientsPer100g[key] ?? 0) / 100
 const rund = grams => grams < 20 ? Math.max(1, Math.round(grams)) : Math.round(grams / 5) * 5
-const graenser = food => DANSKE_DAGLIGVARER[food.name] ?? { minGram: 1, maxGram: Infinity }
+// 4217: normale portioner fra portioner.mjs (smallere end realismeprøven, fx havregryn 50 til 100 g).
+const graenser = food => { const s = portionSpaend(food.name); return s ? { minGram: s.min, maxGram: s.max } : { minGram: 1, maxGram: Infinity } }
 const clamp = (value, { minGram, maxGram }) => Math.min(maxGram, Math.max(minGram, value))
 
 // Én portion af en opskrift til et mål { kcal, protein }. maettet fortæller,
@@ -73,12 +75,12 @@ export function portion(recipe, maal) {
       if (fedt === raw) maettet = null
     }
   }
-  const items = base.map(item => {
+  const items = retForhold(base.map(item => {
     const food = byId.get(item.foodId)
     const raw = item.foodId === recipe.flex ? x : item.foodId === recipe.fedtflex && fedt !== null ? fedt : item.grams * a
     const limit = item.foodId === recipe.fedtflex ? fedtGraense : graenser(food)
     return { foodId: item.foodId, name: food.name, grams: rund(clamp(raw, limit)), ...(item.vare ? { vare: item.vare } : {}) }
-  })
+  }))
   const check = tjekMaaltid({ items: items.map(({ foodId, grams }) => ({ foodId, grams })) })
   return { recipeId: recipe.id, navn: recipe.name, items, totals: check.beregnet, problemer: check.problemer, maettet, proteinLaast }
 }

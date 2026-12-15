@@ -103,11 +103,10 @@ test('4205: tryk på et måltid åbner det i dybden med ingredienser, foldet fø
   assert.equal(all(plads, 'h4')[0].textContent, 'Opskrift')
 })
 
-test('4205: ugen pr. måltidstype (4101) er bevaret, men foldet væk', async t => {
+test('4217: boksen "Ugen pr. måltid" er væk fra atletens Ugen (Marc 15. dec.)', async t => {
   const ui = await mount(t, h(UgeOverblikView, { dage: true, raekker: bygUge(uge), today, bred: false, hour: 16 }))
-  const fold = all(ui.host, 'details').find(n => n.getAttribute('data-uge-tabel') !== null)
-  assert.ok(fold); assert.equal(fold.getAttribute('open'), null)
-  assert.equal(all(fold, 'tbody tr').filter(r => r.getAttribute('data-mikro-del') === null).length, 7)
+  assert.equal(all(ui.host, 'details').filter(n => n.getAttribute('data-uge-tabel') !== null).length, 0)
+  assert.ok(!ui.host.textContent.includes('Ugen pr. måltid'))
 })
 
 test('4205: readUge giver dagens mål og måltider i planens rækkefølge', async () => {
