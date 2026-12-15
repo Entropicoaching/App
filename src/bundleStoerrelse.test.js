@@ -140,8 +140,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4231: krydset i enkel visning foelger loggen (glem i lavPasLavet, EnkelUge); maalt foer 1159651, efter 1159830 (+179); samletGzipJs 1104500 -> 1104600 (maalt/1,05 rundet op, graense 1159830), dashboardGzip uaendret.
 // FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
 // ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
-// FLETNING 4240p: samlegren ac tager den hoejeste graense pr. tal fra ab, 4234, 4231 og 4232.
-const TAL = { samletGzipJs: 1105800, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// FLETNING 4240p: samlegren ac (ab, 4234, 4231, 4232, 4239) maaltes samlet 1163656; samletGzipJs 1105800 -> 1108300 (maalt/1,05 rundet op til naermeste 100, graense 1163715), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1108300, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
