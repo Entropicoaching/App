@@ -2,7 +2,7 @@ import { FOODS } from '../foedevarer/catalog.mjs'
 import { calculateMeals } from '../foedevarer.mjs'
 import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
-import { suggestFoodItems } from './suggestions.mjs'
+import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 import { maaltidsLoft, maaltidsType, erSnack, erHovedmaaltid, mellemmaaltidLoft, hovedmaaltidMin, maksGramIMaaltid,
@@ -177,7 +177,15 @@ function generer(input, trin) {
       while (brugt.has((nr === 1 ? 'Mellemmåltid' : `Mellemmåltid ${nr}`).toLocaleLowerCase('da-DK'))) nr++
       const mealIndex = normalizedMeals.length, seen = new Set()
       const name = ledig ?? (nr === 1 ? 'Mellemmåltid' : `Mellemmåltid ${nr}`)
-      const suggested = foreslaa(name)
+      let suggested = foreslaa(name)
+      // 4245 (KONTROL: skyr i seks måltider, ca. 1.100 g på en dag): et ekstra mellemmåltid tager den af skyr, hytteost og
+      // æg, der er brugt mindst i dagen (som tilbehøret i hoejeMaal.mjs), i stedet for skyr hver gang.
+      if (erSnack(name)) {
+        const brugt = food => rows.filter(row => row.foodId === food.id).length
+        const valg = ['Skyr naturel', 'Hytteost', 'Æg helt'].map(n => suggestionFoods.find(food => food.name === n)).filter(Boolean)
+          .sort((a, b) => brugt(a) - brugt(b))[0]
+        if (valg && suggested.length === 1) suggested = [{ foodId: valg.id, ...graenserFor(valg) }]
+      }
       if (!suggested.length || rows.length + suggested.length > GENERATOR_POLICY.maxItems) return null
       ids.add(`ekstra-${n}`)
       normalizedMeals.push({ id: `ekstra-${n}`, name, items: [] })
@@ -288,6 +296,18 @@ function generer(input, trin) {
     gryn.row.minGrams = gryn.row.maxGrams = grams[gryn.i]
     maelk.minGrams = lav; maelk.maxGrams = hoej
     grams = loes()
+  }
+  // 4245 (KONTROL: et mellemmåltid med kun en banan på 80 g): et ekstra måltid sidst på dagen under 100 kcal tages
+  // væk, når dagen stadig rammer alle fire mål uden det.
+  for (;;) {
+    const mi = normalizedMeals.length - 1, sidste = normalizedMeals[mi]
+    if (!sidste?.id.startsWith('ekstra-') || maaltidKcal(mi, grams) >= 100) break
+    const behold = rows.map((row, i) => row.mealIndex !== mi ? i : -1).filter(i => i >= 0)
+    const foerRows = rows.slice()
+    rows.splice(0, rows.length, ...behold.map(i => foerRows[i]))
+    const nyt = loes()
+    if (fejlSum(rows, nyt, target, tolerance) > fejlSum(foerRows, grams, target, tolerance) + 1e-9) { rows.splice(0, rows.length, ...foerRows); break }
+    normalizedMeals.pop(); grams = nyt
   }
   const totals = Object.fromEntries(KEYS.map((key, k) => [key,
     rows.reduce((sum, row, i) => sum + row.macros[k] * grams[i] / 100, 0)]))
