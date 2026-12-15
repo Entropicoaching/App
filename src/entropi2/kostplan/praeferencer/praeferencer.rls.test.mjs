@@ -9,7 +9,7 @@ import { lt } from '../lastTimeout.mjs'
 const sql = navn => readFileSync(new URL(navn, import.meta.url), 'utf8')
 const kostplan = sql('../../../../supabase/sql/udkast/20261104211000_kostplan_v1_DRAFT.sql')
 const husstand = sql('../../../../supabase/migrations/20261213130000_kost_husstand.sql')
-const familie = sql('../../../../supabase/migrations/20261213170000_kost_husstand_familie.sql')
+const familie = sql('../../../../supabase/migrations/20261213172000_kost_husstand_familie.sql')
 const praef = sql('../../../../supabase/migrations/20261214120000_kost_praeferencer_4191.sql')
 const id = n => `41910000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [uA, uB, uX, coachA, coachX, aA, aB, aX] = Array.from({ length: 8 }, (_, i) => id(i + 1))
