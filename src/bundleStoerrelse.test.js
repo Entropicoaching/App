@@ -128,8 +128,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4218: samlegren w (v 1132461 plus 4191 familie-start og 4190 coach-push) maaltes samlet 1152941; samletGzipJs 1078535 -> 1098040 (maalt/1,05 rundet op, graense 1152942).  dashboardGzip maalt 171632; 163300 -> 163460 (maalt/1,05 rundet op).
 // ORDRE 4223: Generér ved hoeje maal (hoejeMaal.mjs), coachens graenser i portionsspaendet og Ret gram-advarslen (portioner.mjs i ClaudeWeek og view); maalt foer 1153450, efter 1154579 (+1129); samletGzipJs 1098600 -> 1099600 (maalt/1,05 rundet op, graense 1154580), dashboardGzip uaendret.
 // ORDRE 4224: Generér ved lave maal (laveMaal.mjs) og mellemmaaltidernes loft (hoejeMaal.mjs, index.mjs); maalt foer 1154579, efter 1155450 (+871); samletGzipJs 1099600 -> 1100500 (maalt/1,05 rundet op, graense 1155525), dashboardGzip uaendret.
-// ORDRE 4227: faelles maaltidsregler (maaltidsRegler.mjs) i Generér, hovedmaaltidets femtedel og mildere trin (generator/index.mjs, hoejeMaal.mjs); maalt efter 1157416; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op, graense 1157520), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1102400, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4227: faelles maaltidsregler (maaltidsRegler.mjs) i Generér, hovedmaaltidets femtedel og mildere trin (generator/index.mjs, hoejeMaal.mjs); maalt efter 1157416; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op, graense 1157520); dashboardGzip maalt 171679, 163460 -> 163600 (graense 171780).
+const TAL = { samletGzipJs: 1102400, dashboardGzip: 163600, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
