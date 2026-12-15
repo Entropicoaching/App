@@ -7,6 +7,7 @@ import { withDatabase, athleteId, owner, stranger, names } from '../coach/genera
 import { all, propsOf, button, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { snapshot, uuid, mealNames } from './approvedShopping.fixture.mjs'
+import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
 
 const basis = Object.fromEntries(['weight_trend', 'training_volume', 'training_intensity', 'food_log', 'readiness', 'competition_date'].map(k => [k, null]))
 async function seed(f, repeated = false) {
@@ -48,6 +49,7 @@ test('original SQL/PGlite RLS + mounted actual StrictMode athlete route: three a
       await act(async () => { root.render(h(StrictMode, null, h(Entropi2Kost, {
         enabled: true, athlete: { id: athleteId }, date: today, client: f.client, foods: [], weightLogs: [], currentDay: () => today,
       }))); await tick() })
+      await aabnIndkoeb(dom.host)
       await wait(() => Boolean(button(shop(), 'Kopiér indkøbsliste')))
       assert.equal(all(shop(), 'input').length, 7); assert.equal(copied.length, 0)
       assert.match(shop().textContent, /Linser: 450 g/); assert.match(shop().textContent, /Ris: 900 g/)

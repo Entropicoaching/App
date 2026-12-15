@@ -11,6 +11,7 @@ import { createWaterDayLog, waterDayKey, waterLimits, waterQuantity } from './wa
 import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { detaljerNoegle } from './kostIDagModel.mjs'
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
+import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
 
 const key = waterDayKey(athleteId, date)
 const water = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent === 'Ret dagens vand')
@@ -102,6 +103,7 @@ test('normal route: actual typed food/search/weight/template drafts and purchase
   for (const [focus, value] of Object.entries(values)) {
     const n = byKey(r.host, focus); assert.ok(n, focus); n.value = value; n.dispatch('input', { target: n })
   }
+  await aabnIndkoeb(r.host)
   const purchased = all(r.host, 'button').find(n => n.getAttribute('aria-label')?.startsWith('Købt:'))
   assert.ok(purchased, 'actual shopping purchase control')
   await act(async () => { propsOf(purchased).onClick(); await tick() })

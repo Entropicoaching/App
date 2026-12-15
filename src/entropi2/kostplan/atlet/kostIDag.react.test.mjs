@@ -158,19 +158,19 @@ test('Kost i dag: tallet vises straks som ventende, og en fejlet gemning siger d
 
 test('Vis detaljer: åbner laget med alt det gamle og huskes pr. atlet', async t => {
   const r = await mount(t)
-  await r.press(button(r.host, 'Uge og indkøb'))
+  await r.press(button(r.host, 'Kostlog, vægt og vand'))
   assert.equal(r.layer().getAttribute('hidden') !== null, false)
   assert.equal(r.f.values.get(detaljerNoegle(athleteId)), '1')
   // Med laget åbent står det fulde væskemål og rettelser, og kun én væskevisning.
   assert.equal(all(r.host, '[data-water-compact]').length, 0)
   assert.equal(all(r.host, '[data-water-goal]').length, 1)
-  assert.ok(button(r.host, 'Skjul detaljer'))
+  assert.ok(button(r.host, 'Skjul kostlog'))
 })
 
 test('Vis detaljer: et husket åbent lag står åbent ved næste besøg og kan lukkes igen', async t => {
   const s = await mount(t, { open: true })
   assert.equal(s.layer().getAttribute('hidden') !== null, false)
-  await s.press(button(s.host, 'Skjul detaljer'))
+  await s.press(button(s.host, 'Skjul kostlog'))
   assert.equal(s.layer().getAttribute('hidden') !== null, true)
   assert.equal(s.f.values.get(detaljerNoegle(athleteId)), '0')
 })
@@ -179,7 +179,7 @@ test('Kost i dag: en uafklaret planregistrering siges som uafklaret og prøves i
   const r = await mount(t, { lostInsert: true })
   await r.press(r.labelled('Frokost <syntetisk>: spist som planlagt'))
   const alert = all(r.card(), '[role="alert"]')[0]
-  assert.match(alert?.textContent ?? r.card().textContent, /Frokost <syntetisk>: .*Se kostplanen under Uge og indkøb\./)
+  assert.match(alert?.textContent ?? r.card().textContent, /Frokost <syntetisk>: .*Se kostplanen under Kostlog, vægt og vand\./)
   assert.equal(!!button(r.card(), 'Prøv igen'), false)
   assert.equal(!!button(r.card(), 'Hent dagen igen'), true)
   const igen = r.labelled('Frokost <syntetisk>: spist som planlagt')
@@ -527,7 +527,7 @@ test('Alt som planlagt 2156: en uafklaret registrering prøves ikke blindt igen'
   let inserts = 0
   const r = await mount(t, { tredjeMaaltid: true, beforeLog: call => { if (call.action === 'insert' && ++inserts === 2) throw Error('Synthetic lost response') } })
   await r.press(alt2156(r))
-  assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Se kostplanen under Uge og indkøb/)
+  assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Se kostplanen under Kostlog, vægt og vand/)
   assert.ok(button(r.card(), 'Hent dagen igen'))
   assert.equal(r.inserts().length, 2, 'ingen tredje række og ingen gentagelse af den uafklarede')
 })

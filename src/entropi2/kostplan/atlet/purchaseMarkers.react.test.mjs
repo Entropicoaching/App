@@ -8,6 +8,7 @@ import { shoppingFixture, athleteId, today, dates, tableNames, gate } from './ap
 import { fixture as dayFixture } from './daySession.fixture.mjs'
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
+import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
 
 const marks = host => all(host, 'button').filter(n => n.getAttribute('role') === 'checkbox')
 const checked = host => marks(host).map(n => propsOf(n)['aria-checked'])
@@ -21,7 +22,7 @@ async function mounted(t, { route = false, denied = false } = {}) {
   const originalError = console.error; console.error = (...args) => warnings.push(args.map(String).join(' '))
   const props = route ? { enabled: true, athlete: { id: athleteId }, date: today, client: day.client, foods: [], weightLogs: [], currentDay: () => today }
     : { enabled: true, athleteId, today, client: f.client, storage: () => storage, clipboard: { writeText: text => copies.push(text) } }
-  const render = () => act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() })
+  const render = async () => { await act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() }); if (route) await aabnIndkoeb(dom.host) }
   const click = text => act(async () => { const n = button(shop(dom.host), text); assert.ok(n, text); await propsOf(n).onClick(); await tick() })
   const mark = i => act(async () => { await propsOf(marks(dom.host)[i]).onClick(); await tick() })
   const choose = (date, checked) => act(async () => {

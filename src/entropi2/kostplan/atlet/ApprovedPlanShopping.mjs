@@ -14,13 +14,20 @@ const currentDayMatches = scope => {
   try { return !scope.currentDay || scope.currentDay() === scope.today } catch { return false }
 }
 
+// 4233 (Marc 15. dec.: indkøbslisten skal være "noget man kan hente efter behov"): på atletens Kost står listen lukket
+// som én knap med antal varer; listen tegnes først ved tryk. Antallet er hele listens varer for de valgte dage.
+export const indkoebKnapTekst = s => s?.complete && Array.isArray(s.result?.items)
+  ? `Indkøb (${s.result.items.length} ${s.result.items.length === 1 ? 'vare' : 'varer'})`
+  : s?.phase === 'loading' ? 'Indkøb (henter…)' : 'Indkøb'
+
 export default function ApprovedPlanShopping(props) {
   if (props.enabled !== true || props.readOnly === true) return null
   return h(ShoppingSession, props)
 }
 
 // 4165: husstand=true læser husstandens fælles aftensmad; de dage står eget aftensmåltid ikke på listen.
-function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false }) {
+function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, foldet: efterBehov = false }) {
+  const [aaben, setAaben] = useState(false)
   const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage, husstand }), [athleteId, today, client, currentDay, storage, husstand])
   const [record, setRecord] = useState(null)
   const [allBought, setAllBought] = useState(null)
@@ -44,9 +51,12 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   const dates = shoppingWindow(s?.base ?? today).filter(date => !s?.outside?.includes(date))
   // Ordre 1546: uden aktiv kostplan står beskeden kun øverst på Kost; indkøb foldes ind.
   const foldet = s?.phase === 'no-plan'
+  if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: '0 16px 8px' } },
+    h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: () => setAaben(true) }, indkoebKnapTekst(s)))
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
     h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, 'Indkøb fra kostplanen'), ...born)] : born
   return h('section', { 'aria-label': 'Indkøb fra kostplanen', style: { padding: 16, width: '100%', maxWidth: '42rem', boxSizing: 'border-box', overflowWrap: 'anywhere', textAlign: 'left' } },
+    efterBehov && h('button', { type: 'button', style: control, 'aria-expanded': true, onClick: () => setAaben(false) }, 'Luk indkøb'),
     !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
     ...krop(
     // 3170: skærmen forklarer bruttobehov i atletens ord; kopiteksten (grossLabel) er uændret.

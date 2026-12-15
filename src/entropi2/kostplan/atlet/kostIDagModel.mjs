@@ -18,7 +18,7 @@ export function koeTael(snapshot, koeRows = [], date = snapshot?.date) {
 
 export function statusLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
-  if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne under Uge og indkøb.'
+  if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne i Ugen.'
   // 2392: ventende planmåltider (kunGemte) tælles ikke med, så summen aldrig går over målet, mens rækkerne gemmes.
   const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')

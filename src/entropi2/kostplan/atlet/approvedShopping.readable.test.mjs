@@ -17,6 +17,7 @@ import { fixture as dayFixture } from './daySession.fixture.mjs'
 import { food, mealNames, tableNames, today, athleteId, dates, gate } from './approvedShopping.fixture.mjs'
 import { all, byKey, propsOf, button, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
+import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
 
 function groceries() {
   const f = historyFixture(), plan = f.plan(95000, today, 'godkendt', athleteId)
@@ -71,7 +72,7 @@ async function mounted(t, route = false) {
     foods: [], weightLogs: [], currentDay: () => today }
     : { enabled: true, athleteId, today, client: f.client, storage: () => storage,
       clipboard: { writeText: text => copies.push(text) } }
-  const render = () => act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() })
+  const render = async () => { await act(async () => { root.render(h(StrictMode, null, h(route ? Entropi2Kost : ApprovedPlanShopping, props))); await tick() }); if (route) await aabnIndkoeb(dom.host) }
   const click = n => act(async () => { assert.ok(n); await propsOf(n).onClick(); await tick() })
   const choose = (date, checked) => act(async () => {
     const n = all(shop(dom.host), 'input').find(n => n.getAttribute('aria-label') === `Indkøb ${danskDato(date)}`)
