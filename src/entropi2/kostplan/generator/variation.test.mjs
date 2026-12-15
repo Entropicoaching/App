@@ -21,11 +21,14 @@ test('actual catalogue gives distinct breakfast, lunch, dinner and snack with un
   const plan = generateGramPlan(input)
   // 4223: dagens mål (fedt 70 g) kan ikke nås med de magre grundvarer alene, så der kommer tilbehør bag dem.
   // 4227: med måltidsloftet i gram og hovedmåltidets femtedel af dagen kommer tilbehøret i hovedmåltiderne.
+  // 4245: morgenmadens skyr og havregryn fylder højst 1,5 portion, så aftensmaden klarer sig uden banan, og
+  // mellemmåltidet får banan i stedet for valnødder (dagen rammer stadig).
+  assert.equal(plan.status, 'matched')
   assert.deepEqual(names(plan), [
     ['Skyr naturel', 'Havregryn', 'Mandler', 'Banan'],
     ['Kyllingebryst', 'Ris kogt', 'Broccoli', 'Banan', 'Rugbrød'],
-    ['Laks fersk', 'Linser kogte', 'Broccoli', 'Banan'],
-    ['Skyr naturel', 'Mandler', 'Valnødder'],
+    ['Laks fersk', 'Linser kogte', 'Broccoli'],
+    ['Skyr naturel', 'Mandler', 'Banan'],
   ])
   assert.equal(new Set(names(plan).map(JSON.stringify)).size, 4)
   assert.deepEqual(generateGramPlan(input), plan)
