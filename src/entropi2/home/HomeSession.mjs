@@ -143,6 +143,9 @@ export default function HomeSession(hostProps) {
   // Ordre 2781: coachens videofokus ved øvelsens løft, læst fra de delte videoer Hjem allerede har.
   if (props.enabled === true) latest.current.videoFocusFor = (name, now) => videoFocusForExercise(athleteId, name, now)
   if (props.enabled === true) latest.current.restTimerHidden = isRestTimerHidden(athleteId, props.storage)
+  // Ordre 4228: fremgangen i passet læses først, når atleten åbner den; læseren hentes ved kald.
+  if (props.enabled === true) latest.current.readHovedloeftFremgang = props.readHovedloeftFremgang ??
+    (() => import('../session/fremgang/fremgangRead.mjs').then(m => m.readHovedloeftFremgang({ athleteId })))
   // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
   // Ordre 3372: med athleteId lægges vurderingen i saveFeedbacks kø ved netfejl (svar VURDERING_I_KOE).
   if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)

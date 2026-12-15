@@ -33,6 +33,8 @@ import { createExerciseHelp, closeExerciseHelp } from './exerciseHelpView.mjs'
 import { createSessionOverview } from './sessionOverview.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { createSessionRating } from './afslut/sessionRatingDom.mjs'
+import { hovedloeftUger, topSetAendring } from './fremgang/topSetFremgang.mjs'
+import { createFremgangFold } from './fremgang/fremgangDom.mjs'
 
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
 const given = v => v != null && String(v).trim() !== ''
@@ -56,6 +58,23 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
   const clearBlocks = () => { cleanBlocks.forEach(fn => fn()); cleanBlocks = [] }
   let dialog, frame, body, close, handle, unbind, stopTimer, lastPause, stepIdentity, announcement, errorStatus, dead = false, renderVersion = 0
   let overviewIdentity
+  // Ordre 4228: fremgangen hentes én gang pr. atlet, først når folden åbnes.
+  let fremgang = { athleteId: null, status: 'idle', lifts: [] }
+  function fremgangFor(p) {
+    if (fremgang.athleteId !== p.athleteId) fremgang = { athleteId: p.athleteId, status: 'idle', lifts: [] }
+    return fremgang
+  }
+  function loadFremgang(p) {
+    const state = fremgangFor(p)
+    if (state.status !== 'idle') return
+    state.status = 'loading'; render()
+    Promise.resolve().then(() => p.readHovedloeftFremgang()).then(rows => rows, () => null).then(rows => {
+      if (fremgang !== state) return
+      if (Array.isArray(rows)) { state.lifts = hovedloeftUger(rows, { now: clock.Date.now() }); state.status = 'ready' }
+      else state.status = 'error'
+      if (!dead) render()
+    })
+  }
   // Ordre 2980: vurderingen af passet huskes pr. atlet og pas, så den overlever gentegning og lukning af dialogen.
   const ratings = new Map()
   function ratingFor(p, s) {
@@ -214,6 +233,13 @@ export function mountSession(root, latest, { clock = globalThis } = {}) {
         if (input && !input.disabled) input.focus()
         else body.querySelector('[data-heading]')?.focus()
       } }))
+    // Ordre 4228: top set og e1RM pr. hovedløft over uger, ét tryk fra passet.
+    if (typeof p.readHovedloeftFremgang === 'function' && p.athleteId)
+      body.append(createFremgangFold(doc, { state: fremgangFor(p), onOpen: () => { if (!dead) loadFremgang(p) } }))
+    // Ordre 4228: efter et loget top set i et hovedløft står ændringen mod sidste gang i én linje.
+    const aendring = !p.exerciseLogsError && !p.exerciseLogsLoading
+      ? topSetAendring({ logs: s.logs, exercises: s.session.exercises, history: p.lastSetsByName, now: clock.Date.now() }) : null
+    if (aendring) body.append(el('p', aendring.tekst, { class: 'top-set-aendring', role: 'status', 'data-top-set-aendring': aendring.familie }))
     const skipped = s.logs.filter(row => row.skipped && s.session.exercises.some(ex =>
       ex.id === row.exercise_id && row.set_number > 0 && row.set_number <= ex.sets))
     if (skipped.length) {

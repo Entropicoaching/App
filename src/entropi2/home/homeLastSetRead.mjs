@@ -20,7 +20,8 @@ export async function readHomeLastSets({ athleteId, client } = {}) {
       const key = foldNavn(name.trim())
       if (!map[key]) map[key] = []
       // Ordre 3318: et Pas lavet-sæt bærer planens RPE, ikke atletens; noten bliver ikke videre.
-      map[key].push({ ...row, exercises: undefined, note: undefined, ...(erAntagetSaet(row) ? { rpe_actual: null } : {}) })
+      // Ordre 4228: mærket følger med, så et antaget sæt aldrig bliver sidste gangs top set.
+      map[key].push({ ...row, exercises: undefined, note: undefined, ...(erAntagetSaet(row) ? { rpe_actual: null, antaget: true } : {}) })
     }
     return map
   } catch { return {} }
