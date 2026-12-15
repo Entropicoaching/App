@@ -130,7 +130,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4224: Generér ved lave maal (laveMaal.mjs) og mellemmaaltidernes loft (hoejeMaal.mjs, index.mjs); maalt foer 1154579, efter 1155450 (+871); samletGzipJs 1099600 -> 1100500 (maalt/1,05 rundet op, graense 1155525), dashboardGzip uaendret.
 // ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
 // FLETNING 4233: main z (1100500) plus 4229 (+100) giver 1100600.
-const TAL = { samletGzipJs: 1100600, dashboardGzip: 163460, athleteViewGzip: 99446 }
+// ORDRE 4233: Kost samlet (indkoeb som knap Indkoeb (N varer) i ApprovedPlanShopping, kostoensker foldet, laget omdoebt) maaltes samlet 1155774; samletGzipJs 1100600 -> 1100800 (maalt/1,05 rundet op til naermeste 100, graense 1155840), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1100800, dashboardGzip: 163460, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
