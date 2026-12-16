@@ -75,7 +75,7 @@ test('notifikationTalStart4247 c: ikonets rydning lukker kun ved fald og første
   const el = aabne => React.createElement(CoachPushRyd, { setup, aabne, env: { registration, navigator } })
   const view = await mount(el(1))
   await view.render(el(2))
-  assert.deepEqual(log, ['close', ['badge', 1], ['badge', 2]], 'første åbning lukker; stigning lukker intet')
+  assert.deepEqual(log, [['badge', 1], ['badge', 2]], 'første åbning med åbne opgaver lukker intet (ordre 4262); stigning lukker intet')
   log.length = 0
   await view.render(el(1))
   await view.render(el(0))

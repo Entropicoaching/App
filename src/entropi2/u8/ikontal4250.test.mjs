@@ -54,7 +54,7 @@ test('ikontal4250 c: coachens rydning og indbakkens nulstilling bruger samme fun
 test('ikontal4250 d: log ud rydder ikonet, før siden genindlæses', () => {
   const kilde = readFileSync(new URL('../../supabase.js', import.meta.url), 'utf8')
   const ud = kilde.slice(kilde.indexOf('export async function signOutHard'))
-  const ryd = ud.indexOf('await rydIkontal()'), reload = ud.indexOf('window.location.reload()')
+  const ryd = ud.indexOf('await rydVedLogUd()'), reload = ud.indexOf('window.location.reload()')
   assert.ok(ryd > 0 && ryd < reload, 'rydIkontal kaldes før reload i signOutHard')
 })
 
