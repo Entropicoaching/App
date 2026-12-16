@@ -4,7 +4,7 @@ import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
-import { blokeredeIds } from './MaaltidHandling.mjs'
+import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState } = React
@@ -89,12 +89,13 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const maaltid = aaben && aaben.date === dagNu.date ? dagensMaaltider(dagNu).find(meal => meal.id === aaben.id) : null
   const iDagStyring = dagNu.date === today ? styring : null
   const blokeret = blokeredeIds(iDagStyring)
-  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
+  const spisteFoods = maaltid && iDagSpist?.has(maaltid.id) && dagensMaaltid(iDagStyring, maaltid.id)?.eaten ? dagensMaaltid(iDagStyring, maaltid.id).foods : null
+  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), tal: maaltidsTal(maaltid, iDagSpist), spisteFoods, koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
   return ramme(
     !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
-    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), tal: maaltidsTal(meal, iDagSpist), blokeret: blokeret.has(meal.id),
+    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
     // 4217 (Marc 15. dec.: ja til at fjerne den tomme boks): "Ugen pr. måltid" er væk fra atletens Ugen; dagknapperne viser det samme.
