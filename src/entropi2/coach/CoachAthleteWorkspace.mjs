@@ -41,10 +41,12 @@ export function CoachMessageDraftView({ suggestion, draft, setDraft }) {
 
 // U3: client og u3 kommer fra CoachScreen. Uden klient eller med u3 falsk monteres
 // U3-foldene ikke, og intet læses.
-export default function CoachAthleteWorkspace({ data, athlete, onOpen, onOpenVideo, client, u3, utenNavn = false }) {
+export default function CoachAthleteWorkspace({ data, athlete, onOpen, onOpenVideo, client, u3, utenNavn = false, videoOverFold = false }) {
   if (!data) return null
+  // Ordre 4317: står videolinjen allerede over folden i atletens række, gentages den ikke inde i kortet.
+  const compact = videoOverFold && data.compact ? { ...data.compact, video: null } : data.compact
   return h('div', { 'data-coach-athlete-workspace': athlete.id, style: { minWidth: 0, marginBlock: 16 } },
-    h(AthleteCard, { enabled: true, facts: data.facts, compact: data.compact, onOpen, onOpenVideo, utenNavn }),
+    h(AthleteCard, { enabled: true, facts: data.facts, compact, onOpen, onOpenVideo, utenNavn }),
     data.error && h('p', { role: 'alert' }, 'Atletens analysegrundlag kunne ikke hentes. Prøv igen efter opdatering.'),
     data.evaluation && fold('Ugeevaluering', h(WeekEvaluation, { enabled: true, input: data.evaluation })),
     (data.tracking || data.signals.length > 0) && fold('Belastning og trend', h('div', null,

@@ -65,7 +65,7 @@ async function main() {
     tjek('1 Testatlet: rækken i Dine atleter viser ét mærke om ubesvaret video, uden at ⋯ er åbnet', synlig && aabneFolde === 0,
       `antal ${antal}, åbne folde ${aabneFolde}`)
     const tekst = antal ? flad(await maerke.first().innerText()) : ''
-    tjek('2 mærket siger "Video venter" med datoen for den seneste ubesvarede (14. dec.)', /^Video venter · 14\. dec$/.test(tekst), tekst)
+    tjek('2 mærket siger "Video venter på feedback" med datoen for den seneste ubesvarede (14. dec.) (ordre 4317)', /^Video venter på feedback · 14\. dec$/.test(tekst), tekst)
     const boks = antal ? await maerke.first().boundingBox() : null
     tjek('3 mærket kan trykkes (mindst 44 px højt) og der er ingen vandret rulning', boks && boks.height >= 44 &&
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), boks ? `højde ${Math.round(boks.height)}` : 'intet mærke')
@@ -82,10 +82,10 @@ async function main() {
     await page.locator(`[data-u11-flere="${ATHLETE_ID}"] > summary[aria-label="Flere tal for Testatlet"]`).click()
     await page.locator(`[data-u11-flere="${ATHLETE_ID}"] [data-coach-athlete-workspace="${ATHLETE_ID}"]`).waitFor({ timeout: 20000 })
     await page.waitForTimeout(1000)
-    const kort = page.locator(`[data-coach-athlete-workspace="${ATHLETE_ID}"] [data-coach-atletkort-video]`)
-    const kortTekst = await kort.count() ? flad(await kort.first().innerText()) : ''
-    tjek('5 samme ordvalg i Kræver dig og atletkortet ("Video venter på feedback")', /Video venter på feedback/.test(idag) &&
-      /^Video venter på feedback · 14\. dec$/.test(kortTekst), `Kræver dig: ${/Video venter på feedback/.test(idag)}, atletkort: ${kortTekst}`)
+    // Ordre 4317: mærket over folden er atletkortets videolinje; inde i kortet gentages den ikke.
+    const iKort = await page.locator(`[data-coach-athlete-workspace="${ATHLETE_ID}"]`).getByText(/Video venter/).count()
+    tjek('5 samme ordvalg i Kræver dig og mærket ("Video venter på feedback"), og kortet gentager det ikke', /Video venter på feedback/.test(idag) &&
+      /^Video venter på feedback · 14\. dec$/.test(tekst) && iKort === 0, `Kræver dig: ${/Video venter på feedback/.test(idag)}, i kortet: ${iKort}`)
 
     await forside()
     if (BILLEDER) {

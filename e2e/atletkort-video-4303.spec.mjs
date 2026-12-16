@@ -1,5 +1,5 @@
 // ORDRE 4303 (Marc 12. dec.: coach- og feedbacksiden udvikles; Marc 15. dec.: "det skal være iniativt"):
-// coachens atletkort (Flere tal under atletens række i Dine atleter) viser seneste ubesvarede video som én linje
+// coachens atletkort viser seneste ubesvarede video som én linje (ordre 4317: over ⋯-folden i atletens række i Dine atleter, uden tryk)
 // "Video venter på feedback" (ordre 4309: samme ord som Kræver dig) med dato, og ét tryk åbner den eksisterende svarvej. Uden ubesvarede videoer står intet.
 // Kun opdigtede data i mocken: Testatlet har to ubesvarede videoer (11. og 14. dec.) og én besvaret (15. dec.).
 // Atlet Rolig har kun en besvaret video. Mock, Chromium, 390 x 844, fast tid onsdag 2026-12-16 kl. 9. Hvert trin PASS/FAIL.
@@ -50,41 +50,56 @@ async function main() {
     await page.getByRole('button', { name: 'Log ind' }).click()
     await page.locator('[data-coach-idag]').waitFor({ state: 'visible', timeout: 30000 })
 
+    const forside = async () => {
+      await page.goto(APP_URL); await page.locator('[data-coach-idag]').waitFor({ state: 'visible', timeout: 30000 })
+      await page.locator(`[data-u11-atlet="${ATHLETE_ID}"]`).waitFor({ timeout: 20000 })
+      await page.waitForTimeout(1500)
+    }
     const aabnKort = async (navn, id) => {
       await page.locator(`[data-u11-flere="${id}"] > summary[aria-label="Flere tal for ${navn}"]`).click()
       await page.locator(`[data-u11-flere="${id}"] [data-coach-athlete-workspace="${id}"]`).waitFor({ timeout: 20000 })
       await page.waitForTimeout(1000)
     }
+    const raekke = id => page.locator(`section[aria-label="Dine atleter"] li:has([data-u11-atlet="${id}"])`)
 
-    await aabnKort('Testatlet', ATHLETE_ID)
-    const linje = page.locator('[data-coach-atletkort-video]')
+    // Ordre 4317: linjen står over ⋯-folden i atletens række, så coachen ser den uden at åbne noget.
+    await page.waitForTimeout(1500)
+    const linje = raekke(ATHLETE_ID).locator('[data-coach-atletkort-video]')
     const antal = await linje.count()
     const tekst = antal ? flad(await linje.first().innerText()) : ''
-    tjek('1 Testatlet: atletkortet viser én linje om ubesvaret video', antal === 1, `antal ${antal}`)
+    const aabneFolde = await page.locator('section[aria-label="Dine atleter"] details[open]').count()
+    const iFold = antal ? await linje.first().evaluate(el => Boolean(el.closest('details'))) : true
+    tjek('1 Testatlet: én linje om ubesvaret video står synlig uden tryk på ⋯ (ikke inde i folden)',
+      antal === 1 && aabneFolde === 0 && !iFold && await linje.first().isVisible(), `antal ${antal}, åbne folde ${aabneFolde}, i fold ${iFold}`)
     tjek('2 linjen siger "Video venter på feedback" med datoen for den seneste ubesvarede (14. dec.)',
       /^Video venter på feedback · 14\. dec$/.test(tekst), tekst)
-    tjek('3 linjen er synlig og kan trykkes (mindst 44 px høj, ingen vandret rulning)', antal === 1 && await linje.first().isVisible() &&
+    tjek('3 linjen kan trykkes (mindst 44 px høj, ingen vandret rulning)', antal === 1 &&
       (await linje.first().boundingBox()).height >= 44 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    const idag = page.locator('[data-coach-idag]')
+    const idagTekst = flad(await idag.innerText())
+    tjek('4 Kræver dig viser samme ord ("Video venter på feedback")', /Video venter på feedback/.test(idagTekst) && !/Video venter på svar/.test(idagTekst),
+      idagTekst.slice(0, 200))
     if (antal) await linje.first().scrollIntoViewIfNeeded()
     if (BILLEDER) await page.screenshot({ path: `${BILLEDER}/efter-atletkort-video-390.png` })
+    await aabnKort('Testatlet', ATHLETE_ID)
+    const efterFold = await raekke(ATHLETE_ID).getByText(/Video venter/).count()
+    tjek('5 med ⋯ åbnet står videolinjen stadig kun én gang i atletens række', efterFold === 1, `antal ${efterFold}`)
 
-    await page.goto(APP_URL); await page.locator('[data-coach-idag]').waitFor({ state: 'visible', timeout: 30000 })
-    await aabnKort('Atlet Rolig', ROLIG_ID)
-    const rolig = page.locator(`[data-coach-athlete-workspace="${ROLIG_ID}"] [data-coach-atletkort-video]`)
-    tjek('4 Atlet Rolig (kun besvaret video): intet om video på atletkortet', await rolig.count() === 0, `antal ${await rolig.count()}`)
+    const rolig = raekke(ROLIG_ID).getByText(/Video venter/)
+    tjek('6 Atlet Rolig (kun besvaret video): intet om video, heller ikke med ⋯ åbnet', await rolig.count() === 0 &&
+      await (async () => { await aabnKort('Atlet Rolig', ROLIG_ID); return await rolig.count() === 0 })(), `antal ${await rolig.count()}`)
 
     if (antal) {
-      await page.goto(APP_URL); await page.locator('[data-coach-idag]').waitFor({ state: 'visible', timeout: 30000 })
-      await aabnKort('Testatlet', ATHLETE_ID)
-      await page.locator('[data-coach-atletkort-video]').first().click()
+      await forside()
+      await raekke(ATHLETE_ID).locator('[data-coach-atletkort-video]').first().click()
       await page.getByRole('heading', { name: 'Kræver dig i dag' }).waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {})
       await page.waitForTimeout(2500)
       const efter = flad(await page.evaluate(() => document.body.innerText))
       console.log('EFTER TRYK', efter.slice(0, 400))
       const forsideVæk = await page.getByRole('heading', { name: 'Kræver dig i dag' }).count() === 0
-      tjek('5 ét tryk åbner svarvejen for den seneste ubesvarede video (102 kg)', forsideVæk && /102 kg/.test(efter) && /Testatlet/.test(efter), efter.slice(0, 160))
-    } else tjek('5 ét tryk åbner svarvejen for den seneste ubesvarede video (102 kg)', false, 'ingen linje at trykke på')
-    tjek('6 ingen sidefejl', fejl.length === 0, fejl.join('; '))
+      tjek('7 ét tryk åbner svarvejen for den seneste ubesvarede video (102 kg)', forsideVæk && /102 kg/.test(efter) && /Testatlet/.test(efter), efter.slice(0, 160))
+    } else tjek('7 ét tryk åbner svarvejen for den seneste ubesvarede video (102 kg)', false, 'ingen linje at trykke på')
+    tjek('8 ingen sidefejl', fejl.length === 0, fejl.join('; '))
   } finally {
     await browser.close().catch(() => {}); await vite.stop().catch(() => {}); await mock.close().catch(() => {})
   }
