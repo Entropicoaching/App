@@ -138,6 +138,10 @@ export default function EnkelUge(props) {
   }, [])
   const { week, exerciseLogs, parsePlannedRpe, readOnly } = props
   const senesteBesked = props.senesteBesked ?? senesteBeskedLinjer(props.messages, props.athleteId)
+  // Ordre 4292: kortet, der viser det ulæste (besked før video); uden tællingen står linjen for sig som før.
+  const ulaest = props.beskedTekst ? props.ulaest : null
+  const ulaestKort = !ulaest ? null : ulaest.beskeder > 0 && senesteBesked.besked ? 'besked'
+    : ulaest.beskeder === 0 && ulaest.videoer > 0 && senesteBesked.video ? 'video' : null
   const sessions = (Array.isArray(week?.sessions) ? week.sessions : []).filter(se => Array.isArray(se?.exercises) && se.exercises.length > 0)
   // Ordre 3265: uden program eller på ferie står Hjems budskab i stedet for passene (ingen "Pas lavet" under ferie).
   const tom = props.tomBudskab
@@ -308,14 +312,16 @@ export default function EnkelUge(props) {
     // Ordre 3288 og 3352: coachens ugenote og blokbeskrivelsen ("Fra din coach").
     !props.tomBudskab && coachTekst(week, coachAaben, setCoachAaben),
     // Ordre 3263: samme linje som Hjems (1669); kun ved ulæste, ét tryk åbner samtalen.
-    props.beskedTekst && typeof props.onBesked === 'function' && h('button', { type: 'button',
+    // Ordre 4292 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): står den ulæste besked eller video også som
+    // kort nedenfor, bliver linjen kortets overskrift, så beskeden står ét sted.
+    props.beskedTekst && !ulaestKort && typeof props.onBesked === 'function' && h('button', { type: 'button',
       style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
     // Ordre 3331: coachens seneste besked og videosvar som tekst, også når de er læst; ét tryk åbner samtalen.
     ...[['besked', senesteBesked.besked, 'Seneste besked fra din coach'], ['video', senesteBesked.video, 'Svar på din video']]
-      .filter(([, tekst]) => tekst && typeof props.onBesked === 'function').map(([art, tekst, titel]) =>
-        h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
-          'data-enkel-seneste': art, onClick: props.onBesked }, h('strong', null, titel), h('br'), tekst)),
+      .filter(([, tekst]) => tekst && typeof props.onBesked === 'function').map(([art, tekst, titel]) => { const ny = art === ulaestKort
+        return h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', ...ny && { borderColor: '#c8923a' } },
+          'data-enkel-seneste': art, ...ny && { 'data-ny-besked': '' }, onClick: props.onBesked }, h('strong', null, ny ? props.beskedTekst : titel), h('br'), tekst) }),
     // Ordre 3266: samme linje som Hjem om stævne, blok slut og næste uge; højst én ad gangen.
     props.kommer && (props.kommer.aabn ? h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
       'data-enkel-kommer': props.kommer.art, onClick: props.kommer.aabn }, props.kommer.tekst)

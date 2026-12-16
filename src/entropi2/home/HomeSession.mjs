@@ -307,6 +307,7 @@ export default function HomeSession(hostProps) {
       ugeLinje: ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date(), programLoading: props.programLoading === true || hentState?.busy === true,
         programError: props.programError || hentState?.failed === true }),
       beskedTekst: nyBeskedOeverst ? null : beskedTekst,
+      ulaest: { beskeder: unreadCoachCount(props.messages, athleteId), videoer: unreadVideoCount(athleteId) },
       messages: props.messages, athleteId,
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
       ...(() => { // Ordre 3266
