@@ -111,7 +111,7 @@ test('vægt med et mål i fritekst står uden "mod dit mål"', async () => {
   assert.doesNotMatch(line.text, /mod dit mål/)
   const cut = (await model()).lines.find(l => l.key === 'weight')
   assert.match(cut.text, /på vej mod dit mål/)
-  assert.match(cut.text, /−0,4 kg\/uge/)
+  assert.match(cut.text, /^Snit 7 dage: 82,4 kg, 0,4 kg lavere end ugen før · på vej mod dit mål$/)
 })
 
 test('weightTrend kaldes med i går: en vejning i dag ændrer ikke tallet', async () => {

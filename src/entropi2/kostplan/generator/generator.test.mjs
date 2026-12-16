@@ -20,7 +20,10 @@ for (const { label, input } of strengthDays()) {
     const snapshot = structuredClone(input), catalogBefore = JSON.stringify(FOODS)
     const plan = generateGramPlan(freeze(input))
     assert.equal(plan.status, 'matched')
-    assert.equal(plan.meals.length, input.mealCount)
+    // 4245 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end"): på bulkdagene må morgenmadens
+    // havregryn og skyr højst fylde 1,5 portion, så resten kommer i ekstra mellemmåltider efter coachens måltider.
+    assert.ok(plan.meals.length >= input.mealCount)
+    assert.equal(plan.meals.length > input.mealCount, /bulk/.test(label))
     assert.deepEqual(generateGramPlan(input), plan)
     assert.deepEqual(input, snapshot)
     assert.equal(JSON.stringify(FOODS), catalogBefore)
@@ -28,7 +31,7 @@ for (const { label, input } of strengthDays()) {
     const recalculated = calculateMeals(plan.meals)
     assert.deepEqual(plan.displayTotals, recalculated.totals)
     const items = plan.meals.flatMap(meal => meal.items)
-    for (const [i, meal] of plan.meals.entries()) {
+    for (const [i, meal] of plan.meals.slice(0, input.mealCount).entries()) {
       assert.equal(meal.id, input.meals[i].id)
       assert.deepEqual(meal.items.map(item => item.foodId), input.meals[i].items.map(item => item.foodId))
       for (const item of meal.items) {

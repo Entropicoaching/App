@@ -4,7 +4,7 @@ import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
 import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
-import { usaedvanligPortion } from '../portioner.mjs'
+import { usaedvanligPortion, vareLofter, holdUnderLoft, loftTekst } from '../portioner.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 import FoersteUge from './FoersteUge.mjs'
 import { begrundelseTekst } from './foersteUgeModel.mjs'
@@ -71,7 +71,7 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMer
     h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, 'Ret gram for dagen. 0 g fjerner fødevaren. Gem sender den rettede dag til atleten.'),
     ...ret.raekker.map((meal, mi) => h('fieldset', { key: mi, style: { minWidth: 0, margin: '0 0 10px', padding: '6px 10px', border: '1px solid rgba(127,127,127,.3)', borderRadius: 8 } },
       h('legend', null, meal.name),
-      ...meal.portions.map((p, pi) => h('div', { key: pi },
+      ...meal.portions.map((p, pi, alle, loft = vareLofter(meal.name, alle.map(x => x.name))[pi]) => h('div', { key: pi },
         h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 } },
           h('span', { style: { flex: 1, minWidth: 0 } }, p.name),
           h('input', { type: 'text', inputMode: 'decimal', value: p.grams, name: `ret-${mi}-${pi}`, disabled: ret.saving,
@@ -79,8 +79,10 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMer
             onChange: event => onRetGram?.(mi, pi, event.currentTarget.value) }),
           h('span', { 'aria-hidden': true }, 'g')),
         // 4223: coachen bestemmer; uden for det normale spænd står blot en rolig linje under feltet.
-        usaedvanligPortion(p.name, p.grams) && h('p', { 'data-usaedvanlig': true, style: { margin: '0 0 6px', fontSize: 14, opacity: 0.8 } },
-          usaedvanligPortion(p.name, p.grams)))))),
+        // 4261: over vareloftet kan tallet ikke komme (onRetGram); på loftet siger linjen hvorfor.
+        loftTekst(p.name, p.grams, loft) ? h('p', { 'data-vare-loft': loft, style: { margin: '0 0 6px', fontSize: 14 } }, loftTekst(p.name, p.grams, loft))
+          : usaedvanligPortion(p.name, p.grams) && h('p', { 'data-usaedvanlig': true, style: { margin: '0 0 6px', fontSize: 14, opacity: 0.8 } },
+            usaedvanligPortion(p.name, p.grams)))))),
     onRetMere && h('button', { type: 'button', 'data-ret-mere': d.date, style: { ...button, margin: '0 0 10px' }, disabled: ret.saving,
       onClick: () => onRetMere(d) }, 'Flere rettelser i kostplan-editoren'))
 }
@@ -168,7 +170,9 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
     },
     onRetMere: onRetMere && (d => { if (!retLive.current?.saving) { setRet(null); onRetMere(d) } }),
     onRetGram: (mi, pi, value) => setRet(r => r && !r.saving ? { ...r, error: '', raekker: r.raekker.map((meal, m) => m !== mi ? meal
-      : { ...meal, portions: meal.portions.map((p, i) => i !== pi ? p : { ...p, grams: value }) }) } : r),
+      // 4261: et tal over vareloftet rettes til loftet (fx 400 g havregryn bliver 100 g).
+      : { ...meal, portions: meal.portions.map((p, i) => i !== pi ? p
+        : { ...p, grams: holdUnderLoft(value, vareLofter(meal.name, meal.portions.map(x => x.name))[i]) }) }) } : r),
     onRetFortryd: () => setRet(r => r?.saving ? r : null),
     onRetGem: async () => {
       const r = retLive.current, dag = state.week.days.find(d => d.date === r?.date)

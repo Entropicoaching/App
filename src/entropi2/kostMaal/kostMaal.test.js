@@ -69,7 +69,8 @@ test('calendar dates, Copenhagen midnight and DST timestamps validate strictly',
 test('7 day windows, latest valid weight and trend use independent weeks', () => {
   const m = model([row('2026-10-20', 88), row('2026-10-26', 86), row('2026-10-27', 82), row(today, 80), row('2026-10-19', 100)])
   assert.equal(m.average, 81); assert.equal(m.days, 2); assert.equal(m.previousDays, 2)
-  assert.equal(m.trend, -6); assert.equal(m.latest.weight, 80); assert.equal(m.bodyweight, 80)
+  // 4279 (bevidst ændret): coach, atlet og Hjem deler nu én beregning med 2 vejedage i hver uge; trenden har samme ord som atleten ser.
+  assert.equal(m.trend, -6); assert.equal(m.comparison, '6 kg lavere end ugen før'); assert.equal(m.latest.weight, 80); assert.equal(m.bodyweight, 80)
   assert.equal(model([row('2026-10-27', 82), row(today, 80)]).trend, null)
   assert.equal(model([row('2026-10-20', 80), row('2026-10-26', 80), row('2026-10-27', 82), row(today, 82)]).trend, 2)
 })

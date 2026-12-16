@@ -1,7 +1,8 @@
 import { addCalendarDays, calendarDay } from '../../calendarDate.js'
 import { exerciseSetView } from '../../exerciseSetView.js'
 import { buildStrengthTrend } from '../tracking/strengthTrend.mjs'
-import { weightTrend } from '../tracking/weightTrend.mjs'
+import { weightTrend, ugeVaegtFraTrend } from '../tracking/weightTrend.mjs'
+import { VAEGT_MIN_DAGE } from '../nutrition/ugeVaegt.mjs'
 import { weeklyLoad } from '../analysis/weeklyLoad.mjs'
 import { weekNutrition } from './nutritionWeek.mjs'
 import { k1EnergyWeight, k2ProteinReadiness, excludedDays } from './couplings.mjs'
@@ -61,7 +62,9 @@ export function weekByWeek({ data, athlete, today, now = new Date() } = {}) {
       return values.some(v => v !== null) ? { key: lift.key, label: `${lift.name} e1RM`, lift: lift.name, values, relative: true } : null
     }).filter(Boolean),
     { key: 'vaegt', label: 'Vægt kg', digits: 1, relative: true, values: weeks.map(w => {
-      const avg = weights ? weightTrend(weights, athlete.id, w.end).average : null
+      // 4285: ugens snit fra den fælles ugeVaegt, vist ved mindst 2 vejedage som i Kost og Hjem.
+      const uge = weights ? ugeVaegtFraTrend(weightTrend(weights, athlete.id, w.end), w.end) : null
+      const avg = uge && uge.days >= VAEGT_MIN_DAGE ? uge.average : null
       return finite(avg) ? avg : null
     }) },
     { key: 'readiness', label: 'Readiness', relative: true, values: weeks.map(w => {

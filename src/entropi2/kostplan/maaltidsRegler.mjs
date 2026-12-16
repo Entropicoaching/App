@@ -53,6 +53,63 @@ export const hovedmaaltidMin = dagKcal => Math.round(dagKcal * HOVEDMAALTID_ANDE
 // Højeste portion af en vare i et mellemmåltid (null = ingen særlig grænse).
 export const snackMaxGram = name => SNACK_MEJERI.test(String(name ?? '')) ? SNACK_MEJERI_GRAM : null
 
+// Ordre 4245 (Marc 15. dec.: "30g havregryn og 250ml mælk ... underlig blanding" og "250g skyr go 200g havgryn
+// hvilket er meget svært at få end"; restfund fra 4223, 4224 og 4227: hytteost 300 g, olivenolie op til 20 g).
+// Olie og fedtstof højst 15 g pr. måltid; hytteost og kvark højst 250 g i alle måltider (skyr kun i mellemmåltider).
+export const OLIE_MAX_GRAM = 15
+const OLIE = /^(?:oliven|raps|kokos)olie$|^smør$/i
+const MEJERI_ALTID = /^(?:hytteost|kvark)/i
+export function maksGramIMaaltid(vare, maaltidsnavn) {
+  const name = String(vare ?? '')
+  if (OLIE.test(name)) return OLIE_MAX_GRAM
+  if (MEJERI_ALTID.test(name)) return SNACK_MEJERI_GRAM
+  return erSnack(maaltidsnavn) ? snackMaxGram(name) : null
+}
+
+// 4245: parring. Mælk eller plantedrik til grød er 2 til 3 gange grynene (portioner.mjs FORHOLD), og gryn eller müsli
+// står aldrig under deres mindste portion ved siden af mælk, skyr eller yoghurt. To fyldige varer (skyr eller yoghurt
+// med gryn eller müsli) må tilsammen højst fylde 1,5 af én fuld portion: skyr 300 g er 1, havregryn 100 g er 1, så skyr
+// 200 g med havregryn 80 g er grænsen, og skyr 250 g med havregryn 200 g er langt over.
+export const FYLDE_MAX = 1.5
+const GRYN = { 'Havregryn': { min: 50, top: 100 }, 'Müsli uden sukker': { min: 40, top: 120 }, 'Müsli med sukker': { min: 40, top: 120 } }
+const SKE = { 'Skyr naturel': 300, 'Græsk yoghurt 0%': 300, 'Græsk yoghurt 2%': 300, 'Yoghurt naturel': 300, 'Kvark naturel': 300 }
+const VAESKE = /^(?:Mælk (?:mini|let|sød)mælk|Havremælk|Sojamælk)$/
+// items: [{ name, minGrams, maxGrams }] for ét måltid. Giver nye [{ minGrams, maxGrams }] i samme rækkefølge; uden
+// parring er alt uændret. Grænserne går aldrig under en vares egen mindste portion eller over dens højeste.
+export function parGraenser(items) {
+  const ud = items.map(i => ({ minGrams: i.minGrams, maxGrams: i.maxGrams }))
+  const gryn = items.findIndex(i => GRYN[i.name]), maelk = items.findIndex(i => VAESKE.test(i.name))
+  const ske = items.map((i, k) => SKE[i.name] ? k : -1).filter(k => k >= 0)
+  if (gryn < 0 || maelk < 0 && !ske.length) return ud
+  const g = ud[gryn], loft = (x, lav, hoej) => Math.min(hoej, Math.max(lav, x))
+  g.minGrams = loft(Math.ceil(GRYN[items[gryn].name].min / 5) * 5, g.minGrams, g.maxGrams)
+  if (maelk >= 0) {
+    const m = ud[maelk]
+    g.minGrams = loft(Math.ceil(m.minGrams / 3 / 5) * 5, g.minGrams, g.maxGrams)
+    m.maxGrams = loft(Math.floor(3 * g.maxGrams / 5) * 5, m.minGrams, m.maxGrams)
+  }
+  if (ske.length) {
+    const fyldige = [gryn, ...ske], top = k => GRYN[items[k].name]?.top ?? SKE[items[k].name]
+    const fylde = felt => fyldige.reduce((s, k) => s + ud[k][felt] / top(k), 0)
+    const over = fylde('maxGrams') - FYLDE_MAX
+    const plads = fylde('maxGrams') - fylde('minGrams')
+    if (over > 0 && plads > 0) {
+      const f = Math.max(0, 1 - over / plads)
+      for (const k of fyldige) ud[k].maxGrams = Math.max(ud[k].minGrams, Math.floor((ud[k].minGrams + f * (ud[k].maxGrams - ud[k].minGrams)) / 5) * 5)
+    }
+  }
+  return ud
+}
+
+// 4245: efter løsningen holdes mælken inden for 2 til 3 gange grynene. Giver { maelk, lav, hoej } eller null.
+export function maelkForhold(items) {
+  const gryn = items.find(i => i.name === 'Havregryn'), maelk = items.findIndex(i => VAESKE.test(i.name))
+  if (!gryn || maelk < 0 || !(gryn.grams > 0)) return null
+  const lav = Math.ceil(2 * gryn.grams / 5) * 5, hoej = Math.floor(3 * gryn.grams / 5) * 5
+  const g = items[maelk].grams
+  return g >= lav && g <= hoej ? null : { maelk, lav, hoej }
+}
+
 // 4223: i frokost og aftensmad får første protein og første kulhydrat hovedretsspændet (portionSpaend.mjs); frokost er
 // ofte rugbrød med pålæg, så proteinet må ned til 90 g. Giver én post pr. navn: { rolle, spaend } eller null.
 export function hovedretVarer(maaltidsnavn, navne) {

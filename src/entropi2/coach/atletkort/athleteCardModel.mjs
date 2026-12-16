@@ -1,5 +1,6 @@
 import { antalOrd } from '../../antalOrd.mjs'
 import { coachAthleteList } from '../athleteListModel.mjs'
+import { ugeVaegt, vaegtTrendTekst, VAEGT_MIN_DAGE } from '../../nutrition/ugeVaegt.mjs'
 
 const DAY = 86400000
 const ordinal = value => {
@@ -9,7 +10,6 @@ const ordinal = value => {
 }
 const text = value => typeof value === 'string' && value.trim() ? value.trim() : null
 const count = value => Number.isSafeInteger(value) && value >= 0
-const decimal = value => value.toFixed(1).replace('.', ',')
 
 // Normalized facts only. Every source carries its captured athleteId and Danish
 // civil day. The caller must authorize/scoped-read these facts before adapting.
@@ -51,12 +51,12 @@ export function athleteCardModel({ athlete, today, session, nutrition, weight, m
       seen.add(point.day); weeks[date < day - 6 ? 0 : 1].push(point.kg)
       return true
     })
-    if (valid && weeks.every(week => week.length >= 4)) {
-      const mean = week => week.reduce((sum, kg) => sum + kg / week.length, 0)
-      const delta = Math.round((mean(weeks[1]) - mean(weeks[0])) * 10) / 10
-      if (Number.isFinite(delta)) trend = { state: 'ready', deltaKg: delta === 0 ? 0 : delta,
-        samples: weeks.map(week => week.length),
-        text: `Vægttrend ${delta > 0 ? '+' : ''}${decimal(delta === 0 ? 0 : delta)} kg · ugesnit` }
+    // 4285: samme ugesnit, regel (mindst 2 vejedage i hver uge) og ord som Kost og Hjem.
+    const uge = valid ? ugeVaegt(weight.points.map(point => ({ date: point.day, weight: point.kg })), today) : null
+    if (uge && weeks.every(week => week.length >= VAEGT_MIN_DAGE) && uge.change !== null) {
+      const delta = Math.round(uge.change * 10) / 10
+      trend = { state: 'ready', deltaKg: delta === 0 ? 0 : delta,
+        samples: weeks.map(week => week.length), text: vaegtTrendTekst(uge) }
     } else if (valid) trend = { state: 'insufficient', text: 'Vægttrend: for få vejninger' }
   }
   let unread = unavailable(messages, 'Ulæste beskeder')

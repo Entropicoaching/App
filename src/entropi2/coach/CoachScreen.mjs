@@ -42,6 +42,7 @@ import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
+import { useCoachVaegt } from './coachVaegt4291.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -162,6 +163,10 @@ function ClockedCoach(props) {
   const kostIds = kostKlienter instanceof Map && props.tab !== 'inbox'
     ? (props.readContext?.athleteIds ?? []).filter(id => kostKlienter.get(id)?.sendtTil) : []
   const kostVaegtStille = useKostVaegtStille({ client: props.notesClient, athleteIds: kostIds, day: kostDay })
+  // Ordre 4291: atletkortets vægtlinje fra rigtige vejninger. Én samlet læsning (14 dage) for forsidens atleter;
+  // en coachAnalysis givet udefra (prøver) vinder, og læsningen springes så over.
+  const coachVaegt = useCoachVaegt({ enabled: props.tab !== 'inbox' && !('coachAnalysis' in props), client: props.notesClient,
+    coachId, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
   const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (ordre 4107: i tabellen, når den findes, ellers i browseren).
@@ -178,6 +183,7 @@ function ClockedCoach(props) {
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
   const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(props.kostVaegtStille === undefined && kostVaegtStille ? { kostVaegtStille } : {}),
+    ...(!('coachAnalysis' in props) && coachVaegt ? { coachAnalysis: coachVaegt } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
     checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
     ...(props.coachPush !== false && props.notesClient ? { coachPush } : {}),

@@ -1,4 +1,5 @@
 import { calendarTime, parseInputNumber } from '../../athlete/kostNumbers.mjs'
+import { ugeVaegt } from '../nutrition/ugeVaegt.mjs'
 
 const DAY = 86400000
 const MIN_DAYS = 3
@@ -62,4 +63,11 @@ export function weightTrend(rows, athleteId, date) {
       && Math.sign(weeklyChange.kg) === Math.sign(previousWeeklyChange.kg)
   return { daily, average: windows[0].average, days: windows[0].days,
     weeklyChange, previousWeeklyChange, fastChange }
+}
+
+// 4285: snit og ændring til visning (Analyse, rapport, uge for uge) kommer fra den fælles ugeVaegt,
+// med denne fils dagsregel (seneste created_at vinder en dag). fastChange beholder sin egen regel ovenfor:
+// 3 vejedage og over 1 % i samme retning to uger i træk er et signal, ikke en visning.
+export function ugeVaegtFraTrend(trend, date) {
+  return ugeVaegt((Array.isArray(trend?.daily) ? trend.daily : []).map(day => ({ date: day.date, weight: day.weight })), date)
 }

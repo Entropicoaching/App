@@ -18,12 +18,15 @@ import KostJustering from '../justering/KostJustering.mjs'
 import { portalAdjustment, choosePortalAdjustment } from './adjustment.mjs'
 import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { profileCalculation } from './gramPlan.mjs'
+import { vareLofter, holdUnderLoft, loftTekst } from '../portioner.mjs'
 import { planContextView } from './planContextView.mjs'
 import { activeReportScope, startActiveReport, activeReportView } from './activeReport.mjs'
 
 const h = React.createElement
 const meals = ['Morgenmad', 'Frokost', 'Aftensmad']
 const foods = catalogFoods(FOODS)
+// 4261: vareloftet for skabelonens rækker i ét måltid (tom fødevare har intet loft).
+const skabelonLofter = (mi, items) => vareLofter(meals[mi], items.map(item => FOODS.find(food => food.id === item.foodId)?.name ?? ''))
 
 // 3473: planen har kun gram pr. portion; generatoren kraever min/max i trin paa 5 g, saa grænserne er +-20 % rundet ud.
 // Min og max faar hver sin vaerdi, ogsaa for gram der ikke gaar op i 5 (fx 87 g), saa "Generér" kan ramme malet.
@@ -265,8 +268,14 @@ function PlanEditor(props) {
   const snapshot = React.useSyncExternalStore(opened.controller.subscribe, opened.controller.snapshot, opened.controller.snapshot)
   const gramGenerator = snapshot.gramGenerator
   if (props.stateRef) props.stateRef.current = snapshot
-  const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => m !== mi ? meal
-    : meal.map((item, i) => i !== ii ? item : { ...item, [key]: value })))
+  // 4261: coachens min/max kan ikke stå over vareloftet; skifter fødevaren, rettes begge grænser til dens loft.
+  const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => {
+    if (m !== mi) return meal
+    const ny = meal.map((item, i) => i !== ii ? item : { ...item, [key]: value })
+    const loft = skabelonLofter(mi, ny)[ii]
+    return ny.map((item, i) => i !== ii ? item : Object.fromEntries(Object.entries(item)
+      .map(([k, v]) => [k, k === 'minGrams' || k === 'maxGrams' ? holdUnderLoft(v, loft) : v])))
+  }))
   const start = event => {
     event.preventDefault()
     const template = rows.map((items, index) => ({ id: `meal-${index}`, name: meals[index],
@@ -345,7 +354,9 @@ function PlanEditor(props) {
           gramGenerator ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: 8 } },
             ...[['minGrams', 'Mindst'], ['maxGrams', 'Højst']].map(([key, title]) => h('label', { key }, `${title} gram af fødevare ${ii + 1} i ${meals[mi]}`,
               h('input', { style: control, type: 'text', inputMode: 'numeric', value: item[key] ?? '',
-                name: `template-${key}-${mi}-${ii}`, onChange: e => change(mi, ii, key, e.currentTarget.value) }))))
+                name: `template-${key}-${mi}-${ii}`, onChange: e => change(mi, ii, key, e.currentTarget.value) }))),
+            ((loft, tekst = loftTekst(FOODS.find(food => food.id === item.foodId)?.name ?? '', item.maxGrams, loft)) => tekst
+              && h('span', { 'data-vare-loft': loft, style: { gridColumn: '1 / -1', fontSize: '0.875em' } }, tekst))(skabelonLofter(mi, items)[ii]))
           : h('label', null, 'Gram', h('input', { style: control, type: 'text', inputMode: 'decimal', value: item.grams,
             name: `template-grams-${mi}-${ii}`, onChange: e => change(mi, ii, 'grams', e.currentTarget.value) })),
           items.length > 1 && h('button', { type: 'button', style: { ...button, width: '100%' },

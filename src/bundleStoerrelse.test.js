@@ -145,7 +145,15 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4286: ugenote foldet til en linje, kg-felt paa top set og Tilbage til Hjem i enkel visning (EnkelUge, ProgramEnkel); maalt samlet 1164744 (+714 over graensen 1164030); samletGzipJs 1108600 -> 1109300 (maalt/1,05 rundet op til naermeste 100, graense 1164765), dashboardGzip uaendret.
 // ORDRE 4300: top set fremgang over uger i enkel visning (enkelTopFremgang, EnkelUge genbruger 4228s topSetFremgang, som nu deles mellem passet og enkel visning); maalt samlet 1166338 (+1573 over graensen 1164765); samletGzipJs 1109300 -> 1110800 (maalt/1,05 rundet op til naermeste 100, graense 1166340), dashboardGzip uaendret.
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1110900, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4245: Generer parrer maelk, skyr og havregryn (parGraenser, maelkForhold, maksGramIMaaltid i maaltidsRegler.mjs), roterer protein i ekstra mellemmaaltider og fjerner et ekstra maaltid under 100 kcal; maalt 1164758 foer de to sidste rettelser; samletGzipJs 1108300 -> 1109700 (plads til rettelserne efter KONTROL), dashboardGzip uaendret.
+// ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
+// ORDRE 4291: coachens atletkort faar ugens vaegt fra en samlet laesning af vejninger (coachVaegt4291.mjs i CoachScreen); maalt 1166634 (+84 over); samletGzipJs 1111000 -> 1111100 og dashboardGzip maalt 173138 (+203 over),
+// 164700 -> 164900 (maalt/1,05 rundet op). En lazy chunk blev proevet: Dashboard sparede kun 81 bytes, og samlet voksede 507 bytes.
+// ORDRE 4297: atletkortets kostlinje (kostUge4297.mjs i coachWorkspaceModel, genbruger Kost & maals nutritionWeek, ingen ny laesning);
+// maalt 1167151 (+496 over); samletGzipJs 1111100 -> 1111600 og dashboardGzip maalt 173285 (+140 over), 164900 -> 165100
+// (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
+const TAL = { samletGzipJs: 1111600, dashboardGzip: 165100, athleteViewGzip: 99446 }
+// ORDRE 4306: fletning af 4300 og 4297, den hoejeste graense er beholdt.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

@@ -1,4 +1,5 @@
 import { parseInputNumber, calendarTime } from '../../athlete/kostNumbers.mjs'
+import { ugeVaegt } from './ugeVaegt.mjs'
 
 const positive = value => { const n = parseInputNumber(value); return n > 0 ? n : null }
 export const displayNumber = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
@@ -34,25 +35,11 @@ export function weightSummary(rows, athleteId, date) {
     if (!prior || String(row.created_at || '') > String(prior.created_at || '')) days.set(row.logged_at, { ...row, weight })
   }
   const ordered = [...days.values()].sort((a, b) => b.logged_at.localeCompare(a.logged_at))
-  const week = ordered.filter(row => calendarTime(row.logged_at) >= end - 6 * 86400000)
-  // Divide before summing to keep even large finite fixtures finite.
-  const average = week.length ? week.reduce((sum, row) => sum + row.weight / week.length, 0) : null
-  const previousWeek = ordered.filter(row => {
-    const time = calendarTime(row.logged_at)
-    return time >= end - 13 * 86400000 && time <= end - 7 * 86400000
-  })
-  const previousAverage = previousWeek.length
-    ? previousWeek.reduce((sum, row) => sum + row.weight / previousWeek.length, 0) : null
-  let comparison = null
-  if (week.length >= 3 && previousWeek.length >= 3 && Number.isFinite(average) && Number.isFinite(previousAverage)) {
-    const difference = average - previousAverage, magnitude = Math.abs(difference)
-    // Repair floating-point noise at the 0.05 kg boundary, before one-decimal display.
-    const tolerance = Number.EPSILON * 1024
-    comparison = magnitude + tolerance < 0.05 ? 'samme som ugen før'
-      : `${displayNumber(magnitude < Number.MAX_VALUE / 10 ? Math.round((magnitude + tolerance) * 10) / 10 : magnitude)} kg ${difference < 0 ? 'lavere' : 'højere'} end ugen før`
-  }
+  // 4279: ugesnit og ændring kommer fra den fælles beregning (samme som coach og Hjem, mindst 2 vejedage).
+  const uge = ugeVaegt(ordered.map(row => ({ date: row.logged_at, weight: row.weight })), date)
+  const average = uge.average, previousAverage = uge.previousAverage
   return { latest: ordered[0] ? { weight: ordered[0].weight, date: ordered[0].logged_at } : null,
-    average: Number.isFinite(average) ? average : null, days: week.length,
+    average: Number.isFinite(average) ? average : null, days: uge.days,
     previousAverage: Number.isFinite(previousAverage) ? previousAverage : null,
-    previousDays: previousWeek.length, comparison }
+    previousDays: uge.previousDays, comparison: uge.comparison }
 }

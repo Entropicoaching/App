@@ -116,8 +116,10 @@ function EnabledKostMaal(props) {
       type: 'button', style: button, onClick: props.retryWeight }, 'Hent vægt igen'),
     model.latest && h('dl', null,
       value('Seneste vejning', `${displayNumber(model.latest.weight)} kg · ${model.latest.date}`),
-      model.trend !== null && value('Trend · mod de foregående 7 dage',
-        Math.abs(model.trend) < 0.05 ? 'Stabil vægt · 0 kg' : `${model.trend > 0 ? '+' : ''}${displayNumber(model.trend)} kg`)),
+      // 4273: ugegennemsnittet står synligt ved trenden (som hos atleten), ikke under folden Vægtgrundlag.
+      model.average !== null && value('Ugegennemsnit · seneste 7 dage', `${displayNumber(model.average)} kg · ${model.days} ${antalOrd(model.days, 'vejedag', 'vejedage')}`),
+      // 4279: samme ord som atleten og Hjem ("0,9 kg lavere end ugen før"), ingen fortegnstal.
+      model.comparison && value('Trend · mod de foregående 7 dage', model.comparison)),
     klasseLinje && h('p', { 'data-vaegtklasse': true }, klasseLinje),
     vaegtMaal && h('p', { role: 'status', 'data-vaegt-maal': vaegtMaal.status }, vaegtMaal.text),
     weightReady && model.day && !model.latest && h('p', null, 'Ingen vejninger endnu.'),
@@ -125,8 +127,7 @@ function EnabledKostMaal(props) {
     (model.bodyweight !== null || model.latest) && h('details', null,
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, 'Vægtgrundlag'),
       h('dl', null,
-        model.bodyweight !== null && value('Kropsvægt i profilen', `${displayNumber(model.bodyweight)} kg`),
-        model.average !== null && value('Ugegennemsnit · seneste 7 dage', `${displayNumber(model.average)} kg · ${model.days} ${antalOrd(model.days, 'vejedag', 'vejedage')}`)),
+        model.bodyweight !== null && value('Kropsvægt i profilen', `${displayNumber(model.bodyweight)} kg`)),
       weightReady && model.latest && h('p', null, `Grundlag til og med ${model.day}. Trenden kræver mindst 2 vejedage i hver af to på hinanden følgende 7-dagesperioder og er forskellen mellem ugegennemsnittene.`)),
     (suggestion || basis.state === 'ready' && weightReady) && h('details', { open: active || undefined },
     h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, 'Hjælp til kostmål'),

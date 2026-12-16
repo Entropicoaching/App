@@ -2,8 +2,12 @@ import { NAMESPACE, CONTEXT_LABELS, GOALS, INTENSITIES, identifier, day, number,
   catalogFoods, targets, nutritionProposal, totals, generateMeals, historyReceipt, normalizePlan, portionGuidance } from './model.mjs'
 import { recipeItems, recipeProblems, proteinDistribution } from './connections.mjs'
 import { generateCoachGrams, gramFeedback } from './gramPlan.mjs'
+import { vareLofter, holdUnderLoft } from '../portioner.mjs'
 import { parseMealDraft } from './mealDraft.mjs'
 import { activationSnapshot } from '../planAdapter.mjs'
+
+// 4261: vareloftet for én vare i et måltid i editoren.
+const loftFor = (meal, itemIndex) => vareLofter(meal.name, meal.items.map(item => item.food?.name))[itemIndex]
 
 // All side effects are explicit coach actions through the two supplied functions.
 // The adapter owns authorization, atomic activation and optimistic concurrency.
@@ -31,7 +35,7 @@ export function createCoachPlan(options = {}) {
   const history = historyReceipt(options.history, athleteId)
   const saveDraft = options.saveDraft, activatePlan = options.activatePlan
   let form = { goal: Object.hasOwn(GOALS, options.goal) ? options.goal : 'maintain', intensity: 10,
-    maintenanceKcal: number(basis.maintenanceKcal) ?? '', protein: number(basis.protein) ?? '', fat: number(basis.fat) ?? '' }
+    maintenanceKcal: number(basis.maintenanceKcal) ?? '', protein: number(basis.protein) ?? '', fat: number(basis.fat) ?? '', proteinPct: '' }
   const athleteName = typeof options.athlete.name === 'string' && options.athlete.name.trim()
     && options.athlete.name.length <= 160 ? options.athlete.name.trim() : 'Valgt atlet'
   const localDraftOnly = options.localDraftOnly === true
@@ -145,8 +149,8 @@ export function createCoachPlan(options = {}) {
       return edit({ meals, planTargets: suggestion, manualImport: true })
     },
     set(field, value) {
-      if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat'].includes(field)) return false
-      if (state.calculated && ['protein', 'fat'].includes(field)) return false
+      if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat', 'proteinPct'].includes(field)) return false
+      if (state.calculated && ['protein', 'fat'].includes(field) || !state.calculated && field === 'proteinPct') return false
       if (field === 'goal' && !Object.hasOwn(GOALS, value) || field === 'intensity' && !INTENSITIES.includes(value)) return false
       if (!['goal', 'intensity'].includes(field) && typeof value !== 'string' && typeof value !== 'number') return false
       // New target inputs require regeneration, so the saved foods cannot acquire new targets silently.
@@ -156,7 +160,7 @@ export function createCoachPlan(options = {}) {
       if (state.busy) return false
       const suggestion = targets(state.form, calculation)
       if (!suggestion) { publish({ error: state.calculated
-        ? 'Beregningsgrundlaget mangler eller er ugyldigt. Kontrollér atlet, dato, voksenstatus, kropsvægt og vedligeholdelsesenergi.'
+        ? 'Beregningsgrundlaget mangler eller er ugyldigt. Kontrollér atlet, dato, voksenstatus, kropsvægt og vedligeholdelsesenergi. Proteinprocenten skal være 10 til 60 og kunne rummes sammen med fedtgulvet.'
         : 'Angiv gyldig vedligeholdelsesenergi, protein og fedt. Makroerne skal kunne rummes i energimålet.' }); return false }
       if (gramGenerator) {
         try {
@@ -177,7 +181,8 @@ export function createCoachPlan(options = {}) {
     },
     editGrams(mealIndex, itemIndex, value) {
       if (!state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
-      const meals = copy(state.meals); meals[mealIndex].items[itemIndex].grams = value
+      // 4261: gram over vareloftet rettes til loftet (view.mjs siger hvorfor).
+      const meals = copy(state.meals); meals[mealIndex].items[itemIndex].grams = holdUnderLoft(value, loftFor(meals[mealIndex], itemIndex))
       return edit({ meals })
     },
     editFood(mealIndex, itemIndex, foodId) {
@@ -189,7 +194,8 @@ export function createCoachPlan(options = {}) {
     editBounds(mealIndex, itemIndex, field, value) {
       if (state.manualImport || !gramGenerator || !['minGrams', 'maxGrams'].includes(field)
         || !state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
-      const meals = copy(state.meals); meals[mealIndex].items[itemIndex][field] = value
+      // 4261: coachens min/max kan ikke stå over vareloftet.
+      const meals = copy(state.meals); meals[mealIndex].items[itemIndex][field] = holdUnderLoft(value, loftFor(meals[mealIndex], itemIndex))
       return edit({ meals, planTargets: null })
     },
     chooseRecipe(mealIndex, recipeId) {
