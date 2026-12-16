@@ -300,10 +300,13 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
     }
   }
 
+  // 4271: fornyelse giver den bruger, der ejer refresh-tokenet (før: den første bruger med et token, fx coachen).
+  const refreshToUser = new Map()
   function issueSession(u) {
     const accessToken = `e2e-access-${randomUUID()}`
     const refreshToken = `e2e-refresh-${randomUUID()}`
     tokensToUser.set(accessToken, u.id)
+    refreshToUser.set(refreshToken, u.id)
     return {
       access_token: accessToken,
       refresh_token: refreshToken,
@@ -377,7 +380,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
         return sendJson(res, 200, issueSession(u))
       }
       if (grant === 'refresh_token') {
-        const userId = [...tokensToUser.values()].find(id => usersById.has(id))
+        const userId = refreshToUser.get(String(body.refresh_token || '')) ?? [...tokensToUser.values()].find(id => usersById.has(id))
         const u = usersById.get(userId)
         if (!u) return sendJson(res, 400, { error: 'invalid_grant', msg: 'Invalid refresh token' })
         return sendJson(res, 200, issueSession(u))
@@ -510,7 +513,7 @@ export function createMockSupabase({ users, tables }, { maxRows = null, videoReg
         if (table === 'kostplan_v1_plans' && row.status == null) row.status = 'forslag'
         if (table === 'kostplan_v1_approvals') {
           const v = (db.kostplan_v1_versions || []).find(x => x.id === row.version_id), pl = v && (db.kostplan_v1_plans || []).find(x => x.id === v.plan_id)
-          if (pl) { row.plan_id = pl.id; row.athlete_id = pl.athlete_id; row.approved_at = row.approved_at ?? new Date().toISOString(); row.approval_kind = row.approval_kind ?? 'coach'; pl.status = 'godkendt' }
+          if (pl) { row.plan_id = pl.id; row.athlete_id = pl.athlete_id; row.approved_at = row.approved_at ?? clockNow(); row.approval_kind = row.approval_kind ?? 'coach'; pl.status = 'godkendt' }
         }
         if (table === 'video_analyses' && videoRegel && !videoRegelOk(row, videoRegel)) return videoRegelFejl(res, sendJson)
         rows.push(row)

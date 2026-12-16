@@ -37,6 +37,19 @@ export async function readTodayPlan({ athleteId, today, client } = {}) {
   } catch { return null }
 }
 
+// Ordre 4271: uden plan i dag, første dag for en godkendt plan, der starter inden for en uge (fx en ny klients første kostuge
+// fra mandag). Kun læsning; fejl, ingen plan eller manglende tabel giver null, så Hjem er som før.
+export async function readNextPlanStart({ athleteId, today, client } = {}) {
+  if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return null
+  try {
+    const database = await appClient(client)
+    const result = await database.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
+      .gte('valid_from', addCalendarDays(today, 1)).lte('valid_from', addCalendarDays(today, 7)).order('valid_from', { ascending: true }).limit(1)
+    const start = result?.error ? null : result?.data?.[0]?.valid_from
+    return calendarDay(start) === start ? start : null
+  } catch { return null }
+}
+
 export function planLine(plan) {
   if (!plan || !Number.isSafeInteger(plan.meals) || plan.meals < 1) return null
   const meals = `${plan.meals} ${plan.meals === 1 ? 'måltid' : 'måltider'}`
