@@ -152,8 +152,12 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4297: atletkortets kostlinje (kostUge4297.mjs i coachWorkspaceModel, genbruger Kost & maals nutritionWeek, ingen ny laesning);
 // maalt 1167151 (+496 over); samletGzipJs 1111100 -> 1111600 og dashboardGzip maalt 173285 (+140 over), 164900 -> 165100
 // (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
-const TAL = { samletGzipJs: 1111600, dashboardGzip: 165100, athleteViewGzip: 99446 }
-// ORDRE 4306: fletning af 4300 og 4297, den hoejeste graense er beholdt.
+// ORDRE 4306: fletning af 4300 og 4297, den hoejeste graense er beholdt. 4300 og 4297 haevede hver sin graense paa hver sin gren
+// (+1500 og +500); sammen er de over: fletningen alene maalt 1169914, med 4306s atletkort 1169415 (4306 laegger intet maalbart til,
+// forskellen er gzip-stoej). samletGzipJs 1111600 -> 1114300 (1169914/1,05 rundet op til naermeste 100, graense 1170015).
+// dashboardGzip: fletningen alene under graensen; med 4306 maalt 173490 (+135 over graensen 173355), fordi coachWorkspaceModel nu
+// importerer fremgang4306.mjs med 4300s topSetUger/topSetLinje (genbrug i stedet for ny beregning); 165100 -> 165300 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1114300, dashboardGzip: 165300, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
