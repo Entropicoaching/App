@@ -8,6 +8,8 @@ import { homeStyles as s } from '../home/homeStyles.mjs'
 import { fremhaevning, kortData, lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planKg, planLinje, planlagteSaet } from './enkelPas.mjs'
 import { ikkeLavetSaet, gemEllerSpring } from './ikkeLavet.mjs'
 import { useVurdering, VurderingLinje } from './enkelVurdering.mjs'
+import { fremgangsKort, topSetLinje, topSetUger } from './enkelTopFremgang.mjs'
+import { ugeLinje as topUgeLinje, ugeTekst } from '../session/fremgang/topSetFremgang.mjs'
 
 export const FORTRYD_SEKUNDER = 10
 export const SAET_SEKUNDER = 3
@@ -60,7 +62,22 @@ const boksStil = tilstand => ({ width: 44, height: 44, borderRadius: 8, fontSize
 
 // Ordre 4202: én øvelse som kort. Navn stort, kg som det største tal, sæt × gentagelser som felter, RPE som mærke med
 // forklaring ved tryk, pause som lille ur. planLinje står stadig som skjult tekst til skærmlæsere.
-function oevelseKort({ ex, data, fremhaev, linje, rpeAaben, skiftRpe, bokse }) {
+// Ordre 4300: én kort linje med seneste top set og ændringen siden ugen før; ét tryk folder ugerne ud (nyeste først).
+function fremgangFold(ex, uger, aaben, skift) {
+  const linje = topSetLinje(uger)
+  if (!linje) return null
+  // Ugerne rulles frem over den faste "Pas lavet"-række (4269), når de foldes ud.
+  const vis = el => { try { el.lastElementChild?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) } catch { /* uden rulning står ugerne bare */ } }
+  return h('details', { 'data-enkel-fremgang-top': ex.id, open: aaben, style: { marginTop: 8 },
+    onToggle: e => { const el = e.currentTarget; skift(el.open); if (el.open && !aaben) vis(el) } },
+    h('summary', { style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 14, color: '#b8b4a8', cursor: 'pointer', listStyle: 'none' } },
+      h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, linje),
+      h('span', { 'aria-hidden': 'true', style: { flex: 'none', fontSize: 16, color: GULD } }, aaben ? '▴' : '▾')),
+    h('ul', { style: { listStyle: 'none', padding: 0, margin: '0 0 4px', scrollMarginBottom: 'calc(160px + env(safe-area-inset-bottom, 0px))' } }, ...uger.map(u =>
+      h('li', { key: u.uge, 'data-enkel-fremgang-uge': u.uge, style: { ...s.text, fontSize: 14, padding: '2px 0' } }, `${ugeTekst(u.uge)}: ${topUgeLinje(u)}`))))
+}
+
+function oevelseKort({ ex, data, fremhaev, linje, rpeAaben, skiftRpe, bokse, fremgang }) {
   const rpe = data.intensitet
   return h('li', { key: ex.id, 'data-enkel-kort': ex.id, 'data-enkel-fremhaevet': fremhaev || undefined,
     style: { position: 'relative', padding: '12px 0', borderBottom: '1px solid #2c2c26', ...(fremhaev ? { borderLeft: `3px solid ${GULD}`, paddingLeft: 10, marginLeft: -13 } : null) } },
@@ -87,6 +104,7 @@ function oevelseKort({ ex, data, fremhaev, linje, rpeAaben, skiftRpe, bokse }) {
       h('span', { 'data-enkel-pause': '', style: { fontSize: 13, color: '#8f8b80' } }, h('span', { 'aria-hidden': 'true' }, '⏱ '), data.pause)),
     rpe?.forklaring && rpeAaben && h('p', { 'data-enkel-rpe-forklaring': '', style: { ...s.text, fontSize: 14, margin: '6px 0 0' } }, `${rpe.maerke}: ${rpe.forklaring}.`),
     bokse,
+    fremgang,
     ex.note && h('div', { 'data-enkel-note': '', style: { ...s.text, fontSize: 14, fontStyle: 'italic', marginTop: 6 } }, ex.note))
 }
 
@@ -126,6 +144,7 @@ export default function EnkelUge(props) {
   // Ordre 4286: kg skrevet i top settets felt, pr. `pas|øvelse`.
   const [topKg, setTopKg] = useState({})
   const [coachAaben, setCoachAaben] = useState(false)
+  const [fremgangAaben, setFremgangAaben] = useState(INGEN)
   // Ordre 4202: forklaringen under "Pas lavet" står kun første gang; bagefter bag et lille i.
   const [forklaringSet] = useState(harSetForklaring(props))
   const [visForklaring, setVisForklaring] = useState(false)
@@ -158,6 +177,9 @@ export default function EnkelUge(props) {
     const naeste = alle.filter(x => x.dag === 'kommer').sort((a, b) => a.session.weekday - b.session.weekday)[0]
     return naeste ? [{ ...naeste, naeste: true }] : []
   })()
+  // Ordre 4300: kun hvor værten giver seneste sæt (Hjem); ugens egne logs lægges oven i.
+  const topUger = props.topSetHistorik ? topSetUger({ historik: props.topSetHistorik, logs: exerciseLogs, now: nu,
+    exercises: (Array.isArray(week?.sessions) ? week.sessions : []).flatMap(se => Array.isArray(se?.exercises) ? se.exercises : []) }) : {}
   const naesteDag = vist[0]?.naeste ? pasTitel({ weekday: vist[0].session.weekday }, 0) : null
   const pas = (session, i, logs, ret) => {
     // Ordre 3288: dagens pas får "I dag"; "Pas lavet" på et kommende pas kræver ét ekstra tryk.
@@ -184,6 +206,7 @@ export default function EnkelUge(props) {
         if (ctl.current.tryk(session.id, saet)) ikkeRef.current.add(session.id) } }, 'Ikke lavet')
     const alleSprunget = status === 'gemt' && ikkeRef.current.has(session.id)
     const top = fremhaevning(session.exercises)
+    const fremgangFor = ret ? fremgangsKort(session.exercises, top) : new Map()
     // Ordre 4286: sæt i top set får de kg, atleten har skrevet i feltet; uden gyldigt tal gælder planens kg.
     const medTopKg = liste => liste.map(x => {
       const kg = top.get(x.exerciseId) && topKg[`${session.id}|${x.exerciseId}`] != null ? kgTal(topKg[`${session.id}|${x.exerciseId}`]) : null
@@ -258,7 +281,9 @@ export default function EnkelUge(props) {
         return oevelseKort({ ex, data: kortData(ex, parsePlannedRpe, props.exerciseHistory), fremhaev: top.get(ex.id),
           linje: planLinje(ex, parsePlannedRpe, props.exerciseHistory), rpeAaben: rpeAaben.has(rpeNoegle),
           skiftRpe: () => setRpeAaben(gl => { const ny = new Set(gl); if (ny.has(rpeNoegle)) ny.delete(rpeNoegle); else ny.add(rpeNoegle); return ny }),
-          bokse: saetBokse(ex) })
+          bokse: saetBokse(ex),
+          fremgang: fremgangFor.has(ex.id) && fremgangFold(ex, topUger[fremgangFor.get(ex.id)], fremgangAaben.has(rpeNoegle),
+            aaben => setFremgangAaben(gl => { const ny = new Set(gl); if (aaben) ny.add(rpeNoegle); else ny.delete(rpeNoegle); return ny })) })
       })),
       status === 'venter' ? h('div', { 'data-enkel-venter': '', style: FAST_BUND },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),

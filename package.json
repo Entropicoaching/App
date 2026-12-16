@@ -15,6 +15,7 @@
     "e2e:atlet": "node e2e/atlet.spec.mjs",
     "e2e:traeningsdag-4269": "node e2e/traeningsdag-4269.spec.mjs",
     "e2e:traening-top-4286": "node e2e/traening-top-4286.spec.mjs",
+    "e2e:traening-fremgang-4300": "node e2e/traening-fremgang-4300.spec.mjs",
     "e2e:kost-testuge-4229": "node e2e/kost-testuge-4229.spec.mjs",
     "e2e:ny-atlet-ikke-koblet-4027": "node e2e/ny-atlet-ikke-koblet-4027.spec.mjs",
     "e2e:atlet-mobilitet-2482m": "node e2e/atlet-mobilitet-2482m.spec.mjs",
