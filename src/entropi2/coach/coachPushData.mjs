@@ -3,6 +3,7 @@
 // u8-push kaldes først, når coachen trykker på kontakten (4025: funktionen giver 404, indtil den er udrullet).
 import { tableMissing } from '../u7/dayData.mjs'
 import { keyBytes, sameKey, subscriptionRow, validPublicKey } from '../u8/pushModel.mjs'
+import { saetIkontal } from '../u8/ikontal.mjs'
 import { COACH_ENHEDER_TABEL, COACH_PUSH_TABEL, STANDARD_VALG, gyldigGraense, gyldigStilleTid, valgFraRaekke } from './coachPushRegler.mjs'
 
 const harKlient = client => client && typeof client.from === 'function'
@@ -98,9 +99,6 @@ export async function rydCoachPush({ registration, navigator: nav, aabne = 0, lu
     const liste = typeof registration?.getNotifications === 'function' ? await registration.getNotifications({ tag: 'coach-nyt' }) : []
     for (const n of liste) { try { n.close(); ryddet++ } catch { /* allerede lukket */ } }
   } catch { /* ingen notifikationer at lukke */ }
-  try {
-    if (Number.isInteger(aabne) && aabne > 0) await nav?.setAppBadge?.(aabne)
-    else await nav?.clearAppBadge?.()
-  } catch { /* ingen Badging API */ }
+  await saetIkontal(aabne, nav)
   return ryddet
 }

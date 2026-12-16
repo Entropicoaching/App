@@ -56,7 +56,8 @@ fakes['./entropi2/coachEntry.mjs'] = { ...fakes['./entropi2/coachEntry.mjs'],
   entropi2Enabled: enabled => enabled === true,
   useEntropi2ReadContext: ({ coachId }) => ({ ...fixture.readContext, coachId }),
   CoachScreen: props => {
-    capturedScreen = props
+    // Ordre 4247: Dashboard tegner også en usynlig CoachScreen (kunTal) på andre skærme, kun for menuens tal; den tæller ikke som skærmen.
+    if (props.kunTal !== true) capturedScreen = props
     // Force a fresh screen instance even on adjacent draws: the Dashboard must
     // own the surviving search/fold state, not the test runtime's instance cache.
     return runtime.createElement(CoachScreen, { ...props, today: day, key: ++generation })

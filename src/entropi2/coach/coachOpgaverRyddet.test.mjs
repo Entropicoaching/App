@@ -21,7 +21,8 @@ test('Entropi 2: menuens Coach Briefing tæller kun beskeder og videoer, som ind
   const body = expression('navPriorityCount')
   assert.ok(body, 'navPriorityCount findes i Dashboard.jsx')
   const count = new Function('e2', 'coachPriorityItems', 'coachPriorityCount', 'return ' + body)
-  assert.equal(count(true, queue, queue.length), 2)
+  // Ordre 4247: i Entropi 2 kommer menuens tal fra indbakken selv (useIndbakkeTal); Dashboards eget kø-tal bruges ikke.
+  assert.equal(count(true, queue, queue.length), 0)
   assert.equal(count(false, queue, queue.length), 4, 'uden Entropi 2 er tallet uændret')
   assert.match(source, /<Sidebar[\s\S]*?coachPriorityCount: navPriorityCount[\s\S]*?\/>/)
   assert.match(source, /<MobilNav[\s\S]*?coachPriorityCount: navPriorityCount[\s\S]*?\/>/)
