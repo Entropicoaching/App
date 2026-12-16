@@ -45,20 +45,32 @@ function afvigelse(rows, target, hovedmaaltider = []) {
 // hvor resten lægges i et ekstra måltid i stedet for på én vare. ekstraMaaltid: false (lav-uge) springer trinnet over,
 // fordi lav-uge selv stopper og nævner måltidet, der mangler en tættere vare.
 const TRIN = Object.freeze([{ hovedret: true }, { hovedret: true, ekstra: true }, { hovedret: false }])
+// 4289 (Marc 15. dec.: "oplever stadig der er urealtiske måltider"): Generér holder det valgte antal måltider, når planen
+// rammer målet med det antal. Ved 3.700 til 3.800 kcal, hvor et ekstra måltid ellers kom som en rest på 60 g æg og 100 g
+// banan, godtages også en plan, der ligger hellere lidt under målet (kcal højst 12 % og kulhydrat højst 20 % under,
+// protein og fedt inden for tolerancen). Ellers prøves den gamle vej med et ekstra måltid (4223 og 4224).
+const holderAntal = (plan, kcal) => plan.status === 'matched' || kcal >= 3700 && kcal <= 3800 && plan.status !== 'no-plan'
+  && plan.deviation.kcal.percent >= -12 && plan.deviation.carb.percent >= -20
+  && plan.deviation.protein.withinTolerance && plan.deviation.fat.withinTolerance
+
 export function generateGramPlan(input) {
   const fejl = plan => plan.status === 'no-plan' ? Infinity
     : KEYS.reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
   let bedst = null
   for (const trin of TRIN) {
     if (trin.ekstra && (input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
-    const plan = generer(input, trin)
+    if (trin.hovedret && !trin.ekstra && input.meals?.every(meal => !meal?.items?.length)) {
+      const holdt = generer(input, trin, true)
+      if (holdt.meals.length === input.mealCount && holderAntal(holdt, input.targets.kcal)) return holdt
+    }
+    const plan = generer(input, trin, false)
     if (plan.status === 'matched') return plan
     if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
   }
   return bedst
 }
 
-function generer(input, trin) {
+function generer(input, trin, hold = false) {
   const { targets, mealCount, meals, prioritizedFoodIds = [], availableFoodIds } = input ?? {}
   if (!targets || KEYS.some(key => !amount(targets[key], key === 'kcal' ? 100000 : 10000)) || targets.kcal === 0) {
     throw new TypeError('Dagens mål kræver kendte tal: kcal, protein, carb og fat')
@@ -166,7 +178,9 @@ function generer(input, trin) {
     navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft,
     gramLoft: mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity,
     nytMaaltid: () => {
-      if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals) return null
+      // 4289: det valgte antal måltider holdes (hold), og dagen ligger hellere lidt under målet end med et ekstra
+      // minimåltid. En dag med kun coachens egne varer (4245) får stadig sit ekstra måltid.
+      if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals || (hold && foreslaaet.size === meals.length && normalizedMeals.length >= meals.length)) return null
       let n = 2
       while (ids.has(`ekstra-${n}`)) n++
       // 4224: mangler dagen en aftensmad eller frokost, kommer den først (hovedmåltidets loft er højere end
@@ -228,11 +242,14 @@ function generer(input, trin) {
   const alleInde = g => faerdig(g) && !udenfor('carb', 2, g) && !udenfor('fat', 3, g)
   // 4227: maalMaaltider er hovedmåltider, der skal op på en femtedel af dagen; de bliver ekstra mål for løseren (kcal i
   // måltidet), så løseren selv vælger, hvilke varer i måltidet der vokser, og dagens fire mål stadig vejer.
-  const maaltidMaal = Math.round(target.kcal * (HOVEDMAALTID_ANDEL + 0.01))
+  // 4289: et foreslået mellemmåltid må heller ikke ende under en femtedel af gennemsnittet (kcal / antal måltider).
+  const snackMin = () => target.kcal / normalizedMeals.length / 5
+  const erForeslaaetSnack = mi => erSnack(navn(mi)) && foreslaaet.has(mi)
+  const maaltidMaalFor = mi => erForeslaaetSnack(mi) ? Math.round(snackMin() * 1.1) : Math.round(target.kcal * (HOVEDMAALTID_ANDEL + 0.01))
   const loes = (maalMaaltider = []) => {
     const ekstra = rows.map(row => ({ ...row, macros: [...row.macros, ...maalMaaltider.map(mi => row.mealIndex === mi ? row.macros[0] : 0)] }))
-    const solved = solvePortions(ekstra, [...KEYS.map(key => target[key]), ...maalMaaltider.map(() => maaltidMaal)],
-      [...KEYS.map(key => tolerance[key]), ...maalMaaltider.map(() => maaltidMaal * GENERATOR_POLICY.relativeTolerance)])
+    const solved = solvePortions(ekstra, [...KEYS.map(key => target[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi))],
+      [...KEYS.map(key => tolerance[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi) * GENERATOR_POLICY.relativeTolerance)])
     // Ordre 1176: kun portioner flyttes (aldrig varer), inden for coachens min/max, så kcal og protein ender inden for 5 %.
     const poster = rows.map((row, i) => ({ grams: solved[i], kcal100: row.macros[0], protein100: row.macros[1],
       min: row.minGrams, max: row.maxGrams }))
@@ -246,7 +263,8 @@ function generer(input, trin) {
   // have skåret de højeste portioner ned; måltidets varer må gå op til deres egen højeste portion, så længe måltidet
   // holder sig under loftet i gram. Resultatet beholdes kun, når dagens fire mål rammes lige så godt.
   const maaltidKcal = (mi, g) => rows.reduce((sum, row, i) => sum + (row.mealIndex === mi ? row.macros[0] * g[i] / 100 : 0), 0)
-  const lav = g => normalizedMeals.map((meal, mi) => mi).filter(mi => erHovedmaaltid(navn(mi)) && maaltidKcal(mi, g) < hovedmaaltidMin(target.kcal))
+  const lav = g => normalizedMeals.map((meal, mi) => mi).filter(mi => (erHovedmaaltid(navn(mi)) && maaltidKcal(mi, g) < hovedmaaltidMin(target.kcal))
+    || (erForeslaaetSnack(mi) && maaltidKcal(mi, g) < snackMin()))
   // Første løsning med måltidsmålet viser, hvilke varer i måltidet der skal vokse; de gram bliver måltidets mindste
   // portioner (en nedre grænse, ikke et loft), og dagen løses igen med kun de fire mål.
   for (let runde = 0; runde < 4; runde++) {

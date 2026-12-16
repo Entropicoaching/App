@@ -53,7 +53,8 @@ test('4282: fem profiler, ingen vare under bunden og ingen tung kombination over
   for (const pr of PROFILER) for (const mc of [4, 5, 6]) for (const [ci, morgen] of COACH.entries()) {
     const p = generateGramPlan({ targets: maal(pr), mealCount: mc,
       meals: NAVNE.slice(0, mc).map((name, i) => ({ id: 'm' + i, name, items: name === 'Morgenmad' && morgen ? morgen : [] })) })
-    ramt.push(p.status)
+    // 4289: ved 3.800 kcal holdes det valgte antal maaltider, og dagen ligger hellere lidt under maalet (kcal hoejst 12 % under).
+    ramt.push(p.status === 'matched' || pr[0] === 3800 && p.deviation.kcal.percent >= -12 ? 'matched' : p.status)
     for (const f of fund4282(p)) alle.push(`${pr[0]}/${mc}/${ci}: ${f}`)
   }
   assert.deepEqual(alle, [])
