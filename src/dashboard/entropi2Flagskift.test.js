@@ -73,8 +73,11 @@ test('R8: OFF til ON på samme instans starter kalenderen, opdateringen og dagst
     b.live()[0].fn()
     assert.deepEqual(log.at(-1), ['on', 'refresh'])
     // U2: samtalens ulæst-lytter er én ekstra, uafhængig af flaget.
-    assert.equal(b.listeners.filter(l => !l.removed && l.type !== 'entropi2:samtale-ulaest').length, 2)
+    // Ordre 4284: uge-gemt-lytteren (sendt uge genlæser kalenderen) er også én, uafhængig af flaget.
+    const flagLyttere = l => l.type !== 'entropi2:samtale-ulaest' && l.type !== 'entropi2:uge-gemt'
+    assert.equal(b.listeners.filter(l => !l.removed && flagLyttere(l)).length, 2)
     assert.equal(b.listeners.filter(l => !l.removed && l.type === 'entropi2:samtale-ulaest').length, 1)
+    assert.equal(b.listeners.filter(l => !l.removed && l.type === 'entropi2:uge-gemt').length, 1)
   } finally { d.unmount(); b.restore() }
 })
 

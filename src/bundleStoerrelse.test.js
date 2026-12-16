@@ -150,7 +150,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4272: naeste uge sendes uden automatisk UDKAST-note og uden foraeldet kg-note (udkastTilAfsendelse, fjernForaeldetKgNote i naesteUgeUdkast.js); maalt samlet 1166987 (+323 over 4262); samletGzipJs 1111200 -> 1111500 (maalt/1,05 = 1111416 rundet op, graense 1167075).
 // ORDRE 4277: Godkend og send i ét tryk og justeringTekst i ProgramTab/naesteUgeUdkast; maalt samlet 1167090 (+15 over graensen); samletGzipJs 1111500 -> 1111600 (graense 1167180).
 // ORDRE 4284: fletning af 4276 (pasNoteLinje, venterKategorier) oven paa 4277; samletGzipJs 1111600 -> 1111800 (4270-tilvaekst ca. 200 byte).
-const TAL = { samletGzipJs: 1111800, dashboardGzip: 166400, athleteViewGzip: 99446 }
+// ORDRE 4284 (efter): fast Godkend og send-række, uge-gemt-lytter og udenFjernedeGrunde; maalt samlet 1167603 (+213 over graensen 1167390); samletGzipJs 1111800 -> 1112100 (maalt/1,05 = 1112003 rundet op, plus lidt luft); dashboardGzip 166400 -> 166500 (maalt 174765, /1,05 = 166443 rundet op).
+const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
