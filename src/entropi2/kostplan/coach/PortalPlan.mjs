@@ -31,6 +31,23 @@ const ANTAL_NAVNE = { 3: meals, 4: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Af
   6: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2', 'Mellemmåltid 3'] }
 const medAntal = (template, antal) => !ANTAL_NAVNE[antal] ? template : ANTAL_NAVNE[antal].map((name, i) =>
   template.find(meal => meal.name === name) ?? { id: `meal-${meals.length + i}`, name, items: [] })
+// 4321: editorens rækker som skabelon til Generér (start()); tomme rækker tæller ikke i gramgeneratoren.
+// KONTROL 4319: efter en aktiveret dag med 3 måltider udfylder "Ret denne dag" editoren med dagens varer på ±20 %; med
+// valgt antal måltider blev de stående og låste 3.000 kcal til 2.532. Vælger coachen antal, tæller dagens urørte rækker
+// (fraDag) ikke som coachens valg, så Generér bygger som første gang; rækker, coachen har rettet eller tilføjet, bliver.
+export function forslagSkabelon(rows, antal, gramGenerator) {
+  const nyDag = gramGenerator && Boolean(ANTAL_NAVNE[antal])
+  const template = rows.map((items, index) => ({ id: `meal-${index}`, name: meals[index],
+    items: (gramGenerator ? items.filter(item => !(item.foodId === ''
+      && (item.minGrams ?? '') === '' && (item.maxGrams ?? '') === '') && !(nyDag && item.fraDag)) : items)
+      .map(({ fraDag, ...item }) => item) }))
+  return gramGenerator ? medAntal(template, antal) : template
+}
+// 4321: en række, coachen retter, er coachens eget valg og mister fraDag.
+export const retVare = (item, key, value) => {
+  const { fraDag, ...rest } = item
+  return { ...rest, [key]: value }
+}
 const foods = catalogFoods(FOODS)
 // 4261: vareloftet for skabelonens rækker i ét måltid (tom fødevare har intet loft).
 const skabelonLofter = (mi, items) => vareLofter(meals[mi], items.map(item => FOODS.find(food => food.id === item.foodId)?.name ?? ''))
@@ -58,7 +75,8 @@ export function dagTilRaekker(dag) {
   const ids = new Set(FOODS.map(food => food.id))
   const maaltider = dag?.meals
   if (!Array.isArray(maaltider) || !maaltider.length || maaltider.length > meals.length) return null
-  const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), ...graenser(p.grams) })))
+  // 4321: fraDag markerer en række, coachen ikke selv har valgt eller rettet (change() fjerner mærket).
+  const raekker = maaltider.map(meal => meal.portions.map(p => ({ foodId: p.foodId, grams: String(p.grams), ...graenser(p.grams), fraDag: true })))
   if (raekker.some(items => !items.length || items.length > 12 || items.some(item => !ids.has(item.foodId) || !(Number(item.grams) > 0)))) return null
   return meals.map((_, i) => raekker[i] ?? [{ foodId: '', grams: '' }])
 }
@@ -279,18 +297,16 @@ function PlanEditor(props) {
   // 4261: coachens min/max kan ikke stå over vareloftet; skifter fødevaren, rettes begge grænser til dens loft.
   const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => {
     if (m !== mi) return meal
-    const ny = meal.map((item, i) => i !== ii ? item : { ...item, [key]: value })
+    const ny = meal.map((item, i) => i !== ii ? item : retVare(item, key, value))
     const loft = skabelonLofter(mi, ny)[ii]
     return ny.map((item, i) => i !== ii ? item : Object.fromEntries(Object.entries(item)
       .map(([k, v]) => [k, k === 'minGrams' || k === 'maxGrams' ? holdUnderLoft(v, loft) : v])))
   }))
   const start = event => {
     event.preventDefault()
-    const template = rows.map((items, index) => ({ id: `meal-${index}`, name: meals[index],
-      items: gramGenerator ? items.filter(item => !(item.foodId === ''
-        && (item.minGrams ?? '') === '' && (item.maxGrams ?? '') === '')) : items }))
+    const template = forslagSkabelon(rows, antal, gramGenerator)
     if (gramGenerator) {
-      setError(''); opened.controller.generate(medAntal(template, antal), { holdAntal: Boolean(ANTAL_NAVNE[antal]) }); return
+      setError(''); opened.controller.generate(template, { holdAntal: Boolean(ANTAL_NAVNE[antal]) }); return
     }
     if (template.some(meal => !meal.items.length || meal.items.some(item => !FOODS.some(food => food.id === item.foodId)
       || !(number(item.grams, 10000) > 0)) || new Set(meal.items.map(item => item.foodId)).size !== meal.items.length)) {
