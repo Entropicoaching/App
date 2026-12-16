@@ -148,7 +148,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4304: taette varer ved hoeje maal med valgt antal (TILBEHOER_HOLD, PASSER, noeddeloft i hoejeMaal.mjs og valget af den taette plan i index.mjs); maalt samlet 1167688 (+718 over graensen); samletGzipJs 1111400 -> 1112100 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4308: tre blandingsregler (underligBlanding i hoejeMaal.mjs, baelgloft og valget mellem to veje i index.mjs); maalt samlet 1168148 (+443 over graensen 1167705), tallet haeves 500 byte.
 // ORDRE 4311: intet paalaeg i soedt maaltid (PAALAEG, SOED og soedtMaaltid i underligBlanding, PASSER for honning og noedder i hoejeMaal.mjs); maalt samlet 1168540 (+310 over graensen 1168230), tallet haeves 400 byte.
-const TAL = { samletGzipJs: 1113000, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4319: ingen fisk eller koed med frugt, hoejst en stivelse, noedder hoejst 50 g, ikke rugbroed med whey og noedder (FRUGT, STIVELSE og tungMorgen i underligBlanding i hoejeMaal.mjs, lilleMaaltid-valget i index.mjs); maalt samlet 1168846 (+196 over graensen 1168650), tallet haeves 300 byte.
+const TAL = { samletGzipJs: 1113300, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

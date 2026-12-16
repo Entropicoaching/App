@@ -253,13 +253,13 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   const gramLoftFor = mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity
   // 4227: foreslåede hovedmåltider, der ikke kan nå en femtedel af dagen, får tilbehør.
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft })
+    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
   // 4227: et ekstra hovedmåltid fra hoejeMaal.mjs bringer sin mindste portion protein med; er dagen så trængt, bygges
   // de foreslåede måltider om igen (laveMaal.mjs gør intet, når mindsteportionerne har plads).
   tilpas()
   // 4245: anden tilpasning kan have taget stivelsen fra et hovedmåltid; så fyldes det igen med tilbehør.
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft })
+    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
   holdRegler()
   // Resultatet læser rækkerne i måltidernes rækkefølge, så tilbehør står under sit eget måltid.
   rows.sort((a, b) => a.mealIndex - b.mealIndex)

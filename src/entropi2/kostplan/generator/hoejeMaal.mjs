@@ -62,15 +62,16 @@ const soedtMaaltid = navne => navne.some(n => SOED.test(n)) || navne.some(n => S
 // 4319 (Marc 15. dec.: "en meget underlig blanding"; KONTROL 4311: laks med banan og hytteost, kylling med banan,
 // riskager oven på ris, rugbrød med whey og 75 g nødder til morgenmad): fisk og kød aldrig med sød frugt, højst én
 // stivelseskilde pr. måltid (ris og riskager tæller begge; bælgfrugter er ikke stivelse her), og ikke rugbrød, whey og
-// nødder i samme måltid.
+// nødder i samme måltid. Reglerne gælder, når coachen har valgt antallet af måltider (hold, editorens Generér); den gamle
+// vej uden valgt antal er som før.
 const FRUGT = /^(?:Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Vandmelon|Melon|Kiwi|Fersken|Blommer)/
 export const STIVELSE = /^(?:Ris|Fuldkornsris|Brune ris|Pasta|Fuldkornspasta|Quinoa|Bulgur|Couscous|Boghvede|Kartofler|Søde kartofler|Kartoffelmos|Havregryn|Havregrød|Müsli|Cornflakes|Rugbrød|Franskbrød|Grovbrød|Knækbrød|Tortilla|Riskager)/
 const kaedeMedFrugt = (name, navne) => PAALAEG.test(name) ? navne.some(n => FRUGT.test(n)) : FRUGT.test(name) && navne.some(n => PAALAEG.test(n))
 const tungMorgen = navne => navne.includes('Rugbrød') && navne.includes('Proteinpulver whey') && navne.some(n => NOEDDER.test(n))
-export function underligBlanding(name, navne) {
-  if (kaedeMedFrugt(name, navne)) return true
-  if (STIVELSE.test(name) && navne.some(n => n !== name && STIVELSE.test(n))) return true
-  if (!navne.includes(name) && tungMorgen([...navne, name])) return true
+export function underligBlanding(name, navne, hold = false) {
+  if (hold && kaedeMedFrugt(name, navne)) return true
+  if (hold && STIVELSE.test(name) && navne.some(n => n !== name && STIVELSE.test(n))) return true
+  if (hold && !navne.includes(name) && tungMorgen([...navne, name])) return true
   if (PAALAEG.test(name) ? soedtMaaltid(navne) : navne.some(n => PAALAEG.test(n)) && soedtMaaltid([...navne, name])) return true
   if (AEG.test(name) && navne.some(n => n !== name && AEG.test(n))) return true
   if (name === 'Honning') return navne.includes('Proteinpulver whey') || !navne.some(n => HONNING_TIL.test(n))
@@ -126,11 +127,11 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     for (const { mi, mine } of maaltider) for (const name of taet ? TILBEHOER_HOLD[key] : TILBEHOER[key]) {
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
-      if (underligBlanding(name, mine.map(row => row.food.name))) continue
-      if ((taet || name === 'Olivenolie') && PASSER[name] && !PASSER[name].test(navn(mi))) continue
+      if (underligBlanding(name, mine.map(row => row.food.name), hold)) continue
+      if ((taet || hold && name === 'Olivenolie') && PASSER[name] && !PASSER[name].test(navn(mi))) continue
       if (taet && BROED.test(name) && mine.some(row => BROED.test(row.food.name))) continue
       const g = taet && HOLD_GRAENSER[name] ? HOLD_GRAENSER[name] : graenserFor(food)
-      const noedder = NOEDDER.test(name) ? NOEDDER_MAX_GRAM - mine.reduce((sum, row) => sum + (NOEDDER.test(row.food.name) ? row.maxGrams : 0), 0) : Infinity
+      const noedder = (taet || hold) && NOEDDER.test(name) ? NOEDDER_MAX_GRAM - mine.reduce((sum, row) => sum + (NOEDDER.test(row.food.name) ? row.maxGrams : 0), 0) : Infinity
       // 4227: tilbehøret skal kunne være i måltidets gramloft med luft, ellers presser mindsteportionerne alle varer ned.
       if (mine.reduce((sum, row) => sum + row.minGrams, 0) + g.minGrams > GRAM_LUFT * gramLoft(mi)) continue
       // 4282: en base som tilbehør får kun pladsen op til 400 g fyldige baser i måltidet (maaltidsRegler.mjs).
@@ -181,7 +182,7 @@ const FYLD = ['Rugbrød', 'Banan', 'Mandler', 'Olivenolie']
 // 4245: ved lavt kulhydrat (under en fjerdedel af dagens kcal) kommer fedtet først; olien er højst 15 g pr. måltid, så
 // rugbrød fyldte ellers hovedmåltidet og skubbede dagen over kulhydratmålet.
 const FYLD_LAVT_KULHYDRAT = ['Mandler', 'Valnødder', 'Olivenolie', 'Rugbrød', 'Banan']
-export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, erHoved, minKcal, gramLoft, maxItems, regler = () => {}, target = null, baserLoft = true }) {
+export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, erHoved, minKcal, gramLoft, maxItems, regler = () => {}, target = null, baserLoft = true, hold = false }) {
   const byName = new Map(foods.map(food => [food.name, food]))
   const fyld = target && target.carb * 4 < 0.25 * target.kcal ? FYLD_LAVT_KULHYDRAT : FYLD
   for (const mi of foreslaaet) {
@@ -191,8 +192,8 @@ export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, e
       const mine = rows.filter(row => row.mealIndex === mi)
       if (loft(mine) * LUFT >= minKcal || mine.length >= MAKS_VARER) break
       const food = fyld.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
-        && !underligBlanding(food.name, mine.map(row => row.food.name))
-        && !(NOEDDER.test(food.name) && mine.some(row => NOEDDER.test(row.food.name)))
+        && !underligBlanding(food.name, mine.map(row => row.food.name), hold)
+        && !(hold && NOEDDER.test(food.name) && mine.some(row => NOEDDER.test(row.food.name)))
         && (!baserLoft || basePlads(mine.map(row => ({ name: row.food.name, maxGrams: row.maxGrams })), food.name) >= graenserFor(food).maxGrams)
         && mine.reduce((sum, row) => sum + row.minGrams, 0) + graenserFor(food).minGrams <= GRAM_LUFT * gramLoft(mi))
       if (!food) break
