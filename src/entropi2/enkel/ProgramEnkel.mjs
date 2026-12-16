@@ -15,6 +15,7 @@ import { homeStyles as s } from '../home/homeStyles.mjs'
 import { tomBudskab } from '../home/AthleteHome.mjs'
 import { today } from '../../athleteShared.js'
 import { naesteUgeFraSignal, brugSignal, ugeDatoer } from './naesteUge3349.mjs'
+import { readHomeLastSets } from '../home/homeLastSetRead.mjs'
 
 // Ordre 3245: ugens sidste pas er klaret og check-in er ikke sendt: én linje med ét tryk til Hjems check-in.
 export function checkinLinjeVises(props, storage) {
@@ -54,6 +55,18 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
     if (session) props.setProgOpenSession?.(session.id)
   }
   useEffect(() => { if (retId !== null) open(retId); if (enkel) brugSignal(retLager) }, [])
+  // Ordre 4320: top set-linjen (4300) også her, med Hjems opslag af seneste sæt (2072); kun svaret for den viste atlet bruges.
+  const athleteId = props.athlete?.id
+  const [lastSets, setLastSets] = useState(null)
+  const lastSetsRead = props.readHomeLastSets ?? readHomeLastSets
+  useEffect(() => {
+    if (!enkel || !athleteId) return
+    let active = true
+    Promise.resolve().then(() => lastSetsRead({ athleteId })).then(
+      map => { if (active) setLastSets({ athleteId, map: map && typeof map === 'object' ? map : {} }) }, () => {})
+    return () => { active = false }
+  }, [enkel, athleteId, lastSetsRead])
+  const topSetHistorik = lastSets != null && lastSets.athleteId === athleteId ? lastSets.map : undefined
   if (!enkel) return h(Fuld, fuldProps)
   if (fuld) return h('div', { 'data-enkel-ret-visning': '' },
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage': '',
@@ -73,7 +86,7 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
   return h(EnkelUge, { tomBudskab: paaFerie ? tomBudskab('holiday', athlete) : null,
     tomTekst: props.programError ? 'Programmet kunne ikke hentes. Tjek din forbindelse og prøv igen.' : undefined, hentIgen,
     checkinLinje: checkin ? gaaTilHjem : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs, exerciseHistory: props.exerciseHistory, parsePlannedRpe: props.parsePlannedRpe,
-    allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
+    allWeeks: props.allWeeks, getNow: props.getNow, now: props.now, topSetHistorik,
     ugeLinje: paaFerie ? null : ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }),
     gem: programGem(props.logSet), skipSet: props.skipSet,
     // Ordre 3327: samme regel som Hjem (HomeSession rateSession): saveFeedback vinder, ellers homeSessionRating. Ikke coachens egen træning.

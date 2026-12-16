@@ -116,6 +116,7 @@ export const FAST_BUND = { position: 'sticky', bottom: 'calc(64px + env(safe-are
 // Ordre 4269 (Marc 15. dec.: "klikke en helt øvelse af på en gang"): ét tryk krydser alle øvelsens tomme sæt af.
 const alleKnap = { minHeight: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${GULD}`, background: 'transparent', color: GULD,
   fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }
+const ALLE_I_RAEKKE = { flex: '0 1 auto', minWidth: 44, fontSize: 14, lineHeight: 1.1, whiteSpace: 'normal' }
 
 const INGEN = new Set()
 const FORKLARING_NOEGLE = 'entropi-enkel-pas-forklaring-4202'
@@ -251,11 +252,13 @@ export default function EnkelUge(props) {
         onClick: () => { for (const l of retKg) void latest.current.gem({ ex, exerciseId: ex.id, setNumber: l.set_number, totalSets: data.saet, reps: l.reps_completed,
           plannedRpe: typeof parsePlannedRpe === 'function' ? parsePlannedRpe(ex.intensity) : null,
           input: { weight: String(nyKg), reps: String(l.reps_completed ?? ''), rpe: l.rpe_actual == null ? '' : String(l.rpe_actual), note: l.note ?? '' } }) } }, 'Gem kg')
+      // Ordre 4320: "Alle sæt ✓" står i sættenes egen række, så den ikke brydes ned bag "Pas lavet"; ved 5 sæt bliver den smallere.
       const alle = kanKrydse && data.saet > 1 && tomme.length > 0 && h('button', { type: 'button', 'data-enkel-alle-saet': ex.id,
-        'aria-label': `Alle sæt lavet: ${data.navn}, ${tomme.length} sæt med planens tal`, style: alleKnap,
+        'aria-label': `Alle sæt lavet: ${data.navn}, ${tomme.length} sæt med planens tal`, style: { ...alleKnap, ...ALLE_I_RAEKKE, padding: data.saet >= 5 ? '0 4px' : '0 10px' },
         onClick: () => { for (const n of tomme) kryds(n) } }, 'Alle sæt ✓')
       return h('div', { 'data-enkel-saet-bokse': ex.id, role: 'group', 'aria-label': `Sæt i ${data.navn}`, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 } },
-        kgFelt, ...Array.from({ length: data.saet }, (_, i) => {
+        kgFelt, h('div', { 'data-enkel-saet-raekke': '', style: { display: 'flex', flexWrap: data.saet > 5 ? 'wrap' : 'nowrap', alignItems: 'center', gap: data.saet >= 5 ? 6 : 8, maxWidth: '100%' } },
+        ...Array.from({ length: data.saet }, (_, i) => {
           const n = i + 1, noegle = `${session.id}|${ex.id}|${n}`
           const tilstand = tilstandFor(n)
           const tegn = tilstand === 'lavet' || tilstand === 'venter' ? '✓' : tilstand === 'sprunget' ? '–' : tilstand === 'fejl' ? '!' : String(n)
@@ -268,7 +271,7 @@ export default function EnkelUge(props) {
               if (saetCtl.current.status(noegle) === 'venter') { saetCtl.current.fortryd(noegle); return }
               kryds(n)
             } }, tegn)
-        }), alle, gemKg)
+        }), alle), gemKg)
     }
     // "Pas lavet" gemmer de sæt, der mangler: ventende bokse fortrydes og tages med her, gemte bokse skrives ikke igen.
     const manglende = saet => {
