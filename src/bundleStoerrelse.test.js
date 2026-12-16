@@ -144,7 +144,10 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4269: Pas lavet fast nederst og Alle saet pr. oevelse i enkel visning (EnkelUge); maalt samlet 1163965 (+145 over graensen 1163820); samletGzipJs 1108400 -> 1108600 (maalt/1,05 rundet op til naermeste 100, graense 1164030), dashboardGzip uaendret.
 // ORDRE 4286: ugenote foldet til en linje, kg-felt paa top set og Tilbage til Hjem i enkel visning (EnkelUge, ProgramEnkel); maalt samlet 1164744 (+714 over graensen 1164030); samletGzipJs 1108600 -> 1109300 (maalt/1,05 rundet op til naermeste 100, graense 1164765), dashboardGzip uaendret.
 // ORDRE 4292: ulaest besked og videosvar staar et sted paa Hjem (EnkelUge, HomeSession, AthleteHome); maalt samlet 1164855 (+90 over graensen 1164765); samletGzipJs 1109300 -> 1109400 (maalt/1,05 rundet op til naermeste 100, graense 1164870), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1109400, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4300: top set fremgang over uger i enkel visning (enkelTopFremgang, EnkelUge genbruger 4228s topSetFremgang, som nu deles mellem passet og enkel visning); maalt samlet 1166338 (+1573 over graensen 1164765); samletGzipJs 1109300 -> 1110800 (maalt/1,05 rundet op til naermeste 100, graense 1166340), dashboardGzip uaendret.
+// ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
+// ORDRE 4307: 4292 og 4300 samlet; samletGzipJs hoejeste af de to plus 4292s +100 (graense efter maaling).
+const TAL = { samletGzipJs: 1111000, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

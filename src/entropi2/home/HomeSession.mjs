@@ -281,6 +281,8 @@ export default function HomeSession(hostProps) {
     // Ordre 3190: "Pas lavet" gemmer planens sæt med Dagens pas' skriver; "Ret" åbner passet i Program.
     enkel ? h(EnkelUge, { key: `enkel-${athleteId}`, kunIDag: true, onSeUgen: typeof props.setTab === 'function' ? () => latest.current.setTab('program') : undefined, week: props.currentWeek, exerciseLogs: props.exerciseLogs,
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
+      // Ordre 4300: top set fremgang over uger fra samme opslag som "Sidst:" (2072); intet nyt opslag.
+      topSetHistorik: lastSetsByName,
       ugeLinje: ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date(), programLoading: props.programLoading === true || hentState?.busy === true,
         programError: props.programError || hentState?.failed === true }),
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
