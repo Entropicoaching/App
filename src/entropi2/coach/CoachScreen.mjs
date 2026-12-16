@@ -58,6 +58,7 @@ export default function CoachScreen(props = {}) {
   if (props.enabled !== true) return null
   return h(ClockedCoach, props)
 }
+let talCoachId = null
 function ClockedCoach(props) {
   const [now, setNow] = useState(() => new Date())
   const [athleteQuery, setAthleteQuery] = useState('')
@@ -67,7 +68,12 @@ function ClockedCoach(props) {
   const [svarAaben, setSvarAaben] = useState(null)
   const [besvaret, setBesvaret] = useState({})
   // Ordre 4247: tallet hører til én coach; ved log ud og skift af coach tømmes det, så intet gammelt tal vises i menuen.
-  useEffect(() => () => nulstilIndbakkeTal(), [props.readContext?.coachId])
+  // Ordre 4287: kun skift af coach tømmer det; skift af side (Forside til profil) afmonterer skærmen uden at røre ikonet. Log ud genindlæser siden og rydder ikonet i rydVedLogUd.
+  useEffect(() => {
+    const id = props.readContext?.coachId ?? null
+    if (id !== null && talCoachId !== null && talCoachId !== id) nulstilIndbakkeTal()
+    if (id !== null) talCoachId = id
+  }, [props.readContext?.coachId])
   // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach. Ordre 2926: og hos coachen i databasen,
   // så den følger med til en anden enhed; browserens lager er den hurtige visning, indtil databasen har svaret.
   const coachId = props.readContext?.coachId
