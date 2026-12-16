@@ -370,7 +370,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const vaegtLinje = !kanVeje ? '' : vaegtLaesning === 'error' ? 'Vægten kunne ikke hentes.'
     : vaegtLaesning === 'loading' ? 'Henter vægt…'
       : vaegtOpsummering?.latest ? `Vægt: ${displayNumber(vaegtOpsummering.latest.weight)} kg (${vaegtOpsummering.latest.date === date ? 'i dag' : new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: vaegtOpsummering.latest.date < date.slice(0, 4) ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(vaegtOpsummering.latest.date))})` : 'Skriv dagens vægt'
-  const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2 ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg` : ''
+  // 4273: ugens ændring står sammen med snittet, så vejningen over ugen ses ét sted uden at åbne detaljer.
+  const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2
+    ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg${vaegtOpsummering.comparison ? `, ${vaegtOpsummering.comparison}` : ''}` : ''
   const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
     h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
     vaegtLaesning === 'error' && typeof weight.retryWeight === 'function'

@@ -28,13 +28,14 @@ function fixture() {
 test('goals, latest dated weighing and documented trend stay visible; basis and help start folded', () => {
   const p = fixture(), original = structuredClone({ athlete: p.athlete, weightLogs: p.weightLogs })
   const tree = mount(KostMaal, p).render(), shown = visible(tree)
-  for (const expected of ['2.400 kcal', '160 g', 'Seneste vejning 80 kg · 2026-11-02', 'Trend · mod de foregående 7 dage -6 kg'])
+  // 4273: ugegennemsnittet står synligt ved trenden, ikke under folden Vægtgrundlag.
+  for (const expected of ['2.400 kcal', '160 g', 'Seneste vejning 80 kg · 2026-11-02', 'Ugegennemsnit · seneste 7 dage 81 kg · 2 vejedage', 'Trend · mod de foregående 7 dage -6 kg'])
     assert.ok(shown.includes(expected), expected)
-  assert.doesNotMatch(shown, /Kropsvægt i profilen|Ugegennemsnit|Forslag:|Trenden kræver/)
+  assert.doesNotMatch(shown, /Kropsvægt i profilen|Forslag:|Trenden kræver/)
   const basis = fold(tree, 'Vægtgrundlag'), help = fold(tree, 'Hjælp til kostmål')
   assert.ok(basis); assert.ok(help); assert.equal(basis.props.open, undefined); assert.equal(help.props.open, undefined)
   assert.match(text(basis), /Kropsvægt i profilen 90 kg/)
-  assert.match(text(basis), /Ugegennemsnit · seneste 7 dage 81 kg · 2 vejedage/)
+  assert.doesNotMatch(text(basis), /Ugegennemsnit/)
   assert.match(text(basis), /Grundlag til og med 2026-11-02/)
   assert.match(text(help), /ud fra 81 kg/)
   assert.deepEqual({ athlete: p.athlete, weightLogs: p.weightLogs }, original)
