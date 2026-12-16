@@ -373,8 +373,9 @@ export default function TodayCard(props) {
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
   // 4152 (Marc 13. dec.: "nemmere at tjekke for brugeren og mere synliggjort"): måltider, kcal og protein spist mod dagens plan
   // står på Hjem, også når alt er logget; "Se ugens måltider" åbner Kost rullet frem til Ugen (4101). Uden plan: intet nyt.
+  // 4249: samme proteinmål som Kost i dag (4251): coachens mål (athletes.protein_target) vinder over planens.
   const kostTal = planNames && mealData ? kostTalLinje({ antal: planNames.length, logget: mealData.planLogged ?? mealData.today,
-    kcal: mealData.todayKcal, kcalMaal: plan.kcal, protein: mealData.todayProtein, proteinMaal: plan.protein }) : null
+    kcal: mealData.todayKcal, kcalMaal: plan.kcal, protein: mealData.todayProtein, proteinMaal: athlete?.protein_target > 0 ? +athlete.protein_target : plan.protein }) : null
   const seUgenKnap = () => planNames && typeof props.setTab === 'function' ? h('button', { key: 'se-ugen', type: 'button', style: { ...s.link, width: 'auto', minHeight: 32, fontSize: 14 }, 'data-hjem-se-ugen': '',
     onClick: () => { bestilSeUgen(); latest.current.setTab?.('kost') } }, 'Se ugens måltider') : null
   // Én linje: tallet og vejen til Ugen side om side, så Hjem ikke bliver længere end nødvendigt (vægt og dagsform står under).
