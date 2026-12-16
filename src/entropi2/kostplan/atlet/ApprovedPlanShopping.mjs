@@ -20,6 +20,8 @@ export const indkoebKnapTekst = s => s?.complete && Array.isArray(s.result?.item
   ? `Indkøb (${s.result.items.length} ${s.result.items.length === 1 ? 'vare' : 'varer'})`
   : s?.phase === 'loading' ? 'Indkøb (henter…)' : 'Indkøb'
 
+export const indkoebKnapSkjult = s => Boolean(s?.complete) && Array.isArray(s.result?.items) && s.result.items.length === 0
+
 export default function ApprovedPlanShopping(props) {
   if (props.enabled !== true || props.readOnly === true) return null
   return h(ShoppingSession, props)
@@ -51,6 +53,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   const dates = shoppingWindow(s?.base ?? today).filter(date => !s?.outside?.includes(date))
   // Ordre 1546: uden aktiv kostplan står beskeden kun øverst på Kost; indkøb foldes ind.
   const foldet = s?.phase === 'no-plan'
+  // 4264: en komplet liste med 0 varer giver ingen knap.
+  if (efterBehov && !aaben && indkoebKnapSkjult(s)) return null
   if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: '0 16px 8px' } },
     h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: () => setAaben(true) }, indkoebKnapTekst(s)))
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
