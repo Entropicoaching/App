@@ -44,7 +44,8 @@ async function main() {
   try { for (const s of ['light', 'dark']) alle.push(await koer(browser, s)) } finally { await browser.close(); await vite.stop() }
   console.log('RESULTAT ' + JSON.stringify(alle))
   for (const r of alle) {
-    assert.equal(r.idag, 1, `${r.colorScheme}: ét pas er markeret I dag`)
+    // Ordre 4299: på Hjem står dagen kun i topbjælken; mærket "I dag" står kun i Program (hele ugen).
+    assert.equal(r.idag, 0, `${r.colorScheme}: intet ekstra mærke "I dag" på Hjem`)
     assert.equal(r.knapper, 1, `${r.colorScheme}: knappen står kun på dagens pas`)
     assert.ok(r.aabnet && r.optag, `${r.colorScheme}: videocoachen åbner med Optag, som fra fuld Hjem`)
     assert.deepEqual(r.fejl, [])
