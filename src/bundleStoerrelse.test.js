@@ -143,7 +143,8 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4240p: samlegren ac (ab, 4234, 4231, 4232, 4239) maaltes samlet 1163656; samletGzipJs 1105800 -> 1108300 (maalt/1,05 rundet op til naermeste 100, graense 1163715), dashboardGzip uaendret.
 // ORDRE 4242 (flettet oven paa samlegren ac): menuens og ikonets tal fra indbakken (indbakkeTal.mjs i MobilNav, Sidebar og CoachScreen) og lukning af svar-notifikationer i ConversationEntry maaltes samlet 1164213; samletGzipJs 1108300 -> 1108900 (maalt/1,05 = 1108800 rundet op, plus 100 for hashvariation, graense 1164345); dashboardGzip maalt 173145 foer fletning (MobilNav og Sidebar laeser tallet), 164700 -> 165000 (maalt/1,05 = 164900, rundet op med 100 for hashvariation).
 // ORDRE 4250 (oven paa 4247): appens ikontal fra ét sted (u8/ikontal.mjs i supabase.js, indbakkeTal, coachPushData, lukSvarNotifikationer og HomeSession); maalt samlet 1164657; samletGzipJs 1108900 -> 1109300 (maalt/1,05 = 1109197 rundet op til 1109200, plus 100 for hashvariation, graense 1164765), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1109300, dashboardGzip: 165000, athleteViewGzip: 99446 }
+// ORDRE 4252 (oven paa 4250): atletens note til coachen sendes som besked (pasNoteTilCoach.mjs i HomeSession) og Indbakkens raekke viser beskeden (CoachScreen); maalt samlet 1165123 (+466 over 4250); samletGzipJs 1109300 -> 1109800 (maalt/1,05 = 1109641 rundet op til 1109700, plus 100 for hashvariation, graense 1165290), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1109800, dashboardGzip: 165000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

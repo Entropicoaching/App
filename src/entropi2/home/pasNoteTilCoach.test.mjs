@@ -48,3 +48,10 @@ test('teksten tåler manglende titel og tal', () => {
   assert.equal(pasNoteTekst({ note: 'x' }), 'Note til passet: x')
   assert.equal(pasNoteTekst({ title: ' ', rating: 3, note: 'x' }), 'Note til passet (3 af 5): x')
 })
+
+test('to hurtige gemninger af samme note giver én besked', async () => {
+  const c = klient(), storage = lager()
+  const [a, b] = await Promise.all([sendPasNoteTilCoach({ ...basis, client: c, storage }), sendPasNoteTilCoach({ ...basis, rating: 5, client: c, storage })])
+  assert.equal(c.rows.length, 1)
+  assert.deepEqual([a, b].sort(), ['sendt', true].sort())
+})
