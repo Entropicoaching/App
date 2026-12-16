@@ -45,6 +45,28 @@ export function groupShopping(items) {
     .map(g => ({ ...g, rows: g.rows.sort((a, b) => a.visning.navn.localeCompare(b.visning.navn, 'da')) }))
 }
 
+// 4293 (Marc 15. dec.: "over 10 sek at scrolle"): samme vare fra flere måltider eller dage står som én linje med samlet mængde.
+// Varer er ens, når de vises med samme navn og (for uomregnede varer) samme tilberedning. indexes er varernes pladser i result.items,
+// så købt-markeringen sættes på dem alle på én gang. Kilder og Kopiér bruger stadig de enkelte varer.
+const sumGram = values => String(Math.round(values.reduce((sum, v) => sum + Number(v), 0) * 10) / 10)
+export function shoppingLines(items) {
+  return groupShopping(items).map(g => {
+    const linjer = new Map()
+    for (const row of g.rows) {
+      const noegle = `${row.visning.navn.toLocaleLowerCase('da-DK')}|${row.visning.toer ? '' : row.item.preparation}`
+      const foer = linjer.get(noegle)
+      linjer.set(noegle, foer ? { ...foer, indexes: [...foer.indexes, row.index], rows: [...foer.rows, row] }
+        : { key: row.item.key, indexes: [row.index], rows: [row] })
+    }
+    return { afdeling: g.afdeling, lines: [...linjer.values()].map(l => {
+      if (l.rows.length === 1) return { ...l, item: l.rows[0].item, visning: l.rows[0].visning }
+      const item = { ...l.rows[0].item, grams: sumGram(l.rows.map(r => r.item.grams)) }
+      return { ...l, item, visning: toerVisning(item) }
+    }) }
+  })
+}
+export const lineBought = (line, bought) => line.indexes.every(i => bought.includes(i))
+
 // Rækketekst til skærm og print. Uomregnede varer har præcis den gamle tekst (navn, gram, tilberedning);
 // omregnede kogte varer vises som tør vare uden tilberedning.
 export const rowTekst = ({ item, visning }) => visning.toer

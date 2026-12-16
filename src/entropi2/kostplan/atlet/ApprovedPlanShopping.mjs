@@ -1,7 +1,7 @@
 import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
-import { groupShopping, rowTekst } from './shoppingGroups.mjs'
+import { lineBought, rowTekst, shoppingLines } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
 
@@ -21,6 +21,21 @@ export const indkoebKnapTekst = s => s?.complete && Array.isArray(s.result?.item
   : s?.phase === 'loading' ? 'Indkøb (henter…)' : 'Indkøb'
 
 export const indkoebKnapSkjult = s => Boolean(s?.complete) && Array.isArray(s.result?.items) && s.result.items.length === 0
+
+// 4293: varelinjer pr. afdeling. Rækkens plads (første vare) skelner linjer med ens tekst; ét tryk krydser alle linjens varer.
+function varerListe(grupper, navn, s, controller) {
+  return h('ul', { 'aria-label': navn, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...grupper.filter(g => g.lines.length).map(g => h('li', { key: g.afdeling, 'data-shopping-afdeling': g.afdeling },
+    h('h3', { style: { color: '#edeae2', fontSize: '1rem', margin: '12px 0 2px' } }, g.afdeling),
+    h('ul', { 'aria-label': g.afdeling, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...g.lines.map(line => {
+      const checked = lineBought(line, s.purchases.bought), tekst = rowTekst(line)
+      const itemLabel = `${tekst} Vare ${line.indexes[0] + 1} af ${s.result.items.length}.`
+      return h('li', { key: line.key, 'data-shopping-index': line.indexes[0], style: { display: 'flex', alignItems: 'center', gap: 8, marginBlock: 2 } },
+        h('button', { type: 'button', role: 'checkbox', 'aria-checked': checked, 'aria-label': `Købt: ${itemLabel}`,
+          style: { ...control, minWidth: 44, padding: '4px 10px' }, onClick: () => controller.markBoughtMany(line.indexes, !checked, s.result) }, checked ? '☑' : '☐'),
+        h('div', { style: { flex: '1 1 auto', minWidth: 0, maxWidth: '100%' } },
+          h('span', { style: checked ? { textDecoration: 'line-through', opacity: 0.6 } : undefined }, tekst)))
+    })))))
+}
 
 export default function ApprovedPlanShopping(props) {
   if (props.enabled !== true || props.readOnly === true) return null
@@ -57,11 +72,27 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   if (efterBehov && !aaben && indkoebKnapSkjult(s)) return null
   if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: '0 16px 8px' } },
     h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: () => setAaben(true) }, indkoebKnapTekst(s)))
+  // 4293: i butikken står varerne øverst lige under Luk indkøb; dage, kopiér og print følger efter listen.
+  const forrest = efterBehov && s?.complete === true
+  const varer = () => {
+    if (!s?.complete) return null
+    // 3954: afdelinger som i skillens liste, kogte varer i tørvægt, kompakte rækker. Købt-markeringen bruger varens plads i result.items.
+    // 4293: én linje pr. vare med samlet mængde; ét tryk krydser linjen af, og den falder ned i den sammenfoldede "I kurven".
+    const grupper = shoppingLines(s.result.items), koebt = line => lineBought(line, s.purchases.bought)
+    const iKurven = grupper.flatMap(g => g.lines).filter(koebt).length
+    return h('div', { key: 'varer', 'data-shopping-varer': '' },
+      h('p', { role: 'status' }, `Mangler at købe: ${s.result.items.length - s.purchases.bought.length} af ${s.result.items.length} varer.`),
+      varerListe(grupper.map(g => ({ ...g, lines: g.lines.filter(l => !koebt(l)) })), 'Samlet bruttobehov', s, controller),
+      iKurven > 0 && h('details', { 'data-i-kurven': '', style: { marginBlock: 8 } },
+        h('summary', { style: { ...control, cursor: 'pointer' } }, `I kurven (${iKurven})`),
+        varerListe(grupper.map(g => ({ ...g, lines: g.lines.filter(koebt) })), 'I kurven', s, controller)))
+  }
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
     h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, 'Indkøb fra kostplanen'), ...born)] : born
   return h('section', { 'aria-label': 'Indkøb fra kostplanen', style: { padding: 16, width: '100%', maxWidth: '42rem', boxSizing: 'border-box', overflowWrap: 'anywhere', textAlign: 'left' } },
     efterBehov && h('button', { type: 'button', style: control, 'aria-expanded': true, onClick: () => setAaben(false) }, 'Luk indkøb'),
     !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
+    forrest && varer(),
     ...krop(
     // 3170: skærmen forklarer bruttobehov i atletens ord; kopiteksten (grossLabel) er uændret.
     h('p', null, 'Bruttobehov: hele mængden til de valgte dage. Det, du har hjemme, er ikke trukket fra.'),
@@ -71,7 +102,7 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
       // 2373: hele ugen med ét tryk.
       h('button', { type: 'button', style: control, disabled: !controller,
         onClick: () => void controller?.choose(dates) }, 'Hele ugen'),
-      ...dates.map(date => h('label', { key: date, style: { display: 'block', minHeight: 44 } },
+      ...dates.map(date => h('label', { key: date, style: { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 44, marginRight: 12 } },
         h('input', { type: 'checkbox', 'aria-label': `Indkøb ${danskDato(date)}`, checked: s?.dates.includes(date) ?? false,
           disabled: !controller,
           onChange: event => {
@@ -105,7 +136,6 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
           // Ordre 2380: forklaringen til Kopiér-knapperne ligger her, så knapperne står øverst uden tekst imellem.
           h('p', null, 'Den korte liste indeholder datoer, varer, gram og tilberedning. Kopiér indkøbsliste medtager også alle kilder og godkendte versioner.')),
         !s.purchases.persistent && h('p', { role: 'status' }, 'Lokal lagring er ikke tilgængelig eller kunne ikke bekræftes. Markeringer gælder kun i denne åbne visning. Kopiering medtager altid hele bruttolisten.'),
-        h('p', { role: 'status' }, `Mangler at købe: ${s.result.items.length - s.purchases.bought.length} af ${s.result.items.length} varer.`),
         h('button', { type: 'button', style: s.copyPending ? { ...control, opacity: 0.6 } : control, disabled: s.copyPending, onClick: () => controller.copy(clipboard, s.result) }, 'Kopiér indkøbsliste'),
         h('button', { type: 'button', style: s.copyPending ? { ...control, opacity: 0.6 } : control, disabled: s.copyPending,
           onClick: () => controller.copyCompact(clipboard, s.result) }, 'Kopiér kort indkøbsliste'),
@@ -125,21 +155,9 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
             h('textarea', { readOnly: true, value: s.copyText, rows: 8, maxLength: maxShoppingText,
               onFocus: event => event.currentTarget.select?.(),
               style: { width: '100%', maxHeight: '16rem', boxSizing: 'border-box' } }))),
-        // 3954: afdelinger som i skillens liste, kogte varer i tørvægt, kompakte rækker. Købt-markeringen bruger varens plads i result.items.
-        h('ul', { 'aria-label': 'Samlet bruttobehov', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...groupShopping(s.result.items).map(g => h('li', { key: g.afdeling, 'data-shopping-afdeling': g.afdeling },
-          h('h3', { style: { color: '#edeae2', fontSize: '1rem', margin: '16px 0 4px' } }, g.afdeling),
-          h('ul', { 'aria-label': g.afdeling, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...g.rows.map(row => {
-            const checked = s.purchases.bought.includes(row.index), tekst = rowTekst(row)
-            // Rækkens plads skelner varer med ens tekst.
-            const itemLabel = `${tekst} Vare ${row.index + 1} af ${s.result.items.length}.`
-            return h('li', { key: row.item.key, 'data-shopping-index': row.index, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBlock: 4 } },
-              h('button', { type: 'button', role: 'checkbox', 'aria-checked': checked, 'aria-label': `Købt: ${itemLabel}`,
-                style: { ...control, minWidth: 44, padding: '4px 10px' }, onClick: () => controller.markBought(row.index, !checked, s.result) }, checked ? '☑' : '☐'),
-              h('div', { style: { flex: '1 1 16rem', minWidth: 0, maxWidth: '100%' } },
-                h('span', { style: checked ? { textDecoration: 'line-through', opacity: 0.6 } : undefined }, tekst)))
-          }))))),
+        !forrest && varer(),
         h('button', { type: 'button', style: control, onClick: () => {
-          const items = groupShopping(s.result.items).flatMap(g => g.rows).filter(r => !s.purchases.bought.includes(r.index)).map(r => ({ name: r.visning.navn, text: rowTekst(r) }))
+          const items = shoppingLines(s.result.items).flatMap(g => g.lines).filter(l => !lineBought(l, s.purchases.bought)).map(l => ({ name: l.visning.navn, text: rowTekst(l) }))
           setAllBought(!items.length && s.purchases.bought)
           if (items.length) printShoppingList({ title: 'Indkøb fra kostplanen', subtitle: `Dage: ${datoListe(s.dates)}. Kogte varer er regnet om til tørvægt.`, items })
         } }, 'Print indkøbsliste'),

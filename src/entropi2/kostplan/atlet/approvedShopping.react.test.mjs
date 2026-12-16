@@ -46,7 +46,8 @@ test('mounted actual StrictMode athlete Kost: usable shopping, unchanged today t
   assert.equal(nodes.item(0), nodes[0]); const count = nodes.length
   const testNode = r.doc.createElement('section'); r.host.append(testNode)
   assert.equal(nodes.length, count, 'querySelectorAll result is static'); testNode.remove()
-  assert.equal(list(r.host).children.length, 5); assert.match(list(r.host).textContent, /Linser: 450 g/)
+  // 4293: Linser kogte fra katalog A og B står som én linje (450 + 78 g), Ris fra to id'er ligeså; 5 varer, 3 linjer.
+  assert.equal(list(r.host).children.length, 3); assert.match(list(r.host).textContent, /Linser: 528 g/)
   assert.equal(r.clipboard.length, 0, 'no clipboard work on mount/read')
   const checkboxes = all(section(r.host), 'input')
   assert.deepEqual(checkboxes.map(n => propsOf(n).checked), [false, true, true, true, false, false, false])
@@ -61,7 +62,7 @@ test('mounted actual StrictMode athlete Kost: usable shopping, unchanged today t
   const manual = byKey(r.host, 'field-Måltid'), search = byKey(r.host, 'food-search')
   const writes = [...r.day.writes], bytes = [...r.day.values], logs = r.day.calls.length
   await r.choose(dates[1], false)
-  assert.match(list(r.host).textContent, /Linser: 300 g/)
+  assert.match(list(r.host).textContent, /Linser: 352 g/)
   assert.ok(all(r.host, '[data-entropi2-kost]')[0] === tracker, 'tracker identity')
   assert.ok(byKey(r.host, 'field-Måltid') === manual, 'manual identity'); assert.equal(manual.value, 'Ugemt syntetisk kladde')
   assert.equal(search.value, 'Bevaret søgning')
@@ -93,7 +94,7 @@ test('real clipboard denial/unavailable: bounded readOnly selectable fallback, h
   assert.equal(button(section(r.host), 'Kopiér indkøbsliste'), undefined)
   for (const date of dates) assert.match(section(r.host).textContent, new RegExp(danskDato(date)))
   r.f.options.error = null; await r.click('Hent indkøbsgrundlag igen')
-  assert.match(list(r.host).textContent, /Linser: 450 g/)
+  assert.match(list(r.host).textContent, /Linser: 528 g/)
 })
 
 test('pending clipboard and stale callbacks across date selection cannot acknowledge or copy new evidence', async t => {
@@ -142,9 +143,9 @@ test('late version response after owner/client/day switch and overlapping date r
   await act(async () => { pending = propsOf(button(section(r.host), 'Hent indkøbsgrundlag igen')).onClick(); await tick() })
   assert.equal(blocked, true); assert.equal(list(r.host), undefined)
   await r.choose(dates[0], false)
-  assert.match(list(r.host).textContent, /Linser: 375 g/)
+  assert.match(list(r.host).textContent, /Linser: 440 g/)
   await act(async () => { g.resolve(); await pending; await tick() })
-  assert.match(list(r.host).textContent, /Linser: 375 g/)
+  assert.match(list(r.host).textContent, /Linser: 440 g/)
   r.props.athleteId = 'synthetic-second'; await r.render()
   assert.equal(list(r.host), undefined); assert.match(section(r.host).textContent, /Indkøbslisten laves ud fra planen/)
 })
@@ -188,7 +189,7 @@ test('actual before-migration state (no plans table) is an honest no-plan text, 
   assert.match(section(r.host).textContent, /Indkøbslisten laves ud fra planen, når din coach har aktiveret den/)
   assert.doesNotMatch(section(r.host).textContent, /ufuldstændig|tabeller/)
   r.f.options.missing = false
-  await r.click('Hent indkøbsgrundlag igen'); assert.match(list(r.host).textContent, /Linser: 450 g/)
+  await r.click('Hent indkøbsgrundlag igen'); assert.match(list(r.host).textContent, /Linser: 528 g/)
 })
 
 for (const kind of ['missing-plan', 'capability'])
@@ -202,7 +203,7 @@ for (const kind of ['missing-plan', 'capability'])
     assert.match(section(r.host).textContent, new RegExp(danskDato('2026-11-08')))
     assert.match(section(r.host).textContent, kind === 'capability' ? new RegExp(`${danskDato('2026-11-08')}: Kostplanens tabeller er ikke tilgængelige`) : /Ingen godkendt plan/)
     r.f.data[tableNames[1]] = saved; r.f.options.missing = false
-    await r.click('Hent indkøbsgrundlag igen'); assert.match(list(r.host).textContent, /Linser: 450 g/)
+    await r.click('Hent indkøbsgrundlag igen'); assert.match(list(r.host).textContent, /Linser: 528 g/)
   })
 
 test('2373: Hele ugen vælger alle dage med ét tryk, og vælgeren viser hele ugen', async t => {
