@@ -217,6 +217,8 @@ const TAL = { samletGzipJs: 1122700, dashboardGzip: 167900, athleteViewGzip: 994
 // (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
 // ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
 // ORDRE 4311: intet paalaeg i soedt maaltid (PAALAEG, SOED og soedtMaaltid i underligBlanding, PASSER for honning og noedder i hoejeMaal.mjs); maalt samlet 1168540 (+310 over graensen 1168230), tallet haeves 400 byte.
+// ORDRE 4320: Alle saet i saettenes raekke og top set i Programs enkle visning (ProgramEnkel bruger Hjems readHomeLastSets, som nu deles); maalt samlet 1166802 (+252 over graensen 1166550); samletGzipJs 1111000 -> 1111300 (maalt/1,05 rundet op til naermeste 100, graense 1166865), dashboardGzip uaendret.
+// FLETNING 4323: 4320 flettet paa main 51f24493; mains samletGzipJs 1122700 er hoejere end 4320s 1111300 og beholdes (maales af suiten).
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
