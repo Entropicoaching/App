@@ -58,6 +58,10 @@ try {
   await kg.scrollIntoViewIfNeeded(); await kg.fill('57.5')
   const begrund = coach.getByLabel('Begrundelse for ændringen: Bænkpres')
   if (await begrund.count()) await begrund.fill('Bænk gik let sidste uge')
+  // Squat fik +2,5 kg af udkastet; coachen vælger 85 kg, så den automatiske note må ikke følge med.
+  await coach.getByLabel('Vægt (kg)').nth(0).fill('85')
+  const begrundSquat = coach.getByLabel('Begrundelse for ændringen: Squat')
+  if (await begrundSquat.count()) await begrundSquat.fill('Squat kan tåle mere')
   const godkend = coach.getByRole('button', { name: 'Godkend progressionstilstand' })
   if (await godkend.count()) await godkend.click()
   kraev(/Bænkpres: 4 × 6 · 57,5 kg/.test(await coach.locator('[data-udkast-dage="4197"]').innerText()), 'udkastet viser den ændrede kg (57,5)')
@@ -99,6 +103,9 @@ try {
   kraev(/Uge 2 · /.test(at), 'atleten står på uge 2')
   kraev(/Bænkpres.{0,80}57[,.]5/.test(at), 'atleten ser Bænkpres med 57,5 kg')
   kraev(!/UDKAST|SKAL reviewes/i.test(at), 'atleten ser ingen udkastnote')
+  const squat = mock.table('exercises').find(e => e.name === 'Squat' && mock.table('sessions').some(x => x.id === e.session_id && x.week_id === uge2?.id))
+  kraev(squat?.recommended_weight === 85, `uge 2 har Squat 85 kg (${squat?.recommended_weight})`)
+  kraev(!/2\.5kg|RPE 6\.5/.test(squat?.note || ''), `Squat har ingen forældet +2,5 kg-note (${squat?.note})`)
   kraev(sideFejl.length === 0, `ingen sidefejl ${sideFejl.join(' | ')}`)
 } finally {
   await browser.close().catch(() => {}); await vite.stop().catch(() => {}); await mock.close().catch(() => {})

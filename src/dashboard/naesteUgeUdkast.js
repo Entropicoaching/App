@@ -38,6 +38,29 @@ export function udkastTilAfsendelse(draft) {
   return { ...draft, p_payload: uden }
 }
 
+// Udkastets egen kg-begrundelse ("+2.5kg (RPE 6.5 < plan)") står i øvelsens note. Retter coachen kg,
+// passer begrundelsen ikke længere og må ikke følge med til atleten.
+const AUTO_KG = /^[+-]2\.5kg \(RPE [\d.]+ [<>] plan\)$/
+
+/** Fjerner den automatiske kg-note på øvelser, hvor coachen har ændret vægten fra `foer` til `efter`. */
+export function fjernForaeldetKgNote(foer, efter) {
+  if (!foer?.sessions || !efter?.sessions) return efter
+  let aendret = false
+  const sessions = efter.sessions.map((pas, i) => ({
+    ...pas,
+    exercises: (pas.exercises || []).map((e, j) => {
+      const gammel = foer.sessions[i]?.exercises?.[j]
+      if (!gammel || !e.note || gammel.sets?.[0]?.weight === e.sets?.[0]?.weight) return e
+      const dele = String(e.note).split(' | ').filter(d => !AUTO_KG.test(d.trim()))
+      if (dele.join(' | ') === e.note) return e
+      aendret = true
+      const { note: _n, ...uden } = e
+      return dele.length ? { ...uden, note: dele.join(' | ') } : uden
+    }),
+  }))
+  return aendret ? { ...efter, sessions } : efter
+}
+
 const DAGE = { monday: 'Mandag', tuesday: 'Tirsdag', wednesday: 'Onsdag', thursday: 'Torsdag', friday: 'Fredag', saturday: 'Lørdag', sunday: 'Søndag' }
 const tal = v => String(v).replace('.', ',')
 
