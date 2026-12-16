@@ -145,7 +145,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
 // ORDRE 4291: coachens atletkort faar ugens vaegt fra en samlet laesning af vejninger (coachVaegt4291.mjs i CoachScreen); maalt 1166634 (+84 over); samletGzipJs 1111000 -> 1111100 og dashboardGzip maalt 173138 (+203 over),
 // 164700 -> 164900 (maalt/1,05 rundet op). En lazy chunk blev proevet: Dashboard sparede kun 81 bytes, og samlet voksede 507 bytes.
-const TAL = { samletGzipJs: 1111100, dashboardGzip: 164900, athleteViewGzip: 99446 }
+// ORDRE 4297: atletkortets kostlinje (kostUge4297.mjs i coachWorkspaceModel, genbruger Kost & maals nutritionWeek, ingen ny laesning);
+// maalt 1167151 (+496 over); samletGzipJs 1111100 -> 1111600 (maalt/1,05 rundet op). Dashboard er under graensen og uaendret.
+const TAL = { samletGzipJs: 1111600, dashboardGzip: 164900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
