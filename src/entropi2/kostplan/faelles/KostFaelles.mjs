@@ -178,7 +178,10 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
       const ekstra = harFamilie ? [faellesIndkoebsPost(maaltider, personerListe, dates)].filter(Boolean) : []
       // 4165: de dage tælles medlemmernes egne aftensmåltider fra kostugen ikke med; den fælles aftensmad står der i stedet.
       const faellesDage = harFamilie ? maaltider.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && opskrift(m.opskrift_id) && dates.includes(m.dato)).map(m => m.dato) : []
-      setIndkoeb(await laesFaellesIndkoeb({ client, today, medlemmer, ekstra, faellesDage })); setStatus('')
+      const ny = await laesFaellesIndkoeb({ client, today, medlemmer, ekstra, faellesDage })
+      // 4266: den andens kryds siden Fælles blev åbnet læses med det samme, ikke først efter intervallet.
+      if (harFamilie) await hentKryds()
+      setIndkoeb(ny); setStatus('')
     } catch (e) { setStatus(e.message || 'Listen kunne ikke laves.') } finally { setArbejder(false) }
   }
   const onKryds = (noegle, valgt, pris) => {

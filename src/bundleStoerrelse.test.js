@@ -159,6 +159,11 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4262 (oven paa 4260): log ud rydder ikonets tal og de viste notifikationer (logUdRyd.mjs i supabase.js, ca. 0,5 kB) og coachens notifikationer lukkes kun ved faldende tal; maalt samlet 1166664 (+9 over graensen, ca. 190 byte over 4260); samletGzipJs 1111100 -> 1111200 (maalt/1,05 = 1111108 rundet op, plus lidt luft).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+// FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
+// ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
+// ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
+// FLETNING 4266: kost-indkoeb-naeste-4264 (1105800) plus 4243; graensen fra 4264 beholdes og maales i suiten.
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1111200, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
