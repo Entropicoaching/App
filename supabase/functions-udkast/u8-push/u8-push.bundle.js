@@ -390,7 +390,7 @@ var names = {
 function joinDanish(words) {
 	return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} og ${words[words.length - 1]}`;
 }
-function todayItems({ weight, readiness, training, meal }, { passKort = false } = {}) {
+function todayItems({ weight, readiness, training, meal }, { passKort = false, madVenter = false } = {}) {
 	const items = [];
 	if (weight) items.push({
 		key: "weight",
@@ -409,7 +409,12 @@ function todayItems({ weight, readiness, training, meal }, { passKort = false } 
 		});
 		else openTraining = true;
 	}
-	if (meal && meal.status === "ready") items.push({
+	if (meal && meal.status === "ready" && madVenter) items.push({
+		key: "meal",
+		done: false,
+		waiting: true
+	});
+	else if (meal && meal.status === "ready") items.push({
 		key: "meal",
 		done: (Number.isFinite(meal.planLogged) ? meal.planLogged : meal.today) >= (Number.isSafeInteger(meal.planned) && meal.planned > 0 ? meal.planned : 1),
 		free: meal.free > 0 ? meal.free : 0
@@ -421,8 +426,8 @@ function todayItems({ weight, readiness, training, meal }, { passKort = false } 
 	});
 	const missing = items.filter((item) => !item.done).map((item) => item.key);
 	const done = items.filter((item) => item.done).map((item) => item.key);
-	const known = items.filter((item) => !item.done && !item.error).map((item) => item.key);
-	const lastLine = items.some((item) => item.error) ? "Mad kunne ikke hentes" : meal?.status === "ready" && meal.partial === true ? "Mad er kun delvist logget" : openTraining ? "Resten er logget i dag" : "Alt er logget i dag";
+	const known = items.filter((item) => !item.done && !item.error && !item.waiting).map((item) => item.key);
+	const lastLine = items.some((item) => item.error) ? "Mad kunne ikke hentes" : meal?.status === "ready" && meal.partial === true ? "Mad er kun delvist logget" : openTraining || items.some((item) => item.waiting) ? "Resten er logget i dag" : "Alt er logget i dag";
 	return {
 		items,
 		missing,
