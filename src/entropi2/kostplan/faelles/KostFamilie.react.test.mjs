@@ -148,10 +148,10 @@ test('4150: to voksne og et barn: mit mål kopieres, barn tilføjes, fælles aft
   const valgt = med(r.host, 'div', 'Valgt ret')
   assert.match(valgt.textContent, /Aftensmad i dag .*: Pasta bolognese med gulerod/)
   const tabel = med(r.host, 'table', 'Gram pr. person')
-  const hoved = all(tabel, 'th').map(n => n.textContent)
-  assert.deepEqual(hoved, ['Vare', 'Prøvebruger A', 'Prøvebruger B', 'Lille', 'I alt'])
-  const koed = all(tabel, 'tr').find(n => n.textContent.startsWith('Hakket oksekød'))
-  const gram = all(koed, 'td').slice(1).map(n => Number(n.textContent.replace(/\D/g, '')))
+  // 4268: én række pr. person under hver vare (navn, gram) og I alt sidst.
+  const koed = all(tabel, 'tbody').find(n => (n.getAttribute('aria-label') ?? '').startsWith('Hakket oksekød'))
+  assert.deepEqual(all(koed, 'tr').slice(1).map(tr => all(tr, 'td')[0].textContent), ['Prøvebruger A', 'Prøvebruger B', 'Lille', 'I alt'])
+  const gram = all(koed, 'tr').slice(1).map(tr => Number(all(tr, 'td')[1].textContent.replace(/\D/g, '')))
   assert.ok(gram[0] > gram[1] && gram[1] > 0 && gram[2] > 0, 'den med det største mål får mest kød')
   assert.equal(gram[3], gram[0] + gram[1] + gram[2])
   assert.ok(med(r.host, 'ol', 'Sådan gør I'))
@@ -223,4 +223,49 @@ test('4266: krydser den anden af, mens Fælles er åben, ses krydset, når liste
   await r.klik('Lav fælles indkøbsliste')
   const liste = sektion(r.host, 'Fælles indkøbsliste')
   assert.equal(Boolean(input(liste, /^Købt: .*Kartofler 2 kg$/).checked), true)
+})
+
+// 4268: Gram pr. person skal stå helt i 390 px uden at rulle til siden. Én række pr. person under hver vare
+// (navn og gram) og en I alt-række, så tabellen har to kolonner, uanset om husstanden er to eller tre voksne.
+const tredje = { husstand_id: hus, athlete_id: 'synthetic-shopping-third', navn: 'Prøvebruger C', status: 'accepteret', kcal_maal: 2300, protein_maal: 140, allergier: [], ikke_lide: [] }
+for (const [antal, medlemmer] of [[2, () => medlemmerFixture()], [3, () => [...medlemmerFixture(), tredje]]]) {
+  test(`4268: Gram pr. person med ${antal} voksne har én række pr. person og ingen vandret rulning`, async t => {
+    const f = toUger()
+    const c = klient(f.client, { medlemmer: medlemmer(), maaltider: [{ id: 'm1', dato: today, slot: 'aftensmad', opskrift_id: 'hh-bolognese', valgt_af: partner }] })
+    const r = await mount(t, c)
+    await r.klik('Åbn Fælles')
+    const tabel = med(r.host, 'table', 'Gram pr. person')
+    assert.ok(tabel)
+    // Ingen kasse, der ruller til siden, og ingen række med mere end to celler.
+    for (let n = tabel.parentElement; n && n !== r.host; n = n.parentElement) assert.notEqual(n.style?.overflowX, 'auto', 'tabellen ruller i sin egen kasse')
+    assert.equal(tabel.style.whiteSpace === 'nowrap', false, 'hele tabellen må ikke stå på én linje')
+    for (const tr of all(tabel, 'tr')) assert.ok(all(tr, 'th, td').length <= 2, `rækken har for mange kolonner: ${tr.textContent}`)
+    const navne = medlemmer().map(m => m.navn)
+    const koed = all(tabel, 'tbody').find(g => (g.getAttribute('aria-label') ?? '').startsWith('Hakket oksekød'))
+    assert.ok(koed, 'kødet har sin egen gruppe')
+    const raekker = all(koed, 'tr').map(tr => all(tr, 'th, td').map(n => n.textContent.trim()))
+    const gram = s => Number(String(s).replace(/\D/g, ''))
+    const pr = navne.map(navn => raekker.find(x => x[0] === navn))
+    assert.ok(pr.every(Boolean), 'hver voksen har sin række: ' + JSON.stringify(raekker))
+    const iAlt = raekker.find(x => x[0] === 'I alt')
+    assert.ok(iAlt, 'I alt står under varen')
+    assert.equal(gram(iAlt[1]), pr.reduce((s, x) => s + gram(x[1]), 0))
+    const kcal = all(tabel, 'tbody').find(g => g.getAttribute('aria-label') === 'Kcal og protein')
+    assert.equal(all(kcal, 'tr').filter(tr => navne.includes(all(tr, 'th, td')[0]?.textContent.trim())).length, navne.length)
+  })
+}
+
+// 4268: vælger den anden fælles aftensmad, mens Fælles står åben, ses valget ved næste løbende læsning,
+// som krydsene (4266), uden at lukke og åbne Fælles og uden at lave listen.
+test('4268: den andens valg af fælles aftensmad ses, mens Fælles står åben', async t => {
+  const f = toUger()
+  const c = klient(f.client, { medlemmer: medlemmerFixture() })
+  const r = await mount(t, c, { krydsInterval: 5 })
+  await r.klik('Åbn Fælles')
+  assert.equal(med(r.host, 'div', 'Valgt ret'), undefined)
+  assert.ok(med(r.host, 'div', 'Vælg ret'))
+  c.t.maaltider.push({ id: 'm-b', dato: today, slot: 'aftensmad', opskrift_id: 'hh-bolognese', valgt_af: partner })
+  await act(async () => { await new Promise(res => setTimeout(res, 60)); await tick() })
+  await r.vent()
+  assert.match(med(r.host, 'div', 'Valgt ret')?.textContent ?? '', /Pasta bolognese med gulerod/)
 })

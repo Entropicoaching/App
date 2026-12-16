@@ -1,7 +1,7 @@
 // ORDRE 4266: en ny familie ende til ende i 390 px med to opdigtede brugere (Forælder A og Forælder B, ingen husstand).
 // Coachen sender hver sin første kostuge, så begge har Kost. A opretter familien og inviterer med kode, B bruger koden.
 // Begge ser hinandens dag (kcal og protein i dag). A vælger fælles aftensmad; både A og B ser hver sin portion i gram
-// efter eget kcal-mål (A 2400, B 1900). A krydser en vare af på den fælles indkøbsliste; B ser den krydset af.
+// efter eget kcal-mål (A 2400, B 1900); 4268: B ser valget, mens Fælles står åben, og gram pr. person står helt i 390 px. A krydser en vare af på den fælles indkøbsliste; B ser den krydset af.
 // Kun syntetiske navne og tal.
 // Kør: E2E_VITE_PORT=5426 E2E_MOCK_PORT=8426 VITE_SUPABASE_URL=http://127.0.0.1:8426 node e2e/familie-4266.spec.mjs <billedmappe>
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -41,11 +41,22 @@ async function coachSenderUge(c, t, navn, svar) {
   await c.waitForTimeout(500)
 }
 
-// Gram-tabellen som { navne: [...], raekker: [[vare, g1, g2, ...]] }.
-const gramTabel = loc => loc.getByRole('table', { name: 'Gram pr. person' }).evaluate(tab => ({
-  navne: [...tab.querySelectorAll('thead th')].map(th => th.textContent.trim()),
-  raekker: [...tab.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent.trim())),
-}))
+// Gram-tabellen som { navne: ['Vare', person..., 'I alt'], raekker: [[vare, g1, g2, ..., i alt]] }.
+// 4268: tabellen har en gruppe pr. vare med én række pr. person (navn, gram) og I alt sidst.
+const gramTabel = loc => loc.getByRole('table', { name: 'Gram pr. person' }).evaluate(tab => {
+  const grupper = [...tab.querySelectorAll('tbody')].map(g => ({ vare: g.getAttribute('aria-label'),
+    raekker: [...g.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent.trim())).filter(r => r.length === 2) }))
+  const navne = grupper[0].raekker.map(r => r[0]).filter(n => n !== 'I alt')
+  return { navne: ['Vare', ...navne, 'I alt'],
+    raekker: grupper.map(g => [g.vare, ...navne.map(n => g.raekker.find(r => r[0] === n)?.[1] ?? ''), g.raekker.find(r => r[0] === 'I alt')?.[1] ?? '']) }
+})
+// 4268: tabellen står helt i 390 px: ingen kasse ruller til siden, og højre kant er inden for skærmen.
+const gramPasser = loc => loc.getByRole('table', { name: 'Gram pr. person' }).evaluate(tab => {
+  const ret = tab.getBoundingClientRect().right, bredde = document.documentElement.clientWidth
+  const rullende = []
+  for (let n = tab; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 1) rullende.push(`${n.tagName} ${n.scrollWidth}>${n.clientWidth}`)
+  return { ok: ret <= bredde + 1 && rullende.length === 0, tekst: `højre kant ${Math.round(ret)} af ${bredde}; ruller: ${rullende.join(', ') || 'ingen'}` }
+})
 const gram = s => Number(String(s).replace(/[^\d]/g, '')) || 0
 
 async function main() {
@@ -111,6 +122,26 @@ async function main() {
     const valgtA = a.getByLabel('Valgt ret')
     await valgtA.waitFor({ timeout: 15000 })
     await a.waitForTimeout(600)
+    // 4268: to nye trin, begge tjekkes, før der stoppes. Gram pr. person står helt hos A, og B ser A's valg
+    // med Fælles stadig åben (løbende læsning, højst 20 s), uden at lukke og åbne.
+    const roed = []
+    const passerA = await gramPasser(valgtA)
+    ud.passerA = passerA.tekst
+    if (!passerA.ok) roed.push('Gram pr. person står ikke helt hos A i 390 px: ' + passerA.tekst)
+    const valgtB = b.getByLabel('Valgt ret')
+    const t0 = Date.now()
+    const sesB = await valgtB.waitFor({ timeout: 30000 }).then(() => true, () => false)
+    ud.bSerValget = sesB ? `efter ${Math.round((Date.now() - t0) / 1000)} s uden at lukke Fælles` : 'ikke inden for 30 s'
+    t.note(`B ser A's aftensmad ${ud.bSerValget}.`)
+    if (!sesB) roed.push('B ser ikke A\'s aftensmad uden at lukke og åbne Fælles')
+    if (sesB) {
+      await b.waitForTimeout(600)
+      await valgtB.scrollIntoViewIfNeeded()
+      const passerB = await gramPasser(valgtB)
+      ud.passerB = passerB.tekst
+      if (!passerB.ok) roed.push('Gram pr. person står ikke helt hos B i 390 px: ' + passerB.tekst)
+    }
+    if (roed.length) { await valgtA.screenshot({ path: join(OUT, 'a-390-aftensmad.png') }); throw new Error(roed.join('; ')) }
     ud.retA = (await valgtA.locator('h5').innerText()).trim()
     const tabA = await gramTabel(valgtA)
     ud.tabA = JSON.stringify(tabA)
@@ -124,13 +155,7 @@ async function main() {
     krav(kcalRaekke && gram(kcalRaekke[iA].split(' kcal')[0]) > gram(kcalRaekke[iB].split(' kcal')[0]), 'A\'s portion har ikke flere kcal end B\'s: ' + kcalRaekke)
     await valgtA.screenshot({ path: join(OUT, 'a-390-aftensmad.png') })
 
-    // B ser samme ret og samme portioner, når Fælles åbnes igen.
-    await t.tryk('B: Luk Fælles', () => fB.getByRole('button', { name: 'Luk Fælles' }).click())
-    await b.waitForTimeout(400)
-    await t.tryk('B: Åbn Fælles', () => fB.getByRole('button', { name: 'Åbn Fælles' }).click())
-    const valgtB = b.getByLabel('Valgt ret')
-    await valgtB.waitFor({ timeout: 15000 })
-    await b.waitForTimeout(600)
+    // B ser samme ret og samme portioner (Fælles har stået åben hele tiden).
     ud.retB = (await valgtB.locator('h5').innerText()).trim()
     krav(ud.retB === ud.retA, `B ser en anden ret: ${ud.retB} mod ${ud.retA}`)
     const tabB = await gramTabel(valgtB)
