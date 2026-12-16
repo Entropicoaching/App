@@ -62,5 +62,8 @@ test('4257: intet hentes, mens atletlisten indlæses eller fejler', () => {
 
 test('4257: coachens tal og ikon nulstilles kun ved skift af coach, ikke når readContext er tom under en læsning', () => {
   const source = readFileSync(new URL('../entropi2/coach/CoachScreen.mjs', import.meta.url), 'utf8')
-  assert.match(source, /useEffect\(\(\) => \(\) => nulstilIndbakkeTal\(\), \[props\.session\?\.user\?\.id \?\? props\.readContext\?\.coachId\]\)/)
+  // 4249: 4287 flyttede nulstillingen ud af oprydningen (sideskift må ikke tømme ikonet); reglen er stadig kun ved skift af coach.
+  assert.match(source, /if \(id !== null && talCoachId !== null && talCoachId !== id\) nulstilIndbakkeTal\(\)/)
+  assert.match(source, /\}, \[props\.session\?\.user\?\.id \?\? props\.readContext\?\.coachId\]\)/)
+  assert.doesNotMatch(source, /useEffect\(\(\) => \(\) => nulstilIndbakkeTal\(\)/)
 })
