@@ -186,6 +186,8 @@ const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4291: coachens atletkort faar ugens vaegt fra en samlet laesning af vejninger (coachVaegt4291.mjs i CoachScreen); maalt 1166634 (+84 over); samletGzipJs 1111000 -> 1111100 og dashboardGzip maalt 173138 (+203 over),
 // 164700 -> 164900 (maalt/1,05 rundet op). En lazy chunk blev proevet: Dashboard sparede kun 81 bytes, og samlet voksede 507 bytes.
 // ORDRE 4292: ulaest besked og videosvar staar et sted paa Hjem (EnkelUge, HomeSession, AthleteHome); maalt samlet 1164855 (+90 over graensen 1164765); samletGzipJs 1109300 -> 1109400 (maalt/1,05 rundet op til naermeste 100, graense 1164870), dashboardGzip uaendret.
+// ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
+// FLETNING 4293: familie-390-aftensmad-4268 (4266, 4243) flettet ind i kost-et-sted-4283; graensen fra 4283 (1111000) beholdes og maales i suiten.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

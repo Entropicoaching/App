@@ -130,12 +130,14 @@ test('27 actual StrictMode groceries: readable native disclosures, full evidence
   assert.equal(new Set(marks(r.host).map(n => propsOf(n)['aria-label'])).size, 27)
   assert.equal(r.writes.length, 0); assert.equal(r.copies.length, 0)
   await r.click(button(shop(r.host), 'Kopiér indkøbsliste')); assert.equal(r.copies.at(-1), expectedCopy)
-  const originalToggle = marks(r.host)[0], first = alleKilder
+  const originalToggle = marks(r.host)[0], originalLabel = propsOf(originalToggle)['aria-label'], first = alleKilder
   await disclosure(first, true); await disclosure(basis, true)
   assert.ok(visibleText(alleKilder).includes(gross.items[0].source.citation))
   assert.ok(visibleText(basis).includes(r.version.id)); assert.equal(r.writes.length, 0)
   await r.click(originalToggle)
-  assert.equal(marks(r.host)[0], originalToggle, 'stable keyed row and callback index')
+  // 4293: den krydsede linje flyttes ned i "I kurven"; den har samme navn og plads (vare 1) dér.
+  assert.equal(propsOf(marks(r.host)[0])['aria-label'], originalLabel, 'stable callback index')
+  assert.ok(all(shop(r.host), 'details').find(n => n.getAttribute('data-i-kurven') !== null)?.contains(marks(r.host)[0]))
   assert.equal(propsOf(marks(r.host)[0])['aria-checked'], true)
   assert.equal(propsOf(marks(r.host)[1])['aria-checked'], false, 'same name/different preparation remains separate')
   assert.equal(r.writes.length, 1)

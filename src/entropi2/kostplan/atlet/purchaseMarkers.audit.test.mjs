@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import ApprovedPlanShopping from './ApprovedPlanShopping.mjs'
 import { withDatabase, athleteId, owner } from '../coach/generatorSql.fixture.mjs'
 import { all, propsOf, button, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
+import { samledeMarks } from './shoppingRows.fixture.mjs'
 
 test('same-engine audit: exact original SQL/RLS + mounted decimal items, local reopen and all-item copy; zero database mutations', { timeout: 60000 },
   async () => withDatabase(async f => {
@@ -29,7 +30,8 @@ test('same-engine audit: exact original SQL/RLS + mounted decimal items, local r
     const storage = () => ({ getItem: k => values.get(k) ?? null, setItem(k, v) { writes.push(k); values.set(k, v) } })
     const previousError = console.error; console.error = (...args) => warnings.push(args.map(String).join(' '))
     let root = createRoot(dom.host), alive = true
-    const marked = () => all(dom.host, 'button').filter(n => n.getAttribute('role') === 'checkbox')
+    // 4293: krydsede linjer står i "I kurven" sidst i DOM; rækkefølgen er varens plads.
+    const marked = () => samledeMarks(dom.host)
     const render = async () => {
       await act(async () => { root.render(h(StrictMode, null, h(ApprovedPlanShopping, { enabled: true, athleteId, today, client: f.client,
         storage, clipboard: { writeText: text => copies.push(text) } }))); await tick() })

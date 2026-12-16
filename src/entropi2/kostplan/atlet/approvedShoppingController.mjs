@@ -155,6 +155,12 @@ export function createApprovedShopping(options = {}) {
       if (!markers.set(index, checked)) return false
       publish({ purchases: markers.snapshot() }); return true
     },
+    // 4293: en samlet linje dækker flere varer; ét tryk markerer dem alle og gemmer én gang pr. vare.
+    markBoughtMany(indexes, checked, expectedEvidence = state.result) {
+      if (!alive() || !state.complete || expectedEvidence !== state.result || !markers || !Array.isArray(indexes) || !indexes.length) return false
+      if (!indexes.every(index => markers.set(index, checked))) return false
+      publish({ purchases: markers.snapshot() }); return true
+    },
     async copy(clipboard, expectedEvidence = state.result) {
       if (!alive() || pendingCopy || state.complete !== true || expectedEvidence !== state.result) return false
       const evidence = state.result, attempt = token, text = formatApprovedShopping(evidence)

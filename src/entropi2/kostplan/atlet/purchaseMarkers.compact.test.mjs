@@ -12,6 +12,7 @@ import { createPlanSnapshot } from '../planSnapshot.mjs'
 import { historyFixture, uuid } from '../dailyReference.fixture.mjs'
 import { food, mealNames, tableNames, today, athleteId } from './approvedShopping.fixture.mjs'
 import { all, propsOf, button, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
+import { samledeMarks } from './shoppingRows.fixture.mjs'
 import { danskDato } from './approvedShoppingModel.mjs'
 
 const dates = ['2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10']
@@ -149,7 +150,8 @@ test('realistic 3/4-day scope is lossless, bounded and persistent through explic
   const previousError = console.error; console.error = (...args) => warnings.push(args.map(String).join(' '))
   const props = { enabled: true, athleteId, today, client: f.client, storage: () => storage, clipboard: { writeText: text => copies.push(text) } }
   let root = createRoot(dom.host), alive = true
-  const marks = () => all(dom.host, 'button').filter(n => n.getAttribute('role') === 'checkbox')
+  // 4293: krydsede linjer står i "I kurven" sidst i DOM; rækkefølgen er varens plads.
+  const marks = () => samledeMarks(dom.host)
   const render = () => act(async () => { root.render(h(StrictMode, null, h(ApprovedPlanShopping, props))); await tick() })
   const chooseToday = () => act(async () => {
     propsOf(all(dom.host, 'input').find(n => n.getAttribute('aria-label') === `Indkøb ${danskDato(today)}`)).onChange({ currentTarget: { checked: true } }); await tick()
