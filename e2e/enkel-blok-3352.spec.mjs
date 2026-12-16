@@ -38,6 +38,8 @@ async function koer(skema, browser) {
     await page.locator(`[data-enkel-pas="${SESSION_ID}"]`).waitFor({ state: 'visible', timeout: 25000 })
     const visning = page.locator('[data-enkel-visning]')
     ud.blok = ((await visning.locator('[data-enkel-blok]').innerText()) || '').trim()
+    // Ordre 4286: ugenote og beskrivelse står foldet i én linje; ét tryk viser "Fra din coach".
+    await visning.locator('[data-enkel-coach-linje]').click()
     ud.fraCoach = ((await visning.locator('[data-enkel-fra-coach]').innerText()) || '').trim()
     ud.bredde = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
     await page.screenshot({ path: join(UD, `blok-${skema}.png`) })

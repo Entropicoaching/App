@@ -141,6 +141,10 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
 // ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
 // FLETNING 4240p: samlegren ac (ab, 4234, 4231, 4232, 4239) maaltes samlet 1163656; samletGzipJs 1105800 -> 1108300 (maalt/1,05 rundet op til naermeste 100, graense 1163715), dashboardGzip uaendret.
+// ORDRE 4269: Pas lavet fast nederst og Alle saet pr. oevelse i enkel visning (EnkelUge); maalt samlet 1163965 (+145 over graensen 1163820); samletGzipJs 1108400 -> 1108600 (maalt/1,05 rundet op til naermeste 100, graense 1164030), dashboardGzip uaendret.
+// ORDRE 4286: ugenote foldet til en linje, kg-felt paa top set og Tilbage til Hjem i enkel visning (EnkelUge, ProgramEnkel); maalt samlet 1164744 (+714 over graensen 1164030); samletGzipJs 1108600 -> 1109300 (maalt/1,05 rundet op til naermeste 100, graense 1164765), dashboardGzip uaendret.
+// ORDRE 4300: top set fremgang over uger i enkel visning (enkelTopFremgang, EnkelUge genbruger 4228s topSetFremgang, som nu deles mellem passet og enkel visning); maalt samlet 1166338 (+1573 over graensen 1164765); samletGzipJs 1109300 -> 1110800 (maalt/1,05 rundet op til naermeste 100, graense 1166340), dashboardGzip uaendret.
+// ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
 // ORDRE 4245: Generer parrer maelk, skyr og havregryn (parGraenser, maelkForhold, maksGramIMaaltid i maaltidsRegler.mjs), roterer protein i ekstra mellemmaaltider og fjerner et ekstra maaltid under 100 kcal; maalt 1164758 foer de to sidste rettelser; samletGzipJs 1108300 -> 1109700 (plads til rettelserne efter KONTROL), dashboardGzip uaendret.
 // ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
 // ORDRE 4291: coachens atletkort faar ugens vaegt fra en samlet laesning af vejninger (coachVaegt4291.mjs i CoachScreen); maalt 1166634 (+84 over); samletGzipJs 1111000 -> 1111100 og dashboardGzip maalt 173138 (+203 over),
@@ -150,7 +154,13 @@ const ROOT = join(import.meta.dirname, '..')
 // (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
 // ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
 // ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1111950, dashboardGzip: 165400, athleteViewGzip: 99446 }
+// ORDRE 4306: fletning af 4300 og 4297, den hoejeste graense er beholdt. 4300 og 4297 haevede hver sin graense paa hver sin gren
+// (+1500 og +500); sammen er de over: fletningen alene maalt 1169914, med 4306s atletkort 1169415 (4306 laegger intet maalbart til,
+// forskellen er gzip-stoej). samletGzipJs 1111600 -> 1114300 (1169914/1,05 rundet op til naermeste 100, graense 1170015).
+// dashboardGzip: fletningen alene under graensen; med 4306 maalt 173490 (+135 over graensen 173355), fordi coachWorkspaceModel nu
+// importerer fremgang4306.mjs med 4300s topSetUger/topSetLinje (genbrug i stedet for ny beregning); 165100 -> 165300 (maalt/1,05 rundet op).
+// ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt.
+const TAL = { samletGzipJs: 1114300, dashboardGzip: 165400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

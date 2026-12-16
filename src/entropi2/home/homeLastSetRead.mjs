@@ -10,7 +10,7 @@ export async function readHomeLastSets({ athleteId, client } = {}) {
   try {
     const database = client ?? (await import('../../supabase.js')).supabase
     const page = await database.from('exercise_logs')
-      .select('weight, reps_completed, rpe_actual, note, logged_at, set_number, athlete_id, skipped, exercises(name)')
+      .select('id, weight, reps_completed, rpe_actual, note, logged_at, set_number, athlete_id, skipped, exercises(name)')
       .eq('athlete_id', athleteId).eq('skipped', false).order('logged_at', { ascending: false }).limit(500)
     if (page?.error || !Array.isArray(page?.data)) return {}
     const map = {}
