@@ -19,8 +19,15 @@ export default function AthleteCard(props = {}) {
   if (props.utenNavn === true && props.compact) {
     const beskeder = model.messages.state === 'ready' && model.messages.count > 0 && model.messages.text
     const signaler = props.compact.signals.slice(0, 2)
-    if (!beskeder && !signaler.length && !kost) return null
+    // Ordre 4303: seneste ubesvarede video står øverst som én knap; ét tryk åbner samme svarvej som Kræver dig.
+    const video = props.compact.video?.text && props.compact.video
+    const kanVideo = typeof props.onOpenVideo === 'function'
+    if (!beskeder && !signaler.length && !kost && !video) return null
     return h('div', { 'data-coach-summary': model.id, style: { minWidth: 0, overflowWrap: 'anywhere' } },
+      video && h('button', { type: 'button', 'data-coach-atletkort-video': model.id, disabled: !kanVideo,
+        'aria-label': `${video.text}, åbn videoen`, onClick: kanVideo ? () => props.onOpenVideo(video.row) : undefined,
+        style: { display: 'block', width: '100%', minHeight: 44, padding: '8px 12px', margin: '0 0 8px', textAlign: 'left', font: 'inherit',
+          color: 'inherit', background: '#1c1c18', border: '1px solid #d8b16b', borderRadius: 8, cursor: kanVideo ? 'pointer' : 'default' } }, video.text),
       beskeder && h('p', null, beskeder),
       ...medKost(signaler.map(text => h('p', { key: text, 'data-coach-short-signal': true }, text)),
         kost && h('p', { key: 'kost-uge', 'data-coach-kost-uge': model.id }, kost)))
