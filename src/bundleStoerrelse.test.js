@@ -195,6 +195,7 @@ const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
 // ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
 // ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
+// ORDRE 4304: taette varer ved hoeje maal med valgt antal (TILBEHOER_HOLD, PASSER, noeddeloft i hoejeMaal.mjs og valget af den taette plan i index.mjs); maalt samlet 1167688 (+718 over graensen); samletGzipJs 1111400 -> 1112100 (maalt/1,05 rundet op), dashboardGzip uaendret.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

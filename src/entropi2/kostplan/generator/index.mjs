@@ -3,7 +3,7 @@ import { calculateMeals } from '../foedevarer.mjs'
 import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
 import { suggestFoodItems, graenserFor } from './suggestions.mjs'
-import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider } from './hoejeMaal.mjs'
+import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider, NOEDDER, NOEDDER_MAX_GRAM } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 import { maaltidsLoft, maaltidsType, erSnack, erHovedmaaltid, mellemmaaltidLoft, hovedmaaltidMin, maksGramIMaaltid,
   hovedretVarer, fordelLoft, HOVEDMAALTID_ANDEL, parGraenser, maelkForhold } from '../maaltidsRegler.mjs'
@@ -68,13 +68,31 @@ export function generateGramPlan(input) {
       if (holdt.meals.length === input.mealCount && holderAntal(holdt, input.targets.kcal)) return holdt
     }
     const plan = generer(input, trin, valgt)
+    // 4304 (KONTROL 4298: 3.800 kcal, 30 % protein, 4 måltider 13 % under i kcal og 17 % i protein): rammer planen ikke
+    // med det valgte antal, eller har den over 75 g nødder i et måltid, prøves tætte varer i almindelige portioner
+    // (hoejeMaal.mjs). Den tætte plan vælges kun, når intet måltid kommer under en femtedel af snittet (4289), ingen
+    // nødder er over 75 g, og den holder 4298's grænser (rammer, ligger inden for 4289's grænser eller står på loftet).
+    const taet = valgt && (plan.status !== 'matched' || noedderOver(plan)) ? generer(input, trin, valgt, true) : null
+    const brugTaet = taet && taet.status !== 'no-plan' && !lilleMaaltid(taet) && !noedderOver(taet) && godkendt(taet)
+    if (brugTaet && taet.status === 'matched') return taet
     if (plan.status === 'matched') return plan
     if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
+    if (brugTaet && (noedderOver(bedst) || fejl(taet) < fejl(bedst) - 1e-9)) bedst = taet
   }
   return bedst
 }
 
-function generer(input, trin, hold = false) {
+const lilleMaaltid = plan => {
+  const kcal = plan.meals.map(meal => meal.items.reduce((sum, item) => sum + item.food.kcal100 * item.grams / 100, 0))
+  return kcal.some(k => k < kcal.reduce((a, b) => a + b, 0) / kcal.length / 5)
+}
+
+const godkendt = plan => plan.status === 'matched' || plan.status === 'infeasible'
+  || plan.deviation.kcal.percent >= -12 && plan.deviation.carb.percent >= -20 && plan.deviation.protein.withinTolerance && plan.deviation.fat.withinTolerance
+  || KEYS.some(key => plan.deviation[key].delta < -plan.tolerance[key] && plan.totals[key] >= plan.bounds[key].max - plan.tolerance[key])
+const noedderOver = plan => plan.meals.some(meal => meal.items.reduce((sum, item) => sum + (NOEDDER.test(item.food.name) ? item.grams : 0), 0) > NOEDDER_MAX_GRAM)
+
+function generer(input, trin, hold = false, taet = false) {
   const valgt = input?.holdAntal === true
   const { targets, mealCount, meals, prioritizedFoodIds = [], availableFoodIds } = input ?? {}
   if (!targets || KEYS.some(key => !amount(targets[key], key === 'kcal' ? 100000 : 10000)) || targets.kcal === 0) {
@@ -173,14 +191,15 @@ function generer(input, trin, hold = false) {
   // 4282: tilbehør, der er en fyldig base, holder måltidets baser på højst 400 g (maaltidsRegler.mjs). Ved mindst 3.900 kcal
   // og mindst 35 % protein kan proteinet ikke nå hovedmåltiderne på anden måde, og de faldt under en femtedel af dagen;
   // der gælder loftet ikke (4227 og 4245).
-  const baserLoft = !(targets.kcal >= 3900 && targets.protein * 4 >= 0.35 * targets.kcal)
+  // 4304: på den tætte vej (proteinpulver, æggehvider) gælder loftet altid.
+  const baserLoft = taet || !(targets.kcal >= 3900 && targets.protein * 4 >= 0.35 * targets.kcal)
   const tilpas = () => tilpasLaveMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, navn, lavRaekke: tilfoejRaekke,
     afvigelse: () => { holdRegler(); return afvigelse(rows, targets, normalizedMeals.map((_, mi) => mi).filter(mi => erHovedmaaltid(navn(mi)))) } })
   tilpas()
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
-    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft, hold: valgt, antal: meals.length,
+    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft, hold: valgt, antal: meals.length, taet,
     gramLoft: mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity,
     nytMaaltid: () => {
       // 4289: det valgte antal måltider holdes (hold), og dagen ligger hellere lidt under målet end med et ekstra

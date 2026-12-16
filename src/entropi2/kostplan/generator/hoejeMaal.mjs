@@ -20,6 +20,30 @@ const KEYS = ['kcal', 'protein', 'carb', 'fat']
 const TILBEHOER = Object.freeze({ fat: ['Mandler', 'Valnødder', 'Olivenolie'], carb: ['Banan', 'Rugbrød', 'Æble'],
   protein: ['Hytteost', 'Æg helt', 'Skyr naturel'], kcal: ['Rugbrød', 'Banan', 'Mandler'] })
 
+// 4304 (KONTROL 4298: 3.800 kcal, 30 % protein, 4 måltider lå 13 % under i kcal og 17 % i protein): holdes det valgte
+// antal, kommer der intet ekstra måltid; så går tilbehøret til tætte varer i en almindelig portion (én skefuld
+// proteinpulver i morgenmaden eller mellemmåltidet, skinke eller æggehvider ved frokosten, honning i grøden), og et måltid
+// må have seks varer. Grænserne står her, fordi katalogets redaktionelle 5 til 300 g ikke er en portion.
+const TILBEHOER_HOLD = Object.freeze({ protein: ['Proteinpulver whey', 'Hytteost', 'Æg helt', 'Skinke mager', 'Æggehvide', 'Skyr naturel'],
+  carb: ['Rugbrød', 'Honning', 'Riskager naturel', 'Knækbrød'], fat: ['Olivenolie', 'Mandler', 'Valnødder', 'Græskarkerner', 'Peanutbutter'],
+  kcal: ['Olivenolie', 'Rugbrød', 'Mandler', 'Honning'] })
+const HOLD_GRAENSER = Object.freeze({ 'Proteinpulver whey': { minGrams: 20, maxGrams: 40 }, 'Æggehvide': { minGrams: 100, maxGrams: 200 },
+  'Honning': { minGrams: 10, maxGrams: 30 }, 'Riskager naturel': { minGrams: 15, maxGrams: 45 }, 'Peanutbutter': { minGrams: 15, maxGrams: 30 } })
+// Proteinpulver og honning hører til grød, skyr og shake; skinke er pålæg til morgenbrødet, riskager og knækbrød ikke til aftensmad; olie er
+// til madlavning i frokost og aftensmad.
+const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^(?:morgen|mellem)/i,
+  'Skinke mager': /^morgen/i, 'Riskager naturel': /^(?:morgen|frokost|mellem)/i, 'Knækbrød': /^(?:morgen|frokost|mellem)/i,
+  'Olivenolie': /^(?:frokost|aften)/i })
+// Højst én slags brød pr. måltid på den tætte vej (ikke rugbrød, knækbrød og riskager i samme morgenmad).
+const BROED = /^(?:Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager naturel)$/
+// Nødder og kerner højst 75 g tilsammen i ét måltid (KONTROL 4298: 50 g mandler og 20 g valnødder er grænsen for en portion).
+export const NOEDDER = /^(?:Mandler|Valnødder|Græskarkerner|Peanutbutter|Cashewnødder|Hasselnødder|Pistacienødder|Peanuts)$/
+export const NOEDDER_MAX_GRAM = 75
+const MAKS_VARER_HOLD = 6
+// Grønt og frugt under 100 kcal pr. 100 g fylder måltidets gramloft; når målet ellers ikke kan nås, står de på deres
+// mindste portion, så pladsen går til tættere varer.
+const letVare = row => row.macros[0] < 100 && row.macros[1] < 8
+
 const kcalMax = row => row.macros[0] * row.maxGrams / 100
 const loft = mine => mine.reduce((sum, row) => sum + kcalMax(row), 0)
 
@@ -45,29 +69,37 @@ export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLof
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
 // 4227: regler() lægger måltidsreglerne (maaltidsRegler.mjs) på igen, før det måles, om dagen kan nås.
 export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '', regler = () => {}, gramLoft = () => Infinity,
-  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true, hold = false, antal = 0 }) {
+  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true, hold = false, antal = 0, taet = false }) {
   // 4245: en dag med kun coachens egne måltider får et ekstra måltid, når parringen (fx skyr og havregryn højst 1,5
   // portion) har skåret en vare ned og dagen derfor ikke kan nås; coachens måltider og varer ændres ikke.
   if (!foreslaaet.size && !parBegraenset()) return
   const byName = new Map(foods.map(food => [food.name, food]))
   // 4298: holdes det valgte antal måltider (hold), kommer der ingen ekstra måltider; så dæmpes grundvarerne ikke, og et
   // hovedmåltid må nå en fjerdedel over dagens gennemsnit pr. måltid. Vareloftet (4261) og gramloftet gælder stadig.
-  const hovedLoft = hold && antal ? Math.max(MAALTID_LOFT_KCAL, Math.round(target.kcal / antal * 1.25)) : MAALTID_LOFT_KCAL
+  // 4304: på den tætte vej må et hovedmåltid nå 40 % over snittet (3.800 kcal i fire måltider: 1.330 kcal); gramloftet
+  // gælder stadig.
+  const hovedLoft = hold && antal ? Math.max(MAALTID_LOFT_KCAL, Math.round(target.kcal / antal * (hold && taet ? 1.4 : 1.25))) : MAALTID_LOFT_KCAL
   const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : hovedLoft
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
   holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft })
-  const tilfoej = key => {
+  // 4304: tætte varer og frigjort plads bruges kun, når index.mjs beder om det (antallet holdes, og planen ramte ikke).
+  const taetVej = hold && taet
+  const tilfoej = (key, taet = taetVej) => {
     const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
-      .filter(({ mine }) => mine.length < MAKS_VARER).sort((a, b) => loft(a.mine) - loft(b.mine))
-    for (const { mi, mine } of maaltider) for (const name of TILBEHOER[key]) {
+      .filter(({ mine }) => mine.length < (taet ? MAKS_VARER_HOLD : MAKS_VARER)).sort((a, b) => loft(a.mine) - loft(b.mine))
+    for (const { mi, mine } of maaltider) for (const name of taet ? TILBEHOER_HOLD[key] : TILBEHOER[key]) {
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
-      const g = graenserFor(food)
+      if (taet && PASSER[name] && !PASSER[name].test(navn(mi))) continue
+      if (taet && BROED.test(name) && mine.some(row => BROED.test(row.food.name))) continue
+      const g = taet && HOLD_GRAENSER[name] ? HOLD_GRAENSER[name] : graenserFor(food)
+      const noedder = taet && NOEDDER.test(name) ? NOEDDER_MAX_GRAM - mine.reduce((sum, row) => sum + (NOEDDER.test(row.food.name) ? row.maxGrams : 0), 0) : Infinity
       // 4227: tilbehøret skal kunne være i måltidets gramloft med luft, ellers presser mindsteportionerne alle varer ned.
       if (mine.reduce((sum, row) => sum + row.minGrams, 0) + g.minGrams > GRAM_LUFT * gramLoft(mi)) continue
       // 4282: en base som tilbehør får kun pladsen op til 400 g fyldige baser i måltidet (maaltidsRegler.mjs).
       const maxGrams = Math.min(g.maxGrams, Math.floor((loftFor(mi) - loft(mine)) / food.nutrientsPer100g.energyKcal * 100 / 5) * 5,
-        baserLoft ? Math.floor(basePlads(mine.map(row => ({ name: row.food.name, maxGrams: row.maxGrams })), name) / 5) * 5 : Infinity)
+        baserLoft ? Math.floor(basePlads(mine.map(row => ({ name: row.food.name, maxGrams: row.maxGrams })), name) / 5) * 5 : Infinity,
+        Math.floor(noedder / 5) * 5)
       if (maxGrams < g.minGrams) continue
       rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
       if (baserLoft && basisSlags(name)) rows[rows.length - 1].baseLoft = maxGrams
@@ -75,21 +107,28 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     }
     return false
   }
-  const mangler = () => {
+  const mangler = (alle = false) => {
     regler()
     const max = Object.fromEntries(KEYS.map((key, k) => [key, rows.reduce((sum, row) => sum + row.macros[k] * row.maxGrams / 100, 0)]))
     // 4298: holdes antallet, får den makro, der mangler mest, tilbehøret først (ellers fyldte nødder pladsen før protein).
     const raekke = hold ? ['protein', 'carb', 'fat', 'kcal'].sort((a, b) => max[a] / target[a] - max[b] / target[b]) : ['fat', 'carb', 'protein', 'kcal']
-    return raekke.find(key => max[key] * LUFT < target[key])
+    return alle ? raekke.filter(key => max[key] * LUFT < target[key]) : raekke.find(key => max[key] * LUFT < target[key])
   }
   // Kan dagen nås med luft, er alt som før 4223 (de foreslåede grænser fra graenserFor).
   if (!mangler()) return
   if (!hold) for (const row of rows) if (foreslaaet.has(row.mealIndex)) daemp(row)
+  // 4304: holdes antallet ved høje mål, får grønt og frugt i hovedmåltiderne deres mindste portion, så tættere varer
+  // fylder pladsen.
+  if (taetVej) for (const row of rows) if (foreslaaet.has(row.mealIndex) && !erMellemmaaltid(navn(row.mealIndex)) && letVare(row) && row.maxGrams > row.minGrams) {
+    row.maxGrams = row.minGrams; delete row.reglerMax
+  }
   for (const mi of foreslaaet) holdLoft(rows, mi, loftFor(mi))
   for (let runde = 0; runde < 40 && rows.length < maxItems; runde++) {
     const key = mangler()
     if (!key) return
     if (tilfoej(key)) continue
+    // 4304: på den tætte vej prøves de andre manglende makroer (og til sidst kcal), før der gives op.
+    if (taetVej && [...mangler(true), 'kcal'].some(k => k !== key && tilfoej(k))) continue
     const foer = rows.length, mi = nytMaaltid()
     if (mi === null) return
     foreslaaet.add(mi)

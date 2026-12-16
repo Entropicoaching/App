@@ -1,0 +1,79 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { generateGramPlan } from './generator/index.mjs'
+import { NOEDDER_MAX_GRAM } from './generator/hoejeMaal.mjs'
+import { maaltidsLoft, OLIE_MAX_GRAM, SNACK_MEJERI_GRAM, basisSlags, BASER_MAX_GRAM, BASER_MAX_ANTAL } from './maaltidsRegler.mjs'
+
+// Ordre 4304 (KONTROL 4298: 3.800 kcal, 30 % protein, 4 valgte måltider lå 13 % under i kcal og 17 % i protein). Holdes
+// det valgte antal, og rammer et måltid vareloftet, går resten til tætte varer i almindelige portioner (proteinpulver,
+// æggehvider, skinke, honning, riskager, nødder op til 75 g), i stedet for at stoppe.
+// Gitter: 3.000 til 4.000 kcal, protein 25 til 35 %, valgt 3 til 6 måltider (308 planer). kcal inden for 7 % og protein
+// inden for 10 %, ingen vare over sin højeste portion, intet måltid over sit gramloft, nødder højst 75 g pr. måltid og
+// basereglen fra 4282 (højst tre fyldige baser, baser der fylder sammen højst 400 g), også ved 4.000 kcal og 35 %.
+// Undtaget (plan/4304/TJEK.md): 3 måltider, hvor alle tre måltider er fulde (mindst 85 % af gramloftet på 600, 700 og
+// 800 g, eller seks varer), og 4 måltider fra 3.900 kcal, hvor kcal ligger højst 9 % og protein højst 12 % under; der
+// vises afvigelsen. Det løses kun ved et højere gramloft eller flere varer pr. måltid, som er Marcs valg. Antallet af
+// undtagne planer er låst, så flere ikke kan glide ind.
+const NAVNE = { 3: ['Morgenmad', 'Frokost', 'Aftensmad'], 4: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad'],
+  5: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2'],
+  6: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2', 'Mellemmåltid 3'] }
+const maal = (kcal, pp, cp = 0.45) => {
+  const protein = Math.round(kcal * pp / 4), carb = Math.round(kcal * cp / 4)
+  return { kcal, protein, carb, fat: Math.round((kcal - protein * 4 - carb * 4) / 9) }
+}
+const plan = (kcal, pp, mc) => generateGramPlan({ targets: maal(kcal, pp), mealCount: mc, holdAntal: true,
+  meals: NAVNE[mc].map((name, i) => ({ id: 'm' + i, name, items: [] })) })
+const NOEDDER = /^(?:Mandler|Valnødder|Græskarkerner|Peanutbutter|Cashewnødder|Hasselnødder|Pistacienødder|Peanuts)$/
+const sum = (items, f) => items.reduce((s, it) => s + f(it), 0)
+const undtaget = []
+
+export function fund4304(p, kcal, mc) {
+  const ud = []
+  if (p.meals.length !== mc) ud.push(`${p.meals.length} måltider`)
+  for (const m of p.meals) {
+    const loft = maaltidsLoft(m.name, kcal, mc), gram = sum(m.items, it => it.grams)
+    if (gram > loft) ud.push(`${m.name} ${gram} g over ${loft} g`)
+    for (const it of m.items) {
+      if (it.grams > it.maxGrams + 1e-9) ud.push(`${m.name} ${it.food.name} ${it.grams} g over ${it.maxGrams} g`)
+      if (/olie$|^Smør$/.test(it.food.name) && it.grams > OLIE_MAX_GRAM) ud.push(`${m.name} ${it.food.name} ${it.grams} g`)
+      if (/^(?:Hytteost|Kvark)/.test(it.food.name) && it.grams > SNACK_MEJERI_GRAM) ud.push(`${m.name} ${it.food.name} ${it.grams} g`)
+      if (it.food.name === 'Proteinpulver whey' && (it.grams > 40 || !/^(?:Morgen|Mellem)/.test(m.name))) ud.push(`${m.name} proteinpulver ${it.grams} g`)
+    }
+    const baser = m.items.map(it => ({ g: it.grams, t: basisSlags(it.food.name), n: it.food.name })).filter(b => b.t && b.g > 0)
+    if (baser.length > BASER_MAX_ANTAL) ud.push(`${m.name} ${baser.length} baser`)
+    const sammen = (a, b) => a === b || a === 'mejeri' && b === 'kulhydrat' || a === 'kulhydrat' && b === 'mejeri'
+    for (const b of baser) {
+      const tung = baser.filter(a => sammen(a.t, b.t))
+      if (tung.length > 1 && sum(tung, a => a.g) > BASER_MAX_GRAM) { ud.push(`${m.name} ${tung.map(a => `${a.n} ${a.g} g`).join(' + ')}`); break }
+    }
+    const noedder = sum(m.items.filter(it => NOEDDER.test(it.food.name)), it => it.grams)
+    if (noedder > NOEDDER_MAX_GRAM) ud.push(`${m.name} ${noedder} g nødder`)
+  }
+  const dk = p.deviation.kcal.percent, dp = p.deviation.protein.percent
+  if (Math.abs(dk) <= 7 && Math.abs(dp) <= 10) return ud
+  const fuld = mc === 3 && p.meals.every(m => m.items.length >= 6 || sum(m.items, it => it.grams) >= 0.85 * maaltidsLoft(m.name, kcal, mc))
+    || mc === 4 && kcal >= 3900 && dk >= -9 && dp >= -12
+  if (!fuld) ud.push(`kcal ${dk.toFixed(1)} %, protein ${dp.toFixed(1)} %`)
+  else if (!/afvigelserne/.test(p.message)) ud.push('afvigelsen vises ikke')
+  else undtaget.push(`${kcal}/${mc}`)
+  return ud
+}
+
+test('4304: høje mål rammer kcal inden for 7 % og protein inden for 10 % over 308 planer uden brudte lofter', () => {
+  const fund = []
+  let n = 0
+  for (let kcal = 3000; kcal <= 4000; kcal += 100) for (const pp of [0.25, 0.27, 0.29, 0.30, 0.31, 0.33, 0.35]) for (const mc of [3, 4, 5, 6]) {
+    n++
+    for (const f of fund4304(plan(kcal, pp, mc), kcal, mc)) fund.push(`${kcal}/${Math.round(pp * 100)}/${mc}: ${f}`)
+  }
+  assert.equal(n, 308)
+  assert.deepEqual(fund, [])
+  assert.ok(undtaget.length <= 42, `${undtaget.length} undtagne planer`)
+})
+
+test('4304: KONTROL 4298s eksempel 3.800 kcal, 30 % protein, 4 måltider rammer målet', () => {
+  const p = plan(3800, 0.30, 4)
+  assert.equal(p.meals.length, 4)
+  assert.ok(Math.abs(p.deviation.kcal.percent) <= 7, `kcal ${p.deviation.kcal.percent}`)
+  assert.ok(Math.abs(p.deviation.protein.percent) <= 10, `protein ${p.deviation.protein.percent}`)
+})
