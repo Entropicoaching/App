@@ -351,7 +351,10 @@ export function CoachView(input = {}) {
         kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { style: { color: '#b9b4a8' } }, ' · ',
           h('span', { 'data-coach-video-loeft': row.athlete.id }, videoLoeftTekst(row.item.video)))),
       !kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
-        style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)))),
+        style: { display: 'block', color: '#b9b4a8', overflowWrap: 'anywhere' } }, videoLoeftTekst(row.item.video)),
+      // Ordre 4252: Indbakkens besked-række viser atletens nyeste ulæste besked (fx noten til et pas), så coachen ser, hvad der venter, før tryk.
+      inbox && !kompakt && row.item?.kind === 'message' && typeof row.item.detail === 'string' && row.item.detail.trim() &&
+        h('span', { 'data-coach-besked-uddrag': row.athlete.id, style: { ...twoLines, color: '#b9b4a8', overflowWrap: 'anywhere' } }, row.item.detail.trim()))),
     !inbox && !plain && !kompakt && rowDetails(row),
     // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
     fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,

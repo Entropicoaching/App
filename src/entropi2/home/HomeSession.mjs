@@ -23,6 +23,7 @@ import { ugeLinje } from '../enkel/enkelFremgang.mjs'
 import EnkelRekord from '../enkel/EnkelRekord.mjs'
 import { forrigeUgeMandag, pasUdenLogs, readForrigeUgeLogs } from '../enkel/forrigeUge.mjs'
 import { writeSessionRating } from './homeSessionRating.mjs'
+import { sendPasNoteTilCoach } from './pasNoteTilCoach.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 import { maaLaeseProgram } from './programLive.mjs'
 import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
@@ -150,9 +151,15 @@ export default function HomeSession(hostProps) {
   // Ordre 2980: vurderingen af passet gemmes her, fordi Hjem ikke får saveFeedback; en egen skriver (props.saveFeedback) vinder.
   // Ordre 3372: med athleteId lægges vurderingen i saveFeedbacks kø ved netfejl (svar VURDERING_I_KOE).
   if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true && rpeWriter)
-    latest.current.rateSession = (sessionId, rating, comment) => typeof props.saveFeedback === 'function'
+    latest.current.rateSession = (sessionId, rating, comment) => Promise.resolve(typeof props.saveFeedback === 'function'
       ? props.saveFeedback(sessionId, { rating, comment: comment || null })
-      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient, athleteId })
+      : writeSessionRating({ sessionId, rating, comment, client: props.sessionRatingClient, athleteId })).then(ok => {
+      // Ordre 4252: en gemt note til coachen sendes også som besked, så den står i coachens Indbakke.
+      if (ok === true && typeof comment === 'string' && comment.trim()) sendPasNoteTilCoach({ athleteId, sessionId, rating, note: comment,
+        title: (props.currentWeek?.sessions || []).find(s => String(s?.id) === String(sessionId))?.title,
+        client: props.sessionRatingClient, storage: props.storage }).catch(() => {})
+      return ok
+    })
   useEffect(() => {
     if (props.enabled !== true || !athleteId || !rpeWriter) return
     let active = true
