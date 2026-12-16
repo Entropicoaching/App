@@ -381,7 +381,7 @@ export default function ProgramTab({
                                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', lineHeight: 1.45, marginBottom: '0.6rem' }}>
                                  Ret kladden her. En manuel ændring kræver begrundelse. Godkend og send godkender og sender i ét tryk.
                                </div>
-                               {progression.reasons?.map((reason, index) => (
+                               {progression.reasons?.filter(reason => !(progression.status === 'approval_required' && /^Ingen godkendt progressionstilstand findes endnu/.test(reason))).map((reason, index) => (
                                  <div key={index} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#c8923a', lineHeight: 1.55, marginBottom: '0.28rem' }}>⚠ {reason}</div>
                                ))}
                                {progression.approval_error && (

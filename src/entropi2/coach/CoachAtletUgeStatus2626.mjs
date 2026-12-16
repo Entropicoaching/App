@@ -16,7 +16,7 @@ export function ugeStatusLinje(weeks, today) {
   if (slutter < T) return { tone: 'warn', text: 'Programmet er udløbet' }
   const ugedag = new Date(T * 86400000).getUTCDay(), mandag = T + (8 - ugedag) % 7
   const dækker = planned.some(start => start <= mandag && mandag <= start + 6)
-  if ((ugedag === 5 || ugedag === 6 || ugedag === 0) && !dækker) return { tone: 'warn', text: `Mangler ny uge: ingen uge sendt til ${tekst(mandag)}` }
+  if ((ugedag === 5 || ugedag === 6 || ugedag === 0) && !dækker) return { tone: 'warn', text: slutter === T ? 'Programmet slutter i dag' : `Programmet slutter om ${slutter - T} ${slutter - T === 1 ? 'dag' : 'dage'}` }
   if ((ugedag === 5 || ugedag === 6 || ugedag === 0) && dækker) return { tone: 'ok', text: `Ny uge sendt: programmet dækker til og med ${tekst(slutter)}` }
   return { tone: 'ok', text: `Programmet dækker til og med ${tekst(slutter)}` }
 }

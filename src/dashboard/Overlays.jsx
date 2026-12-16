@@ -29,7 +29,7 @@ export default function Overlays({
       {/* Toast */}
       {flash && (
         <div style={{
-          position: 'fixed', top: '1.25rem', left: '50%', transform: 'translateX(-50%)',
+          position: 'fixed', bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
           background: '#1c1c18', border: `1px solid ${flash.kind === 'error' ? 'rgba(224,85,85,0.55)' : 'rgba(200,146,58,0.55)'}`,
           padding: '0.65rem 1.4rem', zIndex: 10000, maxWidth: '90vw',
           fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.62rem', letterSpacing: '0.06em',
