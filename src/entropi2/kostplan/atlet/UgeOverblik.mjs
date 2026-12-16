@@ -4,8 +4,7 @@ import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
-import { blokeredeIds } from './MaaltidHandling.mjs'
-
+import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
 const h = React.createElement
 const { useEffect, useRef, useState } = React
 
@@ -89,7 +88,8 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const maaltid = aaben && aaben.date === dagNu.date ? dagensMaaltider(dagNu).find(meal => meal.id === aaben.id) : null
   const iDagStyring = dagNu.date === today ? styring : null
   const blokeret = blokeredeIds(iDagStyring)
-  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
+  const spisteFoods = maaltid && iDagSpist?.has(maaltid.id) && dagensMaaltid(iDagStyring, maaltid.id)?.eaten ? dagensMaaltid(iDagStyring, maaltid.id).foods : null
+  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), tal: maaltidsTal(maaltid, iDagSpist), spisteFoods, koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
   return ramme(
     !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),

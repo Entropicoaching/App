@@ -113,10 +113,11 @@ export function OpskriftPlads({ meal }) {
     h('ol', { style: { paddingInlineStart: '1.25rem', margin: 0 } }, ...recipe.steps.map((step, i) => h('li', { key: i, style: { marginBottom: 6 } }, step))))
 }
 
-export function MaaltidDybde({ meal, dato, spist = false, koen, styring = null, onTilbage }) {
+// 4246: spist måltid viser samme tal som kortet (tal = maaltidsTal) og de spiste gram (spisteFoods fra dagsmodellen).
+export function MaaltidDybde({ meal, dato, spist = false, tal: v = vaerdier(meal), spisteFoods = null, koen, styring = null, onTilbage }) {
   const top = useRef(null)
   useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }) }, [meal.id])
-  const v = vaerdier(meal)
+  const foods = spisteFoods ?? meal.foods
   return h('div', { ref: top, 'data-maaltid-dybde': meal.id, style: { scrollMarginTop: 72, overflowWrap: 'anywhere' } },
     h('button', { type: 'button', 'data-tilbage': '', style: { ...knap, padding: '8px 14px' }, onClick: onTilbage }, `‹ Tilbage til ${ugedagKort(dato)}`),
     h('p', { style: { ...lille, margin: '12px 0 0' } }, typeEtiket(meal) || meal.name, spist && h('span', { style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist')),
@@ -127,7 +128,7 @@ export function MaaltidDybde({ meal, dato, spist = false, koen, styring = null, 
         h('div', { style: lille }, enhed)))),
     h('h4', { style: { margin: '16px 0 4px', fontSize: 18 } }, 'Ingredienser'),
     h('ul', { 'data-ingredienser': '', style: { listStyle: 'none', margin: 0, padding: 0 } },
-      ...meal.foods.map(food => h('li', { key: food.id, style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0 8px', padding: '6px 0', borderTop: '1px solid #414139' } },
+      ...foods.map(food => h('li', { key: food.id, style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0 8px', padding: '6px 0', borderTop: '1px solid #414139' } },
         h('span', { style: { fontWeight: 600 } }, food.name),
         h('span', { style: { fontWeight: 700, whiteSpace: 'nowrap' } }, `${tal(food.grams)} g`),
         h('span', { style: { ...lille, gridColumn: '1 / -1' } }, [
