@@ -2,7 +2,7 @@
 // Enkel visning på Hjem og Program: ugens pas som en ren liste, og under hvert pas én stor knap "Pas lavet".
 // Ét tryk gemmer alle manglende sæt med planens tal gennem den almindelige sætskriver (gem); "Fortryd" i 10 s.
 // "Ret" åbner det almindelige pas. Ingen sætlogning, timer, RPE-felter eller ekstra kort her.
-import { createElement as h, useEffect, useRef, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { senesteBeskedLinjer } from './senesteBesked.mjs'
 import { homeStyles as s } from '../home/homeStyles.mjs'
 import { fremhaevning, kortData, lavPasLavet, pasDag, pasStatus, pasTitel, pauseLinje, planLinje, planlagteSaet } from './enkelPas.mjs'
@@ -68,6 +68,15 @@ function oevelseKort({ ex, data, fremhaev, linje, rpeAaben, skiftRpe, bokse }) {
     bokse,
     ex.note && h('div', { 'data-enkel-note': '', style: { ...s.text, fontSize: 14, fontStyle: 'italic', marginTop: 6 } }, ex.note))
 }
+
+// Ordre 4269 (Marc 15. dec.: "for meget i toppen så man skal scrolle ned for at trykke godkendt"): "Pas lavet" og
+// Fortryd står fast nederst over fanebjælken, så længe passet er på skærmen; ellers står de i bunden af kortet som før.
+// Den faste række skal være direkte barn af passets kort (derfor Fragment), ellers kan sticky ikke flytte den.
+export const FAST_BUND = { position: 'sticky', bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', zIndex: 1,
+  background: '#1c1c18', margin: '0 -8px', padding: '0 8px 8px', borderRadius: 8 }
+// Ordre 4269 (Marc 15. dec.: "klikke en helt øvelse af på en gang"): ét tryk krydser alle øvelsens tomme sæt af.
+const alleKnap = { minHeight: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${GULD}`, background: 'transparent', color: GULD,
+  fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }
 
 const INGEN = new Set()
 const FORKLARING_NOEGLE = 'entropi-enkel-pas-forklaring-4202'
@@ -158,13 +167,25 @@ export default function EnkelUge(props) {
     const saetBokse = ex => {
       const data = kortData(ex)
       if (!data.kanKrydses || data.saet > 20) return null
+      const tilstandFor = n => {
+        const noegle = `${session.id}|${ex.id}|${n}`
+        const raekke = (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === ex.id && l.set_number === n)
+        const st = saetCtl.current.status(noegle)
+        return raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : st === 'venter' ? 'venter' : st === 'gemt' || st === 'gemmer' ? 'lavet' : alleSprunget ? 'sprunget' : passetLavet ? 'lavet'
+          : st === 'fejl' ? 'fejl' : 'tom'
+      }
+      const kryds = n => {
+        const saet = planlagteSaet({ exercises: [ex] }, latest.current.exerciseLogs, latest.current.parsePlannedRpe).filter(x => x.setNumber === n)
+        saetCtl.current.tryk(`${session.id}|${ex.id}|${n}`, saet)
+      }
+      const tomme = Array.from({ length: data.saet }, (_, i) => i + 1).filter(n => ['tom', 'fejl'].includes(tilstandFor(n)))
+      const alle = kanKrydse && data.saet > 1 && tomme.length > 0 && h('button', { type: 'button', 'data-enkel-alle-saet': ex.id,
+        'aria-label': `Alle sæt lavet: ${data.navn}, ${tomme.length} sæt med planens tal`, style: alleKnap,
+        onClick: () => { for (const n of tomme) kryds(n) } }, 'Alle sæt ✓')
       return h('div', { 'data-enkel-saet-bokse': ex.id, role: 'group', 'aria-label': `Sæt i ${data.navn}`, style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 } },
         ...Array.from({ length: data.saet }, (_, i) => {
           const n = i + 1, noegle = `${session.id}|${ex.id}|${n}`
-          const raekke = (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === ex.id && l.set_number === n)
-          const st = saetCtl.current.status(noegle)
-          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : st === 'venter' ? 'venter' : st === 'gemt' || st === 'gemmer' ? 'lavet' : alleSprunget ? 'sprunget' : passetLavet ? 'lavet'
-            : st === 'fejl' ? 'fejl' : 'tom'
+          const tilstand = tilstandFor(n)
           const tegn = tilstand === 'lavet' || tilstand === 'venter' ? '✓' : tilstand === 'sprunget' ? '–' : tilstand === 'fejl' ? '!' : String(n)
           const aktiv = kanKrydse && (tilstand === 'tom' || tilstand === 'venter' || tilstand === 'fejl')
           return h('button', { key: n, type: 'button', 'data-enkel-saet': n, 'data-tilstand': tilstand, disabled: !aktiv,
@@ -173,10 +194,9 @@ export default function EnkelUge(props) {
             style: { ...boksStil(tilstand), opacity: aktiv || tilstand !== 'tom' ? 1 : 0.6, cursor: aktiv ? 'pointer' : 'default' },
             onClick: () => {
               if (saetCtl.current.status(noegle) === 'venter') { saetCtl.current.fortryd(noegle); return }
-              const saet = planlagteSaet({ exercises: [ex] }, latest.current.exerciseLogs, latest.current.parsePlannedRpe).filter(x => x.setNumber === n)
-              saetCtl.current.tryk(noegle, saet)
+              kryds(n)
             } }, tegn)
-        }))
+        }), alle)
     }
     // "Pas lavet" gemmer de sæt, der mangler: ventende bokse fortrydes og tages med her, gemte bokse skrives ikke igen.
     const manglende = saet => {
@@ -195,7 +215,7 @@ export default function EnkelUge(props) {
           skiftRpe: () => setRpeAaben(gl => { const ny = new Set(gl); if (ny.has(rpeNoegle)) ny.delete(rpeNoegle); else ny.add(rpeNoegle); return ny }),
           bokse: saetBokse(ex) })
       })),
-      status === 'venter' ? h('div', { 'data-enkel-venter': '' },
+      status === 'venter' ? h('div', { 'data-enkel-venter': '', style: FAST_BUND },
           h('p', { role: 'status', style: { ...s.text, margin: '16px 0 0' } }, `Passet gemmes om ${FORTRYD_SEKUNDER} sekunder.`),
           h('button', { type: 'button', style: s.secondary, 'data-enkel-fortryd': '',
             onClick: () => ctl.current.fortryd(session.id) }, 'Fortryd'))
@@ -215,8 +235,8 @@ export default function EnkelUge(props) {
           h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18 }, 'data-enkel-bekraeft-ja': '',
             onClick: () => { setBekraeft(null); ctl.current.tryk(session.id, manglende(planlagteSaet(session, latest.current.exerciseLogs, latest.current.parsePlannedRpe))) } }, 'Ja, pas lavet'),
           h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-bekraeft-nej': '', onClick: () => setBekraeft(null) }, 'Nej'))
-        : kanGemme && h('div', null, (!forklaringSet || visForklaring) && h('p', { 'data-enkel-pas-forklaring': '', style: { ...s.text, margin: '16px 0 8px' } }, 'Tryk Pas lavet, når du har lavet passet som skrevet. Så gemmer vi sættene, som de står her.'),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+        : kanGemme && h(Fragment, null, (!forklaringSet || visForklaring) && h('p', { 'data-enkel-pas-forklaring': '', style: { ...s.text, margin: '16px 0 8px' } }, 'Tryk Pas lavet, når du har lavet passet som skrevet. Så gemmer vi sættene, som de står her.'),
+          h('div', { 'data-enkel-fast-bund': '', style: { ...FAST_BUND, display: 'flex', alignItems: 'center', gap: 10 } },
             h('button', { type: 'button', style: { ...s.primary, minHeight: 60, fontSize: 18, flex: 1 }, 'data-enkel-pas-lavet': '',
               onClick: () => { ikkeRef.current.delete(session.id); if (dag === 'kommer') setBekraeft(session.id)
                 else ctl.current.tryk(session.id, manglende(planlagteSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe))) } },

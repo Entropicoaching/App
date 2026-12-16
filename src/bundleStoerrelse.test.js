@@ -164,6 +164,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
 // FLETNING 4266: kost-indkoeb-naeste-4264 (1105800) plus 4243; graensen fra 4264 beholdes og maales i suiten.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+// ORDRE 4269: Pas lavet fast nederst og Alle saet pr. oevelse i enkel visning (EnkelUge); maalt samlet 1163965 (+145 over graensen 1163820); samletGzipJs 1108400 -> 1108600 (maalt/1,05 rundet op til naermeste 100, graense 1164030), dashboardGzip uaendret.
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1111200, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
