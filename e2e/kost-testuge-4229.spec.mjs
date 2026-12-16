@@ -55,6 +55,9 @@ try {
     const foer = await status()
     noter('start: ' + foer.replace(/\n/g, ' '))
     tjek(/I dag 0 af /.test(foer), `${DAGE[d]}: dagen starter på 0 kcal`)
+    // 4241: vægt og planmåltider ligger bag knappen "Log mad eller vægt i dag"; åbnes hver dag, hvis loggen er lukket.
+    const lag = page.getByRole('button', { name: 'Log mad eller vægt i dag' })
+    if (await lag.count()) await tryk1(lag)
     // 1. Vejning.
     const kg = (82.4 - d * 0.1).toFixed(1)
     let t0 = tryk
@@ -70,7 +73,11 @@ try {
     tjek(raekker.length === 1 && Number(raekker[0].weight) === Number(kg), `${DAGE[d]}: én vejning i weight_logs med dagens dato (${JSON.stringify(raekker)})`)
     // 2. Et planmåltid.
     t0 = tryk
-    await tryk1(kost.getByRole('button', { name: 'Morgenmad: spist som planlagt' }))
+    // 4241: i det kompakte kort har måltidet Spist i Ugens måltid; tilbage til dagen bagefter.
+    const ugenTop = page.locator('section[data-uge-overblik]')
+    await tryk1(ugenTop.locator('[data-maaltid-kort]').first())
+    await tryk1(ugenTop.getByRole('button', { name: 'Morgenmad: Spist som planlagt' }))
+    await tryk1(ugenTop.locator('[data-tilbage]'))
     await kost.getByRole('button', { name: 'Ret mængde: Morgenmad' }).waitFor({ timeout: 10000 })
     const efterSpist = await status()
     noter(`morgenmad spist (${tryk - t0} tryk): ` + efterSpist.replace(/\n/g, ' '))
@@ -102,7 +109,8 @@ try {
     await ugen.waitFor({ timeout: 15000 })
     const iDag = ugen.locator('[data-uge-dag][aria-current="date"]')
     tjek(await iDag.count() === 1 && /i dag/.test(await iDag.getAttribute('aria-label')), `${DAGE[d]}: Ugen fremhæver i dag`)
-    const spistSum = (await ugen.locator('[data-dag-sum]').first().innerText()).replace(/\n/g, ' ')
+    // 4241: Ugens egen sum skjules for i dag; tallet står i Kost i dag.
+    const spistSum = (await status()).replace(/\n/g, ' ')
     noter('Ugen i dag: ' + spistSum)
     tjek(/751/.test(spistSum), `${DAGE[d]}: Ugen viser 751 kcal spist i dag`)
     // 4239: kortene for i dag viser det spiste (Morgenmad med 154 g er 239 kcal, ikke planens 478), og de spiste korts kcal er summen.

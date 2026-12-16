@@ -24,14 +24,18 @@ async function main() {
   const seed = buildSeed(); const t = seed.tables
   t.athletes = []; t.weeks = []; t.sessions = []; t.exercises = []; t.exercise_logs = []; t.readiness_logs = []
   for (const n of ['weight_logs', 'meal_logs', 'kostplan_v1_plans', 'kostplan_v1_versions', 'kostplan_v1_approvals', 'kostplan_v1_seen']) t[n] = t[n] ?? []
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())
+  // E2E_IDAG=ÅÅÅÅ-MM-DD styrer uret i browser og mock (prøven må ikke afhænge af dagen den køres); uden den bruges maskinens ur.
+  const IDAG = process.env.E2E_IDAG
+  const today = IDAG || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())
   const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
+  if (IDAG) mock.setClock(IDAG + 'T10:00:00Z')
   const vite = await startVite(); const browser = await launchBrowser()
   const fejl = []
   try {
     const opts = { viewport: MOBILE, colorScheme: 'light' }
-    const coach = await (await browser.newContext(opts)).newPage(); coach.setDefaultTimeout(9000); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
-    const atlet = await (await browser.newContext(opts)).newPage(); atlet.setDefaultTimeout(9000); atlet.on('pageerror', e => fejl.push(`atlet: ${e.message}`))
+    const sidePaaUr = async ctx => { const side = await ctx.newPage(); if (IDAG) await side.clock.install({ time: new Date(IDAG + 'T10:00:00Z') }); return side }
+    const coach = await sidePaaUr(await browser.newContext(opts)); coach.setDefaultTimeout(9000); coach.on('pageerror', e => fejl.push(`coach: ${e.message}`))
+    const atlet = await sidePaaUr(await browser.newContext(opts)); atlet.setDefaultTimeout(9000); atlet.on('pageerror', e => fejl.push(`atlet: ${e.message}`))
     mock.table('athletes').push({ id: uuid(900), coach_id: COACH_USER.id, name: 'Testklient', email: MAIL, kcal_target: 2600, protein_target: 160, goal: 'maintain' })
     const klient = mock.table('athletes').find(a => a.email === MAIL)
     for (let i = 0; i < 7; i++) {
@@ -66,7 +70,10 @@ async function main() {
       return k
     }
     await visKost('start')
-    await atlet.getByRole('button', { name: 'Frokost: spist som planlagt' }).click({ timeout: 15000 })
+    // 4241: i det kompakte kort har måltidet Spist i Ugens måltid.
+    const ugen = atlet.locator('section[data-uge-overblik]')
+    await ugen.locator('[data-maaltid-kort]').first().click({ timeout: 15000 })
+    await ugen.getByRole('button', { name: 'Frokost: Spist som planlagt' }).click({ timeout: 15000 })
     await atlet.waitForTimeout(1200)
     const foer = await visKost('foer-log')
 
@@ -80,6 +87,8 @@ async function main() {
     await coach.getByRole('button', { name: /Kost & mål/ }).first().click({ timeout: 15000 })
     const region = coach.getByRole('region', { name: 'Kostmål og vægtgrundlag' })
     await region.waitFor({ timeout: 20000 })
+    // Planens dagsmål læses asynkront; uden ventetid ses profilens mål først (løb mellem prøve og læsning).
+    await region.getByText(/1\.050 kcal/).first().waitFor({ timeout: 15000 }).catch(() => {})
     const coachFoer = (await region.innerText()).replace(/\s+/g, ' ')
     console.log('COACH-FOER:', coachFoer.slice(0, 300))
     // 2739: med en aktiv godkendt plan er planens dagsmaal (1.050 kcal, 70 g) det eneste maal; profilens 2600 og 160 vises ikke.
@@ -103,8 +112,9 @@ async function main() {
     const tal2 = s => (s.match(/\d[\d.]* ?(kcal|g)\b[^.]{0,40}/g) || []).join(' | ')
     console.log('FOER-TAL:', tal2(foer))
     console.log('EFTER-TAL:', tal2(efter))
-    krav(/450 af 1\.050 kcal · 30 af 70 g protein/.test(foer) && !/Mål 2\.600/.test(foer), `atleten ser ikke planens 1050 og 70 før ændring: ${foer.slice(0, 300)}`)
-    krav(/450 af 1\.050 kcal · 30 af 70 g protein/.test(efter) && !/Mål 2\.400/.test(efter), `atleten skal stadig se planens maal efter coachens Gem: ${efter.slice(0, 300)}`)
+    // 4251: protein vises som coachens mål (profilen); kcal som planens dagsmål.
+    krav(/450 af 1\.050 kcal · 30 af 160 g protein/.test(foer) && !/Mål 2\.600/.test(foer), `atleten ser planens 1050 kcal og coachens protein 160 g: ${foer.slice(0, 300)}`)
+    krav(/450 af 1\.050 kcal · 30 af 170 g protein/.test(efter) && !/Mål 2\.400/.test(efter), `atleten ser planens kcal og coachens nye protein 170 g efter Gem: ${efter.slice(0, 300)}`)
     // Uden aktiv plan er profilens tal maalet igen (atletens Kost-fane kraever en plan): coachens Gem (2400 og 170) staar i Kostmaal.
     for (const n of ['kostplan_v1_plans', 'kostplan_v1_versions', 'kostplan_v1_approvals']) mock.table(n).length = 0
     await coach.reload()
