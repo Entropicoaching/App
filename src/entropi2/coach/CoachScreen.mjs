@@ -448,7 +448,9 @@ export function CoachView(input = {}) {
     ]
     const workspace = summary && h(CoachAthleteWorkspace, { key: `${props.readContext?.coachId}:${athlete.id}:${model.day}`,
       athlete, data: coachAthleteWorkspace(props, model, athlete, report), client: props.notesClient, u3: u3DataEnabled(props.u3Data),
-      utenNavn: true, onOpen: typeof props.openProfile === 'function' ? () => props.openProfile(athlete, 'program', 'list') : undefined })
+      utenNavn: true, onOpen: typeof props.openProfile === 'function' ? () => props.openProfile(athlete, 'program', 'list') : undefined,
+      // Ordre 4303: atletkortets videolinje åbner samme svarvej som videorækken i Kræver dig.
+      onOpenVideo: available ? row => openCoachRow(row, props, 'list') : undefined })
     return [...lines, workspace]
   }
   const calm = model.complete && model.state !== 'empty' && !model.isLoading && !model.hasError

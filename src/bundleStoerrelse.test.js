@@ -148,7 +148,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4297: atletkortets kostlinje (kostUge4297.mjs i coachWorkspaceModel, genbruger Kost & maals nutritionWeek, ingen ny laesning);
 // maalt 1167151 (+496 over); samletGzipJs 1111100 -> 1111600 og dashboardGzip maalt 173285 (+140 over), 164900 -> 165100
 // (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
-const TAL = { samletGzipJs: 1111600, dashboardGzip: 165100, athleteViewGzip: 99446 }
+// ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
+// ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1111950, dashboardGzip: 165400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
