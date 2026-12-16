@@ -14,6 +14,8 @@ import { parsePlannedRpe } from '../dashboardShared.js'
 import { danskDag, danskDatoTekst } from '../danskDato.js'
 // 2918: tekstmarkering af saet med RPE over maal.
 import { rpeOverMaal, RPE_OVER_MAAL_TEKST } from './rpeOverMaal.mjs'
+// 4328: feedback på passet og læst-status.
+import PasFeedback4328 from './PasFeedback4328.jsx'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -186,6 +188,9 @@ export default function LogTab({
                             )}
                           </div>
                         )}
+
+                        {/* Ordre 4328: coachens feedback på passet med læst-status (kun Entropi 2). */}
+                        {coachTabCleanup && athleteId && <PasFeedback4328 athleteId={athleteId} dato={sess.date} titel={sess.sessionTitle} />}
 
                         {/* Exercises */}
                         {exercises.map((ex, j) => {
