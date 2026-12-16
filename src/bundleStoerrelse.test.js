@@ -167,6 +167,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4269: Pas lavet fast nederst og Alle saet pr. oevelse i enkel visning (EnkelUge); maalt samlet 1163965 (+145 over graensen 1163820); samletGzipJs 1108400 -> 1108600 (maalt/1,05 rundet op til naermeste 100, graense 1164030), dashboardGzip uaendret.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4270: atletens vurdering og note med dato under passet i coachens Programfane (pasNoteLinje i ProgramTab.jsx); maalt samlet 1166869 (+109 over graensen, ca. 200 byte); samletGzipJs 1111200 -> 1111400 (maalt/1,05 = 1111304 rundet op, plus lidt luft).
+<<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111400, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4272: naeste uge sendes uden automatisk UDKAST-note og uden foraeldet kg-note (udkastTilAfsendelse, fjernForaeldetKgNote i naesteUgeUdkast.js); maalt samlet 1166987 (+323 over 4262); samletGzipJs 1111200 -> 1111500 (maalt/1,05 = 1111416 rundet op, graense 1167075).
 <<<<<<< HEAD
@@ -179,6 +180,10 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4278: coachens ulaeste svar staar over det aabne check-in paa Hjem (HomeSession.mjs); maalt samlet 1167137 (+150 over 4272); samletGzipJs 1111500 -> 1111600 (maalt/1,05 = 1111559 rundet op, graense 1167180).
 >>>>>>> origin/atlet-coachsvar-4278
 const TAL = { samletGzipJs: 1111600, dashboardGzip: 166400, athleteViewGzip: 99446 }
+=======
+// ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
+const TAL = { samletGzipJs: 1111500, dashboardGzip: 166500, athleteViewGzip: 99446 }
+>>>>>>> origin/forside-note-pas-4280
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

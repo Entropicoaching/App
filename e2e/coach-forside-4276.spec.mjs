@@ -86,6 +86,12 @@ async function main() {
       const r = f.raekker.find(x => x.tekst.includes(a.navn))
       tjek(`1 ${a.navn}: står i Kræver dig i dag med grunden, uden rulning`, r && r.synlig && grund[a.navn].test(r.tekst), r ? `${r.tekst} | top ${r.top} bund ${r.bund}` : 'ingen række')
     }
+    // Ordre 4280: notens række siger hvilket pas noten hører til, på én linje ved 390 px.
+    const notePas = await idag.locator('[data-coach-note-pas]').first().evaluate(el => {
+      const l = el, r = l.getBoundingClientRect()
+      return { tekst: el.innerText.replace(/\s+/g, ' ').trim(), hoejde: Math.round(r.height), linjehoejde: parseFloat(getComputedStyle(l).lineHeight) || 20, bredde: Math.round(r.right) }
+    }).catch(() => null)
+    tjek('1b Atlet Note: rækken siger hvilket pas ("Note til Dag 1 · Squat"), på én linje', notePas && /Note til Dag 1 · Squat/.test(notePas.tekst) && notePas.hoejde <= notePas.linjehoejde * 1.5 && notePas.bredde <= 390, JSON.stringify(notePas))
     // Samme ting ét sted: hver grund må kun stå én gang i hele Forsidens tekst.
     const antal = (tekst, re) => (tekst.match(new RegExp(re.source, 'gi')) || []).length
     const gentagelser = [

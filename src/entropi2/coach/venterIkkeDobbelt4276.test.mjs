@@ -34,6 +34,8 @@ test('4276: forsiden viser atletens ulæste besked ét sted, i rækken', () => {
   // Kun synlig tekst i Kræver dig i dag tælles (aria-label og title står ikke på skærmen).
   const start = html.indexOf('data-coach-idag'), slut = html.indexOf('data-coach-athlete-workspace')
   const tekst = html.slice(start, slut > start ? slut : undefined).replace(/<[^>]*>/g, ' ')
-  assert.equal((tekst.match(/1 ulæst besked/g) || []).length, 1, 'ulæst besked står kun i rækken')
+  // Ordre 4280: pasnotens række siger hvilket pas ("Note til Dag 1"), ikke antallet; beskeden står stadig kun i rækken.
+  assert.equal((tekst.match(/Note til Dag 1/g) || []).length, 1, 'pasnoten står kun i rækken')
+  assert.doesNotMatch(tekst, /1 ulæst besked/)
   assert.doesNotMatch(html, /data-coach-venter="beskeder"/)
 })
