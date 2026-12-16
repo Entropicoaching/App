@@ -5,6 +5,7 @@ import { coachTrackingModel } from './coachTrackingModel.mjs'
 import { weeklyReportModel } from './weeklyReportModel.mjs'
 import { kostUgeTekst } from './kostUge4297.mjs'
 import { videoVenterLinje } from './videoVenter4303.mjs'
+import { fremgangLinjer } from './fremgang4306.mjs'
 
 // Read-only assembly. Rich snapshots require a captured owner/day/athlete receipt.
 // Existing list reads never prove a complete calendar week or training block.
@@ -39,7 +40,9 @@ export function coachAthleteWorkspace(props, context, athlete, report = weeklyRe
       // Ordre 4297: ugens kost står lige under vægtlinjen (efter den, hvis den findes, ellers øverst).
       kost: kostUgeTekst(props, athlete, day), kostEfter: derived.weight ? 1 : 0,
       // Ordre 4303: seneste ubesvarede video fra forsidens egne videorækker; null uden video.
-      video: videoVenterLinje(context.inbox, id) },
+      video: videoVenterLinje(context.inbox, id),
+      // Ordre 4306: top set fremgangen (4300) pr. løft, lige under kostlinjen. Kun fra en komplet læsning.
+      fremgang: fremgangLinjer(context.logs, id) },
     facts: { athlete, today: day,
       session: validLogs ? { ...receipt, lastDay: dates.sort().at(-1) ?? null } : undefined,
       nutrition: row?.nutrition ? { ...receipt, from: props.coachNutrition?.from,
