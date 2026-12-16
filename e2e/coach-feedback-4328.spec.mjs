@@ -109,6 +109,7 @@ try {
       await coachLog(page)
       const laest = page.locator('[data-coach-pas-feedback-laest="ja"]').first()
       const ok = await laest.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false)
+      if (ok) await laest.scrollIntoViewIfNeeded()
       await billede(page, '3-coach-log-laest-390')
       kraev(ok && /Læst/.test(await laest.innerText()), 'coach: Log viser "Læst" ved feedbacken')
       kraev(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'coach: ingen sidelæns rulning i Log')

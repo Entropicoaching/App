@@ -4,15 +4,17 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../entropi2/home/pasFeedback4328.mjs'
 
+// Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
 const hentninger = new Map()
 function hentFeedback(athleteId, frisk = false) {
-  if (frisk || !hentninger.has(athleteId)) {
-    hentninger.set(athleteId, Promise.resolve(supabase.from('messages').select('id,athlete_id,sender_role,content,read_at,created_at')
+  const gammel = hentninger.get(athleteId)
+  if (frisk || !gammel || Date.now() - gammel.at > 2000) {
+    hentninger.set(athleteId, { at: Date.now(), promise: Promise.resolve(supabase.from('messages').select('id,athlete_id,sender_role,content,read_at,created_at')
       .eq('athlete_id', athleteId).eq('sender_role', 'coach').like('content', 'Feedback på passet %'))
       .then(({ data, error }) => { if (error) throw error; return pasFeedbackListe(data || [], athleteId) })
-      .catch(() => { hentninger.delete(athleteId); return null }))
+      .catch(() => { hentninger.delete(athleteId); return null }) })
   }
-  return hentninger.get(athleteId)
+  return hentninger.get(athleteId).promise
 }
 
 const mono = { fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.06em' }

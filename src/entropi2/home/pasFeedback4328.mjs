@@ -2,7 +2,8 @@
 // Ingen migration: messages har ingen kolonne til passet, så passets dato og titel står forrest i beskedens tekst,
 // som atletens pasnote ("Note til <titel> ..."). Atleten ser samme tekst i Beskeder.
 const MDR = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-const FORM = /^Feedback på passet (\d{1,2})\. ([a-zæøå]{3}) (\d{4}), (.+?): ([\s\S]+)$/
+// Titlen står i parentes, så "·", "—" og ": " i titlen ikke flytter grænsen til teksten (kontrol 4328).
+const FORM = /^Feedback på passet (\d{1,2})\. ([a-zæøå]{3}) (\d{4}) \((.+?)\): ([\s\S]+)$/
 
 export const PAS_FEEDBACK_KATEGORI = 'besked'
 
@@ -14,7 +15,7 @@ export function pasFeedbackDatoTekst(dato) {
 export function pasFeedbackIndhold({ dato, titel, tekst }) {
   const datoTekst = pasFeedbackDatoTekst(dato), ren = String(tekst ?? '').trim()
   if (!datoTekst || !ren) return null
-  return `Feedback på passet ${datoTekst}, ${String(titel || 'Pas').trim()}: ${ren}`
+  return `Feedback på passet ${datoTekst} (${String(titel || 'Pas').trim()}): ${ren}`
 }
 
 export function laesPasFeedback(content) {
