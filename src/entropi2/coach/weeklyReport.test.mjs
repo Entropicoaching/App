@@ -56,8 +56,10 @@ test('actual overview renders report and inbox stays unchanged', () => {
   const p = fixture(), tree = view(p), html = renderToStaticMarkup(tree)
   assert.match(html, /<time dateTime="2026-11-02"/)
   assert.equal(html.split('data-u11-flere').length - 1, 1)
-  for (const expected of ['02.11.2026', 'Pas påbegyndt: 2 af 3 planlagte', 'RPE-snit: 9,0', 'Kostdage logget: 2/7', 'Proteinmål nået: 1 af 2'])
+  // Ordre 4302: kostdagene står én gang i rækken, i atletkortets kostlinje (4297), ikke også som "Kostdage logget".
+  for (const expected of ['02.11.2026', 'Pas påbegyndt: 2 af 3 planlagte', 'RPE-snit: 9,0', 'Kost: 2 af 7 dage logget', 'Proteinmål nået: 1 af 2'])
     assert.ok(htmlTekst(tree).includes(expected), expected)
+  assert.ok(!htmlTekst(tree).includes('Kostdage logget'), 'kostdagene gentages ikke')
   assert.equal(nodes(CoachView({ ...p, enabled: true, today, tab: 'inbox' })).filter(n => n.props?.['data-coach-weekly-report']).length, 0)
 })
 test('OFF returns before reading sensitive getters or starting clock hooks', () => {
@@ -121,8 +123,9 @@ test('nutrition rejects stale, malformed, foreign and duplicate data', () => {
 test('missing protein target preserves known logged day count', () => {
   const p = fixture(); p.coachNutrition.targets = []
   assert.equal(row(p).nutrition.logged, 2); assert.equal(row(p).nutrition.reached, null)
-  assert.match(htmlTekst(view(p)), /Kostdage logget: 2\/7/)
-  assert.doesNotMatch(htmlTekst(view(p)), /Proteinmål/)
+  // Ordre 4302: kendte kostdage står én gang, i atletkortets kostlinje.
+  assert.match(htmlTekst(view(p)), /Kost: 2 af 7 dage logget/)
+  assert.doesNotMatch(htmlTekst(view(p)), /Kostdage logget|Proteinmål/)
 })
 test('Danish midnight and week start exclude prior days', () => {
   const p = fixture()
