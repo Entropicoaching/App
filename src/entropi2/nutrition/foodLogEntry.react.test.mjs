@@ -1,5 +1,9 @@
 // Real ReactDOM/StrictMode, copied product modules, public synthetic DOM and I/O.
 // DOM contracts only: no browser, layout, server, database or live acceptance.
+// 4294 (Marc 15. dec.: "kode det gamle væk så det hele styres fra et sted"): knappen Log mad og openFoodLog-vejen er
+// væk fra ruten (4288). Ruteprøverne prøver nu, at Nyt måltid og Egne tal i Kost i dag logger uden openFoodLog,
+// at kladden overlever, og at et tilbageholdt tryk aldrig gemmer i en anden session. mountNutritions egen
+// openFoodLog (legacy mountKost) prøves stadig direkte nedenfor.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, createElement as h, StrictMode } from 'react'
@@ -14,7 +18,7 @@ import { LOCAL_FOODS } from '../../athlete/lokaleFoedevarer.js'
 
 const key = (host, value) => [...host.querySelectorAll('[data-focus]')].find(n => n.getAttribute('data-focus') === value)
 const buttons = host => [...host.querySelectorAll('button')].filter(n => n.textContent === 'Log mad')
-const outer = host => [...host.querySelectorAll('details')].find(n => n.children[0]?.textContent === 'Kostlog og vejning')
+// Den direkte mountNutrition (legacy mountKost) har stadig sin egen formular; disse hjælpere bruges kun dér.
 const enter = (host, name, value, type = 'input') => {
   const node = key(host, name); assert.ok(node, name)
   node.value = value; node.dispatch(type, { target: node })
@@ -34,7 +38,7 @@ const draft = host => [...manualKeys, 'food-search', 'food-choice', 'field-Mæng
 async function route(t, options = {}) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(date + 'T12:00:00Z') })
   const f = fixture(options); if (options.approved) f.approve()
-  // 1899: Log mad og Frida-fødevarerne står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
+  // 1899: Frida-valget står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
   f.values.set(detaljerNoegle(athleteId), '1')
   let storageReads = 0, today = date
   const get = f.storage.getItem; f.storage.getItem = k => { storageReads++; return get(k) }
@@ -61,111 +65,117 @@ async function route(t, options = {}) {
     press: node => act(async () => { reactEvent(host, node || buttons(host)[0]); await flush() }) }
 }
 
+
+const reactProps = node => node[Object.keys(node).find(k => k.startsWith('__reactProps$'))]
+const ramme = host => [...host.querySelectorAll('[data-kost-i-dag-ramme]')][0]
+const nyt = host => [...host.querySelectorAll('input')].find(n => n.getAttribute('aria-label') === 'Nyt måltid')
+const gruppe = host => [...host.querySelectorAll('[data-egne-tal]')][0]
+const egneNavne = ['Måltid', 'Energi (kcal)', 'Protein (g)', 'Kulhydrat (g)', 'Fedt (g)']
+const egneFelt = (host, navn) => [...(gruppe(host)?.querySelectorAll('label') ?? [])].find(n => n.textContent.startsWith(navn))?.querySelectorAll('input')[0]
+const kladde = host => [nyt(host)?.value, ...egneNavne.map(navn => egneFelt(host, navn)?.value)]
+const knap = (host, tekst) => [...host.querySelectorAll('button')].find(n => n.textContent === tekst)
+const skriv = (node, value) => act(async () => { assert.ok(node); reactProps(node).onChange({ currentTarget: { value } }); await flush() })
+const tryk = (node, n = 4) => act(async () => { assert.ok(node); await reactProps(node).onClick(); for (let i = 0; i < n; i++) await flush() })
+const inserts = r => r.f.calls.filter(c => c.action === 'insert')
+async function egneTal(host, values) {
+  await skriv(nyt(host), values[0])
+  await tryk([...host.querySelectorAll('button')].find(n => /^(Egne tal|Ikke fundet: notér med egne tal)$/.test(n.textContent)), 1)
+  for (const [i, navn] of egneNavne.entries()) if (i > 0) await skriv(egneFelt(host, navn), values[i])
+  return knap(host, 'Log egne tal')
+}
+
 for (const approved of [false, true]) {
-  test('normal StrictMode route: one top entry opens the same form with zero I/O, plan=' + approved, async t => {
-    const r = await route(t, { approved }), { host, doc } = r
-    assert.equal(buttons(host).length, 1)
-    const entry = buttons(host)[0], fold = outer(host), manual = key(host, 'log-form'), search = key(host, 'food-search')
-    assert.ok(Number.parseFloat(entry.style.minHeight) >= 44)
-    assert.ok(fold.open === true || fold.getAttribute('open') !== null); assert.equal(!!manual.open, false)
-    const controls = [...host.querySelectorAll('button')]
-    assert.ok(controls.indexOf(entry) < controls.indexOf(key(host, 'save')))
-    const forms = [...host.querySelectorAll('form')], root = search.parentElement.parentElement
-    fold.open = false
+  test('4294 normal StrictMode route: no Log mad and no openFoodLog; Nyt måltid and Egne tal log one row with zero I/O before Log, plan=' + approved, async t => {
+    const r = await route(t, { approved }), { host } = r
+    assert.equal(buttons(host).length, 0, 'Log mad er væk')
+    for (const gammel of ['log-form', 'field-Måltid', 'food-search', 'food-choice', 'save']) assert.equal(key(host, gammel), undefined, gammel)
+    assert.equal(ramme(host).getAttribute('data-kost-i-dag-ramme'), 'vist')
+    assert.ok(nyt(host))
     const before = r.count()
-    await r.press(entry)
-    assert.equal(fold.open, true); assert.equal(manual.open, true); assert.equal(doc.activeElement, search)
-    await r.press(entry)
-    assert.equal(doc.activeElement, search); assert.equal(search.parentElement.parentElement, root)
-    assert.deepEqual([...host.querySelectorAll('form')], forms)
-    assert.deepEqual(r.count(), before)
-    assert.equal(key(host, 'food-choice').querySelectorAll('option').length, foods.length)
-    assert.ok(key(host, 'enable-frida-log')); assert.equal(key(host, 'frida-source-summary'), undefined)
-    assert.equal(r.f.rows.length, 0)
+    const log = await egneTal(host, ['Kladde <&>', '120', '12,5', '0', '2,5'])
+    assert.deepEqual(r.count(), before, 'skrivning i kladden giver ingen I/O')
+    assert.deepEqual(kladde(host), ['Kladde <&>', 'Kladde <&>', '120', '12,5', '0', '2,5'])
+    await tryk(log, 12)
+    assert.deepEqual(inserts(r).map(c => [c.value.meal, c.value.kcal, c.value.protein, c.value.date]), [['Kladde <&>', 120, 12.5, date]])
+    assert.equal(gruppe(host), undefined, 'Egne tal lukker efter gem')
+    // Frida-valget bliver i laget.
+    assert.ok(key(host, 'enable-frida-log'))
   })
 }
 
-test('normal route: dirty manual and food drafts survive repeated entry, weight props and delayed plan read', async t => {
-  const plan = deferred(), r = await route(t, { approved: true, before: () => plan.promise })
+// 4294: mens planen hentes, viser Kost i dag "Henter"; Nyt måltid står, når dagen er hentet. Kladden overlever så vægtprops og en ny planlæsning.
+test('4294 normal route: the Nyt måltid draft survives weight props and a delayed plan reload', async t => {
+  let plan = deferred(), r = await route(t, { approved: true, before: () => plan.promise })
   t.after(() => plan.resolve())
   const { host } = r
-  for (const [i, k] of manualKeys.entries()) enter(host, k, ['Kladde <&>', '12,5', '', '0', '2,5'][i])
-  enter(host, 'unit-choice', '1', 'change'); enter(host, 'field-Mængde', '2,75'); enter(host, 'food-search', 'skål')
-  const before = draft(host), tracker = host.querySelectorAll('[data-entropi2-kost]')[0]
-  await r.press(); await r.press(); assert.deepEqual(draft(host), before)
-  r.props.weightInput = '73,5'; await r.show(); assert.deepEqual(draft(host), before)
   await act(async () => { plan.resolve(); await flush(); await flush() })
-  assert.deepEqual(draft(host), before); assert.equal(host.querySelectorAll('[data-entropi2-kost]')[0], tracker)
+  await egneTal(host, ['Kladde <&>', '12,5', '', '0', '2,5'])
+  const before = kladde(host), tracker = host.querySelectorAll('[data-entropi2-kost]')[0]
+  r.props.weightInput = '73,5'; await r.show(); assert.deepEqual(kladde(host), before)
+  plan = deferred()
+  const igen = [...host.querySelectorAll('button')].find(n => n.textContent === 'Hent kostplan igen')
+  if (igen) await act(async () => { reactProps(igen).onClick(); await flush() })
+  await act(async () => { plan.resolve(); await flush(); await flush() })
+  assert.deepEqual(kladde(host), before); assert.equal(host.querySelectorAll('[data-entropi2-kost]')[0], tracker)
   assert.equal(r.f.rows.length + r.f.writes.length + r.f.plan.writes().length, 0)
 })
 
-test('normal route: failed plan read does not prevent the writable diary entry', async t => {
+test('4294 normal route: a failed plan read does not prevent Nyt måltid', async t => {
   const r = await route(t, { before: () => { throw Error('Synthetic plan read unavailable') } })
   assert.match(r.host.textContent, /Kostplanen kunne ikke hentes/)
-  await r.press(); assert.equal(r.doc.activeElement, key(r.host, 'food-search'))
-  assert.equal(key(r.host, 'log-form').open, true)
+  await tryk(await egneTal(r.host, ['Syntetisk uden plan', '200', '10', '20', '5']), 12)
+  assert.deepEqual(inserts(r).map(c => c.value.meal), ['Syntetisk uden plan'])
 })
 
-test('normal route: future selection revokes entry before commit; returning creates a new capability', async t => {
-  const r = await route(t), { host, doc } = r
-  const retained = buttons(host)[0], select = [...host.querySelectorAll('select')].find(n => n.getAttribute('aria-label') === 'Vælg plandato')
-  const foreign = doc.createElement('input'); doc.body.append(foreign); foreign.focus()
-  const fold = outer(host), manual = key(host, 'log-form'); fold.open = false
-  await act(async () => {
-    select.value = '2026-11-06'; reactEvent(host, select, 'change')
-    reactEvent(host, retained) // React has queued the preview; it has not committed yet.
-    assert.equal(!!manual.open, false); assert.equal(fold.open, false); assert.equal(doc.activeElement, foreign)
-    await flush()
-  })
-  assert.equal(buttons(host).length, 0)
-  await r.press(retained); assert.equal(doc.activeElement, foreign); assert.equal(fold.open, false)
-  await act(async () => { select.value = date; reactEvent(host, select, 'change'); await flush() })
-  assert.equal(buttons(host).length, 1); assert.notEqual(buttons(host)[0], retained)
-  await r.press(retained); assert.equal(doc.activeElement, foreign); assert.equal(fold.open, false)
-  await r.press(); assert.equal(doc.activeElement, key(host, 'food-search'))
-  assert.equal(r.f.rows.length + r.f.writes.length, 0)
+test('4294 normal route: a future date hides Kost i dag, keeps the draft and blocks a retained Log; returning logs once', async t => {
+  const r = await route(t), { host } = r
+  const retained = reactProps(await egneTal(host, ['Kladde fremtid', '150', '10', '15', '5'])).onClick
+  const saved = kladde(host), select = [...host.querySelectorAll('select')].find(n => n.getAttribute('aria-label') === 'Vælg plandato')
+  await act(async () => { reactProps(select).onChange({ currentTarget: { value: '2026-11-06' } }); await flush() })
+  assert.equal(ramme(host).getAttribute('data-kost-i-dag-ramme'), 'skjult')
+  assert.equal(ramme(host).getAttribute('hidden') !== null, true); assert.equal(ramme(host).getAttribute('inert') !== null, true)
+  const before = r.count()
+  await act(async () => { retained(); for (let i = 0; i < 6; i++) await flush() })
+  assert.deepEqual(r.count(), before, 'et tilbageholdt tryk gemmer intet under en kommende dag')
+  assert.deepEqual(kladde(host), saved)
+  await act(async () => { reactProps(select).onChange({ currentTarget: { value: date } }); await flush() })
+  assert.equal(ramme(host).getAttribute('data-kost-i-dag-ramme'), 'vist')
+  assert.deepEqual(kladde(host), saved)
+  await tryk(knap(host, 'Log egne tal'), 12)
+  assert.deepEqual(inserts(r).map(c => c.value.meal), ['Kladde fremtid'])
 })
 
 for (const replacement of ['OFF', 'owner', 'date', 'client', 'unmount', 'midnight', 'currentDay']) {
-  test('normal route: retained entry cannot open or focus another session after ' + replacement, async t => {
-    const r = await route(t), { host, doc } = r, retained = buttons(host)[0]
+  test('4294 normal route: a retained Log egne tal cannot write after ' + replacement, async t => {
+    const r = await route(t), { host } = r
+    const retained = reactProps(await egneTal(host, ['Syntetisk tilbageholdt', '100', '10', '12', '2'])).onClick
+    const other = fixture()
     if (replacement === 'OFF') r.props.enabled = false
     if (replacement === 'owner') r.props.athlete = { id: 'other-synthetic-athlete' }
     if (replacement === 'date') r.props.date = '2026-11-06'
-    if (replacement === 'client') r.props.client = fixture().client
+    if (replacement === 'client') r.props.client = other.client
     if (replacement === 'midnight') t.mock.timers.setTime(new Date('2026-11-06T12:00:00Z').getTime())
     if (replacement === 'currentDay') r.setDay('2026-11-06')
     if (replacement === 'unmount') await act(async () => r.root.render(null))
-    else if (!['midnight', 'currentDay'].includes(replacement)) await r.show()
-    const fold = outer(host), manual = key(host, 'log-form')
-    if (fold) fold.open = false
-    const foreign = doc.createElement('input'); doc.body.append(foreign); foreign.focus()
-    const before = r.count()
-    await r.press(retained)
-    assert.equal(doc.activeElement, foreign)
-    if (fold) assert.equal(fold.open, false)
-    if (manual) assert.equal(!!manual.open, false)
-    assert.deepEqual(r.count(), before)
+    else await r.show()
+    await act(async () => { retained(); for (let i = 0; i < 12; i++) await flush() })
+    assert.equal(inserts(r).length + other.calls.filter(c => c.action === 'insert').length, 0)
+    assert.equal(r.f.rows.length + other.rows.length, 0)
   })
 }
 
-test('normal route: busy diary causes no opening/focus/retry; recovery requires explicit click', async t => {
+test('4294 normal route: while a Nyt måltid save is busy a second Log does nothing; one row after release', async t => {
   const gate = deferred(), r = await route(t, { beforeLog: c => c.action === 'insert' ? gate.promise : undefined })
   t.after(() => gate.resolve())
-  const { host, doc } = r
-  for (const [i, k] of manualKeys.entries()) enter(host, k, ['Synthetic meal', '100', '10', '12', '2'][i])
-  const manual = key(host, 'log-form'), fold = outer(host)
-  await act(async () => { key(host, 'save').parentElement.dispatch('submit'); await flush() })
-  assert.equal(key(host, 'save').disabled, true)
-  const liveManual = key(host, 'log-form'); liveManual.open = false; fold.open = false
-  const foreign = doc.createElement('input'); doc.body.append(foreign); foreign.focus()
-  const before = r.count(); await r.press()
-  assert.equal(liveManual.open, false); assert.equal(fold.open, false); assert.equal(doc.activeElement, foreign)
-  assert.deepEqual(r.count(), before); assert.notEqual(manual, liveManual)
-  await act(async () => { gate.resolve(); await flush(); await flush() })
-  assert.equal(fold.open, false); assert.equal(doc.activeElement, foreign)
-  await r.press(); assert.equal(fold.open, true); assert.equal(doc.activeElement, key(host, 'food-search'))
-  assert.equal(r.f.calls.filter(c => c.action === 'insert').length, 1)
+  const { host } = r
+  await tryk(await egneTal(host, ['Synthetic meal', '100', '10', '12', '2']))
+  await egneTal(host, ['Synthetic meal 2', '100', '10', '12', '2'])
+  const busy = knap(host, 'Gemmer…')
+  assert.ok(busy); assert.equal(busy.getAttribute('disabled') !== null, true)
+  await tryk(busy)
+  await act(async () => { gate.resolve(); for (let i = 0; i < 12; i++) await flush() })
+  assert.deepEqual(inserts(r).map(c => c.value.meal), ['Synthetic meal'])
+  assert.equal(egneFelt(host, 'Måltid')?.value, 'Synthetic meal 2', 'den anden kladde står stadig')
 })
 
 async function direct(t, options = {}) {
@@ -240,27 +250,45 @@ test('legacy direct mountKost retains cleanup/updateWeight and uses the same vie
 })
 
 
-test('normal route: explicit Frida source fold and portion survive entry and prop updates', async t => {
+
+test('4294 normal route: Frida opt-in in the layer; Frida foods are then found under Nyt måltid and the portion survives prop updates and is logged once', async t => {
   const r = await route(t), { host } = r
-  await r.press()
+  const vaelg = () => [...host.querySelectorAll('button')].filter(n => (n.getAttribute('aria-label') ?? '').startsWith('Vælg '))
   await act(async () => {
     key(host, 'enable-frida-log').dispatch('click')
     for (let i = 0; i < 40 && key(host, 'enable-frida-log')?.disabled; i++) await flush()
   })
   assert.equal(key(host, 'enable-frida-log'), undefined)
-  const option = [...key(host, 'food-choice').querySelectorAll('option')].find(n => n.textContent.includes('frida55:1)'))
-  assert.ok(option)
-  enter(host, 'food-choice', option.value, 'change'); enter(host, 'field-Mængde', '31,75')
-  enter(host, 'food-search', 'Jordbær')
-  const source = key(host, 'frida-source-frida55:1'); source.open = true
-  enter(host, manualKeys[0], 'Bevar kladde')
-  const before = draft(host), counts = r.count(), manual = key(host, 'log-form')
-  await r.press(); await r.press()
-  assert.equal(key(host, 'log-form'), manual); assert.equal(key(host, 'frida-source-frida55:1'), source)
-  assert.deepEqual(draft(host), before); assert.equal(source.open, true)
+  await skriv(nyt(host), 'Jordbær')
+  assert.ok(vaelg().length > 0, [...host.querySelectorAll('button')].map(n => n.getAttribute('aria-label') || n.textContent).join(' | '))
+  await tryk(vaelg()[0])
+  const maengde = () => [...host.querySelectorAll('input')].find(n => (n.getAttribute('aria-label') ?? '').startsWith('Mængde '))
+  await skriv(maengde(), '31,75')
+  const counts = r.count()
   r.props.weightInput = '72'; await r.show()
-  assert.deepEqual(draft(host), before); assert.equal(key(host, 'frida-source-frida55:1').open, true)
+  assert.equal(maengde()?.value, '31,75')
   assert.deepEqual(r.count(), counts)
+  await tryk([...host.querySelectorAll('button')].find(n => n.textContent.startsWith('Log ·')), 12)
+  assert.equal(inserts(r).length, 1); assert.match(inserts(r)[0].value.meal, /Jordbær/i)
+})
+
+test('4294 normal route: a throwing day provider hides Kost i dag without losing the draft; a retained Log writes nothing; recovery logs once', async t => {
+  const r = await route(t), { host } = r
+  let throwing = false
+  r.props.currentDay = () => { if (throwing) throw Error('Synthetic entry day unavailable'); return date }
+  await r.show()
+  const retained = reactProps(await egneTal(host, ['Bevar kladde ved dagfejl', '90', '9', '9', '1'])).onClick
+  const saved = kladde(host)
+  throwing = true
+  await r.show()
+  assert.equal(ramme(host).getAttribute('data-kost-i-dag-ramme'), 'skjult')
+  const before = r.count()
+  await act(async () => { retained(); for (let i = 0; i < 6; i++) await flush() })
+  assert.deepEqual(r.count(), before); assert.deepEqual(kladde(host), saved)
+  throwing = false; await r.show()
+  assert.equal(ramme(host).getAttribute('data-kost-i-dag-ramme'), 'vist'); assert.deepEqual(kladde(host), saved)
+  await tryk(knap(host, 'Log egne tal'), 12)
+  assert.deepEqual(inserts(r).map(c => c.value.meal), ['Bevar kladde ved dagfejl'])
 })
 
 test('public cleanup: original JSON scope ownership is checked on every explicit call', async t => {
@@ -277,41 +305,3 @@ test('public cleanup: original JSON scope ownership is checked on every explicit
 })
 
 
-test('normal route: throwing day provider blocks entry without replacing the water/tracker drafts; explicit recovery', async t => {
-  const r = await route(t), { host, doc } = r
-  let throwing = false
-  r.props.currentDay = () => { if (throwing) throw Error('Synthetic entry day unavailable'); return date }
-  await r.show()
-  enter(host, manualKeys[0], 'Bevar kladde ved dagfejl'); enter(host, 'field-Mængde', '27,5')
-  const water = [...host.querySelectorAll('details')].find(n => n.children[0]?.textContent === 'Ret dagens vand')
-  // U9: portionsknapperne i folden er fjernet (glasset har + 250 / + 500). Det syntetiske dokument kan ikke skrive i
-  // Reacts styrede felt, så vandfeltet prøves her kun for, at det bliver stående og ikke erstattes.
-  const waterInput = [...water.querySelectorAll('input')].find(n => n.getAttribute('aria-label') === 'Drukket vand i milliliter')
-  const retained = buttons(host)[0], fold = outer(host), manual = key(host, 'log-form')
-  const search = key(host, 'food-search'), saved = draft(host), forms = [...host.querySelectorAll('form')]
-  const foreign = doc.createElement('input'); doc.body.append(foreign); foreign.focus()
-  manual.open = false; fold.open = false
-  throwing = true
-  const before = r.count()
-  await r.press(retained) // Provider failure is also checked before any rerender.
-  assert.equal(manual.open, false); assert.equal(fold.open, false); assert.equal(doc.activeElement, foreign)
-  await r.show()
-  assert.equal(buttons(host).length, 0); assert.match(host.textContent, /Ret dagens vand/)
-  await r.press(retained)
-  assert.equal(manual.open, false); assert.equal(fold.open, false); assert.equal(doc.activeElement, foreign)
-  assert.equal(key(host, 'log-form'), manual); assert.equal(key(host, 'food-search'), search)
-  assert.deepEqual([...host.querySelectorAll('form')], forms); assert.deepEqual(draft(host), saved)
-  assert.equal(waterInput.value, ''); assert.equal(waterInput.isConnected, true)
-  assert.deepEqual(r.count(), before)
-  throwing = false; await r.show()
-  // 3654: genvisningen må læse igen (3471 læser afviste måltider ved montering, 3497 prøver "ugen set" igen, når
-  // serveren ikke har gemt), men må ikke skrive; derefter står tællerne stille.
-  const recovered = r.count(); assert.equal(recovered[2], 0); assert.equal(recovered[4], before[4])
-  assert.equal(buttons(host).length, 1); assert.notEqual(buttons(host)[0], retained)
-  await r.press(retained); assert.equal(manual.open, false); assert.equal(doc.activeElement, foreign)
-  await r.press()
-  assert.equal(manual.open, true); assert.equal(fold.open, true); assert.equal(doc.activeElement, search)
-  assert.equal(key(host, 'log-form'), manual); assert.deepEqual(draft(host), saved)
-  assert.equal(waterInput.value, ''); assert.equal(waterInput.isConnected, true)
-  assert.deepEqual(r.count(), recovered)
-})

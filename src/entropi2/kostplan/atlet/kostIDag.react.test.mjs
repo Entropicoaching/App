@@ -79,8 +79,9 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
   assert.equal(r.layer().getAttribute('hidden') !== null, true)
   for (const name of ['Dagens kostvane', 'Kostplan fra din coach'])
     assert.ok(all(r.layer(), 'section').some(n => n.getAttribute('aria-label') === name), name)
-  assert.ok(all(r.layer(), 'summary').some(n => n.textContent === 'Kostlog og vejning'))
-  assert.ok(button(r.layer(), 'Log mad'))
+  // 4294: trackerens fold hedder i dag "Favoritter, skabeloner og ugeplan"; knappen Log mad (den gamle formular) er væk.
+  assert.ok(all(r.layer(), 'summary').some(n => n.textContent === 'Favoritter, skabeloner og ugeplan'))
+  assert.equal(!!button(r.host, 'Log mad'), false)
   // 4176: hovedlinjen er bidder (spans); prøve-DOM'en sætter mellemrum mellem børn, browserens tekst er uændret.
   assert.match(r.card().textContent, /I dag 0 af .* kcal\s+·\s+0 af .* g protein/)
 
@@ -109,12 +110,14 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
   assert.equal(r.inserts().length, 4)
   assert.equal(last.meal, 'Kyllingebryst · 1 stk (150 g)'); assert.equal(last.kcal, 165)
 
-  // Vand: én væskelog; kompakt i kortet, ingen anden væskevisning.
-  assert.equal(all(r.host, '[data-water-goal]').length, 0)
+  // Vand: én væskelog. 4288/4294: den står kun i loggen i Kost i dag (glas, mål og Ret dagens vand), ingen anden væskevisning.
+  assert.equal(all(r.host, '[data-water-compact]').length, 0)
+  assert.equal(all(r.host, '[data-water-goal]').length, 1)
+  assert.ok(r.card().contains(all(r.host, '[data-water-goal]')[0]), 'vandet står i Kost i dag')
   const before = r.f.writes.length
   await r.press(r.labelled('Drukket 250 ml vand'))
   assert.equal(r.f.writes.length, before + 1)
-  assert.match(all(r.card(), '[data-water-compact]')[0].textContent, /250 ml/)
+  assert.match(all(r.card(), '[data-water-goal]')[0].textContent, /250 ml/)
 
   // 3150 (Marc 7. dec.): vægten står øverst i Kost i dag, med samme felt og Gem som Hjem.
   assert.equal(all(r.card(), 'input').some(n => n.getAttribute('aria-label') === 'Vægt i kg'), true)
@@ -158,7 +161,7 @@ test('Kost i dag: tallet vises straks som ventende, og en fejlet gemning siger d
 
 test('Vis detaljer: åbner laget med alt det gamle og huskes pr. atlet', async t => {
   const r = await mount(t)
-  await r.press(button(r.host, 'Kostlog, vægt og vand'))
+  await r.press(button(r.host, 'Kostvane, favoritter og ugeplan'))
   assert.equal(r.layer().getAttribute('hidden') !== null, false)
   assert.equal(r.f.values.get(detaljerNoegle(athleteId)), '1')
   // Med laget åbent står det fulde væskemål og rettelser, og kun én væskevisning.

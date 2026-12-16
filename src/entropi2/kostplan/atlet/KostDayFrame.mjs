@@ -59,16 +59,19 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   const noPlanToday = !preview && !loading && !failed && !mealsShown && (empty || (plan && s.phase === 'ready'))
   // 1914: dagens planmåltider står synligt (i Kost i dag eller i kostplanens kort); så har atleten set den sendte uge.
   const planSeen = mealsShown
-  let foodDayAvailable = !preview && foodAvailable && date === calendarDay(new Date())
-  if (foodDayAvailable && typeof currentDay === 'function') {
-    try { foodDayAvailable = currentDay() === date } catch { foodDayAvailable = false }
+  const iDag = !!foodAvailable && date === calendarDay(new Date())
+  let iDagSkrivbar = iDag, dagFejl = false
+  if (iDagSkrivbar && typeof currentDay === 'function') {
+    try { iDagSkrivbar = currentDay() === date } catch { iDagSkrivbar = false; dagFejl = true }
   }
+  const foodDayAvailable = !preview && iDagSkrivbar
   // 4205: dagens spiste planmåltider vises som ✓ på kortene i Ugen (kun læsning).
   // Ingen ny hook her: KostDayFrames prøver stubber React med kun de hooks, rammen bruger.
   // 4229: med dagsmodellens spiste tal (rettede gram), så Ugens "Spist" er det samme som Kost i dag.
   const spistIds = new Map(plan && Array.isArray(s.meals) ? s.meals.filter(meal => meal.eaten).map(meal => [meal.id, meal.values]) : [])
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
-  return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
+  // 4294: under en kommende dag (eller når dagsudbyderen fejler) bliver Kost i dag monteret og skjult, så en kladde i Nyt måltid eller Egne tal overlever (som i den gamle formular).
+  return React.createElement(KostLag, { quick: !!foodDayAvailable, bevarIDag: (preview && iDagSkrivbar) || (dagFejl && iDag), preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
     weight, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, indkoeb: shopping || null, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds, iDagOverUgen: !!foodDayAvailable, styring: plan ? { snapshot: s, controller } : null }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),

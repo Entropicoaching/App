@@ -24,6 +24,8 @@ if (!vm.SourceTextModule) {
  const { createUpcomingPlan } = await import('./atlet/upcomingPlanModel.mjs')
  const { default: Entropi2Kost } = await import('../Entropi2Kost.mjs')
  const { all, byKey, propsOf, tick, hostFixture } = await import('../nutrition/diaryTemplate.fixture.mjs')
+ // 4294: kladden står i Kost i dag (Egne tal), ikke i den gamle formular (field-Måltid).
+ const { egneTalKladde, egneFelt } = await import('./atlet/kostIDagKladde.fixture.mjs')
  const days = ['2026-11-08', '2026-11-09', '2026-11-10']
  const props = { enabled: true, athlete: profile, today: date, session: { user: { id: coachId } } }
  const named = (ui, name) => ui.host.querySelectorAll('textarea,input').find(n => (n.name ?? n.getAttribute('name')) === name)
@@ -91,8 +93,8 @@ if (!vm.SourceTextModule) {
   try {
    await act(async () => { root.render(h(StrictMode, null, h(Entropi2Kost, { enabled: true, athlete: { id: athleteId }, date, currentDay: () => date, client: f.client, foods: [], weightLogs: [] }))); await tick() })
    await wait(() => dom.host.textContent.includes('ingen aktiv kostplan'))
-   const tracker = all(dom.host, '[data-entropi2-kost]')[0], manual = byKey(dom.host, 'field-Måltid')
-   manual.value = 'Ugemt seksmåltidsdag'; manual.dispatch('input', { target: manual })
+   const tracker = all(dom.host, '[data-entropi2-kost]')[0]
+   assert.equal(byKey(dom.host, 'field-Måltid'), undefined); assert.ok((await egneTalKladde(dom.host, 'Ugemt seksmåltidsdag')).maaltid)
    const before = reads(f)
    for (const day of days) {
     const picker = all(dom.host, 'select').find(n => n.getAttribute('aria-label') === 'Vælg plandato')
@@ -104,7 +106,7 @@ if (!vm.SourceTextModule) {
     for (const meal of expected.get(day).meals) { assert.ok(preview.textContent.includes(meal.name)); for (const p of meal.portions) assert.ok(preview.textContent.includes(new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(p.grams))) }
     await act(async () => { propsOf(all(preview, 'button')[0]).onClick(); await tick() })
     await wait(() => dom.host.textContent.includes(expected.get(day).advice))
-    assert.strictEqual(all(dom.host, '[data-entropi2-kost]')[0], tracker); assert.strictEqual(byKey(dom.host, 'field-Måltid'), manual); assert.equal(manual.value, 'Ugemt seksmåltidsdag')
+    assert.strictEqual(all(dom.host, '[data-entropi2-kost]')[0], tracker); assert.equal(egneFelt(dom.host, 'Måltid')?.value, 'Ugemt seksmåltidsdag')
    }
    assert.equal(reads(f), before); assert.equal(localWrites.length, 0)
   } finally { try { await act(async () => root.unmount()) } finally { dom.restore() } }

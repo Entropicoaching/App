@@ -111,8 +111,11 @@ export function forslag(snapshot, query, { maaltider = 3, foedevarer = 4 } = {})
     if (meals.length >= maaltider) break
   }
   const all = snapshot.foods ?? []
+  // 4294: Frida-fødevarerne foreslås kun, når atleten selv har slået dem til (Brug Frida-fødevarer i loggen i laget);
+  // den gamle formular, der ellers bar dem, er væk fra Kost i dag (4288).
+  const frida = snapshot.fridaLog?.status === 'enabled'
   const foods = foodChoices(all, needle, null).matches
-    .filter(index => !String(all[index]?.id ?? '').startsWith('frida55:'))
+    .filter(index => frida || !String(all[index]?.id ?? '').startsWith('frida55:'))
     .slice(0, foedevarer).map(index => ({ index, food: all[index] }))
   return { meals, foods }
 }

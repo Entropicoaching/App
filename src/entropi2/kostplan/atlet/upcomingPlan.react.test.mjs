@@ -8,6 +8,8 @@ import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { tableNames } from '../coach/activation.fixture.mjs'
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { uuid } from '../dailyReference.fixture.mjs'
+// 4294: kladden (Nyt måltid, Egne tal, vægt) står i Kost i dag, ikke i den gamle formular.
+import { egneTalKladde, egneFelt, nytMaaltid, vaegtFelt, skriv } from './kostIDagKladde.fixture.mjs'
 
 const seed = f => {
  f.approve()
@@ -59,15 +61,14 @@ test('actual StrictMode Kost route: all three future dates, literal advice, read
  await click(r.host,'Gem som skabelon: Syntetisk log')
  await click(r.host,'Tilføj ingrediens')
  input(r.host,'template-ingredients-0-0-name','Ugemt ingrediens')
- byKey(r.host,'log-form').open=true
- input(r.host,'field-Måltid','Manuel kladde');input(r.host,'field-Protein (g)','12,5')
- input(r.host,'food-search','Søgning bevaret')
- input(r.host,'field-Vægt (kg)','81,2')
+ assert.equal(byKey(r.host,'field-Måltid'),undefined,'den gamle formular er væk')
+ const kladde=await egneTalKladde(r.host,'Manuel kladde');assert.ok(kladde.maaltid);await skriv(kladde.protein,'12,5')
+ await skriv(vaegtFelt(r.host),'81,2');assert.deepEqual(r.weightCalls,['81,2'])
  await openCard(1)
  const gram=all(r.host,'input').find(n=>n.getAttribute('aria-label')==='Aftensmad: Syntetisk mad 2 (g)')
  await act(async()=>{propsOf(gram).onChange({currentTarget:{value:'245,5'}});await tick()})
  await back()
- const tracker=all(r.host,'[data-entropi2-kost]')[0], manual=byKey(r.host,'field-Måltid'), ingredient=byKey(r.host,'template-ingredients-0-0-name')
+ const tracker=all(r.host,'[data-entropi2-kost]')[0], ingredient=byKey(r.host,'template-ingredients-0-0-name')
  const bytes=[...r.f.values],writes=r.f.writes.length,logCalls=r.f.calls.length,weightCalls=[...r.weightCalls]
  for(const day of ['2026-11-06','2026-11-07','2026-11-08',date,'2026-11-07',date]){
   await r.choose(day)
@@ -79,9 +80,9 @@ test('actual StrictMode Kost route: all three future dates, literal advice, read
    assert.equal(tracker.parentElement.parentElement.getAttribute('hidden'),'')
   }
   assert.strictEqual(all(r.host,'[data-entropi2-kost]')[0],tracker)
-  assert.strictEqual(byKey(r.host,'field-Måltid'),manual);assert.equal(manual.value,'Manuel kladde')
+  assert.equal(egneFelt(r.host,'Måltid').value,'Manuel kladde');assert.equal(egneFelt(r.host,'Protein (g)').value,'12,5')
   assert.strictEqual(byKey(r.host,'template-ingredients-0-0-name'),ingredient);assert.equal(ingredient.value,'Ugemt ingrediens')
-  assert.equal(byKey(r.host,'food-search').value,'Søgning bevaret');assert.equal(byKey(r.host,'field-Vægt (kg)').value,'81,2')
+  assert.equal(nytMaaltid(r.host).value,'Manuel kladde')
   assert.deepEqual([...r.f.values],bytes);assert.equal(r.f.writes.length,writes);assert.equal(r.f.calls.length,logCalls)
   assert.deepEqual(r.weightCalls,weightCalls);assert.equal(r.f.rows.length,2);assert.equal(r.f.plan.writes().length,0)
  }

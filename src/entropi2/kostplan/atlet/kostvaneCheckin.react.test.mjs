@@ -42,7 +42,9 @@ test('Kost-siden: kortet står øverst, "Jeg spiste som i går" logger gårsdage
   const card = () => all(dom.host, 'section').find(n => n.getAttribute('aria-label') === 'Dagens kostvane')
   assert.ok(card(), 'kortet vises')
   // 1899: "Kost i dag" står øverst; 3002: Din uge er første kort i laget Vis detaljer, så kostvanekortet, før kostplanen, væsken og kostloggen.
-  const order = all(dom.host, 'section').map(n => n.getAttribute('aria-label'))
+  // 4288/4294: vandet (Væskemål) står inde i loggen i Kost i dag; rækkefølgen tælles uden for kortet.
+  const iDag = all(dom.host, 'section').find(n => n.getAttribute('aria-label') === 'Kost i dag')
+  const order = all(dom.host, 'section').filter(n => n === iDag || !iDag.contains(n)).map(n => n.getAttribute('aria-label'))
   assert.equal(order[0], 'Kost i dag')
   assert.equal(order[1], 'Din uge')
   assert.equal(order[2], 'Dagens kostvane')
@@ -65,7 +67,8 @@ test('Kost-siden: kortet står øverst, "Jeg spiste som i går" logger gårsdage
   assert.equal(card().getAttribute('data-kostvane-trin'), '3')
   assert.match(card().textContent, /Dagen er tjekket ind/)
   assert.ok([...f.values.keys()].some(k => k.startsWith('entropi2:kostvane-faerdig:v1:')))
-  // Den almindelige "Log mad"-indgang og kostloggen er der stadig.
-  assert.ok(button(dom.host, 'Log mad'))
+  // 4294: "Log mad" (den gamle formular) er væk; nyt måltid logges i Kost i dag.
+  assert.equal(!!button(dom.host, 'Log mad'), false)
+  assert.ok(all(iDag, 'input').some(n => n.getAttribute('aria-label') === 'Nyt måltid'))
   assert.deepEqual(warnings, [])
 })

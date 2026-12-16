@@ -65,7 +65,7 @@ function whenReady(sources, ms = 10000) {
   })
 }
 
-export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false }) {
+export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false, skjult = false }) {
   const t = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || noneState, tracker?.snapshot || noneState)
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
@@ -106,7 +106,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // Optimistisk: tallet og "Gemmer …" vises straks; trykkene gemmes i rækkefølge.
   // 3409: Prøv igen sender samme intent som første forsøg, så kostloggen bruger samme id i meal_logs,
   // og et første forsøg, der lander sent, aldrig bliver til en række mere.
+  // 4294: skjult under en kommende dag eller afmonteret; et tilbageholdt tryk gemmer intet og rydder ikke kladden.
+  const skjultRef = useRef(skjult)
+  skjultRef.current = skjult
+  const laast = () => skjultRef.current || !alive.current
   const run = (navn, values, action, tekst = {}, tryk = null) => {
+    if (laast()) return
     const id = ++seq.current
     setPending(list => [...list, { id, navn, values, kunGemte: !!tekst.kunGemte }])
     setNote({ text: tekst.gemmer ?? `Gemmer ${navn}…` })
@@ -242,18 +247,18 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     return () => { live = false }
   }, [ugeNu, client, athleteId, date, log.logs?.length])
   const ugeLinje = ugeNu && ugeFri?.key === `${athleteId}|${date}` ? ugeFri.linje : null
-  const logFri = post => { if (!post) return; run(post.meal, post, intent => tracker.log(post, intent)); setFriKcal('') }
+  const logFri = post => { if (!post || laast()) return; run(post.meal, post, intent => tracker.log(post, intent)); setFriKcal('') }
   // 4158: samme felter og validering som kostloggens egen formular (manualDraft) og samme gem som Log fri mad.
   const egneFejl = egne ? manualDraftErrors(egne.values) : []
   const logEgne = () => {
-    if (!egne || pending.length > 0) return
+    if (!egne || pending.length > 0 || laast()) return
     if (egneFejl.length) { setEgne({ ...egne, forsoegt: true }); return }
     const post = Object.fromEntries(manualFields.map(([key]) => [key, key === 'meal' ? egne.values.meal.trim() : parseInputNumber(egne.values[key])]))
     run(post.meal, post, intent => tracker.log(post, intent))
     setEgne(null); setQuery('')
   }
   const logFood = () => {
-    if (!portion) return
+    if (!portion || laast()) return
     const { index, amount, unit } = valgt
     run(portion.meal, portion, intent => tracker.logFood(index, amount, unit, intent))
     setChosen(null); setQuery('')
@@ -674,7 +679,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       onChange: event => { setQuery(event.currentTarget.value); setChosen(null) } }),
     query.trim().length >= 2 && !valgt && h('div', { role: 'group', 'aria-label': 'Forslag', style: row },
       ...valg.meals.map(meal => h('button', { key: 'm' + JSON.stringify([meal.meal, meal.kcal]), type: 'button', style: control,
-        'aria-label': `Log ${meal.meal}`, onClick: () => { logMeal(meal); setQuery('') } }, meal.meal)),
+        'aria-label': `Log ${meal.meal}`, onClick: () => { if (laast()) return; logMeal(meal); setQuery('') } }, meal.meal)),
       ...valg.foods.map(item => h('button', { key: 'f' + item.index, type: 'button', style: control,
         'aria-label': `Vælg ${item.food.name}`, onClick: () => choose(item) }, item.food.name)),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, 'aria-expanded': !!egne,
@@ -740,7 +745,7 @@ const device = () => { try { return typeof localStorage === 'undefined' ? null :
 // Laget "Vis detaljer": alt det gamle står uændret og monteret i children; det
 // skjules kun. Valget huskes pr. atlet på enheden. Uden en skrivbar dag i dag
 // (fremtidig dato, anden dag) vises laget åbent som før.
-export function KostLag({ quick, preview, athleteId, date, checkin, controller, planHenter = false, weight, water,
+export function KostLag({ quick, bevarIDag = false, preview, athleteId, date, checkin, controller, planHenter = false, weight, water,
   noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, ugeOverblik = null, indkoeb = null, children }) {
   const [details, setDetails] = useState(() => ({ athleteId, open: laesDetaljer(device(), athleteId) }))
   const detailsOpen = details.athleteId === athleteId ? details.open : laesDetaljer(device(), athleteId)
@@ -783,7 +788,9 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
     // 4288: "Nyt måltid" og Egne tal bruger kun kostloggens log (tracker.log); intet åbner den gamle formular.
-    quick && h(KostIDag, { planHenter, tracker: checkin, controller, athleteId, date, weight, client, water: waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik }),
+    // 4294: under en kommende dag (bevarIDag) står kortet skjult og monteret, så kladden i Nyt måltid overlever; vandet står så i laget.
+    (quick || bevarIDag) && h('div', { key: 'kost-i-dag', hidden: !quick, inert: !quick || undefined, 'data-kost-i-dag-ramme': quick ? 'vist' : 'skjult' },
+      h(KostIDag, { planHenter, tracker: checkin, controller, athleteId, date, weight, client, water: quick ? waterLog : null, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik, skjult: !quick })),
     // 4233: indkøb som én knap "Indkøb (N varer)"; listen hentes efter behov.
     // 4283 (Marc 15. dec.: "over 10 sek at scrolle"): knappen står over Ugen, så den ses i første skærm ved 390 px.
     indkoeb,

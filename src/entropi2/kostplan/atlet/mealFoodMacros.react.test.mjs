@@ -12,6 +12,8 @@ import { createFood } from '../foedevarer/index.mjs'
 import { supportedPlanSnapshot } from '../sqlSnapshot.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { all, propsOf, tick, button, byKey, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
+// 4294: kladden står i Kost i dag (Egne tal), ikke i den gamle formular.
+import { egneTalKladde, egneFelt } from './kostIDagKladde.fixture.mjs'
 
 // 4163 (Marc 13. dec.): "Fødevaredata for dette måltid" er en tabel med måltidets portion pr. linje
 // (gram, kcal, protein, kulhydrat, fedt, fibre) og i alt. Makroerne er planens egne tal pr. 100 g
@@ -108,7 +110,7 @@ test('normal dirty decimal grams in Ugen: the planned line and day plan values s
   const scope = await openToday(ui)
   const grams = all(scope, 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
   await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '8,0625' } }); await tick() })
-  const draft = byKey(ui.host, 'field-Måltid'); draft.value = 'Ugemt makrokladde'; draft.dispatch('input', { target: draft })
+  const { maaltid: draft } = await egneTalKladde(ui.host, 'Ugemt makrokladde'); assert.ok(draft)
   assert.deepEqual(cells(lines(ugen(ui.host))[0]), portion(first, 17.125), 'Planned reference line does not follow unsaved grams')
   const before = effects(f), count = reads(f)
   await toggle(folds(ugen(ui.host))[0], true)
@@ -116,11 +118,10 @@ test('normal dirty decimal grams in Ugen: the planned line and day plan values s
   await click(ugen(ui.host), 'Spist med rettede gram')
   assert.equal(f.rows.length, 1)
   assert.equal(f.rows[0].kcal, Math.round((first.nutrientsPer100g.energyKcal * 8.0625 + second.nutrientsPer100g.energyKcal * 275.5) / 100))
-  const stableDraft = byKey(ui.host, 'field-Måltid')
-  assert.equal(stableDraft.value, 'Ugemt makrokladde')
+  assert.equal(egneFelt(ui.host, 'Måltid').value, 'Ugemt makrokladde')
   const confirmed = effects(f)
   await ui.choose('2026-11-06'); assert.deepEqual(nutrientRows(ui.future()), daily); await ui.choose(date)
-  assert.ok(byKey(ui.host, 'field-Måltid') === stableDraft, 'Manual field remains mounted during date browsing')
+  assert.equal(egneFelt(ui.host, 'Måltid')?.value, 'Ugemt makrokladde', 'Manual field remains mounted during date browsing')
   assert.equal(effects(f), confirmed)
   assert.equal(JSON.stringify(f.plan.data), originalPlans)
 })

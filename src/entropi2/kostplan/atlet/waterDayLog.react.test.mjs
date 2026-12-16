@@ -12,6 +12,8 @@ import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { detaljerNoegle } from './kostIDagModel.mjs'
 import { all, byKey, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { aabnIndkoeb } from './aabnIndkoeb4233.fixture.mjs'
+// 4294: måltidskladden står i Kost i dag (Nyt måltid, Egne tal), ikke i den gamle formular; vægten ejes af Hjem (onWeightInput).
+import { egneTalKladde, egneFelt, nytMaaltid } from './kostIDagKladde.fixture.mjs'
 
 const key = waterDayKey(athleteId, date)
 const water = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent === 'Ret dagens vand')
@@ -99,10 +101,11 @@ test('normal route: actual typed food/search/weight/template drafts and purchase
   const template = button(r.host, 'Gem som skabelon: Vand-test måltid'); assert.ok(template)
   await act(async () => { template.click(); await tick() })
   await act(async () => { button(r.host, 'Tilføj ingrediens').click(); await tick() })
-  const values = { 'field-Måltid': 'Bevaret måltid', 'food-search': 'Bevaret søgning', 'field-Vægt (kg)': '81,2', 'template-ingredients-0-0-name': 'Bevaret ingrediens' }
+  const values = { 'template-ingredients-0-0-name': 'Bevaret ingrediens' }
   for (const [focus, value] of Object.entries(values)) {
     const n = byKey(r.host, focus); assert.ok(n, focus); n.value = value; n.dispatch('input', { target: n })
   }
+  assert.ok((await egneTalKladde(r.host, 'Bevaret måltid')).maaltid)
   await aabnIndkoeb(r.host)
   const purchased = all(r.host, 'button').find(n => n.getAttribute('aria-label')?.startsWith('Købt:'))
   assert.ok(purchased, 'actual shopping purchase control')
@@ -111,6 +114,7 @@ test('normal route: actual typed food/search/weight/template drafts and purchase
   await r.quantity('375'); await r.click('Tilføj drukket vand')
   await r.choose('2026-11-07'); await r.choose(date)
   for (const [focus, value] of Object.entries(values)) { assert.strictEqual(byKey(r.host, focus), ids[focus]); assert.equal(ids[focus].value, value) }
+  assert.equal(nytMaaltid(r.host).value, 'Bevaret måltid'); assert.equal(egneFelt(r.host, 'Måltid').value, 'Bevaret måltid')
   for (const [k, v] of bytes) assert.equal(r.f.values.get(k), v)
   assert.match(water(r.host).textContent, /375 ml/)
 })
