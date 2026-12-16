@@ -51,7 +51,10 @@ test('4223: Ret gram må sætte andre gram, men viser en rolig advarsel uden for
   const ret = { raekker: [{ name: 'Morgenmad', portions: [{ foodId: food.id, name: 'Havregryn', grams: '200', food }] }] }
   const html = renderToStaticMarkup(retDagView({ date: '2030-01-07', label: 'mandag' }, ret))
   assert.match(html, /value="200"/)
-  assert.match(html, /Usædvanlig portion: normalt 50 til 100 g/)
+  // 4261: over vareloftet siger linjen loftet i stedet (onRetGram retter tallet til loftet); under spændet som før.
+  assert.match(html, /Højst 100 g havregryn/)
+  ret.raekker[0].portions[0].grams = '30'
+  assert.match(renderToStaticMarkup(retDagView({ date: '2030-01-07', label: 'mandag' }, ret)), /Usædvanlig portion: normalt 50 til 100 g/)
   ret.raekker[0].portions[0].grams = '80'
   assert.doesNotMatch(renderToStaticMarkup(retDagView({ date: '2030-01-07', label: 'mandag' }, ret)), /Usædvanlig/)
 })

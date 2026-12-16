@@ -2,7 +2,7 @@ import { generateGramPlan, GENERATOR_POLICY } from '../generator/index.mjs'
 import { FOODS } from '../foedevarer/index.mjs'
 import { GOALS, day, number, catalogFoods } from './model.mjs'
 import { graenserFor } from '../generator/suggestions.mjs'
-import { portionSpaend } from '../portioner.mjs'
+import { portionSpaend, vareLofter } from '../portioner.mjs'
 
 const keys = ['kcal', 'protein', 'carb', 'fat']
 const foods = catalogFoods(FOODS)
@@ -38,24 +38,30 @@ export function profileCalculation(athlete, date) {
 
 // 4223: har varen et normalt portionsspænd (portioner.mjs), er det grænsen for coachens egne gyldige min/max;
 // ligger de helt udenfor, bruges spændet. Ugyldige grænser går uændret videre, så generatoren afviser dem som før.
-export function iSpaend(name, minGrams, maxGrams) {
+// 4261: loft er vareloftet i måltidet (portioner.mjs vareLofter: hovedretsspænd, olie og mejeri); grænserne går aldrig
+// over det, heller ikke for varer uden normalt spænd.
+export function iSpaend(name, minGrams, maxGrams, loft = null) {
   const gyldig = [minGrams, maxGrams].every(g => Number.isInteger(g) && g >= 5 && g <= 1000 && g % 5 === 0) && minGrams <= maxGrams
-  if (!gyldig || !portionSpaend(name)) return { minGrams, maxGrams }
-  const spaend = graenserFor({ name }), lav = Math.max(minGrams, spaend.minGrams), hoej = Math.min(maxGrams, spaend.maxGrams)
-  return lav <= hoej ? { minGrams: lav, maxGrams: hoej } : spaend
+  if (!gyldig) return { minGrams, maxGrams }
+  const spaend = portionSpaend(name) ? graenserFor({ name }) : { minGrams: 5, maxGrams: 1000 }
+  const top = loft >= 5 ? Math.min(spaend.maxGrams, loft) : spaend.maxGrams, bund = Math.min(spaend.minGrams, top)
+  const lav = Math.max(minGrams, bund), hoej = Math.min(maxGrams, top)
+  return lav <= hoej ? { minGrams: lav, maxGrams: hoej } : { minGrams: bund, maxGrams: top }
 }
 
 // Only the catalogue used by the actual generator may supply nutrient values.
 // Selected foods keep explicit coach bounds. Empty meals use the generator's
 // disclosed draft bounds and only canonically matching, available foods.
 export function generateCoachGrams(selection, targets, catalog) {
+  const navn = item => foods.find(food => food.id === item.foodId)?.name ?? ''
   const meals = selection.map(meal => ({ id: meal.id, name: meal.name,
-    items: meal.items.map(item => {
+    items: meal.items.map((item, i, alle) => {
       const canonical = foods.find(food => food.id === item.foodId)
       const selected = catalog.find(food => food.id === item.foodId)
       if (!canonical || !selected || keys.some(key => canonical.per100g[key] !== selected.per100g[key]))
         throw TypeError('Fødevaren stemmer ikke med generatorens katalog.')
-      return { foodId: item.foodId, ...iSpaend(canonical.name, number(item.minGrams, 1000), number(item.maxGrams, 1000)) }
+      return { foodId: item.foodId, ...iSpaend(canonical.name, number(item.minGrams, 1000), number(item.maxGrams, 1000),
+        vareLofter(meal.name, alle.map(navn))[i]) }
     }) }))
   const availableFoodIds = catalog.filter(selected => {
     const canonical = foods.find(food => food.id === selected.id)

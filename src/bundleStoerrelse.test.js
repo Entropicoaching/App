@@ -154,6 +154,8 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1110000, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4254 (oven paa 4252): coachen svarer direkte i Indbakkens raekke (indbakkeSvar4254.mjs i CoachScreen, genbruger samtalens insert og Analyse-fanens createSendReplyHandler, som allerede ligger i startbundlen; lazy import proevet og gav 393 byte mere); maalt samlet 1166474 (+1351 over 4252); samletGzipJs 1109800 -> 1111100 (maalt/1,05 = 1110928 rundet op til 1111000, plus 100 for hashvariation, graense 1166655); svarfeltet ligger i Dashboard-chunken med CoachScreen, maalt dashboardGzip 174588; dashboardGzip 165000 -> 166400 (maalt/1,05 = 166275 rundet op til 166300, plus 100 for hashvariation).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111100, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+// ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111100, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1111100, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

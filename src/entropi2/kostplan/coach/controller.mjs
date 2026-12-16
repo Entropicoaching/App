@@ -2,8 +2,12 @@ import { NAMESPACE, CONTEXT_LABELS, GOALS, INTENSITIES, identifier, day, number,
   catalogFoods, targets, nutritionProposal, totals, generateMeals, historyReceipt, normalizePlan, portionGuidance } from './model.mjs'
 import { recipeItems, recipeProblems, proteinDistribution } from './connections.mjs'
 import { generateCoachGrams, gramFeedback } from './gramPlan.mjs'
+import { vareLofter, holdUnderLoft } from '../portioner.mjs'
 import { parseMealDraft } from './mealDraft.mjs'
 import { activationSnapshot } from '../planAdapter.mjs'
+
+// 4261: vareloftet for én vare i et måltid i editoren.
+const loftFor = (meal, itemIndex) => vareLofter(meal.name, meal.items.map(item => item.food?.name))[itemIndex]
 
 // All side effects are explicit coach actions through the two supplied functions.
 // The adapter owns authorization, atomic activation and optimistic concurrency.
@@ -177,7 +181,8 @@ export function createCoachPlan(options = {}) {
     },
     editGrams(mealIndex, itemIndex, value) {
       if (!state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
-      const meals = copy(state.meals); meals[mealIndex].items[itemIndex].grams = value
+      // 4261: gram over vareloftet rettes til loftet (view.mjs siger hvorfor).
+      const meals = copy(state.meals); meals[mealIndex].items[itemIndex].grams = holdUnderLoft(value, loftFor(meals[mealIndex], itemIndex))
       return edit({ meals })
     },
     editFood(mealIndex, itemIndex, foodId) {
@@ -189,7 +194,8 @@ export function createCoachPlan(options = {}) {
     editBounds(mealIndex, itemIndex, field, value) {
       if (state.manualImport || !gramGenerator || !['minGrams', 'maxGrams'].includes(field)
         || !state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
-      const meals = copy(state.meals); meals[mealIndex].items[itemIndex][field] = value
+      // 4261: coachens min/max kan ikke stå over vareloftet.
+      const meals = copy(state.meals); meals[mealIndex].items[itemIndex][field] = holdUnderLoft(value, loftFor(meals[mealIndex], itemIndex))
       return edit({ meals, planTargets: null })
     },
     chooseRecipe(mealIndex, recipeId) {

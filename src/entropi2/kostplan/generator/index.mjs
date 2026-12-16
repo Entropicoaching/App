@@ -36,22 +36,21 @@ function afvigelse(rows, target, hovedmaaltider = []) {
 
 /** Pure draft generator. Bounds are explicit editorial choices, never nutrition data. */
 // 4227: måltidsreglerne lægges først på alle måltider, og foreslåede frokoster og aftensmåltider får hovedretsspændet.
-// Rammer dagen så ikke alle fire mål, prøves de mildere trin: coachens egne varer med deres egne grænser (som før 4227),
-// og derefter forslag uden hovedretsspændet (ved lave mål giver 125 g kød i hvert hovedmåltid for meget protein).
+// Rammer dagen så ikke alle fire mål, prøves forslag uden hovedretsspændet (ved lave mål giver 125 g kød i hvert
+// hovedmåltid for meget protein). 4261: trinnet med coachens egne varer uden måltidsloftet (som før 4227) er væk;
+// måltidsloftet gælder på alle trin.
 // Gramloftet, mellemmåltidets loft og 250 g mejeri gælder altid de foreslåede måltider. Første plan, der rammer, vælges;
 // ellers den, der rammer bedst.
 // 4245: har parringen skåret coachens egne varer ned (fx skyr og havregryn), og rammer dagen ikke, prøves først et trin,
 // hvor resten lægges i et ekstra måltid i stedet for på én vare. ekstraMaaltid: false (lav-uge) springer trinnet over,
 // fordi lav-uge selv stopper og nævner måltidet, der mangler en tættere vare.
-const TRIN = Object.freeze([{ coach: true, hovedret: true }, { coach: true, hovedret: true, ekstra: true },
-  { coach: false, hovedret: true }, { coach: false, hovedret: false }])
+const TRIN = Object.freeze([{ hovedret: true }, { hovedret: true, ekstra: true }, { hovedret: false }])
 export function generateGramPlan(input) {
   const fejl = plan => plan.status === 'no-plan' ? Infinity
     : KEYS.reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
-  const harCoachVarer = Array.isArray(input?.meals) && Array.from(input.meals).some(meal => meal?.items?.length)
   let bedst = null
   for (const trin of TRIN) {
-    if (!trin.coach && trin.hovedret && !harCoachVarer || trin.ekstra && (input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
+    if (trin.ekstra && (input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
     const plan = generer(input, trin)
     if (plan.status === 'matched') return plan
     if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
@@ -122,8 +121,9 @@ function generer(input, trin) {
     holdMellemmaaltidLoft({ rows, foreslaaet, target: targets, navn, snackLoft })
     for (const [mi, meal] of normalizedMeals.entries()) {
       if (!maaltidsType(meal.name)) continue
-      // 4245: vareloftet og parringen gælder på alle trin, også coachens egne varer; resten af reglerne kun på trinnet.
-      const alle = trin.coach || foreslaaet.has(mi)
+      // 4245: vareloftet og parringen gælder på alle trin, også coachens egne varer.
+      // 4261 (4223: "hytteost kan stadig blive 300 g som aftensnack"): måltidsloftet i gram og mellemmåltidets loft gælder
+      // også på alle trin, så coachens Generér bruger samme måltidsloft som lav-uge.
       const mine = rows.filter(row => row.mealIndex === mi)
       for (const row of mine) if (row.reglerMax !== undefined && row.maxGrams === row.reglerMax) row.maxGrams = row.reglerFoer
       const ny = mine.map(row => row.maxGrams)
@@ -138,10 +138,6 @@ function generer(input, trin) {
         if (g.maxGrams < ny[k]) mine[k].parBegraenset = true
         mine[k].minGrams = g.minGrams; ny[k] = g.maxGrams; mine[k].hardMax = g.maxGrams
       })
-      if (!alle) {
-        mine.forEach((row, k) => { if (ny[k] < row.maxGrams) { row.reglerFoer = row.maxGrams; row.maxGrams = row.reglerMax = ny[k] } else delete row.reglerMax })
-        continue
-      }
       if (erSnack(meal.name) && !foreslaaet.has(mi)) {
         const f = snackLoft() / mine.reduce((sum, row, k) => sum + row.macros[0] * ny[k] / 100, 0)
         if (f < 1) mine.forEach((row, k) => { ny[k] = Math.max(row.minGrams, Math.floor(ny[k] * f / 5) * 5) })

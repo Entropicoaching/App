@@ -3,6 +3,7 @@
 import { FOODS } from '../foedevarer/index.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { catalogFoods, number, totals } from './model.mjs'
+import { vareLofter } from '../portioner.mjs'
 
 const katalog = new Map(catalogFoods(FOODS).map(food => [food.id, food]))
 
@@ -21,10 +22,15 @@ export function retDagRaekker(dag) {
 }
 
 // Rækkerne som plan til planAdapter.activate. 0 g fjerner fødevaren; et måltid uden fødevarer udgår.
+// 4261: ingen vare gemmes over sit vareloft (portioner.mjs), heller ikke når feltet er sprunget over.
 export function retDagPlan({ athleteId, dag, raekker }) {
-  const meals = raekker.map((meal, mi) => ({ id: `meal-${mi}`, name: meal.name,
-    items: meal.portions.filter(p => number(p.grams, 10000) !== 0)
-      .map(p => ({ grams: number(p.grams, 10000), food: p.food })) }))
+  const meals = raekker.map((meal, mi) => {
+    const portions = meal.portions.filter(p => number(p.grams, 10000) !== 0), lofter = vareLofter(meal.name, portions.map(p => p.name))
+    return { id: `meal-${mi}`, name: meal.name, items: portions.map((p, i) => {
+      const grams = number(p.grams, 10000)
+      return { grams: grams !== null && lofter[i] ? Math.min(grams, lofter[i]) : grams, food: p.food }
+    }) }
+  })
     .filter(meal => meal.items.length)
   if (!meals.length || meals.some(meal => meal.items.some(item => item.grams === null || !item.food))) return null
   const intensity = typeof dag.intensity === 'number' ? Math.round(dag.intensity * 10000) / 100 : 0

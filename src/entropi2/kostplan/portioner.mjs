@@ -1,6 +1,7 @@
 import { FOODS } from './foedevarer/index.mjs'
 import { DANSKE_DAGLIGVARER } from './realisme.mjs'
 import { normaltSpaend } from './portionSpaend.mjs'
+import { hovedretVarer, maksGramIMaaltid } from './maaltidsRegler.mjs'
 
 // Ordre 4217: portionsregler ét sted (spændene står i portionSpaend.mjs med Marcs ord). Realismeprøven ændres ikke.
 
@@ -32,6 +33,24 @@ export function usaedvanligPortion(name, grams) {
   if (!spaend || grams === '' || grams === null || !(g > 0) || g >= spaend.min && g <= spaend.max) return null
   return `Usædvanlig portion: normalt ${spaend.min} til ${spaend.max} g`
 }
+
+// Ordre 4261 (Marc 15. dec.: "urealtiske måltider"; restfund fra 4217, 4221, 4223, 4227 og 4237): coachens Ret gram,
+// coachens min/max og coachens Generér bruger samme vareloft som generatoren: hovedretsspændet for første protein og
+// kulhydrat i frokost og aftensmad, ellers det normale portionsspænd, og olie, hytteost, kvark og skyr efter
+// maaltidsRegler.mjs. Én værdi pr. navn i måltidets rækkefølge; null er intet loft.
+export function vareLofter(maaltidsnavn, navne) {
+  const hoved = hovedretVarer(maaltidsnavn, navne)
+  return navne.map((name, i) => {
+    const lofter = [(hoved[i]?.spaend ?? portionSpaend(name))?.max, maksGramIMaaltid(name, maaltidsnavn)].filter(n => n > 0)
+    return lofter.length ? Math.floor(Math.min(...lofter) / 5) * 5 : null
+  })
+}
+const gramTal = value => Number(String(value ?? '').trim().replace(',', '.'))
+// Et tal over loftet bliver loftet; alt andet (tomt, ugyldigt, under loftet) står, som coachen skrev det.
+export const holdUnderLoft = (value, loft) => loft && gramTal(value) > loft ? typeof value === 'number' ? loft : String(loft) : value
+// Teksten under feltet, når gram står på loftet: siger hvorfor tallet ikke kan blive større.
+export const loftTekst = (name, value, loft) => loft && gramTal(value) >= loft
+  ? `Højst ${loft} g ${String(name).toLocaleLowerCase('da-DK')} i ét måltid; større portioner er ikke realistiske.` : null
 
 // Hele tal: under 100 g til 5 g, fra 100 g til 10 g, altid inden for spændet.
 export function rundPortion(grams, spaend = null) {
