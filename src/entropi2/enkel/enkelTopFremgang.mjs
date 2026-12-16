@@ -1,12 +1,16 @@
 // Ordre 4300 (overdragelsen 14. dec., prioritet 5: "Træning: fremgang og top set"): ved top set i enkel visning står
 // én kort linje med seneste top set og ændringen siden ugen før; ét tryk folder ugerne ud. Samme regler og samme
-// tal som fremgangen i passet (4228, hovedloeftUger): kun tunge sæt af de fire hovedløft, aldrig "Pas lavet".
+// tal som fremgangen i passet (4228, hovedloeftUger): kun tunge sæt af de fire hovedløft.
 // Kun loggede sæt: Hjems opslag af seneste sæt pr. navn (lastSetsByName) plus ugens egne logs. Under 2 uger: intet.
-import { hovedloeftFamilie } from '../../exerciseProgress.js'
+// Forskel fra passet: i enkel visning gemmer både kryds og "Pas lavet" planens tal med mærket "Pas lavet" (Marc 7. dec.:
+// "så antager den bare man har løftet de vægte der stod"). Atleten har selv bekræftet sættet, så det tæller her som løftet;
+// ellers så en løfter i enkel visning aldrig sine egne uger (kontrol 4300).
+import { erAntagetSaet, hovedloeftFamilie } from '../../exerciseProgress.js'
 import { ugenoegle } from '../../volume/ugenoegle.js'
 import { planKg } from '../../planKg.mjs'
 import { hovedloeftUger, ugeTekst } from '../session/fremgang/topSetFremgang.mjs'
 
+const loeftet = r => r.antaget === true || erAntagetSaet(r) ? { ...r, antaget: false, note: null } : r
 const noegle = r => r.id != null ? `id:${r.id}` : `${r.logged_at}|${r.set_number}|${r.weight}|${r.reps_completed}`
 
 // historik: { foldet navn: [sæt] } fra readHomeLastSets; logs: ugens exercise_logs; exercises: alle ugens øvelser.
@@ -15,10 +19,10 @@ export function topSetUger({ historik, logs, exercises, now }) {
   const navnFor = new Map((Array.isArray(exercises) ? exercises : []).map(ex => [ex?.id, ex?.name]))
   const set = new Map()
   for (const [navn, rows] of Object.entries(historik && typeof historik === 'object' ? historik : {}))
-    for (const r of Array.isArray(rows) ? rows : []) if (r) set.set(noegle(r), { ...r, exercises: { name: navn } })
+    for (const r of Array.isArray(rows) ? rows : []) if (r) set.set(noegle(r), { ...loeftet(r), exercises: { name: navn } })
   for (const r of Array.isArray(logs) ? logs : []) {
     const navn = navnFor.get(r?.exercise_id)
-    if (typeof navn === 'string') set.set(noegle(r), { ...r, exercises: { name: navn } })
+    if (typeof navn === 'string') set.set(noegle(r), { ...loeftet(r), exercises: { name: navn } })
   }
   const ud = {}
   for (const loeft of hovedloeftUger([...set.values()], { now: now instanceof Date ? now.getTime() : now }))

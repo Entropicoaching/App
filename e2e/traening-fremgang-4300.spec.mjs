@@ -2,7 +2,8 @@
 // Prioritet 5 i overdragelsen 14. dec.: "Træning: fremgang og top set". Marc 28. nov.: gør Entropi Coaching bedre.
 // En opdigtet løfter med 6 ugers loggede top sets i squat, bænkpres og dødløft åbner Hjem ved 390 × 844. Ved hvert
 // top set står én kort linje med seneste top set og ændringen siden ugen før; ét tryk folder ugerne ud med kg × reps.
-// Et løft med kun én uges log viser intet. Et antaget sæt ("Pas lavet") tæller ikke som top set.
+// Et løft med kun én uges log viser intet. Krydser atleten dagens top set af (kg-feltet, 4286), står den nye uge øverst
+// med det samme og tælles én gang; et afkrydset sæt bærer mærket "Pas lavet" og tæller som løftet (kontrol 4300).
 // Kør: E2E_VITE_PORT=5300 E2E_MOCK_PORT=8300 VITE_SUPABASE_URL=http://127.0.0.1:8300 node e2e/traening-fremgang-4300.spec.mjs
 // E2E_SKAERM_DIR=<mappe> gemmer skærmbillederne der i stedet for outputs/_seneste/e2e.
 import { mkdirSync } from 'node:fs'
@@ -18,6 +19,7 @@ const DOED = '66666666-0000-4000-8000-000000014300'
 const ROW = '66666666-0000-4000-8000-000000024300'
 
 let fejl = 0
+const vent = async (f, ms = 20000) => { const slut = Date.now() + ms; while (Date.now() < slut) { if (await f()) return true; await new Promise(r => setTimeout(r, 200)) } return false }
 const kraev = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FEJL', tekst); if (!ok) fejl++ }
 
 // Mandag i ugen for n uger siden (dansk kalender), kl. 17 UTC, plus dage.
@@ -53,12 +55,11 @@ function seed() {
       note: null, rpe_actual: 8, rpe_planned: 8, skipped: false, logged_at: dato(ugerSiden, 1), ...ekstra })
   }
   UGER.forEach((u, i) => {
-    tidligere('Squat top set', u, ...SQUAT[i])
+    // Uge 3 i squat er krydset af i enkel visning (planens tal med "Pas lavet"-mærket).
+    tidligere('Squat top set', u, ...SQUAT[i], u === 3 ? { note: 'Pas lavet' } : {})
     tidligere('Bænkpres top set', u, ...BAENKP[i])
     tidligere('Dødløft top set', u, ...DOEDL[i])
   })
-  // Et antaget sæt sidste uge med højere kg: må ikke blive sidste uges top set.
-  tidligere('Squat top set', 1, 200, 3, { note: 'Pas lavet', rpe_actual: 8 })
   // Roning har kun én uges log: ingen fremgangslinje.
   tidligere('Roning', 1, 60, 10)
   s.tables.exercise_logs = logs
@@ -115,19 +116,27 @@ try {
         kraev(await l.evaluate(el => !el.open), `${navn}: ugerne er foldet sammen fra start`)
       }
       kraev(await linje(ROW).count() === 0, 'roning med kun én uges log viser ingen fremgangslinje')
-      kraev(!/200 kg/.test(await pas.innerText()), 'et antaget sæt (Pas lavet) tæller ikke som top set')
 
-      // 2. Ét tryk folder ugerne ud: kg og reps for de seneste uger, nyeste først.
+      // 2. Atleten krydser dagens top set af med 152,5 kg: linjen viser den nye uge med det samme, sættet tælles én gang.
+      const kg = pas.locator(`[data-enkel-top-kg="${EXERCISE_ID}"]`)
+      await kg.fill('152,5')
+      await pas.locator(`[data-enkel-saet-bokse="${EXERCISE_ID}"] [data-enkel-saet="1"]`).click()
+      const ny = await vent(async () => /Sidst 152,5 kg × 3 · \+2,5 kg fra sidste uge/.test(await linje(EXERCISE_ID).locator('summary').innerText()))
+      kraev(ny, `efter kryds viser linjen dagens top set (${(await linje(EXERCISE_ID).locator('summary').innerText()).split('\n')[0]})`)
+      kraev(mock.table('exercise_logs').filter(r => r.exercise_id === EXERCISE_ID).length === 1, 'dagens top set er gemt én gang')
+
+      // 3. Ét tryk folder ugerne ud: kg og reps for de seneste uger, nyeste først.
       const squat = linje(EXERCISE_ID)
       if (await squat.count() === 1) {
         await squat.locator('summary').scrollIntoViewIfNeeded()
         await squat.locator('summary').click()
         const uger = squat.locator('[data-enkel-fremgang-uge]')
         const antal = await uger.count()
-        kraev(antal === 6, `ét tryk viser 6 uger (fandt ${antal})`)
+        kraev(antal === 7, `ét tryk viser 7 uger, også denne uge og den afkrydsede uge (fandt ${antal})`)
         const tekster = await uger.allInnerTexts()
         console.log('MAAL squat uger:', JSON.stringify(tekster))
-        kraev(/150 kg × 3/.test(tekster[0] ?? '') && /140 kg × 3/.test(tekster.at(-1) ?? ''), 'ugerne står nyeste først med kg × reps')
+        kraev(/152,5 kg × 3/.test(tekster[0] ?? '') && /150 kg × 3/.test(tekster[1] ?? '') && /140 kg × 3/.test(tekster.at(-1) ?? ''), 'ugerne står nyeste først med kg × reps')
+        kraev(tekster.some(t => /145 kg × 3/.test(t)), 'den afkrydsede uge (145 kg × 3) står med')
         await page.waitForTimeout(800)
         kraev(await iSyne(uger.first()), 'første uge ses efter ét tryk')
         kraev(await iSyne(uger.last()), 'ældste uge ses efter ét tryk, ikke under "Pas lavet"')
@@ -138,7 +147,7 @@ try {
       kraev(sidefejl.length === 0, `ingen sidefejl hos atleten ${sidefejl.join(' | ')}`)
     } finally { await ctx.close() }
 
-    // 3. Coachen: Hjem uden enkel visning er uændret og uden sidefejl.
+    // 4. Coachen: Hjem uden enkel visning er uændret og uden sidefejl.
     const c = await logInd(browser, COACH_USER, false)
     try {
       await c.page.getByRole('button', { name: /Åbn programmet for Testatlet/ }).first().click({ timeout: 30000 })
