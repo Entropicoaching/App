@@ -269,3 +269,18 @@ test('4268: den andens valg af fælles aftensmad ses, mens Fælles står åben',
   await r.vent()
   assert.match(med(r.host, 'div', 'Valgt ret')?.textContent ?? '', /Pasta bolognese med gulerod/)
 })
+
+// 4329: en tredje voksen bruger koden, mens Fælles står åben hos en anden. Ved næste løbende læsning står den nye med
+// i medlemmerne og med sin egen portion i gram pr. person (før: først efter Opdatér eller Luk og Åbn).
+test('4329: et nyt medlem ses med egen portion i den fælles aftensmad, mens Fælles står åben', async t => {
+  const f = toUger()
+  const c = klient(f.client, { medlemmer: medlemmerFixture(), maaltider: [{ id: 'm-a', dato: today, slot: 'aftensmad', opskrift_id: 'hh-bolognese', valgt_af: athleteId }] })
+  const r = await mount(t, c, { krydsInterval: 5 })
+  await r.klik('Åbn Fælles')
+  assert.doesNotMatch(med(r.host, 'div', 'Valgt ret')?.textContent ?? '', /Prøvebruger C/)
+  c.t.medlemmer.push({ husstand_id: hus, athlete_id: 'synthetic-shopping-tredje', navn: 'Prøvebruger C', status: 'accepteret', kcal_maal: 2300, protein_maal: 130, allergier: [], ikke_lide: [] })
+  await act(async () => { await new Promise(res => setTimeout(res, 60)); await tick() })
+  await r.vent()
+  assert.match(med(r.host, 'ul', 'Medlemmer')?.textContent ?? '', /Prøvebruger C/)
+  assert.match(med(r.host, 'div', 'Valgt ret')?.textContent ?? '', /Prøvebruger C/)
+})

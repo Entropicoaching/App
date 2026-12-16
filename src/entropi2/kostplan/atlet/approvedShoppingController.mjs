@@ -50,10 +50,12 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
+      // 4329: en rettet dag (Ret denne dag, Aktivér) er en ny plan med samme startdag. Med kun 7 rækker gav dubletten
+      // 6 forskellige dage, ugen blev ikke genkendt, og den rettede dag faldt af listen. weekEnd fjerner selv dubletter.
       let gone = [], known = false, failed = false, sentEnd = null
       try {
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
-          .order('valid_from', { ascending: false }).limit(7)
+          .order('valid_from', { ascending: false }).limit(31)
         if (!alive() || token !== attempt) return false
         failed = Boolean(response?.error) || !Array.isArray(response?.data)
         if (!failed && response.data.length > 0) {
