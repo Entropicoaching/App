@@ -82,7 +82,7 @@ test('4231: før loggen har vist sættet, står et gemt kryds stadig som lavet',
   })
 })
 
-test('4231: Ikke lavet lige efter et kryds giver én skrivning pr. sæt, og sprunget vises', async () => {
+test('4231: Ikke lavet lige efter et kryds lader krydset stå og skriver kun de øvrige sæt', async () => {
   await monter(async ({ host, vis, koer }) => {
     const gemt = [], sprunget = []
     const props = { exerciseLogs: [], gem: s => { gemt.push(s.setNumber); return true }, skipSet: (_id, n) => { sprunget.push(n); return true } }
@@ -92,9 +92,20 @@ test('4231: Ikke lavet lige efter et kryds giver én skrivning pr. sæt, og spru
     await tryk(host, 'data-enkel-ikke-lavet')
     await koer()
     await koer()
-    assert.deepEqual(gemt, [], 'krydset er afløst af Ikke lavet og skrives ikke')
-    assert.deepEqual(sprunget, [1, 2, 3, 4], 'hvert sæt skrives én gang')
-    assert.equal(tilstand(host, 1), 'sprunget', 'den sidste handling vises')
+    assert.deepEqual(gemt, [1], 'krydset tæller som lavet og skrives én gang')
+    assert.deepEqual(sprunget, [2, 3, 4], 'kun sæt uden kryds og uden log springes over')
+    assert.equal(tilstand(host, 1), 'lavet')
     assert.equal(tilstand(host, 4), 'sprunget')
+  })
+})
+
+test('4263: et afkrydset sæt står som lavet med det samme, og Ikke lavet forsvinder, når alle sæt har kryds', async () => {
+  await monter(async ({ host, vis }) => {
+    const props = { exerciseLogs: [], gem: () => true, skipSet: () => true }
+    await vis(props)
+    assert.ok(elements(host).some(el => el.getAttribute('data-enkel-ikke-lavet') !== null), 'uden kryds tilbydes Ikke lavet')
+    for (const n of [1, 2, 3, 4]) await tryk(host, 'data-enkel-saet', n)
+    for (const n of [1, 2, 3, 4]) assert.equal(tilstand(host, n), 'venter')
+    assert.ok(!elements(host).some(el => el.getAttribute('data-enkel-ikke-lavet') !== null), 'alle sæt har kryds, ingen Ikke lavet')
   })
 })

@@ -142,10 +142,12 @@ export default function EnkelUge(props) {
     const skrivTekster = [skrivSelv > 0 && `${skrivSelv} sæt har ikke et fast antal gentagelser. Tag så mange du kan, og skriv tallet under Ret`,
       udenAntal > 0 && `${udenAntal} ${udenAntal === 1 ? 'øvelse mangler' : 'øvelser mangler'} antal sæt. Dem skriver du selv. Tryk Ret.`].filter(Boolean)
     const kanSpring = kanGemme && typeof props.skipSet === 'function'
-    const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe)
-    // Ordre 4231: ventende kryds afløses af "Ikke lavet", så hvert sæt skrives én gang, og den sidste handling vinder.
+    // Ordre 4263: et sæt med kryds (venter, gemmer eller gemt) tæller som lavet, også før loggen er hentet igen;
+    // "Ikke lavet" gælder kun sæt uden kryds og uden log.
+    const harKryds = x => { const st = saetCtl.current.status(`${session.id}|${x.exerciseId}|${x.setNumber}`); return st === 'venter' || st === 'gemmer' || st === 'gemt' }
+    const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe).filter(x => !harKryds(x))
     const ikkeKnap = kanSpring && ikkeSaet().length > 0 && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ikke-lavet': '',
-      onClick: () => { const saet = ikkeSaet(); for (const x of saet) saetCtl.current.fortryd(`${session.id}|${x.exerciseId}|${x.setNumber}`)
+      onClick: () => { const saet = ikkeSaet()
         if (ctl.current.tryk(session.id, saet)) ikkeRef.current.add(session.id) } }, 'Ikke lavet')
     const alleSprunget = status === 'gemt' && ikkeRef.current.has(session.id)
     const top = fremhaevning(session.exercises)
@@ -161,8 +163,8 @@ export default function EnkelUge(props) {
           const n = i + 1, noegle = `${session.id}|${ex.id}|${n}`
           const raekke = (Array.isArray(logs) ? logs : []).find(l => l && l.exercise_id === ex.id && l.set_number === n)
           const st = saetCtl.current.status(noegle)
-          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : alleSprunget ? 'sprunget' : passetLavet || st === 'gemt' || st === 'gemmer' ? 'lavet'
-            : st === 'venter' ? 'venter' : st === 'fejl' ? 'fejl' : 'tom'
+          const tilstand = raekke ? (raekke.skipped === true ? 'sprunget' : 'lavet') : st === 'venter' ? 'venter' : st === 'gemt' || st === 'gemmer' ? 'lavet' : alleSprunget ? 'sprunget' : passetLavet ? 'lavet'
+            : st === 'fejl' ? 'fejl' : 'tom'
           const tegn = tilstand === 'lavet' || tilstand === 'venter' ? '✓' : tilstand === 'sprunget' ? '–' : tilstand === 'fejl' ? '!' : String(n)
           const aktiv = kanKrydse && (tilstand === 'tom' || tilstand === 'venter' || tilstand === 'fejl')
           return h('button', { key: n, type: 'button', 'data-enkel-saet': n, 'data-tilstand': tilstand, disabled: !aktiv,
