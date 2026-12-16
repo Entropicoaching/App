@@ -30,10 +30,11 @@ const TILBEHOER_HOLD = Object.freeze({ protein: ['Proteinpulver whey', 'Hytteost
 const HOLD_GRAENSER = Object.freeze({ 'Proteinpulver whey': { minGrams: 20, maxGrams: 40 }, 'Æggehvide': { minGrams: 100, maxGrams: 200 },
   'Honning': { minGrams: 10, maxGrams: 30 }, 'Riskager naturel': { minGrams: 15, maxGrams: 45 }, 'Peanutbutter': { minGrams: 15, maxGrams: 30 } })
 // Proteinpulver og honning hører til grød, skyr og shake; skinke er pålæg til morgenbrødet, riskager og knækbrød ikke til aftensmad; olie er
-// til madlavning i frokost og aftensmad.
-const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^(?:morgen|mellem)/i, 'Havregryn': /^(?:morgen|mellem)/i, 'Æggehvide': /^(?:frokost|aften)/i,
+// til madlavning i frokost og aftensmad. 4311: honning kun i mellemmåltidet (morgenmaden har skinke eller whey), nødder
+// kun i hovedmåltiderne, så mellemmåltidets plads går til skyr, brød og honning (kulhydrat), ikke til 50 g mandler.
+const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^mellem/i, 'Havregryn': /^(?:morgen|mellem)/i, 'Æggehvide': /^(?:frokost|aften)/i,
   'Skinke mager': /^morgen/i, 'Riskager naturel': /^(?:morgen|frokost|mellem)/i, 'Knækbrød': /^(?:morgen|frokost|mellem)/i,
-  'Olivenolie': /^(?:frokost|aften)/i })
+  'Olivenolie': /^(?:frokost|aften)/i, 'Mandler': /^(?:morgen|frokost|aften)/i, 'Valnødder': /^(?:morgen|frokost|aften)/i, 'Græskarkerner': /^(?:morgen|frokost|aften)/i, 'Peanutbutter': /^(?:morgen|frokost|aften)/i })
 // Højst én slags brød pr. måltid på den tætte vej (ikke rugbrød, knækbrød og riskager i samme morgenmad).
 const BROED = /^(?:Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager naturel)$/
 // Nødder og kerner højst 75 g tilsammen i ét måltid (KONTROL 4298: 50 g mandler og 20 g valnødder er grænsen for en portion).
@@ -47,7 +48,16 @@ const AEG = /^(?:Æg helt|Æggehvide)$/
 const HONNING_TIL = /^(?:Havregryn|Skyr|Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager)/
 export const BAELG = /linser|kikærter|kidney|^(?:Bønner|Hvide bønner|Sorte bønner|Edamame)/i
 export const BAELG_MAX_GRAM = 250
+// 4311 (KONTROL 4308: 3.800 kcal, 4 måltider gav morgenmad med skyr, havregryn, honning og skinke 120 g): pålæg (kød
+// og fisk) aldrig i et sødt måltid, dvs. med honning, syltetøj eller anden sød topping, eller skyr, kvark og yoghurt
+// med müsli eller frugt (havregryn er ikke sødt). Proteinet kommer så fra skyr, kvark, hytteost, æg eller whey.
+const PAALAEG = /^(?:Skinke|Bacon|Leverpostej|Medisterpølse|Pølse|Kalkun|Kylling|Hakket|Bøf|Okse|Svin|Nakkefilet|Lammekød|Kebabkød|Laks|Tun |Torsk|Tilapia|Rødspætte|Hellefisk|Makrel|Sild|Sardiner|Rejer|Blæksprutte)/
+const SOED = /^(?:Honning|Syltetøj|Ahornsirup|Sukker|Nøddecreme|Skyr vanilje|Müsli med sukker)/
+const SKAAL = /^(?:Skyr|Kvark|Græsk yoghurt|Yoghurt|A38)/
+const TOPPING = /^(?:Müsli|Cornflakes|Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Kiwi|Fersken|Blommer)/
+const soedtMaaltid = navne => navne.some(n => SOED.test(n)) || navne.some(n => SKAAL.test(n)) && navne.some(n => TOPPING.test(n))
 export function underligBlanding(name, navne) {
+  if (PAALAEG.test(name) ? soedtMaaltid(navne) : navne.some(n => PAALAEG.test(n)) && soedtMaaltid([...navne, name])) return true
   if (AEG.test(name) && navne.some(n => n !== name && AEG.test(n))) return true
   if (name === 'Honning') return navne.includes('Proteinpulver whey') || !navne.some(n => HONNING_TIL.test(n))
   return name === 'Proteinpulver whey' && navne.includes('Honning')
