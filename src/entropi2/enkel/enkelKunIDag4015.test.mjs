@@ -21,7 +21,9 @@ test('kunIDag: ét pas, Pas lavet, Ikke lavet, Film et sæt og linket Se hele ug
   const html = render(IDAG, { kunIDag: true, onSeUgen: () => {} })
   assert.equal(antalPas(html), 1)
   assert.match(html, /data-enkel-pas="s-ons"/)
-  assert.match(html, /<h2[^>]*>I dag<\/h2>/)
+  // Ordre 4299: dagen står kun i topbjælken; ingen overskrift eller mærke "I dag" og ingen ugedag i passets titel.
+  assert.doesNotMatch(html, /I dag|<h2/)
+  assert.match(html, /<h3[^>]*>Onsdag pas<\/h3>/)
   assert.match(html, /data-enkel-pas-lavet/)
   assert.match(html, /data-enkel-ikke-lavet/)
   assert.match(html, /data-film-set="s-ons"/)

@@ -254,8 +254,10 @@ export default function EnkelUge(props) {
     }
     const skrivLinje = skrivTekster.length > 0 && h('p', { 'data-enkel-skriv-selv': '', style: { ...s.text, margin: '8px 0 0' } }, skrivTekster.join('. '))
     return h('article', { key: session.id, 'data-enkel-pas': session.id, style: s.card },
-      h('h3', { style: { ...s.heading, fontSize: 19 } }, pasTitel(session, i)),
-      dag === 'idag' && h('p', { 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
+      // Ordre 4299 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): på Hjem (kunIDag) står dagen kun i topbjælken;
+      // dagens pas har ingen ugedag i titlen og intet mærke "I dag". Program viser hele ugen og beholder begge.
+      h('h3', { style: { ...s.heading, fontSize: 19 } }, kunIDag && dag === 'idag' ? pasTitel({ ...session, weekday: null }, i) : pasTitel(session, i)),
+      !kunIDag && dag === 'idag' && h('p',{ 'data-enkel-idag': '', style: { ...s.eyebrow, margin: '0 0 8px', color: '#c8923a' } }, 'I dag'),
       opvarmningBlok(session),
       h('ul', { 'data-enkel-pas-liste': '', style: { listStyle: 'none', padding: 0, margin: 0 } }, ...session.exercises.map(ex => {
         const rpeNoegle = `${session.id}|${ex.id}`
@@ -303,7 +305,7 @@ export default function EnkelUge(props) {
   }
   return h('section', { 'data-enkel-visning': '', 'aria-label': 'Ugens program', style: s.page },
     h('p', { style: s.eyebrow }, 'Enkel visning'),
-    h('h2', { style: s.heading }, kunIDag ? 'I dag' : 'Ugens program'),
+    !kunIDag && h('h2', { style: s.heading }, 'Ugens program'),
     naesteDag && h('p', { 'data-enkel-naeste': '', style: { ...s.eyebrow, margin: '0 0 8px' } }, `Næste pas: ${naesteDag}`),
     // Ordre 3352: blokkens navn som lille linje under overskriften (som i fuld Program); ikke ved tomt budskab.
     !props.tomBudskab && tekstEllerNul(week?.block_name) && h('p', { 'data-enkel-blok': '', style: { ...s.eyebrow, margin: '0 0 8px' } }, tekstEllerNul(week.block_name)),
