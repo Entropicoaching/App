@@ -4,7 +4,7 @@ import { suggestionReason } from '../generator/reasons.mjs'
 import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { micronutrientsView } from './micronutrients.mjs'
 import { PlanAdvice } from '../atlet/KostplanAtlet.mjs'
-import { usaedvanligPortion } from '../portioner.mjs'
+import { usaedvanligPortion, vareLofter, loftTekst } from '../portioner.mjs'
 
 const format = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 const macroText = value => value
@@ -133,7 +133,7 @@ export function coachPlanView(h, snapshot, actions) {
       : h('p', { role: 'status' }, s.gramGenerator
         ? 'Mål eller portionsgrænser er ændret. Generér et nyt forslag før gemning.'
         : 'Målene er ændret. Generér en ny dagsplan før gemning.'),
-    ...s.meals.map((meal, mi) => h('fieldset', { key: meal.id, disabled: locked,
+    ...s.meals.map((meal, mi, _, lofter = vareLofter(meal.name, meal.items.map(item => item.food.name))) => h('fieldset', { key: meal.id, disabled: locked,
       style: { minWidth: 0, margin: '1rem 0', padding: '0.75rem' } },
     h('legend', null, meal.name),
     s.proteinDistribution && h('small', {
@@ -149,8 +149,11 @@ export function coachPlanView(h, snapshot, actions) {
       field(`grams-${mi}-${ii}`, `Gram af ${item.food.name} i ${meal.name}`, item.grams,
         value => actions.editGrams(mi, ii, value)),
       // 4223: rolig advarsel ved gram uden for det normale spænd; coachen må stadig gemme.
-      usaedvanligPortion(item.food.name, item.grams) && h('span', { 'data-usaedvanlig': true, style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
-        usaedvanligPortion(item.food.name, item.grams)),
+      // 4261: over vareloftet kan gram ikke komme (controller.editGrams); på loftet siger linjen hvorfor.
+      loftTekst(item.food.name, item.grams, lofter[ii]) ? h('span', { 'data-vare-loft': lofter[ii], style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
+        loftTekst(item.food.name, item.grams, lofter[ii]))
+        : usaedvanligPortion(item.food.name, item.grams) && h('span', { 'data-usaedvanlig': true, style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
+          usaedvanligPortion(item.food.name, item.grams)),
       s.gramGenerator && suggestionReason(item.food.id, item.food.nutrition?.prioritetBegrundelse)
         && h('small', { style: { gridColumn: '1 / -1' } },
           suggestionReason(item.food.id, item.food.nutrition.prioritetBegrundelse)))),
@@ -160,7 +163,10 @@ export function coachPlanView(h, snapshot, actions) {
       ...meal.items.map((item, ii) => h('div', { key: ii, style: grid },
         ...[['minGrams', 'Mindst'], ['maxGrams', 'Højst']].map(([key, title]) =>
           field(`${key}-${mi}-${ii}`, `${title} gram af ${item.food.name} i ${meal.name}`, item[key] ?? '',
-            value => actions.editBounds(mi, ii, key, value)))))),
+            value => actions.editBounds(mi, ii, key, value))),
+        // 4261: min/max kan ikke stå over vareloftet (controller.editBounds); linjen siger hvorfor.
+        loftTekst(item.food.name, item.maxGrams, lofter[ii]) && h('span', { 'data-vare-loft': lofter[ii], style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
+          loftTekst(item.food.name, item.maxGrams, lofter[ii]))))),
     h('p', null, macroText(totals([meal]))))),
     micronutrientsView(h, s.meals),
     s.proteinDistribution && h('details', null,

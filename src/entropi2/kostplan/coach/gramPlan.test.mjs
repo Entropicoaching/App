@@ -7,6 +7,7 @@ import { memoryStorage } from './portal.fixture.mjs'
 import { FOODS } from '../foedevarer/index.mjs'
 import { calculateNutrition } from '../beregning.mjs'
 import { generateGramPlan } from '../generator/index.mjs'
+import { vareLofter } from '../portioner.mjs'
 import { strengthDays, selection } from '../generator/days.fixture.mjs'
 import { MEAL_DRAFT_SCHEMA } from './mealDraft.mjs'
 
@@ -31,10 +32,11 @@ test('generator eligibility uses existing age, weight, goal and date; missing ev
 test('actual calculation and generator populate only selected foods with bounded grams and live deviations', async () => {
   const { controller: c, storage } = setup(), chosen = choices(), before = structuredClone(chosen)
   const expectedTargets = calculateNutrition({ date, adult: true, weightKg: 80, goal: 'maintain' }).targets
-  // 4223: generatoren får coachens grænser inden for varens normale portionsspænd.
+  // 4223: generatoren får coachens grænser inden for varens normale portionsspænd. 4261: og under vareloftet i måltidet.
   const navn = id => FOODS.find(food => food.id === id).name
   const expected = generateGramPlan({ targets: expectedTargets, mealCount: chosen.length, meals: chosen.map(meal => ({ ...meal,
-    items: meal.items.map(item => ({ ...item, ...iSpaend(navn(item.foodId), item.minGrams, item.maxGrams) })) })) })
+    items: meal.items.map((item, i) => ({ ...item, ...iSpaend(navn(item.foodId), item.minGrams, item.maxGrams,
+      vareLofter(meal.name, meal.items.map(x => navn(x.foodId)))[i]) })) })) })
   assert.equal(c.snapshot().calculated, true); assert.equal(c.snapshot().form.maintenanceKcal, '')
   assert.equal(c.generate(chosen), true)
   const s = c.snapshot()
@@ -52,16 +54,19 @@ test('actual calculation and generator populate only selected foods with bounded
   }
   assert.deepEqual(chosen, before); assert.equal(storage.data.size, 0)
   const foodBefore = s.meals[0].items[0].food
-  c.editGrams(0, 0, '123,5')
+  // 4261: gram over vareloftet bliver loftet; under loftet gemmes tallet, som coachen skrev det.
+  c.editGrams(0, 0, '400')
+  assert.equal(c.snapshot().meals[0].items[0].grams, String(vareLofter(s.meals[0].name, s.meals[0].items.map(i => i.food.name))[0]))
+  c.editGrams(0, 0, '87,5')
   assert.equal(c.snapshot().generation, null)
   close(c.snapshot().gramFeedback.deviation.protein, c.snapshot().totals.protein - expectedTargets.protein)
   assert.equal(await c.save(), true)
   assert.deepEqual([...storage.data.keys()], [draftKey(scope.coachId, athlete.id, date)])
   const stored = JSON.parse([...storage.data.values()][0])
-  assert.equal(stored.plan.status, 'draft'); assert.equal(stored.plan.meals[0].items[0].grams, 123.5)
+  assert.equal(stored.plan.status, 'draft'); assert.equal(stored.plan.meals[0].items[0].grams, 87.5)
   assert.deepEqual(stored.plan.meals[0].items[0].food.nutrition, foodBefore.nutrition)
   const restored = setup(storage)
-  assert.equal(restored.restored, true); assert.equal(restored.controller.snapshot().meals[0].items[0].grams, 123.5)
+  assert.equal(restored.restored, true); assert.equal(restored.controller.snapshot().meals[0].items[0].grams, 87.5)
   assert.deepEqual(restored.controller.snapshot().planTargets, expectedTargets)
   assert.equal(restored.controller.generate(), true) // saved portions retain explicit bounds
   assert.equal(restored.controller.snapshot().meals[0].items[0].grams % 5, 0)
