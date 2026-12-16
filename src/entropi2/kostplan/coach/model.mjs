@@ -88,7 +88,17 @@ export function nutritionProposal(form, calculation) {
   } catch { return null }
 }
 export function targets(form, calculation) {
-  if (calculation !== undefined) return nutritionProposal(form, calculation)?.targets ?? null
+  if (calculation !== undefined) {
+    const base = nutritionProposal(form, calculation)?.targets ?? null
+    // 4267: coachens proteinprocent (af energien) går forud for beregningens gram; kulhydrat udfylder resten.
+    const raw = form.proteinPct
+    if (!base || raw === undefined || raw === '' || raw === null) return base
+    const pct = number(raw)
+    if (pct === null || pct < 10 || pct > 60) return null
+    const protein = Math.round(base.kcal * pct / 100 / 4 * 10) / 10
+    const carb = (base.kcal - protein * 4 - base.fat * 9) / 4
+    return carb >= 0 ? { ...base, protein, carb } : null
+  }
   const maintenance = positive(form.maintenanceKcal), protein = positive(form.protein), fat = number(form.fat)
   if (!Object.hasOwn(GOALS, form.goal) || !INTENSITIES.includes(form.intensity)) return null
   if (maintenance === null || protein === null || fat === null) return null

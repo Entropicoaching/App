@@ -35,7 +35,7 @@ export function createCoachPlan(options = {}) {
   const history = historyReceipt(options.history, athleteId)
   const saveDraft = options.saveDraft, activatePlan = options.activatePlan
   let form = { goal: Object.hasOwn(GOALS, options.goal) ? options.goal : 'maintain', intensity: 10,
-    maintenanceKcal: number(basis.maintenanceKcal) ?? '', protein: number(basis.protein) ?? '', fat: number(basis.fat) ?? '' }
+    maintenanceKcal: number(basis.maintenanceKcal) ?? '', protein: number(basis.protein) ?? '', fat: number(basis.fat) ?? '', proteinPct: '' }
   const athleteName = typeof options.athlete.name === 'string' && options.athlete.name.trim()
     && options.athlete.name.length <= 160 ? options.athlete.name.trim() : 'Valgt atlet'
   const localDraftOnly = options.localDraftOnly === true
@@ -149,8 +149,8 @@ export function createCoachPlan(options = {}) {
       return edit({ meals, planTargets: suggestion, manualImport: true })
     },
     set(field, value) {
-      if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat'].includes(field)) return false
-      if (state.calculated && ['protein', 'fat'].includes(field)) return false
+      if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat', 'proteinPct'].includes(field)) return false
+      if (state.calculated && ['protein', 'fat'].includes(field) || !state.calculated && field === 'proteinPct') return false
       if (field === 'goal' && !Object.hasOwn(GOALS, value) || field === 'intensity' && !INTENSITIES.includes(value)) return false
       if (!['goal', 'intensity'].includes(field) && typeof value !== 'string' && typeof value !== 'number') return false
       // New target inputs require regeneration, so the saved foods cannot acquire new targets silently.
@@ -160,7 +160,7 @@ export function createCoachPlan(options = {}) {
       if (state.busy) return false
       const suggestion = targets(state.form, calculation)
       if (!suggestion) { publish({ error: state.calculated
-        ? 'Beregningsgrundlaget mangler eller er ugyldigt. Kontrollér atlet, dato, voksenstatus, kropsvægt og vedligeholdelsesenergi.'
+        ? 'Beregningsgrundlaget mangler eller er ugyldigt. Kontrollér atlet, dato, voksenstatus, kropsvægt og vedligeholdelsesenergi. Proteinprocenten skal være 10 til 60 og kunne rummes sammen med fedtgulvet.'
         : 'Angiv gyldig vedligeholdelsesenergi, protein og fedt. Makroerne skal kunne rummes i energimålet.' }); return false }
       if (gramGenerator) {
         try {
