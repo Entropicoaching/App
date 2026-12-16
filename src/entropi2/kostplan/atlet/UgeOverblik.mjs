@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
-import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
+import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds } from './MaaltidHandling.mjs'
@@ -34,7 +34,8 @@ const rulFrem = () => rulTilUgen()
 // 4205: dage (kun atletens Kost) viser ugen som 7 dagknapper og måltidskort; tabellen pr. måltidstype foldes væk.
 // Uden dage (coachens portal) er visningen uændret.
 // 4238: styring ({ snapshot, controller } fra dagsmodellen) giver dagens måltider Spist, Ret gram og kontrol i Ugens måltid.
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null, styring = null }) {
+// 4241: iDagOverUgen (Kost i dag står over Ugen med dagens spist af mål) skjuler Ugens egen Spist-række for i dag, så tallet står ét sted.
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null, styring = null, iDagOverUgen = false }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const [dagValg, setDagValg] = useState(null)
@@ -42,6 +43,8 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const sektion = useRef(null)
   const harRaekker = !!(raekker && raekker.length)
   useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
+  // 4241: Kost i dags næste måltid åbner dagens måltid her (kun atletens dagvisning).
+  useEffect(() => dage ? lytAabnIUgen(id => { setDagValg(null); setAaben({ date: today, id }) }) : undefined, [dage, today])
   if (!raekker || !raekker.length) return null
   // 4176: faner og kolonner kun for måltider, planen har.
   const planTyper = typerI(raekker)
@@ -89,7 +92,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
   return ramme(
-    h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
+    !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
     meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
@@ -107,7 +110,7 @@ function ugensMikro(raekker, koen) {
 // 4238: læsenøglen for Ugen: ny plan eller planversion giver ny nøgle; uden plan (mellem to hentninger) beholdes den forrige.
 export const ugeVersion = (forrige, s) => s?.planId && s?.planRevision ? `${s.planId}|${s.planRevision}` : forrige
 
-export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null, styring = null }) {
+export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null, styring = null, iDagOverUgen = false }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
   // 4238: Ugen læser igen, når dagsmodellen får en ny plan eller planversion (godkendt eller gensendt, mens Kost er åben).
@@ -123,5 +126,5 @@ export default function UgeOverblik({ athleteId, date, client, koen, dage = fals
   }, [athleteId, date, client, laes])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring, iDagOverUgen })
 }

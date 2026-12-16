@@ -1,6 +1,6 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
-import { rulTilUgen } from './seUgenSignal.mjs'
+import { rulTilUgen, aabnIUgen } from './seUgenSignal.mjs'
 import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, readRejectedMeals, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
@@ -66,6 +66,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
   const sidsteLog = useRef(none)
+  // 4241: med Ugen under kortet står loggen (vægt, planmåltider, nyt måltid, vand) bag ét tryk; den er monteret, men skjult.
+  const [logAaben, setLogAaben] = useState(false)
   const nu = t?.athleteId === athleteId && t?.date === date ? t : none
   if (nu.loaded) sidsteLog.current = nu
   const sidste = sidsteLog.current.athleteId === athleteId && sidsteLog.current.date === date ? sidsteLog.current : none
@@ -391,25 +393,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   if (henter) return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-henter': '', style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
     h('p', { role: 'status', 'aria-busy': true, style: { margin: 0, minHeight: 120 } }, 'Henter dagens kost…'))
-  return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
-    // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
-    h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
-    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } },
-      // 4176: tal og enhed brydes aldrig; kun mellem bidderne.
-      ...statusBidder(statusLinje(log, pending, koe)).map((del, i) => i % 2 ? del : h('span', { key: i, 'data-tal-bid': '', style: { whiteSpace: 'nowrap' } }, del))),
-    // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
-    ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
-    manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
-    maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
-    // 4152 (Marc 13. dec.): Ugen (4101) ligger under hele kortet; ét tryk her ruller den frem i stedet for en lang rulning.
-    seUgen && !ingenPlan && h('button', { type: 'button', 'data-kost-se-ugen': '', style: { ...control, minHeight: 40, marginTop: 6, padding: '4px 12px' }, onClick: () => rulTilUgen() }, 'Ugens måltider'),
-    vaegtBlok,
-    // 1916: en sendt uge, der starter senere, står som én linje; "Se planen" åbner den i laget.
-    nyPlan && h('div', { 'data-kost-ny-plan': nyPlan.date, style: { ...row, alignItems: 'center' } },
-      h('span', null, `Ny kostplan fra ${ugedagDato(nyPlan.date)}`),
-      h('button', { type: 'button', style: { ...control, minHeight: 44 }, onClick: nyPlan.onOpen }, 'Se planen')),
-    // Fast højde: beskeden skifter uden at flytte knapperne.
-    h('div', { style: { minHeight: 24, marginTop: 4 } },
+  // 4241 (Marc 15. dec.: "forvent ikke altid brugeren sætter sig og læser alt i kronologisk rækkefølge"): med Ugen under kortet
+  // er kortet kompakt: dagens tal, næste måltid med ét tryk ind i Ugens måltid og én knap til loggen. Planens måltider står kun i Ugen.
+  const kompakt = seUgen && !ingenPlan
+  // Fast højde: beskeden skifter uden at flytte knapperne.
+  // 4241: i det kompakte kort står beskederne (kø, fortryd) over log-knappen og fylder kun, når der er en besked.
+  const beskeder = h('div', { style: { minHeight: kompakt && !note && !(koeAntal > 0) ? 0 : 24, marginTop: 4 } },
       note && h('p', { role: note.error ? 'alert' : 'status', 'aria-live': 'polite', style: { margin: 0, fontWeight: note.error ? 600 : 400 } }, note.text),
       note?.retry && h('button', { type: 'button', style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: note.koe && sender, onClick: note.retry }, note.retryText || 'Prøv igen'),
       // 3202: måltider, der ligger på telefonen (også efter genåbning), står her, til de er sendt.
@@ -444,12 +433,45 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const navn = log.undo.meal
           const ok = await tracker.undoLog(note.intent, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(ok === true ? { text: `${navn} er fortrudt.` } : { error: true, text: `${navn} blev ikke fortrudt. Det er stadig gemt.` })
-        } }, 'Fortryd')),
+        } }, 'Fortryd'))
+  const naeste = open[0]
+  const naesteBlok = naeste ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn næste måltid: ${naeste.name}`,
+    style: { ...control, width: '100%', marginTop: 8, textAlign: 'left', display: 'grid', gap: 2 },
+    onClick: () => { if (!aabnIUgen(naeste.id)) setLogAaben(true) } },
+  h('span', { style: { fontWeight: 600 } }, `Næste måltid: ${naeste.name} ›`),
+  (kcalProteinLinje(naeste) || planVarerLinje(naeste)) && h('small', { style: { opacity: 0.8, fontSize: 13 } }, kcalProteinLinje(naeste) || planVarerLinje(naeste)))
+    : planMeals.length > 0 && blocked.length === 0 && h('p', { 'data-kost-alt-spist': '', style: { margin: '8px 0 0' } }, 'Alle dagens måltider fra planen er spist.')
+  return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
+    // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
+    h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
+    h('p', { 'data-kost-i-dag-tal': '', style: { margin: 0, fontSize: '1.05em', textWrap: 'balance' } },
+      // 4176: tal og enhed brydes aldrig; kun mellem bidderne.
+      ...statusBidder(statusLinje(log, pending, koe)).map((del, i) => i % 2 ? del : h('span', { key: i, 'data-tal-bid': '', style: { whiteSpace: 'nowrap' } }, del))),
+    // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
+    ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
+    !kompakt && manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
+    maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
+    // 4152 (Marc 13. dec.): Ugen (4101) ligger under hele kortet; ét tryk her ruller den frem i stedet for en lang rulning.
+    // 4241: med det kompakte kort står Ugen lige under; knappen ville pege på noget, der allerede ses.
+    !kompakt && seUgen && !ingenPlan && h('button', { type: 'button', 'data-kost-se-ugen': '', style: { ...control, minHeight: 40, marginTop: 6, padding: '4px 12px' }, onClick: () => rulTilUgen() }, 'Ugens måltider'),
+    kompakt && naesteBlok,
+    kompakt && blocked.length > 0 && h('p', { 'data-kost-kontroller': '', style: { margin: '8px 0 0', fontWeight: 600 } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres: åbn måltidet i Ugen.`),
+    kompakt && beskeder,
+    kompakt && h('button', { type: 'button', 'data-kost-log-knap': '', 'aria-expanded': logAaben, 'aria-controls': `kost-i-dag-log-${athleteId}`,
+      style: { ...control, width: '100%', marginTop: 8 }, onClick: () => setLogAaben(!logAaben) }, logAaben ? LOG_LUK : LOG_AABN),
+    h(kompakt ? 'div' : React.Fragment, kompakt ? { id: `kost-i-dag-log-${athleteId}`, hidden: !logAaben, 'data-kost-log': logAaben ? 'aaben' : 'lukket' } : null,
+    vaegtBlok,
+    // 1916: en sendt uge, der starter senere, står som én linje; "Se planen" åbner den i laget.
+    nyPlan && h('div', { 'data-kost-ny-plan': nyPlan.date, style: { ...row, alignItems: 'center' } },
+      h('span', null, `Ny kostplan fra ${ugedagDato(nyPlan.date)}`),
+      h('button', { type: 'button', style: { ...control, minHeight: 44 }, onClick: nyPlan.onOpen }, 'Se planen')),
+    !kompakt && beskeder,
 
-    (open.length > 0 || eaten.length > 0 || loggedeAlt.length > 0) && h('p', { style: label }, 'Fra din kostplan'),
-    open.length > 1 && h('small', { style: { display: 'block', opacity: 0.75, fontSize: 12, margin: '0 0 6px' } }, 'Tryk på ét måltid, eller på Alt som planlagt for alle på én gang.'),
+    (kompakt ? open.length > 1 || eaten.length > 0 || loggedeAlt.length > 0 : open.length > 0 || eaten.length > 0 || loggedeAlt.length > 0) && h('p', { style: label }, 'Fra din kostplan'),
+    !kompakt && open.length > 1 && h('small', { style: { display: 'block', opacity: 0.75, fontSize: 12, margin: '0 0 6px' } }, 'Tryk på ét måltid, eller på Alt som planlagt for alle på én gang.'),
     open.length > 0 && h('div', { style: row },
-      ...open.map(meal => h('span', { key: meal.id, style: { display: 'inline-flex', flexDirection: 'column', gap: 2, maxWidth: '100%' } },
+      // 4241: i det kompakte kort står hvert måltid kun i Ugen (Ugens måltid har Spist); her står kun Alt som planlagt synligt.
+      ...open.map(meal => h('span', { key: meal.id, hidden: kompakt, style: { display: kompakt ? 'none' : 'inline-flex', flexDirection: 'column', gap: 2, maxWidth: '100%' } },
       h('button', { type: 'button', style: open.length > 1 ? control : primary,
         disabled: busy(meal.name) || meal.canSave === false,
         'aria-label': `${meal.name}: spist som planlagt`,
@@ -520,7 +542,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
         planNy ? `Gem · ${fmt(planNy.values.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
-    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres: åbn måltidet i Ugen.`),
+    !kompakt && blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres: åbn måltidet i Ugen.`),
 
     // 2137: fast base plus fri kcal-pulje. Kun når coachen har sat et niveau over 0 %; ellers vises intet nyt.
     fri && h('div', { 'data-kost-fri': fri.pulje, role: 'group', 'aria-label': 'Fri pulje i dag' },
@@ -636,9 +658,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ...units.map((unit, i) => h('option', { key: unit.label, value: String(i) }, unit.label))) : h('span', null, 'g'),
       h('button', { type: 'button', style: primary, disabled: !portion, 'aria-label': `Log ${valgt.name}`, onClick: logFood },
         portion ? `Log · ${fmt(portion.kcal)} kcal` : 'Log'),
-      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd')))
+      h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd'))))
 }
 
+// 4241: knappen i det kompakte kort åbner loggen for i dag (vægt, planmåltider, nyt måltid og vand).
+export const LOG_AABN = 'Log mad eller vægt i dag'
+export const LOG_LUK = 'Luk log for i dag'
 // 4233: laget rummer nu kun det, der ikke står i Kost i dag eller Ugen (kostlog, vægt, kostvane, vand); navnet siger det.
 export const LAG_NAVN = 'Kostlog, vægt og vand'
 export const LAG_SKJUL = 'Skjul kostlog'
