@@ -319,11 +319,9 @@ export default function EnkelUge(props) {
       'data-ny-besked': '', onClick: props.onBesked }, props.beskedTekst),
     // Ordre 3331: coachens seneste besked og videosvar som tekst, også når de er læst; ét tryk åbner samtalen.
     ...[['besked', senesteBesked.besked, 'Seneste besked fra din coach'], ['video', senesteBesked.video, 'Svar på din video']]
-      .filter(([, tekst]) => tekst && typeof props.onBesked === 'function').map(([art, tekst, titel]) => art === ulaestKort
-        ? h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
-          'data-enkel-seneste': art, 'data-ny-besked': '', onClick: props.onBesked }, h('strong', null, props.beskedTekst), h('br'), tekst)
-        : h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
-          'data-enkel-seneste': art, onClick: props.onBesked }, h('strong', null, titel), h('br'), tekst)),
+      .filter(([, tekst]) => tekst && typeof props.onBesked === 'function').map(([art, tekst, titel]) => { const ny = art === ulaestKort
+        return h('button', { key: art, type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', ...ny && { borderColor: '#c8923a' } },
+          'data-enkel-seneste': art, ...ny && { 'data-ny-besked': '' }, onClick: props.onBesked }, h('strong', null, ny ? props.beskedTekst : titel), h('br'), tekst) }),
     // Ordre 3266: samme linje som Hjem om stævne, blok slut og næste uge; højst én ad gangen.
     props.kommer && (props.kommer.aabn ? h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left' },
       'data-enkel-kommer': props.kommer.art, onClick: props.kommer.aabn }, props.kommer.tekst)

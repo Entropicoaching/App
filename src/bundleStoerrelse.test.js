@@ -143,7 +143,8 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4240p: samlegren ac (ab, 4234, 4231, 4232, 4239) maaltes samlet 1163656; samletGzipJs 1105800 -> 1108300 (maalt/1,05 rundet op til naermeste 100, graense 1163715), dashboardGzip uaendret.
 // ORDRE 4269: Pas lavet fast nederst og Alle saet pr. oevelse i enkel visning (EnkelUge); maalt samlet 1163965 (+145 over graensen 1163820); samletGzipJs 1108400 -> 1108600 (maalt/1,05 rundet op til naermeste 100, graense 1164030), dashboardGzip uaendret.
 // ORDRE 4286: ugenote foldet til en linje, kg-felt paa top set og Tilbage til Hjem i enkel visning (EnkelUge, ProgramEnkel); maalt samlet 1164744 (+714 over graensen 1164030); samletGzipJs 1108600 -> 1109300 (maalt/1,05 rundet op til naermeste 100, graense 1164765), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1109300, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4292: ulaest besked og videosvar staar et sted paa Hjem (EnkelUge, HomeSession, AthleteHome); maalt samlet 1164855 (+90 over graensen 1164765); samletGzipJs 1109300 -> 1109400 (maalt/1,05 rundet op til naermeste 100, graense 1164870), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1109400, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
