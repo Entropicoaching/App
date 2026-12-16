@@ -20,7 +20,7 @@ test('real React: strict OFF gate renders nothing without touching data', () => 
 test('real React: correct four nutrients, denominator, daily detail, weight and mobile layout', () => {
   const html = render()
   for (const expected of ['3.500 kcal', '4.000 kcal plan for loggede dage', '87,5 % af mål', '125 % af mål',
-    '2 af 7 dage med kostlog', '5 uden log', 'Protein', 'Kulhydrat', 'Fedt', 'Gennemsnit: 81 kg', '+2 kg', 'min-height:44px']) {
+    '2 af 7 dage med kostlog', '5 uden log', 'Protein', 'Kulhydrat', 'Fedt', 'Gennemsnit: 81 kg', 'Ændring: 2 kg højere end ugen før', 'min-height:44px']) {
     assert.ok(html.includes(expected), expected)
   }
   assert.match(html, /<details><summary/); assert.doesNotMatch(html, /<details open/)

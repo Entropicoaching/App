@@ -1,6 +1,6 @@
 import { load } from '../tracking/load.mjs'
 import { nutritionTrend } from '../tracking/nutritionTrend.mjs'
-import { weightTrend } from '../tracking/weightTrend.mjs'
+import { ugeVaegt, vaegtTrendTekst } from '../nutrition/ugeVaegt.mjs'
 import { buildAthleteSignalList } from '../tracking/signaler/athleteSignals.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
 
@@ -41,11 +41,11 @@ export function coachTrackingModel(props, context, athlete, reportRow, cardWeigh
       /^\d{4}-\d{2}-\d{2}$/.test(point.day) && addCalendarDays(point.day, 0) === point.day &&
       point.day >= cardWeight.from && point.day <= day && !seen.has(point.day) && seen.add(point.day))
     if (valid) {
-      const trend = weightTrend(cardWeight.points.map(point => ({ athlete_id: id,
-        logged_at: point.day, weight: point.kg })), id, day)
-      if (trend.weeklyChange) {
-        const kg = Math.round(trend.weeklyChange.kg * 10) / 10
-        weight = { deltaKg: kg, text: `Vægttrend ${kg > 0 ? '+' : ''}${(kg === 0 ? 0 : kg).toFixed(1).replace('.', ',')} kg · ugesnit` }
+      // 4285: samme beregning og ord som Kost og atletkortet (nutrition/ugeVaegt.mjs).
+      const uge = ugeVaegt(cardWeight.points.map(point => ({ date: point.day, weight: point.kg })), day)
+      if (uge.change !== null) {
+        const kg = Math.round(uge.change * 10) / 10
+        weight = { deltaKg: kg === 0 ? 0 : kg, text: vaegtTrendTekst(uge) }
       }
     }
   }

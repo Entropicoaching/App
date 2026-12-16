@@ -42,7 +42,7 @@ test('real React SSR: validated weight uses tracking weekly averages and the car
       cardWeight: { athleteId, day, state: 'ready', complete: true, from: '2026-10-21', through: day,
         points: [0, 1, 2, 7, 8, 9].map(offset => ({ day: addCalendarDays(day, -offset), kg: offset < 7 ? 81 : 80 })) } } } }
   const html = render(p), card = cards(html)[0]
-  assert.match(card, /Vægttrend \+1,0 kg · ugesnit/)
+  assert.match(card, /Vægttrend: 1 kg højere end ugen før/)
   assert.equal((card.match(/data-coach-short-signal/g) ?? []).length, 2)
   assert.doesNotMatch(card, /ukendt|<dl/i)
   p.coachAnalysis.day = '2026-11-02'

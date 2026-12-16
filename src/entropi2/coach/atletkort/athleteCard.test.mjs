@@ -80,11 +80,11 @@ test('weight compares equally weighted daily values within two adjacent weeks', 
   const f = fixture(); f.weight.points = points(80, 81).filter((_, i) => i < 4 || i >= 7)
   f.weight.points.reverse()
   assert.equal(athleteCardModel(f).weight.deltaKg, 1)
-  assert.match(athleteCardModel(f).weight.text, /\+1,0 kg/)
+  assert.match(athleteCardModel(f).weight.text, /^Vægttrend: 1 kg højere end ugen før$/)
   f.weight.points = points(80, 80.01)
   assert.equal(athleteCardModel(f).weight.deltaKg, 0)
   assert.doesNotMatch(athleteCardModel(f).weight.text, /-0,0|\+0,0/)
-  f.weight.points.splice(0, 4)
+  f.weight.points.splice(0, 6)
   assert.equal(athleteCardModel(f).weight.state, 'insufficient')
 })
 
