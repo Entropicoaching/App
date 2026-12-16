@@ -120,16 +120,16 @@ export function FaellesAftensmad({ today, maaltider, personerListe, client, kør
         h('button', { type: 'button', style: control, onClick: () => setVaelger(true) }, 'Vælg en anden ret'),
         h('button', { type: 'button', style: control, onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: null, slot }), () => 'Den fælles aftensmad er fjernet.') }, 'Fjern fælles aftensmad'))),
     (!recipe || vaelger) && h('div', { 'aria-label': 'Vælg ret' },
-      h('p', { style: { margin: '12px 0 4px' } }, `${ok.length} retter passer alle i husstanden ${dagTekst(dato, today)}.`),
+      h('p', { style: { margin: '12px 0 4px' } }, `${ok.length} retter passer alle i husstanden ${dagTekst(dato, today)}`),
       h('ul', { 'aria-label': 'Retter', style: { paddingLeft: 0, listStyle: 'none' } }, ...ok.map(r => h('li', { key: r.id, style: { ...raekke, alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #414139', padding: '6px 0' } },
         h('span', null, h('strong', null, r.name), ` · ${r.koekken ?? ''} ${r.minutter} min`),
-        h('button', { type: 'button', style: control, onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: r.id, slot }), () => { setVaelger(false); return `${r.name} er valgt ${dagTekst(dato, today)}.` }) }, `Vælg ${r.name}`)))),
+        h('button', { type: 'button', style: control, onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: r.id, slot }), () => { setVaelger(false); return `${r.name} er valgt ${dagTekst(dato, today)}` }) }, `Vælg ${r.name}`)))),
       fravalgt.length > 0 && h('div', null,
         h('button', { type: 'button', style: control, 'aria-expanded': visFravalgt, onClick: () => setVisFravalgt(!visFravalgt) }, `${visFravalgt ? 'Skjul' : 'Vis'} ${fravalgt.length} fravalgte retter`),
         visFravalgt && h('ul', { 'aria-label': 'Fravalgte retter', style: { paddingLeft: 20 } }, ...fravalgt.map(f => h('li', { key: f.recipe.id, style: { marginBottom: 6 } },
           h('strong', null, f.recipe.name), ': ', f.grunde.map(grundTekst).join('; '),
           // Allergi er et hårdt filter. Er det kun "kan ikke lide", må husstanden vælge retten alligevel.
           f.grunde.every(g => g.slags === 'ikke_lide') && h('div', { style: raekke }, h('button', { type: 'button', style: control,
-            onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: f.recipe.id, slot }), () => { setVaelger(false); return `${f.recipe.name} er valgt ${dagTekst(dato, today)}.` }) }, `Vælg ${f.recipe.name} alligevel`)))))),
+            onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: f.recipe.id, slot }), () => { setVaelger(false); return `${f.recipe.name} er valgt ${dagTekst(dato, today)}` }) }, `Vælg ${f.recipe.name} alligevel`)))))),
       recipe && h('div', { style: raekke }, h('button', { type: 'button', style: control, onClick: () => setVaelger(false) }, 'Behold valget'))))
 }

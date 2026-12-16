@@ -200,3 +200,15 @@ test('4150: den anden i husstanden ser krydset ved næste læsning (Opdatér), o
   const laks = all(fravalgte, 'li').find(n => /Ovnbagt laks/.test(n.textContent))
   assert.ok(laks && !all(laks, 'button').length, 'allergi: ingen "alligevel"-knap')
 })
+
+test('4232: ingen dobbelt punktum efter datoen i Fælles aftensmad (retter passer, ret valgt)', async t => {
+  const f = toUger()
+  const c = klient(f.client, { medlemmer: medlemmerFixture() })
+  const r = await mount(t, c)
+  await r.klik('Åbn Fælles')
+  assert.match(med(r.host, 'div', 'Vælg ret').textContent, /\d+ retter passer alle i husstanden i dag \d+\.\d+\./)
+  assert.doesNotMatch(r.host.textContent, /\d\.\./)
+  await r.klik('Vælg Pasta bolognese med gulerod')
+  assert.match(r.host.textContent, /Pasta bolognese med gulerod er valgt i dag \d+\.\d+\./)
+  assert.doesNotMatch(r.host.textContent, /\d\.\./)
+})

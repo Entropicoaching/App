@@ -7,6 +7,7 @@ import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
 import { usaedvanligPortion } from '../portioner.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 import FoersteUge from './FoersteUge.mjs'
+import { begrundelseTekst } from './foersteUgeModel.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -98,7 +99,7 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
     missedLine(week),
     h('p', { style: { margin: '0 0 8px' } }, h('span', { role: 'status', 'data-status': week.status, style: maerke }, statusText(week))),
     seenText(week) && h('p', { style: { margin: '0 0 8px' } }, h('span', { role: 'status', 'data-seen': week.seen, style: maerke }, seenText(week))),
-    week.rationale && h('p', { style: { margin: '0 0 12px' } }, week.rationale),
+    begrundelseTekst(week) && h('p', { style: { margin: '0 0 12px' } }, begrundelseTekst(week)),
     h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, `Mål ${tal(kcal)} kcal · ${tal(protein)} g protein · ugen slutter ${kortDato(week.end)}`),
     h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...week.days.map(d => h('li', { key: d.date, 'data-day': d.date,
       'data-meals': d.mealCount, style: { borderTop: '1px solid rgba(127,127,127,.3)' } },

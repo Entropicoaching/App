@@ -9,6 +9,11 @@ import { friFraBasis, friProcent, medFriPct, FRI_NIVEAUER } from '../friPulje.mj
 
 const PLANS = 'kostplan_v1_plans', VERSIONS = 'kostplan_v1_versions', APPROVALS = 'kostplan_v1_approvals', SEEN = 'kostplan_v1_seen'
 export const MAKS_AFVIGELSE_PROCENT = 10
+// Ordre 4243: coachens råd gemmes ikke længere, men uger gemt før 4232 har det i teksten. Ingen læser (familie eller coach) får det med.
+export const FOERSTE_UGE_RAAD = 'Ret dagene og send ugen.'
+// Kun første uge (kopier af en uge har rådet i sin begrundelse med vilje).
+export const FOERSTE_UGE = 'Første uge ud fra kostønskerne'
+export const udenRaad = t => (typeof t === 'string' && t.startsWith(FOERSTE_UGE) ? t.replace(` ${FOERSTE_UGE_RAAD}`, '') : t)
 // Begrundelsen, planAdapter.activate skriver på en dag, coachen har rettet i hånden.
 export const MANUEL_BEGRUNDELSE = 'Coachen har gennemgået og aktiveret den lokale dagsplan.'
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
@@ -133,7 +138,7 @@ export function weekModel({ plans = [], versions = [], approvals = [], seen = nu
       if (meals.length) summary = summarizePlanSnapshot(snapshot).nutrients
     } catch { meals = []; summary = null; unreadable = true }
     return { date, label: dagNavn(date), planId: chosen.plan.id, versionId: chosen.latest.id,
-      versionNo: chosen.latest.version_no, rationale: manual ? null : chosen.latest.rationale ?? null, manual: Boolean(manual),
+      versionNo: chosen.latest.version_no, rationale: manual ? null : udenRaad(chosen.latest.rationale) ?? null, manual: Boolean(manual),
       state: chosen.sent ? 'sendt' : unreadable ? 'ulaeselig' : chosen.everSent ? 'aendret' : 'udkast', sentOn: chosen.sentOn, unreadable,
       meals, mealCount: meals.length,
       // 4198: "Ret denne dag" gemmer dagen med samme mål, intensitet og portionsråd som den viste version.

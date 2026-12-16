@@ -135,8 +135,12 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4227: faelles maaltidsregler (maaltidsRegler.mjs) i Generér, hovedmaaltidets femtedel og mildere trin (generator/index.mjs, hoejeMaal.mjs); maalt efter 1157416; samletGzipJs 1100500 -> 1102400 (maalt/1,05 rundet op, graense 1157520); dashboardGzip maalt 171679, 163460 -> 163600 (graense 171780).
 // ORDRE 4233: Kost samlet (indkoeb som knap Indkoeb (N varer) i ApprovedPlanShopping, kostoensker foldet, laget omdoebt) maaltes samlet 1155774; samletGzipJs 1100600 -> 1100800 (maalt/1,05 rundet op til naermeste 100, graense 1155840), dashboardGzip uaendret.
 // ORDRE 4237p: samlegren ab (4230, 4227, 4233 oven paa aa) maaltes samlet 1160996; samletGzipJs 1102400 -> 1105800 (maalt/1,05 rundet op til naermeste 100, graense 1161090), dashboardGzip maalt 172882, 164600 -> 164700 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1105800, dashboardGzip: 164700, athleteViewGzip: 99446 }
 // ORDRE 4229: kostens testuge (Ugen taeller rettede gram, ret gram med fokus og Enter, vaegt med komma i KostIDag, UgeDage, UgeOverblik, KostDayFrame) maaltes samlet 1153549 (+99 fra x 1153450); samletGzipJs 1098600 -> 1098700 (maalt/1,05 rundet op til naermeste 100, graense 1153635), dashboardGzip uaendret.
+// FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
+// ORDRE 4232: Faelles oeverst for en familie (FaellesOeverst og iHusstand i Entropi2Kost), foerste uge hel eller intet og coachens raad kun i udkastet (foersteUgeModel, ClaudeWeek); maalt samlet 1158055; samletGzipJs 1102600 -> 1103000 (maalt/1,05 rundet op til naermeste 100, graense 1158150), dashboardGzip uaendret.
+// ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
+// FLETNING 4266: kost-indkoeb-naeste-4264 (1105800) plus 4243; graensen fra 4264 beholdes og maales i suiten.
+const TAL = { samletGzipJs: 1105800, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
