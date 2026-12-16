@@ -83,7 +83,7 @@ test('real React keeps goals and trend outside native folds and opens help durin
   assert.match(html.slice(0, basis.index), /Ugegennemsnit · seneste 7 dage[\s\S]*81 kg · 2 vejedage/)
   assert.equal((html.match(/Ugegennemsnit/g) ?? []).length, 1)
   assert.match(html.slice(0, basis.index), /Seneste vejning[\s\S]*80 kg · 2026-11-02/)
-  assert.match(html.slice(0, basis.index), /Trend · mod de foregående 7 dage[\s\S]*-6 kg/)
+  assert.match(html.slice(0, basis.index), /Trend · mod de foregående 7 dage[\s\S]*6 kg lavere end ugen før/)
   assert.match(html, /<details><summary[^>]*>Hjælp til kostmål/)
   assert.match(render({ editing: 'setup' }), /<details open=""><summary[^>]*>Hjælp til kostmål/)
 })

@@ -114,7 +114,7 @@ test('KOST-AKTIVER1: missing tables never enable activation in the actual import
 test('KOSTMÅL: coachen ser mål, kropsvægt, ugegennemsnit og trend fra atletens weight_logs', () => {
   const out = text(view())
   for (const pattern of [/2\.400 kcal/, /160 g/, /Kropsvægt i profilen\s+80 kg/, /Seneste vejning\s+81 kg · 2026-11-02/,
-    /Ugegennemsnit · seneste 7 dage\s+81 kg · 4 vejedage/, /Trend · mod de foregående 7 dage\s+\+1 kg/])
+    /Ugegennemsnit · seneste 7 dage\s+81 kg · 4 vejedage/, /Trend · mod de foregående 7 dage\s+1 kg højere end ugen før/])
     assert.match(out, pattern)
   // Den eksisterende læser giver nyeste først; koblingen vender til stigende uden at ændre rækkerne.
   assert.deepEqual(kostMaalVaegt(ready, 'syn-a').rows, [...logs].reverse())

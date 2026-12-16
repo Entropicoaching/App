@@ -15,6 +15,8 @@ const UGEN_FOER = ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026
 const VEJNINGER = [['2026-12-09', '82,0'], ['2026-12-10', '81,8'], ['2026-12-11', '81,6'], ['2026-12-13', '81,4'], ['2026-12-14', '81,2'], ['2026-12-15', '81,0']]
 // Snit = 489 / 6 = 81,5 kg (ikke / 7); ændring 81,5 mod 82,4 = 0,9 kg lavere.
 const SNIT = '81,5', AENDRING = '0,9'
+// 4279: samme linje med samme ord hos atlet (Kost i dag), Hjem og coach.
+const LINJE = `Snit 7 dage: ${SNIT} kg, ${AENDRING} kg lavere end ugen før`
 const SIDSTE = kl9('2026-12-15')
 
 async function nyKontekst(browser, nu) {
@@ -71,13 +73,21 @@ async function main() {
     // Sidste dag: Kost viser snit og ændring ét sted, uden scroll.
     let k = await nyKontekst(browser, SIDSTE)
     await log(k.page, ATHLETE_USER, '[data-u5-today]')
+    // 4279: Hjem viser samme linje i vægtkortet, samme beregning som Kost og coach.
+    const hjem = k.page.locator('[data-hjem-uge-vaegt]')
+    await hjem.waitFor({ timeout: 15000 })
+    const hjemTekst = flad(await hjem.innerText())
+    console.log('HJEM', hjemTekst)
+    krav(hjemTekst === LINJE, `Hjem skal vise "${LINJE}": ${hjemTekst}`)
+    krav(await hjem.isVisible(), 'Hjems ugelinje skal være synlig')
+    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4279-hjem-390.png') })
     await aabnKost(k.page)
     await k.page.evaluate(() => window.scrollTo(0, 0))
     const blok = k.page.locator('[data-kost-i-dag-vaegt] p').first()
     const blokTekst = flad(await blok.innerText())
     console.log('ATLET', blokTekst)
     krav(blokTekst.includes(`${SNIT} kg`), `atleten skal se ugens snit ${SNIT} kg (manglende dag tæller ikke): ${blokTekst}`)
-    krav(new RegExp(`${AENDRING} kg lavere`).test(blokTekst), `atleten skal se ændringen ${AENDRING} kg lavere mod ugen før samme sted: ${blokTekst}`)
+    krav(blokTekst.includes(LINJE), `atleten skal se "${LINJE}" samme sted: ${blokTekst}`)
     const boks = await blok.boundingBox()
     krav(boks && boks.y >= 0 && boks.y + boks.height <= 844, `snit og ændring skal ses uden scroll ved 390 px: ${JSON.stringify(boks)}`)
     // Samme tal står kun ét synligt sted på Kost.
@@ -103,7 +113,8 @@ async function main() {
     const coachSnit = region.getByText(new RegExp(`${SNIT} kg · 6 vejedage`))
     krav(await coachSnit.count() === 1, `coachen skal se snittet ${SNIT} kg · 6 vejedage én gang: ${coachTekst}`)
     krav(await coachSnit.isVisible(), `coachens snit ${SNIT} kg må ikke ligge under en lukket fold`)
-    krav(new RegExp(`[−-]${AENDRING} kg`).test(coachTekst), `coachen skal se ændringen −${AENDRING} kg: ${coachTekst}`)
+    krav(coachTekst.includes(`${AENDRING} kg lavere end ugen før`), `coachen skal se ændringen med samme ord som atleten: ${coachTekst}`)
+    krav(!new RegExp(`[−-]${AENDRING} kg`).test(coachTekst), `coachen må ikke se fortegnstallet −${AENDRING} kg: ${coachTekst}`)
     krav(!k.fejl.length, `coach browserfejl ${k.fejl.join(' | ')}`)
     await coachSnit.scrollIntoViewIfNeeded()
     await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4273-coach-390.png') })
