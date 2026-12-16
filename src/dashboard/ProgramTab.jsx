@@ -69,6 +69,21 @@ function sidsteLogTekst(logs, klar) {
   return nyeste ? { dag: nyeste, tekst: `Sidste log: ${Number(nyeste.slice(8, 10))}. ${LOG_MAANEDER[Number(nyeste.slice(5, 7)) - 1]}` } : { dag: null, tekst: 'Intet logget endnu' }
 }
 
+// Ordre 4270 (Marc 12. dec.: coach- og feedbacksiden udvikles): atletens vurdering og note under passet med datoen for passets
+// seneste log, så coachen ikke skal lede under Mere og Log. Lokal, fordi de lukkede prøve-loadere ikke tillader ny import.
+// pasNoteLinje:start
+function pasNoteLinje(session, athleteLogs) {
+  const note = String(session?.athlete_comment ?? '').trim()
+  const tal = Number(session?.athlete_rating)
+  const vurdering = Number.isInteger(tal) && tal >= 1 && tal <= 5 ? `${tal} af 5` : ''
+  if (!note && !vurdering) return null
+  const tider = (Array.isArray(athleteLogs) ? athleteLogs : []).filter(l => l?.exercises?.session_id === session.id && l.logged_at)
+    .map(l => Date.parse(l.logged_at)).filter(Number.isFinite)
+  const dato = tider.length ? new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'Europe/Copenhagen' }).format(new Date(Math.max(...tider))) : ''
+  return `Atleten${dato ? ` ${dato}` : ''}: ${[vurdering, note].filter(Boolean).join(' · ')}`
+}
+// pasNoteLinje:slut
+
 // 2904: sæt- og rep-tallet i øvelsesrækken rettes direkte: tryk, skriv, Enter eller blur gemmer, Escape fortryder.
 function TalFelt({ ex, felt, onGem, mobil }) {
   const [aaben, setAaben] = useState(false)
@@ -1057,6 +1072,8 @@ export default function ProgramTab({
                                   <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.15rem' }}>
                                     {session.exercises?.length || 0} øvelser
                                   </div>
+                                  {/* 4270: atletens vurdering og note med dato under passet, så coachen ikke skal lede under Mere og Log. */}
+                                  {(() => { const linje = pasNoteLinje(session, athleteLogs); return linje && <div data-pas-note-4270="" style={{ fontSize: '0.8rem', color: '#b5b0a5', marginTop: '0.3rem', overflowWrap: 'anywhere' }}>{linje}</div> })()}
                                 </div>
                                 <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexShrink: 0, flexWrap: 'wrap' }}>
                                   <button aria-label={`Flyt ${session.title} op`} style={{ ...s.btnEdit, ...(isMobile ? { minWidth: 44 } : {}), opacity: sessionIdx === 0 ? 0.25 : 1 }} onClick={e => { e.stopPropagation(); reorderSession(week.id, session.id, 'up') }} disabled={sessionIdx === 0}>↑</button>

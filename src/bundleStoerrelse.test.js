@@ -146,7 +146,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4252 (oven paa 4250): atletens note til coachen sendes som besked (pasNoteTilCoach.mjs i HomeSession) og Indbakkens raekke viser beskeden (CoachScreen); maalt samlet 1165123 (+466 over 4250); samletGzipJs 1109300 -> 1109800 (maalt/1,05 = 1109641 rundet op til 1109700, plus 100 for hashvariation, graense 1165290), dashboardGzip uaendret.
 // ORDRE 4254 (oven paa 4252): coachen svarer direkte i Indbakkens raekke (indbakkeSvar4254.mjs i CoachScreen, genbruger samtalens insert og Analyse-fanens createSendReplyHandler, som allerede ligger i startbundlen; lazy import proevet og gav 393 byte mere); maalt samlet 1166474 (+1351 over 4252); samletGzipJs 1109800 -> 1111100 (maalt/1,05 = 1110928 rundet op til 1111000, plus 100 for hashvariation, graense 1166655); svarfeltet ligger i Dashboard-chunken med CoachScreen, maalt dashboardGzip 174588; dashboardGzip 165000 -> 166400 (maalt/1,05 = 166275 rundet op til 166300, plus 100 for hashvariation).
 // ORDRE 4262 (oven paa 4260): log ud rydder ikonets tal og de viste notifikationer (logUdRyd.mjs i supabase.js, ca. 0,5 kB) og coachens notifikationer lukkes kun ved faldende tal; maalt samlet 1166664 (+9 over graensen, ca. 190 byte over 4260); samletGzipJs 1111100 -> 1111200 (maalt/1,05 = 1111108 rundet op, plus lidt luft).
-const TAL = { samletGzipJs: 1111200, dashboardGzip: 166400, athleteViewGzip: 99446 }
+// ORDRE 4270: atletens vurdering og note med dato under passet i coachens Programfane (pasNoteLinje i ProgramTab.jsx); maalt samlet 1166869 (+109 over graensen, ca. 200 byte); samletGzipJs 1111200 -> 1111400 (maalt/1,05 = 1111304 rundet op, plus lidt luft).
+const TAL = { samletGzipJs: 1111400, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
