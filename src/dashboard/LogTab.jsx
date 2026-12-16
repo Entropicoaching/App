@@ -40,23 +40,6 @@ export default function LogTab({
   if (coachTabState(athleteLogs, athleteId, coachTabCleanup) !== 'ready') return <CoachReadStatus value={athleteLogs} athleteId={athleteId} enabled={coachTabCleanup} label="Træningslog" />
   // Telefon: saet og noter i Log skal kunne laeses uden at zoome (ordre 433).
   const chipSize = isMobile ? '0.72rem' : '0.7rem'
-              // Build trend index: exName → sorted [{ date, avg }]
-              const trendEntries = {}
-              for (const log of athleteLogs) {
-                const name = exerciseSetView(log.exercises?.name).key
-                if (!name) continue
-                const date = danskDag(log.logged_at)
-                const tk = `${name}|${date}`
-                if (!trendEntries[tk]) trendEntries[tk] = { name, date, weights: [] }
-                if (log.weight) trendEntries[tk].weights.push(log.weight)
-              }
-              const trendIndex = {}
-              for (const { name, date, weights } of Object.values(trendEntries)) {
-                if (!trendIndex[name]) trendIndex[name] = []
-                if (weights.length > 0) trendIndex[name].push({ date, avg: weights.reduce((a, b) => a + b, 0) / weights.length })
-              }
-              for (const arr of Object.values(trendIndex)) arr.sort((a, b) => a.date.localeCompare(b.date))
-
               function getTrend(exName, currentDate) {
                 if (dataEnoughEnabled()) {
                   const ps = bestHeavySetPerDay(athleteLogs.filter(l => exerciseSetView(l.exercises?.name).key === exerciseSetView(exName).key && danskDag(l.logged_at) <= currentDate))
@@ -64,15 +47,31 @@ export default function LogTab({
                   const last = ps.at(-1), prev = ps.at(-2)
                   return { text: `Observeret e1RM-forskel ${prev.dag} til ${last.dag}: ${komma(Math.round((last.e1rm - prev.e1rm) * 10) / 10)} kg`, color: '#b8b4a8' }
                 }
-                const history = (trendIndex[exerciseSetView(exName).key] || []).filter(e => e.date <= currentDate)
-                if (history.length < 2) return null
-                const curr = history[history.length - 1]
-                const prev = history[history.length - 2]
-                if (curr.date !== currentDate) return null
-                const diff = Math.round((curr.avg - prev.avg) * 10) / 10
-                if (diff > 0.4) return { text: `↑ +${diff}kg siden sidst`, color: '#6cba6c' }
-                if (diff < -0.4) return { text: `↓ ${Math.abs(diff)}kg siden sidst`, color: '#e05555' }
-                return { text: '= Samme som sidst', color: '#7a7770' }
+                // ORDRE 4326: samme top set som atletens linje i passet (topSetAendring, 4228): dagens tungeste tunge
+                // sæt mod seneste tidligere dag, aldrig "Pas lavet" eller sprunget over. Før var det snittet af alle sæt.
+                const top = topSetPerDag(exName)
+                const curr = top.get(currentDate)
+                const prevDag = [...top.keys()].filter(d => d < currentDate).sort().at(-1)
+                if (!curr || !prevDag) return null
+                const prev = top.get(prevDag)
+                const diff = Math.round((curr.weight - prev.weight) * 10) / 10
+                const e1rm = Math.round(e1rmAf(curr)) - Math.round(e1rmAf(prev))
+                const fortegn = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${komma(Math.abs(n))}`
+                return { text: `Top set ${komma(curr.weight)} kg × ${curr.reps}: ${fortegn(diff)} kg og e1RM ${fortegn(e1rm)} kg mod sidst`,
+                  color: diff > 0 ? '#6cba6c' : diff < 0 ? '#e05555' : '#7a7770', topWeight: curr.weight }
+              }
+              const e1rmAf = s => s.weight * (1 + s.reps / 30)
+              function topSetPerDag(exName) {
+                const key = exerciseSetView(exName).key, dage = new Map()
+                for (const log of athleteLogs) {
+                  const navn = log.exercises?.name
+                  if (exerciseSetView(navn).key !== key || log.skipped || erAntagetSaet(log)) continue
+                  const weight = Number(log.weight), reps = Number(log.reps_completed)
+                  if (!(weight > 0) || !Number.isSafeInteger(reps) || !(reps > 0) || !erTungtSaet(navn, reps)) continue
+                  const dag = danskDag(log.logged_at), cur = dage.get(dag)
+                  if (!cur || weight > cur.weight || (weight === cur.weight && reps > cur.reps)) dage.set(dag, { weight, reps })
+                }
+                return dage
               }
 
               // Group logs by date + session
@@ -170,7 +169,7 @@ export default function LogTab({
                             )}
                             {sessAvg > 0 && (
                               <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', textTransform: 'uppercase', marginTop: '0.15rem' }}>
-                                Ø {sessAvg} kg
+                                Ø {komma(sessAvg)} kg
                               </div>
                             )}
                           </div>
@@ -204,7 +203,7 @@ export default function LogTab({
                             <div key={j} style={{ marginBottom: '1rem', paddingLeft: '0.75rem', borderLeft: `2px solid ${borderColor}` }}>
                               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '0.15rem' }}>
                                 <div style={{ fontSize: '0.85rem', color: '#b8b4a8' }}>{ex.name}</div>
-                                {trend && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: trend.color, letterSpacing: '0.06em', flexShrink: 0, marginLeft: '0.75rem' }}>{trend.text}</div>}
+                                {trend && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: trend.color, letterSpacing: '0.06em', minWidth: 0, textAlign: 'right', marginLeft: '0.75rem' }}>{trend.text}</div>}
                               </div>
                               {(!coachTabCleanup || planText) && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#4a4844', marginBottom: '0.4rem' }}>
                                 Plan: {planText}
@@ -216,7 +215,7 @@ export default function LogTab({
                                   </div>
                                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                     <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: isMobile ? '0.7rem' : '0.7rem', color: isMobile ? '#7a7770' : '#4a4844' }}>{doneSets}/{ex.plannedSets} sæt{skippedSets > 0 && <span style={{ color: '#c8923a' }}>{doneSets === 0 ? ' · sprunget over' : ` · ${skippedSets} sprunget over`}</span>}</div>
-                                    {exAvg > 0 && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770' }}>Ø {exAvg}kg{maxW > exAvg ? ` · maks ${maxW}kg` : ''}</div>}
+                                    {exAvg > 0 && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770' }}>Ø {komma(exAvg)}kg{maxW > exAvg && maxW !== trend?.topWeight ? ` · maks ${komma(maxW)}kg` : ''}</div>}
                                   </div>
                                 </div>
                               )}
