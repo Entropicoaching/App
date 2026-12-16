@@ -172,7 +172,9 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4274: fire smaa fund paa Hjem og coachens ugestatus (check-in foer sidste pasdag, mad venter paa kostplan, knapperaekkefoelge, ny uge uden pas) maaltes samlet 1161266; samletGzipJs 1105800 -> 1106000 (maalt/1,05 rundet op).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
-const TAL = { samletGzipJs: 1111500, dashboardGzip: 166400, athleteViewGzip: 99446 }
+// ORDRE 4277: Godkend og send i ét tryk og justeringTekst i ProgramTab/naesteUgeUdkast; maalt samlet 1167090 (+15 over graensen); samletGzipJs 1111500 -> 1111600 (graense 1167180).
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111600, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+const TAL = { samletGzipJs: 1111600, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

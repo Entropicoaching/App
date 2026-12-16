@@ -28,3 +28,4 @@ export const laesUdkastFejl = async () => 'Udkastet kunne ikke dannes. Prøv ige
 // Ordre 4272: udkastet sendes uden automatisk note; coachPlan-prøverne sender ikke udkastet.
 export const udkastTilAfsendelse = draft => draft
 export const fjernForaeldetKgNote = (_foer, efter) => efter
+export const justeringTekst = linje => linje

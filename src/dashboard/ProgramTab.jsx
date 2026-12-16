@@ -13,7 +13,7 @@ import { blockPurpose, withBlockPurposes } from '../periodizationAssistant.js'
 import { targetPrescriptionForExercise } from '../../supabase/functions/_shared/progressionState.js'
 import { BLOCK_NAMES, BLOCK_PRESETS, blockColor, computePhases, currentWeekNo, WEEKDAYS_LONG, s } from '../dashboardShared.js'
 import { nextWeekStartDate } from '../weekDates.js'
-import { laesUdkastFejl, udkastDage, udkastTilAfsendelse } from './naesteUgeUdkast.js'
+import { justeringTekst, laesUdkastFejl, udkastDage, udkastTilAfsendelse } from './naesteUgeUdkast.js'
 import { useEffect, useRef, useState } from 'react'
 import ProgramCopyOptions from './ProgramCopyOptions.jsx'
 import { DEFAULT_PROGRAM_COPY } from './programCopy.js'
@@ -138,6 +138,7 @@ export default function ProgramTab({
   programCopyEnabled = DEFAULT_PROGRAM_COPY,
   coachProgramToolsEnabled = Entropi2.DEFAULT_ENTROPI2,
 }) {
+  const kraeverGodkendelse = weekDraft?.data?.progression?.status === 'approval_required' && !!weekDraft.data.progression.proposal
   const recommendedReturn = useRef(null)
   // 3476: uge-, trænings- og øvelsesformularen deler state fra Dashboard. Kun én af hver slags er åben ad gangen,
   // og et gem kører én gang, også ved to hurtige tryk; næste tryk virker, når det første er færdigt.
@@ -348,7 +349,7 @@ export default function ProgramTab({
                               ))}
                             </div>
                           ))}
-                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', lineHeight: 1.5, marginTop: '0.35rem' }}>Udkastet er ikke sendt. Atleten ser det først, når du gemmer ugen.</div>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', lineHeight: 1.5, marginTop: '0.35rem' }}>Udkastet er ikke sendt. Atleten ser det først, når du sender det til atleten.</div>
                         </div>
                         {weekDraft.data.planned_target && (
                           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#6cba6c', lineHeight: 1.5, marginTop: '-0.45rem', marginBottom: '0.85rem' }}>
@@ -378,7 +379,7 @@ export default function ProgramTab({
                                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: progression.can_commit ? '#6cba6c' : '#c8923a' }}>{statusLabel}</div>
                                </div>
                                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', lineHeight: 1.45, marginBottom: '0.6rem' }}>
-                                 Ret kladden her. En manuel ændring kræver begrundelse og ny godkendelse, før den kan sendes.
+                                 Ret kladden her. En manuel ændring kræver begrundelse. Godkend og send godkender og sender i ét tryk.
                                </div>
                                {progression.reasons?.map((reason, index) => (
                                  <div key={index} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#c8923a', lineHeight: 1.55, marginBottom: '0.28rem' }}>⚠ {reason}</div>
@@ -432,12 +433,7 @@ export default function ProgramTab({
                                    </div>
                                  )
                                })}
-                              {progression.status === 'approval_required' && proposal && (
-                                <button style={{ ...s.btnGhost, marginTop: '0.6rem' }} disabled={approvingProgression} onClick={approveDraftProgressionState}>
-                                  {approvingProgression ? 'Godkender…' : 'Godkend progressionstilstand'}
-                                </button>
-                              )}
-                              {!progression.can_commit && (
+                              {!progression.can_commit && !(progression.status === 'approval_required' && proposal) && (
                                 <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#7a7770', marginTop: '0.5rem', lineHeight: 1.45 }}>Ugen kan ikke sendes, før forventningen er komplet og godkendt.</div>
                               )}
                             </div>
@@ -447,7 +443,7 @@ export default function ProgramTab({
                           <div style={{ marginBottom: '0.85rem' }}>
                             <div style={{ ...s.fieldLabel, marginBottom: '0.4rem' }}>Automatiske justeringer</div>
                             {weekDraft.data.changes.map((c, i) => (
-                              <div key={i} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#edeae2', lineHeight: 1.7 }}>• {c}</div>
+                              <div key={i} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#edeae2', lineHeight: 1.7 }}>• {justeringTekst(c)}</div>
                             ))}
                           </div>
                         ) : (coachTabCleanup ? null : (
@@ -462,13 +458,19 @@ export default function ProgramTab({
                         )}
                         {coachTabCleanup && weekDraft.saveError && <div role="alert">{weekDraft.saveError}</div>}
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button style={s.btnPrimary} disabled={sendingDraft || weekDraft.data.progression?.can_commit !== true} onClick={async () => {
-                            if (weekDraft.data.progression?.can_commit !== true) return
-                            setSendingDraft(true)
+                          <button style={s.btnPrimary} disabled={sendingDraft || approvingProgression || !(weekDraft.data.progression?.can_commit === true || kraeverGodkendelse)} onClick={async () => {
+                            let draft = weekDraft.data.draft
+                            if (weekDraft.data.progression?.can_commit !== true) {
+                              // Ordre 4277: efter en kg-ændring godkender samme tryk først og sender så den godkendte kladde.
+                              if (!kraeverGodkendelse) return
+                              setSendingDraft(true)
+                              draft = await approveDraftProgressionState()
+                              if (!draft) { setSendingDraft(false); return }
+                            } else setSendingDraft(true)
                             if (coachTabCleanup) {
                               const athleteId = selectedAthlete.id
                               try {
-                                const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: udkastTilAfsendelse(weekDraft.data.draft) } })
+                                const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: udkastTilAfsendelse(draft) } })
                                 if (copyAthleteRef.current !== athleteId) return
                                 if (error || data?.error || !data) throw Error('save failed')
                                 const advarsel = typeof data.warning === 'string' ? data.warning.trim() : ''
@@ -482,7 +484,7 @@ export default function ProgramTab({
                               return
                             }
                             const { data, error } = await supabase.functions.invoke('draft-next-week', {
-                              body: { mode: 'commit', athlete_id: selectedAthlete.id, payload: udkastTilAfsendelse(weekDraft.data.draft) },
+                              body: { mode: 'commit', athlete_id: selectedAthlete.id, payload: udkastTilAfsendelse(draft) },
                             })
                             setSendingDraft(false)
                             if (error || data?.error) {
@@ -497,7 +499,7 @@ export default function ProgramTab({
                             setWeekDraft(null)
                             fetchWeeks(selectedAthlete.id)
                           }}>
-                            {sendingDraft ? 'Sender…' : weekDraft.data.draft.target_week_id ? 'Udfyld planlagt uge' : 'Send til atleten'}
+                            {sendingDraft ? 'Sender…' : weekDraft.data.draft.target_week_id ? 'Udfyld planlagt uge' : kraeverGodkendelse ? 'Godkend og send' : 'Send til atleten'}
                           </button>
                           <button style={s.btnGhost} disabled={sendingDraft} onClick={() => setWeekDraft(null)}>Annuller</button>
                         </div>
