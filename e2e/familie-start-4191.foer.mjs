@@ -64,7 +64,8 @@ export async function tilFaelles(page, t, hvem) {
   await page.waitForTimeout(1200)
   const faelles = page.getByRole('region', { name: 'Fælles', exact: true })
   await faelles.scrollIntoViewIfNeeded()
-  t.note(`Fælles ligger nederst på Kost efter Kost i dag; man skal rulle for at finde den.`)
+  // 4268: siden 4232 ligger Fælles øverst på Kost for en familie (før stod der nederst her).
+  t.note(`Fælles ligger øverst på Kost for en familie.`)
   await t.tryk(`${hvem}: Åbn Fælles`, () => faelles.getByRole('button', { name: 'Åbn Fælles' }).click())
   await faelles.getByRole('heading', { name: 'Koblet på din kost' }).waitFor({ timeout: 15000 })
   await page.waitForTimeout(600)

@@ -12,6 +12,7 @@ export const heading = { color: '#edeae2' }
 export const raekke = { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }
 const boks = { border: '1px solid #414139', borderRadius: 8, padding: 12, marginTop: 12 }
 const tal = { textAlign: 'right', padding: '4px 6px', whiteSpace: 'nowrap' }
+const navnCelle = { style: { padding: '2px 6px 2px 18px', overflowWrap: 'anywhere' } }
 const dk = new Intl.NumberFormat('da-DK')
 const ANDELE = [['0.25', 'et kvart af en voksenportion'], ['0.5', 'en halv voksenportion'], ['0.75', 'tre kvarte voksenportion'], ['1', 'en hel voksenportion']]
 
@@ -105,14 +106,17 @@ export function FaellesAftensmad({ today, maaltider, personerListe, client, kør
     recipe && !vaelger && h('div', { 'aria-label': 'Valgt ret' },
       h('h5', { style: { ...heading, margin: '12px 0 4px', fontSize: '1.05em' } }, `${SLOT_NAVN[slot]} ${dagTekst(dato, today)}: ${recipe.name}`),
       h('p', { style: { margin: 0 } }, `${recipe.koekken ?? ''}${recipe.koekken ? ' · ' : ''}${recipe.minutter} minutter`),
-      // 4150: på 390 px ruller tabellen inde i sin egen kasse, så gram aldrig knækker over flere linjer.
-      h('div', { style: { overflowX: 'auto', marginTop: 8 } }, h('table', { 'aria-label': 'Gram pr. person', style: { borderCollapse: 'collapse', minWidth: '100%', fontSize: '0.95em', whiteSpace: 'nowrap' } },
-        h('thead', null, h('tr', null, h('th', { style: { textAlign: 'left', padding: '4px 6px' } }, 'Vare'), ...portioner.portioner.map(p => h('th', { key: p.key, style: { textAlign: 'right', padding: '4px 6px' } }, p.navn)), h('th', { style: { textAlign: 'right', padding: '4px 6px' } }, 'I alt'))),
-        h('tbody', null, ...portioner.samlet.map((s, i) => h('tr', { key: s.foodId, style: { borderTop: '1px solid #414139' } },
-          h('td', { style: { padding: '4px 6px' } }, s.name), ...portioner.portioner.map(p => h('td', { key: p.key, style: tal }, `${p.items[i]?.grams ?? 0} g`)),
-          h('td', { style: { ...tal, fontWeight: 700 } }, `${s.grams} g`))),
-          h('tr', { style: { borderTop: '1px solid #414139' } }, h('td', { style: { padding: '4px 6px' } }, 'Kcal og protein'),
-            ...portioner.portioner.map(p => h('td', { key: p.key, style: tal }, `${dk.format(Math.round(p.totals.kcal))} kcal, ${Math.round(p.totals.protein)} g`)), h('td', null))))),
+      // 4268: én række pr. person under hver vare og en I alt-række, så tabellen har to kolonner og står helt i 390 px
+      // med to eller tre voksne (før rullede den til siden i sin egen kasse, 4150).
+      h('table', { 'aria-label': 'Gram pr. person', style: { borderCollapse: 'collapse', width: '100%', marginTop: 8, fontSize: '0.95em' } },
+        h('thead', null, h('tr', null, h('th', { style: { textAlign: 'left', padding: '4px 6px' } }, 'Hvem'), h('th', { style: { textAlign: 'right', padding: '4px 6px' } }, 'Gram'))),
+        ...portioner.samlet.map((s, i) => h('tbody', { key: s.foodId, 'aria-label': s.name },
+          h('tr', { style: { borderTop: '1px solid #414139' } }, h('th', { colSpan: 2, scope: 'colgroup', style: { textAlign: 'left', padding: '6px 6px 2px' } }, s.name)),
+          ...portioner.portioner.map(p => h('tr', { key: p.key }, h('td', navnCelle, p.navn), h('td', { style: tal }, `${p.items[i]?.grams ?? 0} g`))),
+          h('tr', null, h('td', { style: { ...navnCelle.style, fontWeight: 700 } }, 'I alt'), h('td', { style: { ...tal, fontWeight: 700 } }, `${s.grams} g`)))),
+        h('tbody', { 'aria-label': 'Kcal og protein' },
+          h('tr', { style: { borderTop: '1px solid #414139' } }, h('th', { colSpan: 2, scope: 'colgroup', style: { textAlign: 'left', padding: '6px 6px 2px' } }, 'Kcal og protein')),
+          ...portioner.portioner.map(p => h('tr', { key: p.key }, h('td', navnCelle, p.navn), h('td', { style: tal }, `${dk.format(Math.round(p.totals.kcal))} kcal, ${Math.round(p.totals.protein)} g`))))),
       udenMaal.length > 0 && h('p', { role: 'note', style: { margin: '6px 0 0' } }, `${udenMaal.join(', ')} har ikke sat et mål endnu og får grundportionen.`),
       recipe.krydderier?.length > 0 && h('p', { style: { margin: '6px 0 0' } }, `Krydderier: ${recipe.krydderier.join(', ')}.`),
       h('ol', { 'aria-label': 'Sådan gør I', style: { paddingLeft: 20 } }, ...recipe.steps.map((s, i) => h('li', { key: i }, s))),

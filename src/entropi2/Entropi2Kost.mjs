@@ -57,14 +57,16 @@ export function KostTrackerHost({ session, screen, weight }) {
 // 4232: for en familie (accepteret i en husstand) står Fælles, familiens liste og aftensmad, øverst under Kost; ellers
 // nederst som før. faelles har nøglen 'faelles' og samme nøgle begge steder, så den flyttes og ikke monteres igen, når svaret kommer.
 export function FaellesOeverst({ client, athleteId, dele, faelles }) {
-  const [familie, setFamilie] = useState(false)
+  // 4243: null = svaret kendes ikke endnu; så vises intet Fælles-kort (ellers står det nederst og hopper til toppen).
+  const [familie, setFamilie] = useState(null)
   useEffect(() => {
     let aktiv = true
-    setFamilie(false)
+    setFamilie(null)
     if (client && athleteId) void iHusstand(client, athleteId).then(ja => { if (aktiv) setFamilie(ja) })
+    else setFamilie(false)
     return () => { aktiv = false }
   }, [client, athleteId])
-  return createElement('div', null, ...(familie ? [faelles, ...dele] : [...dele, faelles]))
+  return createElement('div', null, ...(familie === null ? dele : familie ? [faelles, ...dele] : [...dele, faelles]))
 }
 
 // Independent read-only shopping state; the normal tracker remains mounted.

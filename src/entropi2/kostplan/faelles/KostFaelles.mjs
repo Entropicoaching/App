@@ -135,16 +135,18 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
     } catch (e) { if (mit === gen.current) setStatus(e.message) }
   }
   useEffect(() => { if (aaben && findes === 'ja' && familie !== null) { setIndkoeb(null); void hent() } }, [aaben, findes, familie, athleteId, today])
-  // Kryds og budget læses igen med mellemrum, mens listen er åben, så den anden i husstanden ses.
+  // Kryds, budget og fælles aftensmad læses igen med mellemrum, mens Fælles er åben, så den anden i husstanden ses.
+  // 4268: før kun, mens listen var lavet; den andens valg af aftensmad sås først efter Luk og Åbn.
   const hentKryds = async () => {
     if (ventende.current > 0) return
     try { const famNy = await laesFamilie({ client, uge, fra: dates[0], til: dates[dates.length - 1] }); setFam(famNy) } catch { /* næste gang */ }
   }
+  const harHusstand = harFamilie && Boolean(data?.husstand)
   useEffect(() => {
-    if (!aaben || !harFamilie || !indkoeb || !(krydsInterval > 0)) return undefined
+    if (!aaben || !harHusstand || !(krydsInterval > 0)) return undefined
     const id = setInterval(() => { void hentKryds() }, krydsInterval)
     return () => clearInterval(id)
-  }, [aaben, harFamilie, indkoeb, krydsInterval])
+  }, [aaben, harHusstand, krydsInterval, today])
   if (enabled !== true || findes !== 'ja') return null
   const handling = (fn, ok) => async () => {
     if (arbejder) return
@@ -178,7 +180,10 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
       const ekstra = harFamilie ? [faellesIndkoebsPost(maaltider, personerListe, dates)].filter(Boolean) : []
       // 4165: de dage tælles medlemmernes egne aftensmåltider fra kostugen ikke med; den fælles aftensmad står der i stedet.
       const faellesDage = harFamilie ? maaltider.filter(m => (m.slot ?? 'aftensmad') === 'aftensmad' && opskrift(m.opskrift_id) && dates.includes(m.dato)).map(m => m.dato) : []
-      setIndkoeb(await laesFaellesIndkoeb({ client, today, medlemmer, ekstra, faellesDage })); setStatus('')
+      const ny = await laesFaellesIndkoeb({ client, today, medlemmer, ekstra, faellesDage })
+      // 4266: den andens kryds siden Fælles blev åbnet læses med det samme, ikke først efter intervallet.
+      if (harFamilie) await hentKryds()
+      setIndkoeb(ny); setStatus('')
     } catch (e) { setStatus(e.message || 'Listen kunne ikke laves.') } finally { setArbejder(false) }
   }
   const onKryds = (noegle, valgt, pris) => {
