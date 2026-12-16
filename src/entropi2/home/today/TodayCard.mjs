@@ -112,7 +112,7 @@ export default function TodayCard(props) {
     if (!showMeals || !ingenPlanIDag || typeof readNext !== 'function') return
     let active = true
     Promise.resolve(readNext({ athleteId, today, client: latest.current.u5Client }))
-      .then(start => { if (active) setNaesteStart(typeof start === 'string' ? { start, athleteId, day: today } : null) }, () => { if (active) setNaesteStart(null) })
+      .then(start => { if (active) setNaesteStart(start ? { start, athleteId, day: today } : null) }, () => {})
     return () => { active = false }
   }, [showMeals, ingenPlanIDag, athleteId, today, readNext])
   const trainingToday = props.u5Training?.kind === 'today' && !props.sessionReadOnly && !!athleteId
@@ -380,9 +380,9 @@ export default function TodayCard(props) {
   // Uden kosttal (ingen plannavne eller måltider endnu) står planlinjen som før.
   const planTextVist = kostTal ? (mealData?.free > 0 ? '+ ' + mealData.free + (plan.friPct > 0 ? ' fri.' : ' uden for planen.') : null) : planText
   const startVist = ingenPlanIDag && naesteStart?.athleteId === athleteId && naesteStart?.day === today ? naesteStart.start : null
-  const starterLine = () => startVist ? h('div', { key: 'kostplan-starter', 'data-hjem-kostplan-starter': startVist, style: { ...hint, margin: '6px 0 0', color: '#edeae2' } },
-    h('p', { style: { margin: 0 } }, `Din kostplan starter ${dagOgDato(startVist).toLowerCase()}`.replace(/\.?$/, '.')),
-    typeof props.setTab === 'function' && h('button', { type: 'button', style: { ...s.link, width: 'auto', minHeight: 44, fontSize: 14 }, onClick: go('kost') }, 'Se planen og køb ind')) : null
+  const starterLine = () => startVist ? h('p', { key: 'kostplan-starter', 'data-hjem-kostplan-starter': startVist, style: { ...hint, margin: '6px 0 0', color: '#edeae2' } },
+    `Din kostplan starter ${dagOgDato(startVist).toLowerCase()}`.replace(/\.?$/, '. '),
+    h('button', { type: 'button', style: { ...s.link, width: 'auto', minHeight: 44, fontSize: 14 }, onClick: go('kost') }, 'Se planen og køb ind')) : null
   const kostTalLine = () => kostTal ? h('div', { key: 'kost-tal', style: { ...hint, margin: '6px 0 0', color: '#edeae2', display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 } },
     h('span', { 'data-hjem-kost-tal': '' }, kostTal), seUgenKnap()) : null
   // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.

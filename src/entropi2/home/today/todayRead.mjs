@@ -45,9 +45,8 @@ export async function readNextPlanStart({ athleteId, today, client } = {}) {
     const database = await appClient(client)
     const result = await database.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
       .gte('valid_from', addCalendarDays(today, 1)).lte('valid_from', addCalendarDays(today, 7)).order('valid_from', { ascending: true }).limit(1)
-    if (result?.error || !Array.isArray(result?.data)) return null
-    const start = [...result.data].map(r => r?.valid_from).filter(d => typeof d === 'string' && calendarDay(d) === d).sort()[0]
-    return start ?? null
+    const start = result?.error ? null : result?.data?.[0]?.valid_from
+    return calendarDay(start) === start ? start : null
   } catch { return null }
 }
 
