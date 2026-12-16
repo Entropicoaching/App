@@ -55,28 +55,27 @@ export const statusBidder = tekst => String(tekst).split(/( · | (?=\())/)
 // 2942 (Marc 4. dec., fund 1 ja): hvad der mangler i dag mod samme mål som statuslinjen, fx "5 g protein mangler.".
 // 3967: tallene vises som hele tal (rest og "nået" afgøres uafrundet; under 0,5 vises som 1). Kun mål, der findes; uden mål ingen linje. Ventende måltider tælles med som i statuslinjen.
 export function manglerLinje(snapshot, pending = [], koe = []) {
+  const dele = dagensDele(snapshot, pending, koe)
+  if (!dele?.length) return null
+  // 4001: resten regnes på de samme hele tal som statuslinjen. Står der "2.285 af 2.285 kcal", må der ikke stå "1 kcal mangler" lige under.
+  const mangler = dele.filter(([rest]) => rest > 0)
+  if (!mangler.length) return dele.length === 2 ? 'Dagens kcal og protein er nået.' : `Dagens ${dele[0][3] === 'kcal' ? 'kcal' : 'protein'} er nået.`
+  return `${mangler.map(([rest, , , enhed]) => `${hele(rest)} ${enhed}`).join(' og ')} mangler.`
+}
+
+// Dagens dele mod målet: [rest, mål, spist, enhed] på hele tal; ventende måltider tælles med som i statuslinjen. Kun mål, der findes.
+function dagensDele(snapshot, pending, koe) {
   if (!snapshot?.loaded || !snapshot.totals) return null
   const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
-  const { kcal: kcalMaal, protein: proteinMaal } = dagensMaal(snapshot)
-  const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
-    .filter(([maal]) => maal)
-  if (!dele.length) return null
-  // 4001: resten regnes på de samme hele tal som statuslinjen. Står der "2.285 af 2.285 kcal", må der ikke stå "1 kcal mangler" lige under.
-  const mangler = dele.map(([maal, nu, enhed]) => [Math.round(maal) - Math.round(nu), enhed]).filter(([rest]) => rest > 0)
-  if (!mangler.length) return dele.length === 2 ? 'Dagens kcal og protein er nået.' : `Dagens ${dele[0][2] === 'kcal' ? 'kcal' : 'protein'} er nået.`
-  return `${mangler.map(([rest, enhed]) => `${hele(rest)} ${enhed}`).join(' og ')} mangler.`
+  const { kcal, protein } = dagensMaal(snapshot)
+  return [[kcal, 'kcal', 'kcal'], [protein, 'protein', 'g protein']].filter(([maal]) => maal)
+    .map(([maal, key, enhed]) => { const nu = snapshot.totals[key] + extra(key); return [Math.round(maal) - Math.round(nu), maal, nu, enhed] })
 }
 
 // 4318 (Marc 15. dec.: "det skal være iniativt"): det kompakte kort viser øverst én kort linje med det, der mangler, fx "Mangler 137 g protein".
 // Hvert tal ét sted: en rest, der står som tal i overskriften (målet eller det spiste), gentages ikke. Er dagen nået, ingen linje.
 export function kompaktMangler(snapshot, pending = [], koe = []) {
-  if (!snapshot?.loaded || !snapshot.totals) return null
-  const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
-  const { kcal: kcalMaal, protein: proteinMaal } = dagensMaal(snapshot)
-  const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
-    .filter(([maal]) => maal)
-    .map(([maal, nu, enhed]) => [Math.round(maal) - Math.round(nu), hele(maal), hele(nu), enhed])
-    .filter(([rest, maal, nu]) => rest > 0 && hele(rest) !== maal && hele(rest) !== nu)
+  const dele = (dagensDele(snapshot, pending, koe) ?? []).filter(([rest, maal, nu]) => rest > 0 && hele(rest) !== hele(maal) && hele(rest) !== hele(nu))
   return dele.length ? `Mangler ${dele.map(([rest, , , enhed]) => `${hele(rest)} ${enhed}`).join(' og ')}` : null
 }
 

@@ -477,6 +477,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const ok = await tracker.undoLog(note.intent, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(ok === true ? { text: `${navn} er fortrudt.` } : { error: true, text: `${navn} blev ikke fortrudt. Det er stadig gemt.` })
         } }, 'Fortryd'))
+  const topMangler = kompakt && kompaktMangler(log, pending, koe)
   const naeste = open[0], naesteTekst = naesteKnapTekst(naeste)
   // 4251: knappen nævner retten på én linje (afkortet med ... ved smal skærm); uden ret skjules den.
   const naesteBlok = naeste && naesteTekst ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
@@ -494,8 +495,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
     ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
     // 4318: i det kompakte kort står øverst, hvad der mangler i dag, og dagens vægt eller ét tryk "Vej dig" ind i den eksisterende vejning.
-    kompakt && (kompaktMangler(log, pending, koe) || vaegtTop) && h('div', { 'data-kost-i-dag-top': '', style: { ...row, alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 } },
-      kompaktMangler(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: 0, fontWeight: 600 } }, kompaktMangler(log, pending, koe)),
+    kompakt && (topMangler || vaegtTop) && h('div', { 'data-kost-i-dag-top': '', style: { ...row, alignItems: 'center', justifyContent: 'space-between', marginTop: 4 } },
+      topMangler && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: 0, fontWeight: 600 } }, topMangler),
       vaegtTop),
     !kompakt && manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
     maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
