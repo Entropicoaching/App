@@ -53,7 +53,8 @@ async function loeb(browser, { createMockSupabase, MOCK_PORT, APP_URL, OUT_DIR }
       assert.ok(await raekker.count() <= 5)
       assert.match((await raekker.first().innerText()).replace(/\s+/g, ' '), forventet)
       await page.screenshot({ path: join(OUT_DIR, `coach-i-dag-2417-${scenarie}-390.png`), fullPage: false })
-      await raekker.first().click()
+      // Krydset Fjern (ordre 3914) og Kvittér ligger yderst i linjen, så rækken trykkes i venstre ende, hvor navn og grund står.
+      await raekker.first().click({ position: { x: 24, y: 20 } })
       await page.waitForFunction(() => !document.querySelector('[data-coach-idag]'), null, { timeout: 15000 })
     }
     const krop = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ')
