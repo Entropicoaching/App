@@ -109,7 +109,8 @@ export function lavUge(ind, { fri = 0 } = {}) {
     const byg = loeft => {
       const meals = type.map((m, j) => ({ id: 'm' + j, name: m.name,
         items: begraensMaaltid(maaltidVarer(m, `${date}, ${m.name}`, loeft), `${date}, ${m.name}`, maaltidsLoft(m.name, maal.kcal, type.length)) }))
-      const genereret = generateGramPlan({ targets: maal, mealCount: meals.length, meals })
+      // 4245: lav-uge beholder skabelonens måltider; rammer dagen ikke, stopper lav-uge selv med besked (ingen ekstra måltider).
+      const genereret = generateGramPlan({ targets: maal, mealCount: meals.length, meals, ekstraMaaltid: false })
       // 4217: mælk til havregryn holdes på 2 til 3 gange grynenes vægt efter generatoren.
       const plan = { ...genereret, meals: genereret.meals?.map(m => ({ ...m, items: retForhold(m.items) })) }
       if (!plan.meals?.length) stop(`${date}: generatoren gav ingen gramplan (${plan.message ?? plan.status}).`)

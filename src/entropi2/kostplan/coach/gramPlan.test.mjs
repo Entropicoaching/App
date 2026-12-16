@@ -176,8 +176,8 @@ test('four named coach meals retain variation through scoped save, restore and r
     ({ id: `synthetic-${i}`, name, items: [] }))
   assert.equal(c.generate(template), true)
   const selected = c.snapshot().meals.map(meal => meal.items.map(item => item.food.name))
-  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn', 'Banan', 'Rugbrød'], ['Kyllingebryst', 'Ris kogt', 'Broccoli', 'Banan', 'Rugbrød'],
-    ['Laks fersk', 'Linser kogte', 'Broccoli', 'Banan'], ['Skyr naturel', 'Mandler', 'Valnødder']]) // 4223: tilbehør ved dagens høje mål; 4227: i hovedmåltiderne (gramloft og en femtedel af dagen)
+  assert.deepEqual(selected, [['Skyr naturel', 'Havregryn', 'Mandler', 'Banan'], ['Kyllingebryst', 'Ris kogt', 'Broccoli', 'Banan', 'Rugbrød'],
+    ['Laks fersk', 'Linser kogte', 'Broccoli'], ['Skyr naturel', 'Mandler', 'Banan']]) // 4223: tilbehør ved dagens høje mål; 4227: i hovedmåltiderne (gramloft og en femtedel af dagen); 4245: skyr og havregryn højst 1,5 portion, så morgenmaden får mandler og aftensmaden ingen banan
   assert.equal(storage.data.size, 0)
   assert.equal(await c.save(), true)
   assert.deepEqual([...storage.data.keys()], [draftKey(scope.coachId, athlete.id, date)])

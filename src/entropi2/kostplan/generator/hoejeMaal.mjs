@@ -45,8 +45,10 @@ export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLof
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
 // 4227: regler() lægger måltidsreglerne (maaltidsRegler.mjs) på igen, før det måles, om dagen kan nås.
 export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '', regler = () => {}, gramLoft = () => Infinity,
-  snackLoft = () => mellemmaaltidLoft(target.kcal) }) {
-  if (!foreslaaet.size) return
+  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false }) {
+  // 4245: en dag med kun coachens egne måltider får et ekstra måltid, når parringen (fx skyr og havregryn højst 1,5
+  // portion) har skåret en vare ned og dagen derfor ikke kan nås; coachens måltider og varer ændres ikke.
+  if (!foreslaaet.size && !parBegraenset()) return
   const byName = new Map(foods.map(food => [food.name, food]))
   const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : MAALTID_LOFT_KCAL
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
@@ -92,15 +94,19 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
 // højeste portioner ikke giver mindst minKcal med luft, får tilbehør (brød, frugt, nødder), så længe der er plads i
 // gramloftet. Coachens egne måltider røres ikke. erHoved(navn) og gramLoft(mealIndex) kommer fra maaltidsRegler.mjs.
 const FYLD = ['Rugbrød', 'Banan', 'Mandler', 'Olivenolie']
-export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, erHoved, minKcal, gramLoft, maxItems, regler = () => {} }) {
+// 4245: ved lavt kulhydrat (under en fjerdedel af dagens kcal) kommer fedtet først; olien er højst 15 g pr. måltid, så
+// rugbrød fyldte ellers hovedmåltidet og skubbede dagen over kulhydratmålet.
+const FYLD_LAVT_KULHYDRAT = ['Mandler', 'Valnødder', 'Olivenolie', 'Rugbrød', 'Banan']
+export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, erHoved, minKcal, gramLoft, maxItems, regler = () => {}, target = null }) {
   const byName = new Map(foods.map(food => [food.name, food]))
+  const fyld = target && target.carb * 4 < 0.25 * target.kcal ? FYLD_LAVT_KULHYDRAT : FYLD
   for (const mi of foreslaaet) {
     if (!erHoved(navn(mi))) continue
     for (let n = 0; n < 3 && rows.length < maxItems; n++) {
       regler()
       const mine = rows.filter(row => row.mealIndex === mi)
       if (loft(mine) * LUFT >= minKcal || mine.length >= MAKS_VARER) break
-      const food = FYLD.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
+      const food = fyld.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
         && mine.reduce((sum, row) => sum + row.minGrams, 0) + graenserFor(food).minGrams <= GRAM_LUFT * gramLoft(mi))
       if (!food) break
       rows.push(lavRaekke({ foodId: food.id, ...graenserFor(food) }, mi))
