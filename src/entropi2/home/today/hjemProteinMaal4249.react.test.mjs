@@ -61,12 +61,21 @@ const proteinMaal = t => Number(/af ([\d.]+) g protein/.exec(t ?? '')?.[1]?.repl
 // Planens protein for de to syntetiske måltider: 13 + 27,5 + 46 + 6,75 g.
 const planProtein = 93
 
-test('4249: Hjem viser coachens proteinmål som Kost i dag, når planens mål er et andet', gate, async () => {
+// 4330: 4312 ændrede bevidst reglen fra 4251: ligger planen mere end 5 % fra coachens mål, er planen målet i Kost i dag.
+// Prøven låste før coachens 160 på Hjem; nu låser den, at Hjem følger Kost i dag i begge tilfælde.
+const kostMaal = profil => proteinMaal(statusLinje({ loaded: true, totals: { kcal: 520, protein: 40 }, targets: { kcal: 1500, protein: planProtein }, profileTargets: { kcal: 2600, protein: profil } }))
+
+test('4249/4330: Hjem viser planens proteinmål som Kost i dag, når coachens mål ligger langt fra planen', gate, async () => {
   const tekst = await hjemTal({ id: A, kcal_target: 2600, protein_target: '160' })
-  const kost = statusLinje({ loaded: true, totals: { kcal: 520, protein: 40 }, targets: { kcal: 1500, protein: planProtein }, profileTargets: { kcal: 2600, protein: 160 } })
-  assert.notEqual(planProtein, 160)
-  assert.equal(proteinMaal(tekst), 160, tekst)
-  assert.equal(proteinMaal(tekst), proteinMaal(kost), `Hjem: ${tekst} / Kost: ${kost}`)
+  assert.equal(kostMaal(160), planProtein)
+  assert.equal(proteinMaal(tekst), planProtein, tekst)
+  assert.equal(proteinMaal(tekst), kostMaal(160), `Hjem: ${tekst} / Kost: ${kostMaal(160)}`)
+})
+
+test('4249/4330: Hjem viser coachens proteinmål som Kost i dag, når planen ligger inden for 5 %', gate, async () => {
+  const tekst = await hjemTal({ id: A, kcal_target: 2600, protein_target: '95' })
+  assert.equal(kostMaal(95), 95)
+  assert.equal(proteinMaal(tekst), 95, tekst)
 })
 
 test('4249: uden coachens proteinmål står planens mål på Hjem som før', gate, async () => {

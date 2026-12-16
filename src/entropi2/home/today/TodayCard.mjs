@@ -2,6 +2,7 @@ import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } fro
 import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
 import { bestilSeUgen } from '../../kostplan/atlet/seUgenSignal.mjs'
 import { kostTalLinje } from './kostTalHjem.mjs'
+import { dagensMaal } from '../../kostplan/atlet/kostIDagModel.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
 import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone, readinessDone, readinessSuggestion, todayItems, planTally, firstSetPrefill } from './todayModel.mjs'
@@ -373,9 +374,11 @@ export default function TodayCard(props) {
     onClick: () => { bestilPlanMaaltid(athleteId, today, naestePlan); latest.current.setTab?.('kost') } }, `${String(naestePlan).trim()} som planlagt`) : null
   // 4152 (Marc 13. dec.: "nemmere at tjekke for brugeren og mere synliggjort"): måltider, kcal og protein spist mod dagens plan
   // står på Hjem, også når alt er logget; "Se ugens måltider" åbner Kost rullet frem til Ugen (4101). Uden plan: intet nyt.
-  // 4249: samme proteinmål som Kost i dag (4251): coachens mål (athletes.protein_target) vinder over planens.
+  // 4249/4330: samme proteinmål som Kost i dag via dagensMaal: den aktive plan, coachens mål (athletes.protein_target) kun
+  // inden for 5 % af planen eller uden planmål (4312). 4249 lod coachens mål altid vinde, så Hjem viste 160 og Kost i dag 93.
   const kostTal = planNames && mealData ? kostTalLinje({ antal: planNames.length, logget: mealData.planLogged ?? mealData.today,
-    kcal: mealData.todayKcal, kcalMaal: plan.kcal, protein: mealData.todayProtein, proteinMaal: athlete?.protein_target > 0 ? +athlete.protein_target : plan.protein }) : null
+    kcal: mealData.todayKcal, kcalMaal: plan.kcal, protein: mealData.todayProtein,
+    proteinMaal: dagensMaal({ targets: { protein: plan.protein }, profileTargets: { protein: +athlete?.protein_target } }).protein }) : null
   const seUgenKnap = () => planNames && typeof props.setTab === 'function' ? h('button', { key: 'se-ugen', type: 'button', style: { ...s.link, width: 'auto', minHeight: 32, fontSize: 14 }, 'data-hjem-se-ugen': '',
     onClick: () => { bestilSeUgen(); latest.current.setTab?.('kost') } }, 'Se ugens måltider') : null
   // Én linje: tallet og vejen til Ugen side om side, så Hjem ikke bliver længere end nødvendigt (vægt og dagsform står under).
