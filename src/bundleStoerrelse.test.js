@@ -182,6 +182,7 @@ const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4284: fletning af 4276 (pasNoteLinje, venterKategorier) oven paa 4277; samletGzipJs 1111600 -> 1111800 (4270-tilvaekst ca. 200 byte).
 // ORDRE 4284 (efter): fast Godkend og send-række, uge-gemt-lytter og udenFjernedeGrunde; maalt samlet 1167603 (+213 over graensen 1167390); samletGzipJs 1111800 -> 1112100 (maalt/1,05 = 1112003 rundet op, plus lidt luft); dashboardGzip 166400 -> 166500 (maalt 174765, /1,05 = 166443 rundet op).
+// ORDRE 4286: ugenote foldet til en linje, kg-felt paa top set og Tilbage til Hjem i enkel visning (EnkelUge, ProgramEnkel); maalt samlet 1164744 (+714 over graensen 1164030); samletGzipJs 1108600 -> 1109300 (maalt/1,05 rundet op til naermeste 100, graense 1164765), dashboardGzip uaendret.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

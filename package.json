@@ -16,6 +16,7 @@
     "e2e:familie-4266": "node e2e/familie-4266.spec.mjs",
     "e2e:traeningsdag-4269": "node e2e/traeningsdag-4269.spec.mjs",
     "e2e:ny-klient-4271": "node e2e/ny-klient-4271.spec.mjs",
+    "e2e:traening-top-4286": "node e2e/traening-top-4286.spec.mjs",
     "e2e:kost-testuge-4229": "node e2e/kost-testuge-4229.spec.mjs",
     "e2e:vejning-uge-4273": "node e2e/vejning-uge-4273.spec.mjs",
     "e2e:kost-et-sted-4283": "node e2e/kost-et-sted-4283.spec.mjs",

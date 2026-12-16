@@ -43,6 +43,8 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
   const enkel = props.readOnly !== true && typeof props.logSet === 'function' && isEnkelVisning(props.athlete ?? null, storage)
   const [retId] = useState(() => enkel ? laesRetSignal(retLager) : null)
   const [fuld, setFuld] = useState(retId !== null)
+  // Ordre 4286: kom atleten fra Hjems "Ret", går "Tilbage til enkel visning" tilbage til Hjem; "Ret" i Programs egen liste går til listen.
+  const [fraHjem, setFraHjem] = useState(retId !== null)
   // Ordre 3349: "Se ugen" fra Hjem viser næste uge her; signalet fjernes ved mount, og "Tilbage til denne uge" viser den aktive uge.
   const [naeste, setNaeste] = useState(() => enkel && retId === null ? naesteUgeFraSignal(props.allWeeks, props.currentWeek, retLager) : null)
   const open = sessionId => {
@@ -55,7 +57,7 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
   if (!enkel) return h(Fuld, fuldProps)
   if (fuld) return h('div', { 'data-enkel-ret-visning': '' },
     h('button', { type: 'button', style: { ...s.link, padding: '0 16px', boxSizing: 'border-box' }, 'data-enkel-tilbage': '',
-      onClick: () => setFuld(false) }, 'Tilbage til enkel visning'),
+      onClick: () => { setFuld(false); if (fraHjem && kanGaaTilHjem()) gaaTilHjem() } }, 'Tilbage til enkel visning'),
     h(Fuld, fuldProps))
   if (naeste) return h('div', { 'data-enkel-naeste-uge': '' },
     h('p', { 'data-enkel-uge-datoer': '', style: { ...s.text, padding: '16px 16px 0', margin: 0 } }, `Næste uge: ${ugeDatoer(naeste)}`),
@@ -82,5 +84,5 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
           title: (props.currentWeek?.sessions || []).find(s => String(s?.id) === String(id))?.title }).catch(() => {})
         return ok
       }),
-    onRet: sessionId => { open(sessionId); setFuld(true) } })
+    onRet: sessionId => { open(sessionId); setFraHjem(false); setFuld(true) } })
 }
