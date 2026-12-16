@@ -34,7 +34,9 @@ test('Hjem: et rigtigt delt videosvar (status shared, svar som lister) giver Sva
   noteSharedVideos(athlete.id, [{ id: 'v1', athlete_id: athlete.id, status: 'shared', athlete_seen_at: null,
     shared_at: '2026-12-01T10:00:00Z', athlete_feedback: { focus: [{ text: 'Syntetisk: hold brystet oppe' }] } }])
   const html = render([])
-  assert.match(html, /Svar på din video/)
+  // Ordre 4292: det ene ulæste videosvar står ét sted; kortets overskrift er ulæst-linjens ord.
+  assert.match(html, /Coachen har svaret på din video/)
+  assert.doesNotMatch(html, /data-ny-besked/)
   assert.match(html, /hold brystet oppe/)
   assert.match(html, /data-spor-maerke="Teknik"/)
   noteSharedVideos(athlete.id, [])

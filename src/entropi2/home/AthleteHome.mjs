@@ -245,10 +245,14 @@ export default function AthleteHome(props) {
   const coachText = coach && coachMessageParts(coachContent.trim()
     ? coachContent : 'Din coach har sendt feedback på din video')
   const quietHome = props.sessionReadOnly || props.coachOwnTraining === true
-  const unreadLabel = quietHome ? null : unreadCoachLabel(unreadCoachCount(messages, athlete?.id), unreadVideoCount(athlete?.id),
-    { checkinSvar: unreadAreCheckinReplies(messages, athlete?.id) })
   const naesteUge = quietHome || programLoading || programError || props.offlineSnapshotAt != null ? null : naesteUgeKlar({ allWeeks: props.allWeeks, currentWeek: props.currentWeek, now })
   const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
+  // Ordre 4292 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): er det ulæste kun videosvaret, som kortet
+  // "Svar på din video" allerede viser, står linjen ikke også over kortet; linjens ord bliver kortets overskrift.
+  const ulaesteBeskeder = unreadCoachCount(messages, athlete?.id), ulaesteVideoer = unreadVideoCount(athlete?.id)
+  const linjeIKort = Boolean(videoSvar) && ulaesteBeskeder === 0 && ulaesteVideoer === 1
+  const unreadLabel = quietHome || linjeIKort ? null
+    : unreadCoachLabel(ulaesteBeskeder, ulaesteVideoer, { checkinSvar: unreadAreCheckinReplies(messages, athlete?.id) })
   const namedExercises = target?.session.exercises.filter(e => typeof e.name === 'string' && e.name.trim()) ?? []
   const canStart = !props.sessionReadOnly && typeof onStartSession === 'function'
   const go = route => () => latest.current.setTab?.(route)
@@ -294,7 +298,7 @@ export default function AthleteHome(props) {
     // Ordre 2767: coachens fokus fra det ulæste videosvar løftet op over dagens pas; ulæste beskeder nyere end svaret går forud.
     videoSvar && h('section', { style: s.card, 'aria-label': 'Fra din coach', 'data-video-svar': '' },
       h('p', { style: s.eyebrow }, 'Fra din coach', h('span', { 'data-spor-maerke': 'Teknik' }, ' · Teknik')),
-      h('h2', { style: s.heading }, 'Svar på din video'),
+      h('h2', { style: s.heading }, linjeIKort ? unreadCoachLabel(0, 1) : 'Svar på din video'),
       h('p', { style: { ...s.text, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, videoSvar.text),
       link('beskeder', 'Se svaret')),
     // U9 (Marc 11. nov.): genvejen til dagens eller næste pas er det første, atleten møder; resten rykker ned.

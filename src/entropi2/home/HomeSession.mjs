@@ -285,6 +285,7 @@ export default function HomeSession(hostProps) {
         programError: props.programError || hentState?.failed === true }),
       beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
         { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
+      ulaest: { beskeder: unreadCoachCount(props.messages, athleteId), videoer: unreadVideoCount(athleteId) },
       messages: props.messages, athleteId,
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
       ...(() => { // Ordre 3266
