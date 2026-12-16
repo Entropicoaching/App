@@ -158,6 +158,7 @@ const ROOT = join(import.meta.dirname, '..')
 <<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111100, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4262 (oven paa 4260): log ud rydder ikonets tal og de viste notifikationer (logUdRyd.mjs i supabase.js, ca. 0,5 kB) og coachens notifikationer lukkes kun ved faldende tal; maalt samlet 1166664 (+9 over graensen, ca. 190 byte over 4260); samletGzipJs 1111100 -> 1111200 (maalt/1,05 = 1111108 rundet op, plus lidt luft).
+<<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // FLETNING 4232: main aa (1102400) plus 4233 (+200) giver 1102600.
@@ -170,12 +171,16 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4270: atletens vurdering og note med dato under passet i coachens Programfane (pasNoteLinje i ProgramTab.jsx); maalt samlet 1166869 (+109 over graensen, ca. 200 byte); samletGzipJs 1111200 -> 1111400 (maalt/1,05 = 1111304 rundet op, plus lidt luft).
 <<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111400, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+=======
+// ORDRE 4270: atletens vurdering og note med dato under passet i coachens Programfane (pasNoteLinje i ProgramTab.jsx); maalt samlet 1166869 (+109 over graensen, ca. 200 byte); samletGzipJs 1111200 -> 1111400 (maalt/1,05 = 1111304 rundet op, plus lidt luft).
+>>>>>>> origin/coach-morgen-4284
 // ORDRE 4272: naeste uge sendes uden automatisk UDKAST-note og uden foraeldet kg-note (udkastTilAfsendelse, fjernForaeldetKgNote i naesteUgeUdkast.js); maalt samlet 1166987 (+323 over 4262); samletGzipJs 1111200 -> 1111500 (maalt/1,05 = 1111416 rundet op, graense 1167075).
 <<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4274: fire smaa fund paa Hjem og coachens ugestatus (check-in foer sidste pasdag, mad venter paa kostplan, knapperaekkefoelge, ny uge uden pas) maaltes samlet 1161266; samletGzipJs 1105800 -> 1106000 (maalt/1,05 rundet op).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4277: Godkend og send i ét tryk og justeringTekst i ProgramTab/naesteUgeUdkast; maalt samlet 1167090 (+15 over graensen); samletGzipJs 1111500 -> 1111600 (graense 1167180).
+<<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111600, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 =======
 // ORDRE 4278: coachens ulaeste svar staar over det aabne check-in paa Hjem (HomeSession.mjs); maalt samlet 1167137 (+150 over 4272); samletGzipJs 1111500 -> 1111600 (maalt/1,05 = 1111559 rundet op, graense 1167180).
@@ -190,6 +195,11 @@ const TAL = { samletGzipJs: 1111500, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
 const TAL = { samletGzipJs: 1111400, dashboardGzip: 164700, athleteViewGzip: 99446 }
 >>>>>>> origin/kost-maaltidstal-4298
+=======
+// ORDRE 4284: fletning af 4276 (pasNoteLinje, venterKategorier) oven paa 4277; samletGzipJs 1111600 -> 1111800 (4270-tilvaekst ca. 200 byte).
+// ORDRE 4284 (efter): fast Godkend og send-række, uge-gemt-lytter og udenFjernedeGrunde; maalt samlet 1167603 (+213 over graensen 1167390); samletGzipJs 1111800 -> 1112100 (maalt/1,05 = 1112003 rundet op, plus lidt luft); dashboardGzip 166400 -> 166500 (maalt 174765, /1,05 = 166443 rundet op).
+const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 99446 }
+>>>>>>> origin/coach-morgen-4284
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
