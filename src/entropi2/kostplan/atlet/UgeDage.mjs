@@ -78,8 +78,14 @@ export function DagsRaekke({ raekker, today, valgt, onVaelg }) {
 }
 
 // 4239: tal er maaltidsTal (samme som dagens sum), så et spist måltid med rettede gram viser det spiste.
-export function MaaltidKort({ meal, spist = false, blokeret = false, tal: v = vaerdier(meal), onAabn }) {
+// 4301: naesteOver: Kost i dags Næste-knap over Ugen viser allerede ret, kcal og protein; kortet står som én linje og åbner det samme.
+export function MaaltidKort({ meal, spist = false, blokeret = false, tal: v = vaerdier(meal), onAabn, naesteOver = false }) {
   const navn = rettensNavn(meal)
+  if (naesteOver && !spist && !blokeret) return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'data-naeste-over': '', 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, næste måltid, åbn måltidet`,
+    style: { ...knap, display: 'flex', width: '100%', alignItems: 'baseline', textAlign: 'left', padding: '8px 12px', marginTop: 8, background: '#2e2e27' },
+    onClick: onAabn },
+  h('span', { style: lille }, typeEtiket(meal) || meal.name, h('span', { style: { color: '#f2c14e', fontWeight: 700 } }, ' · Næste')),
+  h('span', { 'aria-hidden': true, style: { marginLeft: 'auto', fontSize: 22, opacity: 0.6 } }, '›'))
   return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, åbn måltidet`,
     style: { ...knap, display: 'block', width: '100%', textAlign: 'left', padding: 12, marginTop: 8, background: '#2e2e27', overflowWrap: 'anywhere' },
     onClick: onAabn },

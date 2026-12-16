@@ -48,3 +48,16 @@ export function aabnIUgen(mealId, doc = globalThis.document) {
   rulTilUgen(doc)
   return true
 }
+
+// 4301 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): næste måltid stod både i Kost i dag og i Ugens kort for i dag,
+// begge over folden ved 390 px. Kost i dag melder, hvilket måltid dens Næste-knap viser; Ugen folder det kort til én linje.
+let naesteId = null
+const naesteLyttere = new Set()
+export function saetNaesteIUgen(id) {
+  const nyt = id ?? null
+  if (nyt === naesteId) return
+  naesteId = nyt
+  naesteLyttere.forEach(lyt => lyt())
+}
+export function lytNaesteIUgen(lyt) { naesteLyttere.add(lyt); return () => { naesteLyttere.delete(lyt) } }
+export const naesteIUgen = () => naesteId
