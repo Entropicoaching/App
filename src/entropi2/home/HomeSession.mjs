@@ -15,6 +15,7 @@ import HomeOnboarding from '../onboarding/AthleteIntroduction.mjs'
 import AfbrudtVideo from './AfbrudtVideo.mjs'
 import HomeStaevnedag from './HomeStaevnedag.mjs'
 import { checkinKanVises } from './checkinAabnerUge.mjs'
+import { homeStyles } from './homeStyles.mjs'
 import { isRestTimerHidden } from '../../restTimerVisning.js'
 import { isEnkelVisning, sendRetSignal, markerEnkelProgram, markerEnkelHjem } from '../../enkelVisning.js'
 import { homeModel } from './homeModel.mjs'
@@ -264,6 +265,12 @@ export default function HomeSession(hostProps) {
   if (props.enabled !== true) return null
   const ready = typeof props.onLogSet === 'function' && typeof props.setLogInputs === 'function' &&
     typeof props.parsePlannedRpe === 'function'
+  const checkinOeverst = Boolean(athleteId) && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
+    typeof props.onLogSet === 'function' && checkinKanVises(props)
+  const beskedTekst = unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
+    { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) })
+  // Ordre 4278: det åbne check-in fylder hele skærmen ved 390 px; coachens ulæste svar står derfor over det, ikke under folden.
+  const nyBeskedOeverst = checkinOeverst && beskedTekst && typeof props.setTab === 'function' ? beskedTekst : null
   return h('div', { 'data-entropi2-home-session': '' },
     // Ordre 2367v: en videoupload, der blev afbrudt af at appen lukkede, står øverst på Hjem, til klippet er sendt
     // igen eller atleten lukker kortet. Også coachens egen træning (samme markør); ikke coachens forhåndsvisning.
@@ -276,6 +283,10 @@ export default function HomeSession(hostProps) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
       h(HomeStaevnedag, { key: `staevnedag-${athleteId}`, athlete: props.athlete, storage: props.storage,
         now: typeof props.getNow === 'function' ? props.getNow() : props.now, client: props.staevnedagClient }),
+    // Ordre 4278: samme linje som Hjems (1669), her over check-in; ét tryk åbner samtalen.
+    nyBeskedOeverst && h('button', { key: 'ny-besked-oeverst', type: 'button',
+      style: { ...homeStyles.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+      'data-ny-besked': '', onClick: () => latest.current.setTab?.('beskeder') }, nyBeskedOeverst),
     // Ordre 2974: ugens check-in åbner selv, når ugens sidste pas er klaret eller sprunget over; lukket står det som én linje.
     // Kun atleten selv med Send (ikke coachens forhåndsvisning eller egen træning).
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
@@ -295,8 +306,7 @@ export default function HomeSession(hostProps) {
       parsePlannedRpe: props.parsePlannedRpe, forrigeUge, allWeeks: props.allWeeks, getNow: props.getNow, now: props.now,
       ugeLinje: ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date(), programLoading: props.programLoading === true || hentState?.busy === true,
         programError: props.programError || hentState?.failed === true }),
-      beskedTekst: unreadCoachLabel(unreadCoachCount(props.messages, athleteId), unreadVideoCount(athleteId),
-        { checkinSvar: unreadAreCheckinReplies(props.messages, athleteId) }),
+      beskedTekst: nyBeskedOeverst ? null : beskedTekst,
       messages: props.messages, athleteId,
       onBesked: typeof props.setTab === 'function' ? () => latest.current.setTab('beskeder') : undefined,
       ...(() => { // Ordre 3266
@@ -327,7 +337,7 @@ export default function HomeSession(hostProps) {
       onRet: typeof props.setTab === 'function' ? sessionId => { sendRetSignal(sessionId); latest.current.setTab('program') } : undefined })
     // The host deliberately removes both write callbacks for its read-only preview.
     // A partially connected writer still receives Home's actionable start error.
-    : h(AthleteHome, { ...props, logsHentes: props.exerciseLogsLoading === true && logsHentetUge.current !== props.currentWeek?.id, logsFejl: props.exerciseLogsError === true, sessionRootRef: root, sessionLoading: loading,
+    : h(AthleteHome, { ...props, nyBeskedOeverst: Boolean(nyBeskedOeverst), logsHentes: props.exerciseLogsLoading === true && logsHentetUge.current !== props.currentWeek?.id, logsFejl: props.exerciseLogsError === true, sessionRootRef: root, sessionLoading: loading,
       sessionReadOnly: typeof props.onLogSet !== 'function' && typeof props.setLogInputs !== 'function',
       onStartSession: ready ? (sessionId, weekId) => bridge.current?.start(sessionId, weekId) ?? false : undefined }),
     // Ordre 3336: samme "Ny rekord" som fuld Hjem, 3 dage.

@@ -280,7 +280,8 @@ export default function AthleteHome(props) {
     // Ordre 1669 (Marc 17. nov.: beskeder er eneste kanal for skade og sygdom): med ord og ét tryk, kun ved ulæste.
     // Ordre 1671: samme linje tæller også delte videoer, coachen har svaret på.
     // Tæller kun coachens ulæste beskeder fra den eksisterende beskedlæsning; teksten gentages ikke her.
-    unreadLabel && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+    // Ordre 4278: står linjen allerede over det åbne check-in (HomeSession), vises den ikke to gange.
+    unreadLabel && !props.nyBeskedOeverst && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
     // Ordre 2902: varig linje (ikke toast), når næste uges program er lagt; åbner Program. Væk, når ugen er begyndt.
