@@ -235,6 +235,8 @@ export function ventetidTekst(createdAt, day) {
   return !Number.isFinite(n) || n < 0 ? '' : n === 0 ? ' · i dag' : n === 1 ? ' · i går' : ` · ${n} dage`
 }
 export const SENDT_FOLD_ATLETER = 10
+// Ordre 4280: en pasnote ("Note til Dag 1 · Squat (3 af 5): ...") viser pas og dag i Forsidens række; ellers null.
+export const noteRaekkeTekst = item => item?.kind === 'message' && /^(Note til [^:(]+?)\s*(?:\(\d+ af \d+\))?:/.exec(String(item.detail).trim())?.[1]
 export function reasonParts(name, reason) {
   const text = String(reason ?? '')
   if (`${name ?? ''} · ${text}`.length <= GRUND_TO_LINJER) return { head: text, rest: null }
@@ -351,7 +353,7 @@ export function CoachView(input = {}) {
   }
   const rowButton = (row, index, plain = false, kompakt = false) => {
     const fjernbar = kanFjerne && (inbox || kompakt)
-    const prikker = kompakt && Boolean(rowDetailParts(row, false, true))
+    const prikker = kompakt && Boolean(rowDetailParts(row, false, true)), notePas = kompakt && noteRaekkeTekst(row.item)
     return h('li', { key: row.key, ...(kompakt || fjernbar ? { style: { position: 'relative' } } : {}) }, h('button', {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
@@ -361,8 +363,8 @@ export function CoachView(input = {}) {
       : available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
-      h('span', { 'data-u11-linje': '', style: twoLines },
-        h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : reasonParts(row.athlete.name, row.reason).head),
+      h('span', { 'data-u11-linje': '', ...(notePas ? { 'data-coach-note-pas': row.athlete.id } : {}), style: notePas ? { ...twoLines, WebkitLineClamp: 1 } : twoLines },
+        h('strong', null, row.athlete.name), h('span', { style: { color: '#d9d4c8' } }, ' · ', inbox ? row.reason + ventetidTekst(row.item?.createdAt, model.day) : notePas || reasonParts(row.athlete.name, row.reason).head),
         kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { style: { color: '#b9b4a8' } }, ' · ',
           h('span', { 'data-coach-video-loeft': row.athlete.id }, videoLoeftTekst(row.item.video)))),
       !kompakt && row.item?.kind === 'video' && videoLoeftTekst(row.item.video) && h('span', { 'data-coach-video-loeft': row.athlete.id,
