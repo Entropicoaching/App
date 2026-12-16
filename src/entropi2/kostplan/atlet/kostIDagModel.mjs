@@ -24,19 +24,24 @@ export function naesteKnapTekst(meal) {
   return ret && !TYPEORD.test(String(ret).trim()) ? `Næste: ${ret}` : null
 }
 
+// 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
+// 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; 4251: så vises coachens mål som målet.
+// 4312: ligger planen længere fra profilen (fx 277 mod 160 g), er planen målet, og status- og mangellinjen bruger samme tal.
+export function dagensMaal(snapshot) {
+  const kcal = positive(snapshot?.targets?.kcal) ?? positive(snapshot?.profileTargets?.kcal)
+  const plan = positive(snapshot?.targets?.protein), profil = positive(snapshot?.profileTargets?.protein)
+  const protein = plan && profil && Math.abs(plan - profil) <= profil * 0.05 ? profil : plan ?? profil
+  return { kcal, protein }
+}
+
 export function statusLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
   if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne i Ugen.'
   // 2392: ventende planmåltider (kunGemte) tælles ikke med, så summen aldrig går over målet, mens rækkerne gemmes.
   const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')
-  // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
-  const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
-  // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; 4251: coachens mål vises som målet.
-  const profilProtein = positive(snapshot.targets?.protein) ? positive(snapshot.profileTargets?.protein) : null
-  // 3955 (fund 11): hovedlinjen viser hele tal.
-  // 4251: ét proteinmål i samme form som kcal ("72 af 160 g protein"); coachens mål vinder over planens, ingen løs "(mål ...)".
-  const visMaal = profilProtein ?? proteinMaal
+  // 3955 (fund 11): hovedlinjen viser hele tal. 4251: ét proteinmål i samme form som kcal ("72 af 160 g protein").
+  const { kcal: kcalMaal, protein: visMaal } = dagensMaal(snapshot)
   const tekst = `I dag ${hele(kcal)}${kcalMaal ? ` af ${hele(kcalMaal)}` : ''} kcal · ${hele(protein)}${visMaal ? ` af ${hele(visMaal)}` : ''} g protein`
   // 3818: en mislykket genhentning viser sidste gode tal; det står der, så summen ikke ligner et friskt tal.
   const slut = pending.length ? ' (gemmer)' : koe.length ? ' (på telefonen)' : ''
@@ -52,7 +57,7 @@ export const statusBidder = tekst => String(tekst).split(/( · | (?=\())/)
 export function manglerLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded || !snapshot.totals) return null
   const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
-  const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
+  const { kcal: kcalMaal, protein: proteinMaal } = dagensMaal(snapshot)
   const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
     .filter(([maal]) => maal)
   if (!dele.length) return null
