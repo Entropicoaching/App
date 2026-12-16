@@ -88,7 +88,7 @@ test('notifikationTal4242 ikon: appens ikon følger tallet op og ned og ryddes v
   const view = await mount(el(1))
   await view.render(el(2))
   await view.render(el(0))
-  assert.deepEqual(log, ['close', ['badge', 1], ['badge', 2], 'close', 'ryd'])
+  assert.deepEqual(log, [['badge', 1], ['badge', 2], 'close', 'ryd'])
   await view.done()
 })
 

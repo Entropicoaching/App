@@ -73,31 +73,34 @@ async function main() {
     const navne = ind.raekkeTekster.map(r => (r.match(/Atlet \w+/) || [''])[0])
     ind.atletToGange = navne.filter((n, i) => navne.indexOf(n) !== i)
     const flere = page.getByRole('button', { name: /Vis \d+ flere/ })
-    if (await flere.count()) { await flere.click(); tryk++; await page.waitForTimeout(500); ind.efterVisFlere = (await page.locator('[data-coach-action]').allInnerTexts()).map(taet); ind.taellerEfter = taet(await page.locator('[data-coach-inbox-count]').innerText()) }
+    if (await flere.count()) { await flere.click(); tryk++; await page.waitForTimeout(500); ind.efterVisFlere = (await page.locator('[data-coach-action]').allInnerTexts()).map(taet); ind.taellerEfter = taet(await page.locator('[data-coach-inbox-count]').innerText({ timeout: 3000 }).catch(() => '')) }
     const foer = tryk
+    // Ordre 4254 og 4262: et tryk paa en raekke folder svarfeltet ud i raekken (intet sideskift); Send svarer, og raekken forsvinder fra Indbakken.
+    const foersteNavn = ind.raekkeTekster[0].replace(/^[A-Z]{2} /, '').split(' · ')[0]
     await page.locator('[data-coach-action]').first().click(); tryk++
-    await page.waitForTimeout(1200)
+    const svarFold = page.locator('[data-coach-indbakke-svar]').first()
+    await svarFold.waitFor({ state: 'visible', timeout: 10000 })
+    await page.waitForTimeout(600)
     const profil = maal.profil = { ...(await hoejde()) }
     profil.tekst = taet(await page.evaluate(() => document.body.innerText)).slice(0, 800)
     profil.knapper = await page.evaluate(() => [...document.querySelectorAll('button,textarea,input,[role=tab]')].map(e => `${e.tagName}:${(e.innerText || e.placeholder || e.ariaLabel || '').replace(/\s+/g, ' ').trim()}`.slice(0, 50)))
     await page.screenshot({ path: ud('efter-tryk-paa-raekke') })
     maal.trykIndbakkeTilProfil = tryk - foer
-    // Svar: skriv og send (tryk: skrivefelt, Send), tilbage til indbakken, mal igen
-    const foersteNavn = ind.raekkeTekster[0].replace(/^[A-Z]{2} /, '').split(' · ')[0]
-    await page.locator('textarea[placeholder="Skriv en besked"]').fill('Syntetisk svar fra coach'); tryk++
-    await page.getByRole('button', { name: 'Send', exact: true }).click(); tryk++
+    maal.blevPaaIndbakken = await page.getByRole('heading', { name: 'Indbakke' }).isVisible()
+    await svarFold.locator('textarea').fill('Syntetisk svar fra coach'); tryk++
+    await svarFold.locator('[data-coach-indbakke-send]').click(); tryk++
     await page.waitForTimeout(1500)
-    maal.efterSend = { tekst: taet(await page.evaluate(() => document.body.innerText)).slice(0, 500), briefingKnap: taet(await briefing.innerText()) }
-    await page.getByRole('button', { name: /TILBAGE TIL INDBAKKEN/i }).click(); tryk++
+    maal.efterSend = { tekst: taet(await page.evaluate(() => document.body.innerText)).slice(0, 500), briefingKnap: taet(await briefing.innerText({ timeout: 3000 }).catch(() => '')) }
     await page.getByRole('heading', { name: 'Indbakke' }).waitFor({ state: 'visible', timeout: 20000 })
     await page.waitForTimeout(1500)
     maal.trykIAltFraForsideTilSvaretSendtOgTilbage = tryk
     maal.efterSvar = { besvaretAtlet: foersteNavn, taeller: taet(await page.locator('[data-coach-inbox-count]').innerText().catch(() => '')),
       opgaverIAlt: taet(await page.locator('[aria-label="Ulæste beskeder og indsendelser"] p').first().innerText().catch(() => '')),
-      briefingKnap: taet(await briefing.innerText()),
+      briefingKnap: taet(await briefing.innerText({ timeout: 3000 }).catch(() => '')),
       raekkeTekster: (await page.locator('[data-coach-action]').allInnerTexts()).map(taet), ...(await hoejde()) }
     await page.screenshot({ path: ud('efter-svar') })
     maal.fejl = fejl
+    if (!maal.blevPaaIndbakken || maal.indbakke.opgaverIAlt === maal.efterSvar.opgaverIAlt || fejl.length) throw new Error('Svar i Indbakkens raekke skal blive paa Indbakken og faa antallet til at falde')
     console.log(JSON.stringify(maal, null, 1))
   } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1; console.log(JSON.stringify(maal, null, 1)) }
   finally { await browser.close().catch(() => {}); await vite.stop().catch(() => {}); await mock.close().catch(() => {}) }

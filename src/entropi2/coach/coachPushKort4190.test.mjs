@@ -235,16 +235,19 @@ test('4190 kort: CoachPushRyd følger tallet med kontakten til og rydder uden ta
   const setupTil = { status: 'ready', valg: { ...STANDARD_VALG, aktiv: true }, enheder: [] }
   const view = await mount(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 3, env: env(phone) }))
   // Ordre 4242: ikonets tal følger indbakkens tal hver gang det skifter, også op; ordre 4247: notifikationer lukkes kun ved første åbning og fald; 0 rydder.
-  assert.deepEqual(phone.log, ['close', ['badge', 3]])
+  // Ordre 4262: første åbning med åbne opgaver lukker intet (tallet faldt ikke); først når tallet falder, lukkes notifikationerne.
+  assert.deepEqual(phone.log, [['badge', 3]])
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 3, env: env(phone) }))
-  assert.deepEqual(phone.log, ['close', ['badge', 3]])
+  assert.deepEqual(phone.log, [['badge', 3]])
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 5, env: env(phone) }))
-  assert.deepEqual(phone.log, ['close', ['badge', 3], ['badge', 5]])
+  assert.deepEqual(phone.log, [['badge', 3], ['badge', 5]])
+  await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 4, env: env(phone) }))
+  assert.deepEqual(phone.log, [['badge', 3], ['badge', 5], 'close', ['badge', 4]])
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: 0, env: env(phone) }))
-  assert.deepEqual(phone.log, ['close', ['badge', 3], ['badge', 5], 'close', 'badge-ryd'])
+  assert.deepEqual(phone.log, [['badge', 3], ['badge', 5], 'close', ['badge', 4], 'close', 'badge-ryd'])
   // Tal der ikke er læst endnu (null) gør intet.
   await view.render(React.createElement(CoachPushRyd, { setup: setupTil, aabne: null, env: env(phone) }))
-  assert.equal(phone.log.length, 5)
+  assert.equal(phone.log.length, 6)
   await view.done()
   // Kontakten fra: gamle coach-notifikationer lukkes og ikonets tal ryddes én gang; der sættes aldrig et tal.
   const fra = fakePhone()
