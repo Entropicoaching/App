@@ -13,7 +13,8 @@ const select = source.match(/\.from\('exercise_logs'\)\s*\.select\('([^']*)'\)\s
 // Raekker i den form PostgREST returnerer for den select-streng, der sendes.
 function postgrestRows() {
   const row = { athlete_id: 'p', logged_at: '2026-11-18T08:00:00Z' }
-  if (/exercises\(sessions\(id\)\)/.test(select)) row.exercises = { sessions: { id: 's1' } }
+  // Ordre 4306: exercises har nu også name; formen er stadig et indlejret objekt.
+  if (/exercises\((?:name, )?sessions\(id\)\)/.test(select)) row.exercises = { name: 'Squat', sessions: { id: 's1' } }
   return [row]
 }
 const props = rows => ({ session: { user: { id: 'synthetic-owner' } },
@@ -23,7 +24,7 @@ const props = rows => ({ session: { user: { id: 'synthetic-owner' } },
   coachActionsStatus: { calendar: 'ready', activity: { state: 'ready', day: today, ids: ['p'], rows } } })
 
 test('aktivitetslaesningens select findes i laesninger.js', () => {
-  assert.match(select, /^athlete_id, logged_at/)
+  assert.match(select, /^id, athlete_id, logged_at/) // 4306: id først, så siderne og fremgangen ikke tæller et sæt to gange
 })
 
 test('Atlet P med ét planlagt pas og en log i dag faar logget 1 af 1', () => {
@@ -36,7 +37,8 @@ test('Atlet P med ét planlagt pas og en log i dag faar logget 1 af 1', () => {
 const skippedSelect = source.match(/\.select\('([^']*)'\)\s*\.in\('athlete_id', ids\)\s*\.eq\('skipped', true\)/)?.[1] ?? ''
 test('ordre 3359: skipped=true-læsningen henter kun athlete_id, logged_at og sessions(id); den delte select er uændret', () => {
   assert.equal(skippedSelect, 'athlete_id, logged_at, exercises(sessions(id))')
-  assert.match(source, /\.select\('athlete_id, logged_at, rpe_actual, note, exercises\(sessions\(id\)\)'\)\s*\.in\('athlete_id', athleteIds\)\s*\.eq\('skipped', false\)/)
+  // Ordre 4306: den delte select har også id, set_number, weight, reps_completed og exercises(name) til atletkortets fremgang.
+  assert.match(source, /\.select\('id, athlete_id, logged_at, set_number, weight, reps_completed, rpe_actual, note, exercises\(name, sessions\(id\)\)'\)\s*\.in\('athlete_id', athleteIds\)\s*\.eq\('skipped', false\)/)
 })
 test('ordre 3359: sprunget pas i PostgREST-form giver ikkeLavetPas 1', () => {
   const p = props([])
