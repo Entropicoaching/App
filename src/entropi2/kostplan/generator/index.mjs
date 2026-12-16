@@ -131,6 +131,8 @@ function generer(input, trin) {
       mine.forEach((row, k) => {
         const vareMax = maksGramIMaaltid(row.food.name, meal.name)
         if (vareMax && ny[k] > vareMax) { ny[k] = Math.max(row.minGrams, vareMax); row.minGrams = Math.min(row.minGrams, vareMax) }
+        // 4282: et tilbehør, der er en fyldig base, beholder pladsen, det fik (højst 400 g baser, maaltidsRegler.mjs).
+        if (row.baseLoft && ny[k] > row.baseLoft) ny[k] = Math.max(row.minGrams, row.baseLoft)
       })
       // 4245: parring (gryn ikke under deres mindste portion ved mælk eller skyr, mælk højst 3 gange grynene, skyr og gryn
       // højst 1,5 fulde portioner tilsammen). Mindsteportionen hæves varigt; loftet gives tilbage som de andre regler.
@@ -151,13 +153,17 @@ function generer(input, trin) {
     }
   }
   holdRegler()
+  // 4282: tilbehør, der er en fyldig base, holder måltidets baser på højst 400 g (maaltidsRegler.mjs). Ved mindst 3.900 kcal
+  // og mindst 35 % protein kan proteinet ikke nå hovedmåltiderne på anden måde, og de faldt under en femtedel af dagen;
+  // der gælder loftet ikke (4227 og 4245).
+  const baserLoft = !(targets.kcal >= 3900 && targets.protein * 4 >= 0.35 * targets.kcal)
   const tilpas = () => tilpasLaveMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, navn, lavRaekke: tilfoejRaekke,
     afvigelse: () => { holdRegler(); return afvigelse(rows, targets, normalizedMeals.map((_, mi) => mi).filter(mi => erHovedmaaltid(navn(mi)))) } })
   tilpas()
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
-    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset),
+    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft,
     gramLoft: mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity,
     nytMaaltid: () => {
       if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals) return null
@@ -191,13 +197,13 @@ function generer(input, trin) {
   const gramLoftFor = mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity
   // 4227: foreslåede hovedmåltider, der ikke kan nå en femtedel af dagen, får tilbehør.
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets })
+    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft })
   // 4227: et ekstra hovedmåltid fra hoejeMaal.mjs bringer sin mindste portion protein med; er dagen så trængt, bygges
   // de foreslåede måltider om igen (laveMaal.mjs gør intet, når mindsteportionerne har plads).
   tilpas()
   // 4245: anden tilpasning kan have taget stivelsen fra et hovedmåltid; så fyldes det igen med tilbehør.
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets })
+    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft })
   holdRegler()
   // Resultatet læser rækkerne i måltidernes rækkefølge, så tilbehør står under sit eget måltid.
   rows.sort((a, b) => a.mealIndex - b.mealIndex)
