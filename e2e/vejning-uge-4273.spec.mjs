@@ -119,6 +119,20 @@ async function main() {
     await coachSnit.scrollIntoViewIfNeeded()
     await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4273-coach-390.png') })
     await k.ctx.close()
+
+    // 4285: coachens atletkort (Flere tal) viser aldrig et fortegnstal for vægten; findes linjen, er det Kosts ord.
+    k = await nyKontekst(browser, SIDSTE)
+    await log(k.page, COACH_USER, '[data-coach-idag]')
+    await k.page.locator('summary[aria-label="Flere tal for Testatlet"]').first().click()
+    const kort = k.page.locator('[data-u11-flere] [data-coach-athlete-workspace]').first()
+    await kort.waitFor({ timeout: 20000 })
+    const kortTekst = flad(await kort.innerText())
+    console.log('ATLETKORT', kortTekst.slice(0, 300))
+    krav(!/Vægttrend[: ]*[+−-]\d|ugesnit/.test(kortTekst), `atletkortet må ikke vise fortegnstal eller "ugesnit": ${kortTekst}`)
+    krav(!/Vægttrend/.test(kortTekst) || kortTekst.includes(`Vægttrend: ${AENDRING} kg lavere end ugen før`), `atletkortet skal bruge Kosts ord: ${kortTekst}`)
+    krav(!k.fejl.length, `atletkort browserfejl ${k.fejl.join(' | ')}`)
+    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4285-atletkort-390.png') })
+    await k.ctx.close()
     console.log('vejning-uge-4273: PASS')
   } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1 }
   finally { await mock.close?.().catch?.(() => {}); await browser.close().catch(() => {}); await vite.stop().catch(() => {}) }
