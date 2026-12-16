@@ -143,8 +143,10 @@ export function useDashboardEffekter({
   // Coachens forside og indbakke holdes friske ved navigation, tilbagevenden
   // til appen og et roligt interval, mens fanen er synlig. Single-flight-runneren
   // sikrer, at fokus, interval og manuelt tryk ikke starter parallelle kald.
+  // Ordre 4257: på alle coachskærme (også Kalender og en atlets profil), så menuens
+  // tal og ikonet stiger, uden at coachen først går tilbage til forsiden.
   useEffect(() => {
-    if (loading || loadError || (view !== 'list' && view !== 'inbox')) return undefined
+    if (loading || loadError) return undefined
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refreshCoachInbox()
     }

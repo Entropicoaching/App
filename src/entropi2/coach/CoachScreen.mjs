@@ -67,7 +67,9 @@ function ClockedCoach(props) {
   const [svarAaben, setSvarAaben] = useState(null)
   const [besvaret, setBesvaret] = useState({})
   // Ordre 4247: tallet hører til én coach; ved log ud og skift af coach tømmes det, så intet gammelt tal vises i menuen.
-  useEffect(() => () => nulstilIndbakkeTal(), [props.readContext?.coachId])
+  // Ordre 4257: sessionens coach-id, når det findes. readContext er tom, mens en læsning står på, og den tomme
+  // mellemtilstand ryddede ikonet og menuens tal midt i en opdatering, uden at nogen udgav tallet igen.
+  useEffect(() => () => nulstilIndbakkeTal(), [props.session?.user?.id ?? props.readContext?.coachId])
   // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach. Ordre 2926: og hos coachen i databasen,
   // så den følger med til en anden enhed; browserens lager er den hurtige visning, indtil databasen har svaret.
   const coachId = props.readContext?.coachId
