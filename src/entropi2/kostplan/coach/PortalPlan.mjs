@@ -24,6 +24,13 @@ import { activeReportScope, startActiveReport, activeReportView } from './active
 
 const h = React.createElement
 const meals = ['Morgenmad', 'Frokost', 'Aftensmad']
+// 4298 (Marc 15. dec.: "oplever stadig der er urealtiske måltider"): coachen kan vælge 3 til 6 måltider ved Generér;
+// mellemmåltiderne lægges ind som tomme måltider, og generatoren holder antallet. Intet valg giver Generér som før.
+const ANTAL_NAVNE = { 3: meals, 4: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad'],
+  5: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2'],
+  6: ['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2', 'Mellemmåltid 3'] }
+const medAntal = (template, antal) => !ANTAL_NAVNE[antal] ? template : ANTAL_NAVNE[antal].map((name, i) =>
+  template.find(meal => meal.name === name) ?? { id: `meal-${meals.length + i}`, name, items: [] })
 const foods = catalogFoods(FOODS)
 // 4261: vareloftet for skabelonens rækker i ét måltid (tom fødevare har intet loft).
 const skabelonLofter = (mi, items) => vareLofter(meals[mi], items.map(item => FOODS.find(food => food.id === item.foodId)?.name ?? ''))
@@ -264,6 +271,7 @@ function PlanEditor(props) {
   const [opened, setOpened] = React.useState(() => openPortalPlan({ enabled: true, ...props }))
   const [rows, setRows] = React.useState(() => props.prefillRows ?? meals.map(() => [{ foodId: '', grams: '' }]))
   const [error, setError] = React.useState('')
+  const [antal, setAntal] = React.useState('')
   const [notes, setNotes] = React.useState({ preferences: '', allergies: '', budget: '' })
   const snapshot = React.useSyncExternalStore(opened.controller.subscribe, opened.controller.snapshot, opened.controller.snapshot)
   const gramGenerator = snapshot.gramGenerator
@@ -282,7 +290,7 @@ function PlanEditor(props) {
       items: gramGenerator ? items.filter(item => !(item.foodId === ''
         && (item.minGrams ?? '') === '' && (item.maxGrams ?? '') === '')) : items }))
     if (gramGenerator) {
-      setError(''); opened.controller.generate(template); return
+      setError(''); opened.controller.generate(medAntal(template, antal), { holdAntal: Boolean(ANTAL_NAVNE[antal]) }); return
     }
     if (template.some(meal => !meal.items.length || meal.items.some(item => !FOODS.some(food => food.id === item.foodId)
       || !(number(item.grams, 10000) > 0)) || new Set(meal.items.map(item => item.foodId)).size !== meal.items.length)) {
@@ -364,6 +372,9 @@ function PlanEditor(props) {
         items.length < 12 && h('button', { type: 'button', style: { ...button, width: '100%' },
           onClick: () => setRows(old => old.map((meal, m) => m !== mi ? meal : [...meal, { foodId: '', grams: '' }])) }, 'Tilføj fødevare'))),
       error && h('p', { role: 'alert' }, error),
+      gramGenerator && h('label', { style: { display: 'grid', gap: '0.25rem', marginBottom: 8 } }, 'Antal måltider',
+        h('select', { name: 'maaltidstal', style: control, value: antal, onChange: e => setAntal(e.currentTarget.value) },
+          h('option', { value: '' }, 'Som forslaget'), ...[3, 4, 5, 6].map(n => h('option', { key: n, value: String(n) }, `${n} måltider`)))),
       h('button', { type: 'submit', style: { ...primaryButton, width: '100%' } }, gramGenerator ? 'Generér forslag' : 'Brug måltider og generér dagsplan')))
 }
 

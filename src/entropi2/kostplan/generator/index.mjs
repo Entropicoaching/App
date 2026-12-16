@@ -53,17 +53,21 @@ const holderAntal = (plan, kcal) => plan.status === 'matched' || kcal >= 3700 &&
   && plan.deviation.kcal.percent >= -12 && plan.deviation.carb.percent >= -20
   && plan.deviation.protein.withinTolerance && plan.deviation.fat.withinTolerance
 
+// 4298 (4295 KONTROL: 3.500 kcal med 4 valgte gav 6): har coachen valgt antallet (holdAntal: true, editorens valg 3 til
+// 6), lægges der aldrig et ekstra måltid til. Mangler der kalorier, vokser portionerne i de valgte måltider inden for
+// vareloftet (4261); kan målet ikke nås, beholdes antallet, og afvigelsen vises som i dag.
 export function generateGramPlan(input) {
   const fejl = plan => plan.status === 'no-plan' ? Infinity
     : KEYS.reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
+  const valgt = input?.holdAntal === true
   let bedst = null
   for (const trin of TRIN) {
-    if (trin.ekstra && (input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
-    if (trin.hovedret && !trin.ekstra && input.meals?.every(meal => !meal?.items?.length)) {
+    if (trin.ekstra && (valgt || input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
+    if (!valgt && trin.hovedret && !trin.ekstra && input.meals?.every(meal => !meal?.items?.length)) {
       const holdt = generer(input, trin, true)
       if (holdt.meals.length === input.mealCount && holderAntal(holdt, input.targets.kcal)) return holdt
     }
-    const plan = generer(input, trin, false)
+    const plan = generer(input, trin, valgt)
     if (plan.status === 'matched') return plan
     if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
   }
@@ -71,6 +75,7 @@ export function generateGramPlan(input) {
 }
 
 function generer(input, trin, hold = false) {
+  const valgt = input?.holdAntal === true
   const { targets, mealCount, meals, prioritizedFoodIds = [], availableFoodIds } = input ?? {}
   if (!targets || KEYS.some(key => !amount(targets[key], key === 'kcal' ? 100000 : 10000)) || targets.kcal === 0) {
     throw new TypeError('Dagens mål kræver kendte tal: kcal, protein, carb og fat')
@@ -175,12 +180,13 @@ function generer(input, trin, hold = false) {
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
-    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft,
+    navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft, hold: valgt, antal: meals.length,
     gramLoft: mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity,
     nytMaaltid: () => {
       // 4289: det valgte antal måltider holdes (hold), og dagen ligger hellere lidt under målet end med et ekstra
-      // minimåltid. En dag med kun coachens egne varer (4245) får stadig sit ekstra måltid.
-      if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals || (hold && foreslaaet.size === meals.length && normalizedMeals.length >= meals.length)) return null
+      // minimåltid. En dag med kun coachens egne varer (4245) får stadig sit ekstra måltid, undtagen når coachen har
+      // valgt antallet (4298).
+      if (normalizedMeals.length >= GENERATOR_POLICY.maxMeals || (hold && (valgt || foreslaaet.size === meals.length) && normalizedMeals.length >= meals.length)) return null
       let n = 2
       while (ids.has(`ekstra-${n}`)) n++
       // 4224: mangler dagen en aftensmad eller frokost, kommer den først (hovedmåltidets loft er højere end

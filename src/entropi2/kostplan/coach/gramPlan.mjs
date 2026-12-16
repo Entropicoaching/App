@@ -52,7 +52,9 @@ export function iSpaend(name, minGrams, maxGrams, loft = null) {
 // Only the catalogue used by the actual generator may supply nutrient values.
 // Selected foods keep explicit coach bounds. Empty meals use the generator's
 // disclosed draft bounds and only canonically matching, available foods.
-export function generateCoachGrams(selection, targets, catalog) {
+// 4298: holdAntal (coachens valg af antal måltider ved Generér) går videre til generatoren, som så aldrig lægger et
+// ekstra måltid til.
+export function generateCoachGrams(selection, targets, catalog, { holdAntal = false } = {}) {
   const navn = item => foods.find(food => food.id === item.foodId)?.name ?? ''
   const meals = selection.map(meal => ({ id: meal.id, name: meal.name,
     items: meal.items.map((item, i, alle) => {
@@ -67,7 +69,7 @@ export function generateCoachGrams(selection, targets, catalog) {
     const canonical = foods.find(food => food.id === selected.id)
     return canonical && keys.every(key => canonical.per100g[key] === selected.per100g[key])
   }).map(food => food.id)
-  const result = generateGramPlan({ targets, mealCount: meals.length, meals, availableFoodIds })
+  const result = generateGramPlan({ targets, mealCount: meals.length, meals, availableFoodIds, ...(holdAntal ? { holdAntal: true } : {}) })
   if (result.status === 'no-plan') throw TypeError(result.message)
   return { result: { status: result.status, message: result.message },
     meals: result.meals.map(meal => ({ id: meal.id, name: meal.name,

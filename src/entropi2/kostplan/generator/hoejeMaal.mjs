@@ -45,12 +45,15 @@ export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLof
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
 // 4227: regler() lægger måltidsreglerne (maaltidsRegler.mjs) på igen, før det måles, om dagen kan nås.
 export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '', regler = () => {}, gramLoft = () => Infinity,
-  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true }) {
+  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true, hold = false, antal = 0 }) {
   // 4245: en dag med kun coachens egne måltider får et ekstra måltid, når parringen (fx skyr og havregryn højst 1,5
   // portion) har skåret en vare ned og dagen derfor ikke kan nås; coachens måltider og varer ændres ikke.
   if (!foreslaaet.size && !parBegraenset()) return
   const byName = new Map(foods.map(food => [food.name, food]))
-  const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : MAALTID_LOFT_KCAL
+  // 4298: holdes det valgte antal måltider (hold), kommer der ingen ekstra måltider; så dæmpes grundvarerne ikke, og et
+  // hovedmåltid må nå en fjerdedel over dagens gennemsnit pr. måltid. Vareloftet (4261) og gramloftet gælder stadig.
+  const hovedLoft = hold && antal ? Math.max(MAALTID_LOFT_KCAL, Math.round(target.kcal / antal * 1.25)) : MAALTID_LOFT_KCAL
+  const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : hovedLoft
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
   holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft })
   const tilfoej = key => {
@@ -75,11 +78,13 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   const mangler = () => {
     regler()
     const max = Object.fromEntries(KEYS.map((key, k) => [key, rows.reduce((sum, row) => sum + row.macros[k] * row.maxGrams / 100, 0)]))
-    return ['fat', 'carb', 'protein', 'kcal'].find(key => max[key] * LUFT < target[key])
+    // 4298: holdes antallet, får den makro, der mangler mest, tilbehøret først (ellers fyldte nødder pladsen før protein).
+    const raekke = hold ? ['protein', 'carb', 'fat', 'kcal'].sort((a, b) => max[a] / target[a] - max[b] / target[b]) : ['fat', 'carb', 'protein', 'kcal']
+    return raekke.find(key => max[key] * LUFT < target[key])
   }
   // Kan dagen nås med luft, er alt som før 4223 (de foreslåede grænser fra graenserFor).
   if (!mangler()) return
-  for (const row of rows) if (foreslaaet.has(row.mealIndex)) daemp(row)
+  if (!hold) for (const row of rows) if (foreslaaet.has(row.mealIndex)) daemp(row)
   for (const mi of foreslaaet) holdLoft(rows, mi, loftFor(mi))
   for (let runde = 0; runde < 40 && rows.length < maxItems; runde++) {
     const key = mangler()
