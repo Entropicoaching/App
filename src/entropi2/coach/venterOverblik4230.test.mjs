@@ -41,7 +41,9 @@ test('4230: forsiden samler beskeder, video, check-in med smerte og kost uden lo
   const html = render(h(CoachView, props({ beskeder: [msg('m1', `${day}T07:00:00Z`), msg('m2', `${day}T07:30:00Z`)], videoer: [video],
     checkin: { [B]: { week_start: '2026-10-26', sent_at: `${day}T06:00:00Z`, pain: 6 } }, stille })))
   assert.match(html, /data-coach-venter-overblik/)
-  assert.match(html, /data-coach-venter="beskeder"[^]*?2 ulæste beskeder/)
+  // Ordre 4276: beskederne har deres egen synlige række i listen og gentages ikke i overblikket; videoen står kun i Også-linjen.
+  assert.doesNotMatch(html, /data-coach-venter="beskeder"/)
+  assert.match(html, /data-coach-action=[^]*?2 ulæste beskeder/)
   assert.match(html, /data-coach-venter="videoer"[^]*?1 video til feedback/)
   assert.match(html, /data-coach-venter="smerte"[^]*?1 check-in med smerte[^]*?Syntetisk b[^]*?6\/10/)
   assert.match(html, /data-coach-venter="kost"[^]*?1 uden kost eller vægt i 4 dage[^]*?Syntetisk b/)
@@ -115,8 +117,9 @@ test('4230: hvert punkt er ét tryk fra handlingen', () => {
   const overblik = find(CoachView(p), n => n.type === VenterOverblik)[0]
   assert.ok(overblik, 'overblikket står på forsiden')
   const knapper = find(VenterOverblik(overblik.props), n => n.type === 'button')
-  assert.equal(knapper.length, 4)
+  // Ordre 4276: beskeden står som egen række i listen (ét tryk derfra), så overblikket har video, smerte og kost.
+  assert.equal(knapper.length, 3)
   knapper.forEach(k => k.props.onClick())
-  assert.deepEqual(calls, [['item', 'message', 'inbox'], ['item', 'video', 'inbox'], ['profil', B, 'oversigt'], ['profil', B, 'kost']])
+  assert.deepEqual(calls, [['item', 'video', 'inbox'], ['profil', B, 'oversigt'], ['profil', B, 'kost']])
   for (const k of knapper) assert.ok(k.props.style.minHeight >= 44)
 })
