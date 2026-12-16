@@ -26,6 +26,18 @@ export async function laesUdkastFejl({ data, error }) {
   return udkastFejltekst(svar?.status, tekst)
 }
 
+// Ordre 4272: draft-next-week skriver "UDKAST uge N - genereret ..., SKAL reviewes af ..." som coachnote.
+// Den note er til coachen; sendes den med, ser atleten den på sin uge, og coachen ser ugen som udkast.
+const AUTO_NOTE = /^UDKAST uge \d+ - genereret .*SKAL reviewes af /
+
+/** Udkastet som det sendes til atleten: uden den automatiske udkastnote. Rører ikke progressionen. */
+export function udkastTilAfsendelse(draft) {
+  const p = draft?.p_payload
+  if (!p || !AUTO_NOTE.test(String(p.coachNote || ''))) return draft
+  const { coachNote: _note, ...uden } = p
+  return { ...draft, p_payload: uden }
+}
+
 const DAGE = { monday: 'Mandag', tuesday: 'Tirsdag', wednesday: 'Onsdag', thursday: 'Torsdag', friday: 'Fredag', saturday: 'Lørdag', sunday: 'Søndag' }
 const tal = v => String(v).replace('.', ',')
 

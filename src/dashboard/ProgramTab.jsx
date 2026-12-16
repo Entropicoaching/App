@@ -13,7 +13,7 @@ import { blockPurpose, withBlockPurposes } from '../periodizationAssistant.js'
 import { targetPrescriptionForExercise } from '../../supabase/functions/_shared/progressionState.js'
 import { BLOCK_NAMES, BLOCK_PRESETS, blockColor, computePhases, currentWeekNo, WEEKDAYS_LONG, s } from '../dashboardShared.js'
 import { nextWeekStartDate } from '../weekDates.js'
-import { laesUdkastFejl, udkastDage } from './naesteUgeUdkast.js'
+import { laesUdkastFejl, udkastDage, udkastTilAfsendelse } from './naesteUgeUdkast.js'
 import { useEffect, useRef, useState } from 'react'
 import ProgramCopyOptions from './ProgramCopyOptions.jsx'
 import { DEFAULT_PROGRAM_COPY } from './programCopy.js'
@@ -453,7 +453,7 @@ export default function ProgramTab({
                             if (coachTabCleanup) {
                               const athleteId = selectedAthlete.id
                               try {
-                                const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: weekDraft.data.draft } })
+                                const { data, error } = await supabase.functions.invoke('draft-next-week', { body: { mode: 'commit', athlete_id: athleteId, payload: udkastTilAfsendelse(weekDraft.data.draft) } })
                                 if (copyAthleteRef.current !== athleteId) return
                                 if (error || data?.error || !data) throw Error('save failed')
                                 const advarsel = typeof data.warning === 'string' ? data.warning.trim() : ''
@@ -467,7 +467,7 @@ export default function ProgramTab({
                               return
                             }
                             const { data, error } = await supabase.functions.invoke('draft-next-week', {
-                              body: { mode: 'commit', athlete_id: selectedAthlete.id, payload: weekDraft.data.draft },
+                              body: { mode: 'commit', athlete_id: selectedAthlete.id, payload: udkastTilAfsendelse(weekDraft.data.draft) },
                             })
                             setSendingDraft(false)
                             if (error || data?.error) {
