@@ -193,6 +193,8 @@ const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 994
 // (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
 // ORDRE 4300: top set fremgang over uger i enkel visning (enkelTopFremgang, EnkelUge genbruger 4228s topSetFremgang, som nu deles mellem passet og enkel visning); maalt samlet 1166338 (+1573 over graensen 1164765); samletGzipJs 1109300 -> 1110800 (maalt/1,05 rundet op til naermeste 100, graense 1166340), dashboardGzip uaendret.
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
+// ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
+// ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

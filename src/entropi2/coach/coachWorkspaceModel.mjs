@@ -4,6 +4,7 @@ import { buildAthleteSignalList } from '../tracking/signaler/athleteSignals.mjs'
 import { coachTrackingModel } from './coachTrackingModel.mjs'
 import { weeklyReportModel } from './weeklyReportModel.mjs'
 import { kostUgeTekst } from './kostUge4297.mjs'
+import { videoVenterLinje } from './videoVenter4303.mjs'
 
 // Read-only assembly. Rich snapshots require a captured owner/day/athlete receipt.
 // Existing list reads never prove a complete calendar week or training block.
@@ -36,7 +37,9 @@ export function coachAthleteWorkspace(props, context, athlete, report = weeklyRe
     compact: { signals: [...(derived.weight ? [derived.weight.text] : []),
       ...signals.map(signal => signal.reasons[0])].filter((text, index, all) => all.indexOf(text) === index).slice(0, 2),
       // Ordre 4297: ugens kost står lige under vægtlinjen (efter den, hvis den findes, ellers øverst).
-      kost: kostUgeTekst(props, athlete, day), kostEfter: derived.weight ? 1 : 0 },
+      kost: kostUgeTekst(props, athlete, day), kostEfter: derived.weight ? 1 : 0,
+      // Ordre 4303: seneste ubesvarede video fra forsidens egne videorækker; null uden video.
+      video: videoVenterLinje(context.inbox, id) },
     facts: { athlete, today: day,
       session: validLogs ? { ...receipt, lastDay: dates.sort().at(-1) ?? null } : undefined,
       nutrition: row?.nutrition ? { ...receipt, from: props.coachNutrition?.from,
