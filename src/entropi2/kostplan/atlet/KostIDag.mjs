@@ -5,7 +5,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, naesteKnapTekst, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, naesteKnapTekst, maalLinje, manglerLinje, kompaktMangler, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -405,6 +405,15 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // 4273: ugens ændring står sammen med snittet, så vejningen over ugen ses ét sted uden at åbne detaljer.
   const vaegtSnit = vaegtOpsummering?.average != null && vaegtOpsummering.days >= 2
     ? `Snit 7 dage: ${displayNumber(vaegtOpsummering.average)} kg${vaegtOpsummering.comparison ? `, ${vaegtOpsummering.comparison}` : ''}` : ''
+  // 4318: dagens vægt i toppen af det kompakte kort; uden vejning i dag ét tryk, der åbner loggen ved vægtfeltet. Samme vægtlog som vaegtLinje.
+  const vejetIDag = vaegtOpsummering?.latest?.date === date ? vaegtOpsummering.latest : null
+  const vejDig = () => {
+    setLogAaben(true)
+    setTimeout(() => { try { document.getElementById(`kost-i-dag-vaegt-${athleteId}`)?.focus() } catch { /* kun fokus */ } }, 0)
+  }
+  const vaegtTop = !kanVeje || vaegtLaesning === 'loading' || vaegtLaesning === 'error' ? null
+    : vejetIDag ? h('span', { 'data-kost-vaegt-top': '', style: { whiteSpace: 'nowrap', opacity: 0.9 } }, `${displayNumber(vejetIDag.weight)} kg i dag`)
+      : h('button', { type: 'button', 'data-kost-vej-dig': '', style: { ...control, minHeight: 36, padding: '2px 12px' }, onClick: vejDig }, 'Vej dig')
   const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
     h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
     vaegtLaesning === 'error' && typeof weight.retryWeight === 'function'
@@ -468,6 +477,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const ok = await tracker.undoLog(note.intent, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(ok === true ? { text: `${navn} er fortrudt.` } : { error: true, text: `${navn} blev ikke fortrudt. Det er stadig gemt.` })
         } }, 'Fortryd'))
+  const topMangler = kompakt && kompaktMangler(log, pending, koe)
   const naeste = open[0], naesteTekst = naesteKnapTekst(naeste)
   // 4251: knappen nævner retten på én linje (afkortet med ... ved smal skærm); uden ret skjules den.
   const naesteBlok = naeste && naesteTekst ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
@@ -484,6 +494,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ...statusBidder(statusLinje(log, pending, koe)).map((del, i) => i % 2 ? del : h('span', { key: i, 'data-tal-bid': '', style: { whiteSpace: 'nowrap' } }, del))),
     // Ordre 3003: pakke uden plan i dag. Kun tekst; vises ikke under hentning, ved læsefejl eller sammen med nyUge-linjen.
     ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: '2px 0 0', opacity: 0.85 } }, INGEN_PLAN_TEKST),
+    // 4318: i det kompakte kort står øverst, hvad der mangler i dag, og dagens vægt eller ét tryk "Vej dig" ind i den eksisterende vejning.
+    kompakt && (topMangler || vaegtTop) && h('div', { 'data-kost-i-dag-top': '', style: { ...row, alignItems: 'center', justifyContent: 'space-between', marginTop: 4 } },
+      topMangler && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: 0, fontWeight: 600 } }, topMangler),
+      vaegtTop),
     !kompakt && manglerLinje(log, pending, koe) && h('p', { 'data-kost-i-dag-mangler': '', style: { margin: '2px 0 0', fontWeight: 600 } }, manglerLinje(log, pending, koe)),
     maalLinje(log) && h('p', { 'data-kost-i-dag-maal': '', style: { margin: '2px 0 0', opacity: 0.85 } }, maalLinje(log)),
     // 4152 (Marc 13. dec.): Ugen (4101) ligger under hele kortet; ét tryk her ruller den frem i stedet for en lang rulning.
