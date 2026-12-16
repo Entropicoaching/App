@@ -185,11 +185,13 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     // Ordre 4309: ubesvaret video står som et lille mærke under rækken, så coachen ikke skal åbne ⋯; uden video intet.
     const venter = typeof video === 'function' ? video(row.athlete) : null
     const kanVideo = typeof onOpenVideo === 'function'
-    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, h('button', {
+    const hoejre = more ? (canOpen ? 108 : 52) : (canOpen ? 60 : 12)
+    const raekkePadding = `6px ${hoejre}px ${venter ? 56 : 6}px 12px`
+    const raekkeKnap = h('button', {
       type: 'button', disabled: !canOpen, 'data-u11-atlet': row.athlete.id,
       'aria-label': `Åbn programmet for ${row.athlete.name}`,
       onClick: canOpen ? () => openProfile(row.athlete, 'program', 'list') : undefined,
-      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: '0 0 4px', padding: more ? (canOpen ? '6px 108px 6px 12px' : '6px 52px 6px 12px') : (canOpen ? '6px 60px 6px 12px' : '6px 12px'),
+      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: '0 0 4px', padding: raekkePadding,
         font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10,
         textAlign: 'left', cursor: canOpen ? 'pointer' : 'default' } },
     h('span', { 'data-u11-prik': row.prik, title: PRIK[row.prik].text, 'aria-hidden': true,
@@ -201,11 +203,14 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     husstande?.get?.(row.athlete.id) && h('span', { 'data-u11-familie': row.athlete.id, title: husstandTekst(husstande.get(row.athlete.id)),
       style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Familie'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
-      whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }),
-    venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, disabled: !kanVideo,
+      whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note))
+    // Ordre 4315: mærket står inde i rækkens kant (under navnet), som søskende til rækkeknappen, så der ikke er knap i knap.
+    const videoMaerke = venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, disabled: !kanVideo,
       'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
-      style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, margin: '0 0 6px 20px', padding: '0 14px', font: 'inherit', fontSize: 14,
-        border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.kort), more)
+      style: { ...tones.warn, position: 'absolute', left: 12, bottom: 8, display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, margin: 0, padding: '0 14px', font: 'inherit', fontSize: 14,
+        border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.kort)
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, venter ? h('div', { style: { position: 'relative' } }, raekkeKnap, videoMaerke) : raekkeKnap,
+      h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
   return h('div', null,
     h('input', { type: 'search', value: query, 'aria-label': 'Søg efter atletnavn', placeholder: 'Søg efter atletnavn',
