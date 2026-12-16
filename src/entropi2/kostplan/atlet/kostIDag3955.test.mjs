@@ -34,6 +34,7 @@ test('fund 11: hovedlinjen viser hele tal', () => {
 test('fund 11 (4251): ét proteinmål, aldrig en løs "(mål ...)"', () => {
   const a = statusLinje(snap(0, 0, 159.6, 160.3)), b = statusLinje(snap(0, 0, 150, 160.3))
   assert.match(a, /0 af 160 g protein$/)
-  assert.match(b, /0 af 160 g protein$/)
+  // 4312: planen ligger over 5 % fra coachens mål, så den aktive plan er målet.
+  assert.match(b, /0 af 150 g protein$/)
   assert.doesNotMatch(statusLinje(snap(0, 0, 160.3, 160.3)), /mål/)
 })
