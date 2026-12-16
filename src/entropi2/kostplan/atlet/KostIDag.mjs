@@ -1,6 +1,6 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
-import { rulTilUgen, aabnIUgen } from './seUgenSignal.mjs'
+import { rulTilUgen, aabnIUgen, saetNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
 import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, readRejectedMeals, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
@@ -365,6 +365,13 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     const timer = setTimeout(() => setVaegt({ phase: 'error', value: vaegt.value }), 1500)
     return () => clearTimeout(timer)
   }, [vaegt, weightInput, savingWeight])
+  // 4301: Næste-knappen står i kortet (seUgen); Ugen folder samme måltid til én linje. Uden knap (hentes, skjult, ingen plan) folder Ugen intet.
+  const henterNu = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
+  const naesteIUgenId = seUgen && !skjult && !ingenPlan && !henterNu && open[0] && naesteKnapTekst(open[0]) ? open[0].id : null
+  useEffect(() => {
+    saetNaesteIUgen(naesteIUgenId)
+    return () => { if (naesteIUgen() === naesteIUgenId) saetNaesteIUgen(null) }
+  }, [naesteIUgenId])
   const saveWeight = async event => {
     event.preventDefault()
     const value = String(weightInput).trim()
@@ -416,7 +423,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     h('p', { role: 'alert', style: { margin: 0, fontWeight: 600 } }, 'Kostloggen kunne ikke hentes.'),
     typeof tracker?.load === 'function' && h('button', { type: 'button', style: { ...control, minHeight: 44, marginTop: 8 }, onClick: () => tracker.load() }, 'Hent igen'))
   // 2461: mens dagen og planen hentes, vises en rolig pladsholder i stedet for "0 af ... kcal" og en tom liste.
-  const henter = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
+  const henter = henterNu
   if (henter) return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-henter': '', style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
     h('p', { role: 'status', 'aria-busy': true, style: { margin: 0, minHeight: 120 } }, 'Henter dagens kost…'))

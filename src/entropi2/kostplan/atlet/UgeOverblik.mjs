@@ -1,13 +1,13 @@
 import * as React from 'react'
 import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
-import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen } from './seUgenSignal.mjs'
+import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
 
 const h = React.createElement
-const { useEffect, useRef, useState } = React
+const { useEffect, useRef, useState, useSyncExternalStore } = React
 
 // 4101 (Marc 13. dec.): ugens måltider på ét blik. Ugedage som rækker, måltidstyper som kolonner;
 // på telefonbredde vælges typen med faneknapper. Uden plan vises intet. Kun læsning.
@@ -45,6 +45,8 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])
   // 4241: Kost i dags næste måltid åbner dagens måltid her (kun atletens dagvisning).
   useEffect(() => dage ? lytAabnIUgen(id => { setDagValg(null); setAaben({ date: today, id }) }) : undefined, [dage, today])
+  // 4301: måltidet, Kost i dags Næste-knap viser (kun når Kost i dag står over Ugen).
+  const naesteOver = useSyncExternalStore(lytNaesteIUgen, naesteIUgen, naesteIUgen)
   if (!raekker || !raekker.length) return null
   // 4176: faner og kolonner kun for måltider, planen har.
   const planTyper = typerI(raekker)
@@ -95,7 +97,9 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   return ramme(
     !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
+    // 4301: i dag foldes kortet for næste måltid til én linje, når Kost i dags Næste-knap allerede viser ret, kcal og protein.
     meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
+      naesteOver: iDagOverUgen && dagNu.date === today && naesteOver != null && meal.id === naesteOver,
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
     // 4217 (Marc 15. dec.: ja til at fjerne den tomme boks): "Ugen pr. måltid" er væk fra atletens Ugen; dagknapperne viser det samme.
