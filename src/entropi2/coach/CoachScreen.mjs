@@ -441,7 +441,7 @@ export function CoachView(input = {}) {
   const idagRest = idagAlle.slice(IDAG_MAX)
   // Ordre 4230: ét samlet overblik over det, der venter (alle besked- og videorækker, check-in med smerte, kost uden log i 4 dage).
   const venter = inbox ? [] : venterKategorier({ rows: udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean),
-    athletes: model.athletes, checkinSignaler: props.checkinSignaler, stille: props.kostVaegtStille, day: model.day })
+    athletes: model.athletes, checkinSignaler: props.checkinSignaler, stille: props.kostVaegtStille, day: model.day, vist: idagRows.map(row => row.key) })
   // Ordre 4190: det, der er åbent for coachen lige nu; falder tallet (Fjern, Læst), ryddes push-tælleren på telefonen.
   const pushKort = props.coachPush && typeof props.coachPush === 'object' && props.notesClient ? props.coachPush : null
   const aabne = inbox ? rows.length + checkinAlene.length : idagAlle.length + checkinIdag.length

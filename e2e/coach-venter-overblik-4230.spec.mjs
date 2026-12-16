@@ -1,7 +1,7 @@
 // Ordre 4230: coachens forside samler det, der venter (ulæste beskeder, video til feedback, check-in med smerte,
 // kostatlet uden kost eller vægt i 4 dage). Kun syntetiske data i den lokale mock. I den ubuildede app (npm run dev)
 // logger coachen ind ved 390x844 og:
-//   1. ser blokken øverst i Kræver dig i dag med fire kategorier og intet vandret overløb;
+//   1. ser blokken øverst i Kræver dig i dag med tre kategorier (beskeden står som egen række, ordre 4276) og intet vandret overløb;
 //   2. trykker på hvert punkt og lander ét tryk fra handlingen (Kost, Oversigt, video, samtale).
 // Kørsel: node e2e/coach-venter-overblik-4230.spec.mjs (E2E_VITE_PORT og E2E_MOCK_PORT kan sættes til egne porte).
 
@@ -52,9 +52,11 @@ async function run(page, mock) {
   // Kost og vægt læses efter kostugerne; kategorien kommer, når begge svar er der.
   await page.locator('[data-coach-venter="kost"]').waitFor({ state: 'visible', timeout: 15000 })
   const kategorier = await page.locator('[data-coach-venter]').evaluateAll(els => els.map(e => e.getAttribute('data-coach-venter')))
-  assert.deepEqual(kategorier, ['beskeder', 'videoer', 'smerte', 'kost'])
+  // Ordre 4276 (Marc 15. dec.: hver oplysning ét sted): beskeden har sin egen synlige række i listen og gentages ikke i overblikket.
+  assert.deepEqual(kategorier, ['videoer', 'smerte', 'kost'])
+  assert.equal(await page.locator('[data-coach-idag] [data-coach-action]').filter({ hasText: '1 ulæst besked' }).count(), 1, 'beskeden står som egen række')
   const tekst = await overblik(page).innerText()
-  for (const t of ['1 ulæst besked', '1 video til feedback', '1 check-in med smerte', '1 uden kost eller vægt i 4 dage', '6/10']) assert.ok(tekst.includes(t), `mangler "${t}" i ${tekst}`)
+  for (const t of ['1 video til feedback', '1 check-in med smerte', '1 uden kost eller vægt i 4 dage', '6/10']) assert.ok(tekst.includes(t), `mangler "${t}" i ${tekst}`)
   const bredde = await page.evaluate(() => document.documentElement.scrollWidth)
   assert.ok(bredde <= MOBILE.width, `vandret overløb: ${bredde}`)
   for (const b of await page.locator('[data-coach-venter-punkt]').all()) {
@@ -84,9 +86,9 @@ async function run(page, mock) {
   await page.getByRole('heading', { name: 'Kræver dig i dag' }).waitFor({ state: 'hidden', timeout: 15000 })
   await shot('04-video')
 
-  // Besked: ét tryk åbner samtalen.
+  // Besked: ét tryk på beskedens række åbner samtalen.
   await tilForsiden(page)
-  await page.locator('[data-coach-venter="beskeder"] [data-coach-venter-punkt]').click()
+  await page.locator('[data-coach-idag] [data-coach-action]').filter({ hasText: '1 ulæst besked' }).first().click()
   await page.getByText('Syntetisk besked 4230').first().waitFor({ state: 'visible', timeout: 15000 })
   await shot('05-samtale')
 }
@@ -102,7 +104,7 @@ async function main() {
   try {
     await run(page, mock)
     assert.deepEqual(fejl, [], `Ingen browserfejl forventet, fandt: ${JSON.stringify(fejl)}`)
-    console.log('\nGRØN 4230: forsidens overblik viser fire kategorier ved 390 px, og hvert punkt åbner handlingen med ét tryk.')
+    console.log('\nGRØN 4230: forsidens overblik viser tre kategorier og beskedens række ved 390 px, og hvert punkt åbner handlingen med ét tryk.')
     process.exitCode = 0
   } catch (err) {
     console.error('\nFEJL:', err.message)

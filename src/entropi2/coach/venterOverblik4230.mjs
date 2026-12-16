@@ -67,8 +67,11 @@ export function stilleKostAtleter(athletes, stille, day) {
 // Rene data ind. rows: forsidens besked- og videorækker (model.inbox efter Fjern og samme ulæst-regel som tråden).
 // checkinSignaler: ventende check-ins pr. atlet (pain fra weekly_checkin_v1). Smerte følger check-in-linjens grænse (5 af 10).
 // Returnerer kun kategorier med indhold, i fast orden.
-export function venterKategorier({ rows = [], athletes = [], checkinSignaler = {}, stille = null, day = null } = {}) {
-  const liste = Array.isArray(rows) ? rows.filter(row => row?.athlete?.id && row.item) : []
+// Ordre 4276 (Marc 15. dec.: hver oplysning ét sted): vist er nøglerne på de rækker, der allerede står synligt i Kræver dig i dag;
+// de gentages ikke her. Det, der kun ligger i Vis alle eller i en Også-linje, står stadig i overblikket.
+export function venterKategorier({ rows = [], athletes = [], checkinSignaler = {}, stille = null, day = null, vist = [] } = {}) {
+  const iListen = new Set(Array.isArray(vist) ? vist : [])
+  const liste = Array.isArray(rows) ? rows.filter(row => row?.athlete?.id && row.item && !iListen.has(row.key)) : []
   const synlige = new Map((Array.isArray(athletes) ? athletes : []).filter(a => a?.id).map(a => [a.id, a]))
   const beskeder = liste.filter(row => row.item.kind === 'message')
   const videoer = liste.filter(row => row.item.kind === 'video')
