@@ -1,6 +1,7 @@
 import { calendarTime, parseInputNumber } from '../../../athlete/kostNumbers.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
-import { weightTrend } from '../../tracking/weightTrend.mjs'
+import { weightTrend, ugeVaegtFraTrend } from '../../tracking/weightTrend.mjs'
+import { VAEGT_MIN_DAGE } from '../../nutrition/ugeVaegt.mjs'
 
 export const namespace = 'entropi2:kostplan:rapport:v1'
 export const metrics = Object.freeze(['kcal', 'protein', 'carb', 'fat'])
@@ -145,6 +146,8 @@ function nutritionReport(options, dailyReferences = null) {
     return [key, { actual, target, percent: percentage(actual, target) }]
   }))
   const trend = weightTrend(weightLogs, athleteId, date)
+  // 4285: snit og ændring fra den fælles ugeVaegt (mindst 2 vejedage pr. periode), samme ord som Kost og Hjem.
+  const uge = ugeVaegtFraTrend(trend, date)
   // Return only the two windows displayed beside this week, never unrelated
   // historical rows or another athlete's identifiers/content.
   const recentWeights = trend.daily.filter(row => row.date >= iso(end - 13 * DAY))
@@ -161,7 +164,7 @@ function nutritionReport(options, dailyReferences = null) {
       conflictDays: elapsed.filter(day => day.planState === 'conflict').length,
       ...(dailyReferences ? { unknownReferenceDays: elapsed.filter(day => day.planState !== 'active').length } : {}), metrics: weekMetrics },
     weight: { from: iso(end - 6 * DAY), through: date,
-      average: trend.average, days: trend.days, daily,
+      average: uge.days >= VAEGT_MIN_DAGE ? uge.average : null, days: uge.days, daily,
       previousFrom: iso(end - 13 * DAY), previousThrough: iso(end - 7 * DAY),
-      previousDays: previous.length, changeKg: trend.weeklyChange?.kg ?? null } }
+      previousDays: previous.length, changeKg: uge.change, comparison: uge.comparison } }
 }

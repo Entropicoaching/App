@@ -24,7 +24,7 @@ test('synthetic structure: OFF reads only enabled, and loading/error never read 
 test('synthetic structure: clear weekly macros, coverage, uncapped daily percentages, weight and folded details', () => {
   const tree = render(), content = text(tree)
   for (const expected of ['Energi', 'Protein', 'Kulhydrat', 'Fedt', '3.500 kcal', '4.000 kcal plan for loggede dage',
-    '87,5 % af mål', '125 % af mål', '2 af 7 dage med kostlog', '5 uden log', 'Gennemsnit: 81 kg', '+2 kg']) {
+    '87,5 % af mål', '125 % af mål', '2 af 7 dage med kostlog', '5 uden log', 'Gennemsnit: 81 kg', 'Ændring: 2 kg højere end ugen før']) {
     assert.ok(content.includes(expected), expected)
   }
   const details = nodes(tree).filter(n => n.type === 'details')

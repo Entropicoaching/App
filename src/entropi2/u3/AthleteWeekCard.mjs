@@ -10,7 +10,7 @@ import { readDaily } from '../u7/dayData.mjs'
 import { addCalendarDays } from '../../calendarDate.js'
 import { dataEnoughEnabled } from '../../dataEnough.mjs'
 
-import { formatNumber, signed } from './format.mjs'
+import { formatNumber } from './format.mjs'
 import { Bars, Dots, FocusBox, Sparkline } from './charts.mjs'
 
 // Samme kort, farver og typografi som Fremgangs øvrige Entropi 2-kort.
@@ -37,7 +37,7 @@ function tileParts(line) {
   }
   if (line.key === 'weight') {
     return { value: `${formatNumber(line.average, 1)} kg`,
-      sub: `${signed(line.kg)} kg/uge${line.onTrack === true ? ' · mod målet' : line.onTrack === false ? ' · ikke mod målet' : ''}`,
+      sub: `${line.comparison}${line.onTrack === true ? ' · mod målet' : line.onTrack === false ? ' · ikke mod målet' : ''}`,
       chart: h(Sparkline, { values: line.series ?? [], label: 'Vægt de seneste 28 dage', color: line.onTrack === false ? '#da9d8e' : '#8ab5bc' }) }
   }
   if (line.key === 'readiness') {

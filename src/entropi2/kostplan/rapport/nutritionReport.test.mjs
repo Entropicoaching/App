@@ -139,9 +139,9 @@ test('existing weightTrend: measured-day averages and prior seven-day difference
   assert.equal(corrected.weight.daily[0].kg, 83)
 })
 
-test('one or two weight days never masquerade as a trend; missing previous window suppresses change', () => {
+test('4285: one weight day never masquerades as an average; missing previous window suppresses change', () => {
   const source = input()
-  const sparse = build({ ...source, weightLogs: source.weightLogs.slice(-2) })
+  const sparse = build({ ...source, weightLogs: source.weightLogs.slice(-1) })
   assert.equal(sparse.weight.average, null); assert.equal(sparse.weight.changeKg, null)
   const noPrevious = build({ ...source, weightLogs: source.weightLogs.slice(-3) })
   assert.equal(noPrevious.weight.average, 81); assert.equal(noPrevious.weight.changeKg, null)

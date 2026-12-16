@@ -49,15 +49,15 @@ test('real tracking load computation requires measurable observations in all fou
   assert.deepEqual(workspace(p).compact.signals, [])
 })
 
-test('real weightTrend uses three distinct measured days per week; absent/foreign/invalid points stay silent', () => {
+test('4285: ugeVaegt uses two distinct measured days per week; absent/foreign/invalid points stay silent', () => {
   const p = productionFixture(), context = coachHomeModel(p, day)
   const weight = { athleteId, day, state: 'ready', complete: true, from: '2026-10-21', through: day,
     points: [0, 1, 2, 7, 8, 9].map(offset => ({ day: addCalendarDays(day, -offset), kg: offset < 7 ? 81 : 80 })) }
   const run = w => coachTrackingModel(p, context, p.athletes[0], null, w)
-  assert.equal(run(weight).weight.text, 'Vægttrend +1,0 kg · ugesnit')
+  assert.equal(run(weight).weight.text, 'Vægttrend: 1 kg højere end ugen før')
   for (const patch of [{ athleteId: 'foreign' }, { day: '2026-11-02' }, { complete: false },
     { state: 'partial' }, { from: '2026-10-20' }, { through: '2026-11-04' },
-    { points: weight.points.slice(1) }, { points: [...weight.points, weight.points[0]] },
+    { points: weight.points.slice(2) }, { points: [...weight.points, weight.points[0]] },
     { points: [{ day: '2026-11-04', kg: 80 }] }, { points: [{ day, kg: '80' }] },
     { points: [{ day: '2026-10-32', kg: 80 }] }]) assert.equal(run({ ...weight, ...patch }).weight, undefined)
   assert.equal(run(undefined).weight, undefined)

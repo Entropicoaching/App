@@ -1,5 +1,6 @@
 import { antalOrd } from '../../antalOrd.mjs'
 import { heleKcal } from '../kcalVisning.mjs'
+import { VAEGT_MIN_DAGE } from '../../nutrition/ugeVaegt.mjs'
 export function nutritionReportView(h, props = {}) {
   const labels = [
     ['kcal', 'Energi', 'kcal'], ['protein', 'Protein', 'g'],
@@ -33,9 +34,9 @@ export function nutritionReportView(h, props = {}) {
       h('p', null, range(weight.from, weight.through)),
       h('p', null, weight.average === null ? 'Ikke nok vejninger til et gennemsnit.'
         : `Gennemsnit: ${number(weight.average)} kg`),
-      h('p', null, `${weight.days} af 7 dage med vejning. Mindst 3 forskellige dage kræves pr. periode.`),
+      h('p', null, `${weight.days} af 7 dage med vejning. Mindst ${VAEGT_MIN_DAGE} forskellige dage kræves pr. periode.`),
       h('p', null, change === null ? 'Ændring fra forrige periode kan ikke beregnes.'
-        : `Ændring fra forrige periode: ${change > 0 ? '+' : ''}${number(change)} kg`),
+        : `Ændring: ${weight.comparison}`),
       h('p', null, `Forrige periode: ${range(weight.previousFrom, weight.previousThrough)} · ${weight.previousDays} af 7 dage med vejning.`),
       weight.daily.length > 0 && h('details', null,
         h('summary', { style: { minHeight: 44, cursor: 'pointer', paddingBlock: 12 } }, 'Se vejninger'),

@@ -1,12 +1,13 @@
 import { addCalendarDays, calendarDay } from '../../calendarDate.js'
 import { exerciseSetView } from '../../exerciseSetView.js'
 import { buildStrengthTrend } from '../tracking/strengthTrend.mjs'
-import { weightTrend } from '../tracking/weightTrend.mjs'
+import { weightTrend, ugeVaegtFraTrend } from '../tracking/weightTrend.mjs'
+import { ugeVaegtLinje } from '../nutrition/ugeVaegt.mjs'
 import { weeklyLoad } from '../analysis/weeklyLoad.mjs'
 import { weekNutrition, mealDays } from './nutritionWeek.mjs'
 import { sessionCounts } from './sessionCounts.mjs'
 import { k1EnergyWeight, k2ProteinReadiness, excludedDays, athleteCouplingSentence } from './couplings.mjs'
-import { formatNumber, signed, mondayOf, periodLabel } from './format.mjs'
+import { formatNumber, mondayOf, periodLabel } from './format.mjs'
 import { waterKostParts } from '../u7/dayWaterKost.mjs'
 
 // U3-planen afsnit 1: "Min uge" for den seneste afsluttede uge og "Udvikling".
@@ -32,9 +33,11 @@ export function weightLine(weightLogs, athlete, today) {
   const yesterday = addCalendarDays(today, -1)
   if (!Array.isArray(weightLogs) || !athlete?.id || !yesterday) return null
   const trend = weightTrend(weightLogs, athlete.id, yesterday)
-  if (!trend.weeklyChange || trend.average === null) return null
-  const { kg, percent } = trend.weeklyChange
-  let text = `${formatNumber(trend.average, 1)} kg · ${signed(kg)} kg/uge`
+  // 4285: samme snit, ændring og ord som Kost og Hjem (ugeVaegt), stadig til og med i går.
+  const uge = ugeVaegtFraTrend(trend, yesterday)
+  if (uge.change === null || uge.average === null) return null
+  const kg = uge.change, percent = kg / uge.previousAverage * 100
+  let text = ugeVaegtLinje(uge)
   const goal = validGoal(athlete.goal)
   let onTrack = null
   if (goal) {
@@ -44,7 +47,7 @@ export function weightLine(weightLogs, athlete, today) {
   // U3b: 28 dages vejninger til kurven. Dage uden vejning er huller.
   const byDay = new Map(trend.daily.map(d => [String(d.date).slice(0, 10), d.weight]))
   const series = Array.from({ length: 28 }, (_, i) => byDay.get(addCalendarDays(yesterday, i - 27)) ?? null)
-  return { key: 'weight', label: 'Vægt', text, kg, percent, average: trend.average, goal, onTrack, series }
+  return { key: 'weight', label: 'Vægt', text, kg, percent, average: uge.average, comparison: uge.comparison, goal, onTrack, series }
 }
 
 export function strengthLines(fremgangLogs, today) {
@@ -164,7 +167,7 @@ export function athleteFocus(lines, { nutritionDays = null } = {}) {
   }
   const weight = line('weight')
   if (weight && weight.onTrack === false) {
-    return { key: 'weight', value: `${signed(weight.kg)} kg/uge`, text: 'Vægten går ikke mod dit mål. Tal med din coach om kosten.' }
+    return { key: 'weight', value: weight.comparison, text: 'Vægten går ikke mod dit mål. Tal med din coach om kosten.' }
   }
   return { key: 'steady', value: null, text: 'Du fulgte planen sidste uge. Hold kursen.' }
 }

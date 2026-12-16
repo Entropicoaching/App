@@ -43,3 +43,8 @@ export function ugeVaegtLinje(uge) {
   if (!uge || uge.average === null || uge.days < VAEGT_MIN_DAGE) return ''
   return `Snit 7 dage: ${tal(uge.average)} kg${uge.comparison ? `, ${uge.comparison}` : ''}`
 }
+
+// 4285: coachens atletkort (athleteCardModel og coachTrackingModel) viser ændringen med samme ord som Kost.
+export function vaegtTrendTekst(uge) {
+  return uge?.comparison ? `Vægttrend: ${uge.comparison}` : null
+}
