@@ -67,6 +67,19 @@ export function manglerLinje(snapshot, pending = [], koe = []) {
   return `${mangler.map(([rest, enhed]) => `${hele(rest)} ${enhed}`).join(' og ')} mangler.`
 }
 
+// 4318 (Marc 15. dec.: "det skal være iniativt"): det kompakte kort viser øverst én kort linje med det, der mangler, fx "Mangler 137 g protein".
+// Hvert tal ét sted: en rest, der står som tal i overskriften (målet eller det spiste), gentages ikke. Er dagen nået, ingen linje.
+export function kompaktMangler(snapshot, pending = [], koe = []) {
+  if (!snapshot?.loaded || !snapshot.totals) return null
+  const extra = key => [...pending.filter(item => !item.kunGemte), ...koe].reduce((sum, item) => sum + (Number(item.values?.[key]) || 0), 0)
+  const { kcal: kcalMaal, protein: proteinMaal } = dagensMaal(snapshot)
+  const dele = [[kcalMaal, snapshot.totals.kcal + extra('kcal'), 'kcal'], [proteinMaal, snapshot.totals.protein + extra('protein'), 'g protein']]
+    .filter(([maal]) => maal)
+    .map(([maal, nu, enhed]) => [Math.round(maal) - Math.round(nu), hele(maal), hele(nu), enhed])
+    .filter(([rest, maal, nu]) => rest > 0 && hele(rest) !== maal && hele(rest) !== nu)
+  return dele.length ? `Mangler ${dele.map(([rest, , , enhed]) => `${hele(rest)} ${enhed}`).join(' og ')}` : null
+}
+
 // 2739: ét mål. Dagens plan er målet i statuslinjen, så der står ikke længere et andet profilmål under tallene.
 export function maalLinje() { return null }
 
