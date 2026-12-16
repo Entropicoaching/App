@@ -144,6 +144,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4242 (flettet oven paa samlegren ac): menuens og ikonets tal fra indbakken (indbakkeTal.mjs i MobilNav, Sidebar og CoachScreen) og lukning af svar-notifikationer i ConversationEntry maaltes samlet 1164213; samletGzipJs 1108300 -> 1108900 (maalt/1,05 = 1108800 rundet op, plus 100 for hashvariation, graense 1164345); dashboardGzip maalt 173145 foer fletning (MobilNav og Sidebar laeser tallet), 164700 -> 165000 (maalt/1,05 = 164900, rundet op med 100 for hashvariation).
 // ORDRE 4245: Generer parrer maelk, skyr og havregryn (parGraenser, maelkForhold, maksGramIMaaltid i maaltidsRegler.mjs), roterer protein i ekstra mellemmaaltider og fjerner et ekstra maaltid under 100 kcal; maalt 1164758 foer de to sidste rettelser; samletGzipJs 1108300 -> 1109700 (plads til rettelserne efter KONTROL), dashboardGzip uaendret.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
+// ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1109700, dashboardGzip: 165000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
