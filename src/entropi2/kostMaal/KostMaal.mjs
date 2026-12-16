@@ -118,8 +118,8 @@ function EnabledKostMaal(props) {
       value('Seneste vejning', `${displayNumber(model.latest.weight)} kg · ${model.latest.date}`),
       // 4273: ugegennemsnittet står synligt ved trenden (som hos atleten), ikke under folden Vægtgrundlag.
       model.average !== null && value('Ugegennemsnit · seneste 7 dage', `${displayNumber(model.average)} kg · ${model.days} ${antalOrd(model.days, 'vejedag', 'vejedage')}`),
-      model.trend !== null && value('Trend · mod de foregående 7 dage',
-        Math.abs(model.trend) < 0.05 ? 'Stabil vægt · 0 kg' : `${model.trend > 0 ? '+' : ''}${displayNumber(model.trend)} kg`)),
+      // 4279: samme ord som atleten og Hjem ("0,9 kg lavere end ugen før"), ingen fortegnstal.
+      model.comparison && value('Trend · mod de foregående 7 dage', model.comparison)),
     klasseLinje && h('p', { 'data-vaegtklasse': true }, klasseLinje),
     vaegtMaal && h('p', { role: 'status', 'data-vaegt-maal': vaegtMaal.status }, vaegtMaal.text),
     weightReady && model.day && !model.latest && h('p', null, 'Ingen vejninger endnu.'),

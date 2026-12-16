@@ -24,10 +24,12 @@ test('TREND: inclusive -6/-7 and -13/-14 boundaries with one latest valid row pe
   assert.deepEqual(summary([...rows].reverse()), s)
 })
 
-test('TREND: fewer than three distinct valid days in either week suppresses comparison', () => {
-  for (const rows of [weeks().slice(0, 5), weeks().slice(1), weeks().slice(0, 3), [], null,
-    [row(0, 80), row(0, 81), row(-6, 80), ...weeks().slice(3)],
-    [row(-7, 80), row(-7, 81), row(-13, 80), ...weeks().slice(0, 3)]]) {
+// 4279: én regel for atlet, coach og Hjem: 2 vejedage i hver uge (før 3 hos atleten, 2 hos coachen).
+test('TREND: fewer than two distinct valid days in either week suppresses comparison', () => {
+  assert.equal(summary(weeks().slice(0, 5)).comparison, '1 kg lavere end ugen før')
+  for (const rows of [weeks().slice(0, 4), [row(0, 80), ...weeks().slice(3)], weeks().slice(0, 3), [], null,
+    [row(0, 80), row(0, 81), ...weeks().slice(3)],
+    [row(-7, 80), row(-7, 81), ...weeks().slice(0, 3)]]) {
     assert.equal(summary(rows).comparison, null)
   }
 })
@@ -41,7 +43,8 @@ test('TREND: neutral decimal comparison at and around 0.05 kg in both directions
     [81.05, 80, '1,1 kg højere end ugen før']]) {
     assert.equal(summary(weeks(current, previous)).comparison, expected, `${current} / ${previous}`)
   }
-  assert.equal(summary(weeks(Number.MAX_VALUE, Number.MAX_VALUE)).comparison, null)
+  // 4279: det fælles skalerede snit løber ikke over ved meget store ens tal, så ens uger er ens.
+  assert.equal(summary(weeks(Number.MAX_VALUE, Number.MAX_VALUE)).comparison, 'samme som ugen før')
   assert.doesNotMatch(summary(weeks(Number.MAX_VALUE / 2, 1)).comparison, /Infinity|NaN/)
 })
 
@@ -73,7 +76,8 @@ test('TREND: actual synthetic DOM adds plain comparison after unchanged average,
   for (const [current, previous, expected] of [[80.3, 80, '0,3 kg højere end ugen før'], [80, 80, 'samme som ugen før']]) {
     cleanup.updateWeight({ weightLogs: weeks(current, previous) }); assert.match(host.textContent, new RegExp(expected))
   }
-  for (const rows of [weeks().slice(0, 3), weeks().slice(1), []]) {
+  // 4279: 2 vejedage i hver uge giver ændringen; under det står den ikke.
+  for (const rows of [weeks().slice(0, 3), weeks().slice(2, 4), []]) {
     cleanup.updateWeight({ weightLogs: rows }); assert.doesNotMatch(host.textContent, /ugen før/)
   }
   cleanup(); assert.equal(host.textContent, '')
