@@ -283,12 +283,15 @@ export default function HomeSession(hostProps) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
       h(HomeStaevnedag, { key: `staevnedag-${athleteId}`, athlete: props.athlete, storage: props.storage,
         now: typeof props.getNow === 'function' ? props.getNow() : props.now, client: props.staevnedagClient }),
-    // Ordre 2974: ugens check-in åbner selv, når ugens sidste pas er klaret eller sprunget over; lukket står det som én linje.
-    // Kun atleten selv med Send (ikke coachens forhåndsvisning eller egen træning).
+    // Ordre 4278: samme linje som Hjems (1669), her over check-in; ét tryk åbner samtalen.
     nyBeskedOeverst && h('button', { key: 'ny-besked-oeverst', type: 'button',
       style: { ...homeStyles.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', onClick: () => latest.current.setTab?.('beskeder') }, nyBeskedOeverst),
-    checkinOeverst && h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
+    // Ordre 2974: ugens check-in åbner selv, når ugens sidste pas er klaret eller sprunget over; lukket står det som én linje.
+    // Kun atleten selv med Send (ikke coachens forhåndsvisning eller egen træning).
+    athleteId && props.readOnly !== true && props.coachOwnTraining !== true && props.checkinSend !== false &&
+      typeof props.onLogSet === 'function' && checkinKanVises(props) &&
+      h(HomeCheckinAabner, { key: `checkin-aabner-${athleteId}`, ...props }),
     // Ordre 3343: en ny atlet ser samme velkomst i Enkel visning som på Hjem (samme betingelse), uden de trin enkel ikke har.
     enkel && props.athlete?.onboarding_completed_at == null &&
       h(HomeOnboarding, { key: `enkel-onboarding-${athleteId}`, enabled: true, enkel: true, athleteId, firstName: enkelFornavn(props.athlete?.name),
