@@ -148,7 +148,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
 // ORDRE 4307: 4292 og 4300 samlet; samletGzipJs hoejeste af de to plus 4292s +100 (graense efter maaling).
 // ORDRE 4320: Alle saet i saettenes raekke og top set i Programs enkle visning (ProgramEnkel bruger Hjems readHomeLastSets, som nu deles); maalt samlet 1166802 (+252 over graensen 1166550); samletGzipJs 1111000 -> 1111300 (maalt/1,05 rundet op til naermeste 100, graense 1166865), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1111300, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4326: coachens Log viser top set mod sidst som atletens linje i passet (lokal top set pr. dag i LogTab, kg med komma); maalt samlet 1166872 (+7 over graensen 1166865); samletGzipJs 1111300 -> 1111400 (maalt/1,05 rundet op til naermeste 100, graense 1166970), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1111400, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
