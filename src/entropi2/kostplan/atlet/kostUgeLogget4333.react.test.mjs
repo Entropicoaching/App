@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { UgeOverblikView } from './UgeOverblik.mjs'
-import { ugeDatoer, bygUge, loggetPrDag, readLogget } from './ugeOverblikModel.mjs'
+import { ugeDatoer, bygUge, loggetPrDag, readLogget, readLoggetEnGang } from './ugeOverblikModel.mjs'
 import { all, propsOf, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 
 const food = (id, name, grams, kcal100, protein100) => ({ id, name, grams, kcal100, protein100, carb100: 10, fat100: 5 })
@@ -49,6 +49,21 @@ test('4333: readLogget læser atletens egne rækker for ugens tidligere dage; fe
   const fejl = { from: () => { const b = { select: () => b, eq: () => b, gte: () => b, lte: () => b, limit: async () => ({ data: null, error: { message: 'x' } }) }; return b } }
   assert.equal(await readLogget({ client: fejl, athleteId: 'atlet-x', today }), null)
   assert.equal(await readLogget({ client, athleteId: 'atlet-x', today: '2026-12-14' }), null, 'mandag har ingen tidligere dage')
+})
+
+test('4333: Ugen monteret igen (bladre i plandatoer og tilbage) læser ikke kostloggen igen, heller ikke efter en fejl', async () => {
+  let laest = 0
+  const klient = fejl => ({ from: () => { laest++; const b = { select: () => b, eq: () => b, gte: () => b, lte: () => b,
+    limit: async () => (fejl ? { data: null, error: { message: 'x' } } : { data: raekker, error: null }) }; return b } })
+  const god = klient(false), daarlig = klient(true)
+  const a = await readLoggetEnGang({ client: god, athleteId: 'atlet-x', today })
+  const b = await readLoggetEnGang({ client: god, athleteId: 'atlet-x', today })
+  assert.equal(laest, 1); assert.equal(a, b); assert.deepEqual(a.get('2026-12-14'), { kcal: 912, protein: 71 })
+  assert.equal(await readLoggetEnGang({ client: daarlig, athleteId: 'atlet-x', today }), null)
+  assert.equal(await readLoggetEnGang({ client: daarlig, athleteId: 'atlet-x', today }), null)
+  assert.equal(laest, 2, 'en fejl læses ikke igen samme dag')
+  await readLoggetEnGang({ client: god, athleteId: 'atlet-x', today: '2026-12-18' })
+  assert.equal(laest, 3, 'en ny dag læses')
 })
 
 test('4333: i går står i Ugen som logget med det loggede, ikke som planen', async t => {

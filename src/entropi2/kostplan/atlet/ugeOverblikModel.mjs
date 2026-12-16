@@ -101,6 +101,19 @@ export async function readLogget({ client, athleteId, today, isCurrent = () => t
   return loggetPrDag(result.data, today)
 }
 
+// 4333: ugens tidligere dage ændrer sig ikke, mens Kost er åben; at bladre i plandatoer og tilbage (Ugen monteres igen)
+// må ikke læse kostloggen igen. Ét svar pr. klient, atlet og dag, også en fejl (så markeres intet til næste dag eller genindlæsning).
+const loggetHuskes = new WeakMap()
+export function readLoggetEnGang({ client, athleteId, today }) {
+  if (!client || typeof client !== 'object') return readLogget({ client, athleteId, today })
+  const husk = loggetHuskes.get(client) ?? new Map(), noegle = `${athleteId}|${today}`
+  loggetHuskes.set(client, husk)
+  if (!husk.has(noegle)) {
+    husk.set(noegle, readLogget({ client, athleteId, today }).catch(() => null))
+  }
+  return husk.get(noegle)
+}
+
 // Læser ugens dage. En dag uden plan eller med læsefejl er tom; fejler alle dage, er hele ugen tom.
 export async function readUge({ client, athleteId, today, isCurrent = () => true }) {
   const dates = ugeDatoer(today)

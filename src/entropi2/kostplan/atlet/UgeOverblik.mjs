@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { typerI, readUge, readLogget, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
+import { typerI, readUge, readLoggetEnGang, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
@@ -137,7 +137,7 @@ export default function UgeOverblik({ athleteId, date, client, koen, dage = fals
   useEffect(() => {
     if (!dage) return undefined
     let live = true
-    readLogget({ client, athleteId, today: date, isCurrent: () => live }).then(m => { if (live) setLog({ athleteId, date, client, m }) }, () => {})
+    readLoggetEnGang({ client, athleteId, today: date }).then(m => { if (live) setLog({ athleteId, date, client, m }) }, () => {})
     return () => { live = false }
   }, [dage, athleteId, date, client])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
