@@ -26,6 +26,7 @@ import { writeSessionRating } from './homeSessionRating.mjs'
 import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mjs'
 import { maaLaeseProgram } from './programLive.mjs'
 import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
+import { atletIkontal } from '../conversation/lukSvarNotifikationer.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -231,6 +232,10 @@ export default function HomeSession(hostProps) {
   // Program følger samme valg; det lægges i hukommelsen her, så Program ikke selv læser lageret.
   useEffect(() => { if (props.enabled === true && props.readOnly !== true && props.coachOwnTraining !== true) markerEnkelProgram(athleteId, enkel) },
     [props.enabled, props.readOnly, props.coachOwnTraining, athleteId, enkel])
+  // Ordre 4250: appens ikon viser de ulæste coachsvar, samme tal som Hjems besked-linje; 0 rydder det.
+  const ikontal = athleteId ? unreadCoachCount(props.messages, athleteId) + unreadVideoCount(athleteId) : null
+  const ikonCoach = props.readOnly === true || props.coachOwnTraining === true
+  useEffect(() => { if (athleteId) atletIkontal({ tal: ikontal, coach: ikonCoach }) }, [athleteId, ikontal, ikonCoach])
   // Ordre 3245: Program i enkel visning sender atleten til Hjems check-in med samme faneskifter.
   useEffect(() => { if (enkel) markerEnkelHjem(() => latest.current.setTab?.('hjem')) }, [enkel])
   useEffect(() => {

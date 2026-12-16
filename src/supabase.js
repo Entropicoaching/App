@@ -21,6 +21,7 @@ import { signOutHardCore, isSupabaseAuthTokenKey } from './authSignOut'
 import { clearOfflineSnapshots } from './athlete/offlineSnapshot'
 import { markNetworkFailure, markNetworkSuccess } from './offlineSession'
 import { tagTidligtSvar } from './tidligStart.js'
+import { rydIkontal } from './entropi2/u8/ikontal.mjs'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY
@@ -232,6 +233,8 @@ export async function signOutHard() {
     },
     SIGNOUT_TIMEOUT_MS,
   )
+  // Ordre 4250: tallet på appens ikon hører til den, der loggede ud; det ryddes, før siden genindlæses.
+  await rydIkontal()
   window.location.reload()
 }
 

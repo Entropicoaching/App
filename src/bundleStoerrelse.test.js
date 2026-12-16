@@ -146,6 +146,8 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
+// ORDRE 4250 (oven paa 4247): appens ikontal fra ét sted (u8/ikontal.mjs i supabase.js, indbakkeTal, coachPushData, lukSvarNotifikationer og HomeSession); maalt samlet 1164657; samletGzipJs 1108900 -> 1109300 (maalt/1,05 = 1109197 rundet op til 1109200, plus 100 for hashvariation, graense 1164765), dashboardGzip uaendret.
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1109700, dashboardGzip: 165000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

@@ -40,7 +40,8 @@ export function CoachPushRyd({ setup, aabne, env: given }) {
   env.current ??= given ?? browserEnv()
   const tilstand = coachPushTilstand(setup)
   const paa = tilstand === 'on'
-  const klar = tilstand === 'on' || tilstand === 'off'
+  // Ordre 4250: kunne kontakten ikke læses ('error', 'missing'), regnes den som fra, så et gammelt tal på ikonet stadig ryddes.
+  const klar = tilstand !== 'loading'
   const sidst = useRef(null)
   useEffect(() => {
     if (!klar || !Number.isInteger(aabne)) return undefined
