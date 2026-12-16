@@ -76,6 +76,9 @@ try {
     const raekke = indbakke.locator('li').filter({ hasText: NOTE }).first()
     await raekke.waitFor({ state: 'visible', timeout: 10000 })
     await raekke.locator('button').first().click(); tryk.coach++
+    // Ordre 4254: rækken folder nu et svarfelt ud i Indbakken; Åbn atlet fører stadig til samtalen (prøvet her).
+    const aabn = raekke.locator('[data-coach-indbakke-aabn]')
+    if (await aabn.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await aabn.click(); tryk.coach++ }
     const felt = page.locator('textarea[aria-label="Din besked"]').filter({ visible: true }).first()
     await felt.waitFor({ timeout: 25000 })
     await page.getByText(NOTE).filter({ visible: true }).first().waitFor({ timeout: 15000 })

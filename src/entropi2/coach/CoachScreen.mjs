@@ -43,6 +43,7 @@ import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeek
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 import { IndbakkeTalUdgiver, nulstilIndbakkeTal } from './indbakkeTal.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
+import { IndbakkeSvar, kanSvares, svarNoegle } from './indbakkeSvar4254.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -62,6 +63,9 @@ function ClockedCoach(props) {
   const [athleteQuery, setAthleteQuery] = useState('')
   const [athletesOpen, setAthletesOpen] = useState(false)
   const [inboxLimit, setInboxLimit] = useState(10)
+  // Ordre 4254: hvilken Indbakke-række har svarfeltet åbent, og hvilke rækker er besvaret her (til listen er læst igen).
+  const [svarAaben, setSvarAaben] = useState(null)
+  const [besvaret, setBesvaret] = useState({})
   // Ordre 4247: tallet hører til én coach; ved log ud og skift af coach tømmes det, så intet gammelt tal vises i menuen.
   useEffect(() => () => nulstilIndbakkeTal(), [props.readContext?.coachId])
   // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach. Ordre 2926: og hos coachen i databasen,
@@ -192,7 +196,10 @@ function ClockedCoach(props) {
     athletesOpen: props.athletesOpen ?? athletesOpen,
     onAthletesOpenChange: props.onAthletesOpenChange ?? setAthletesOpen,
     inboxLimit: props.inboxLimit ?? inboxLimit,
-    onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)) })
+    onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)),
+    ...(props.tab === 'inbox' && props.notesClient && props.onSvarAaben === undefined ? { svarAaben, onSvarAaben: setSvarAaben, besvaret,
+      onSvarSendt: (row, naeste) => { setBesvaret(b => ({ ...b, [svarNoegle(row)]: true })); setSvarAaben(naeste ?? null)
+        if (typeof props.reloadOverview === 'function') Promise.resolve().then(props.reloadOverview).catch(() => {}) } } : {}) })
   if (props.kunTal === true) return view
   return h(Fragment, null, h(CheckinFejl, { vis: checkinFejl }), targetSync.failed ? h(TargetSyncNotice, { sync: targetSync }) : null, view)
 }
@@ -336,6 +343,12 @@ export function CoachView(input = {}) {
   }
   // Ordre 3977: forsiden bruger samme check-in-tekst som Indbakken ("Check-in uge 50 · smerte 6/10").
   const checkinTekstFor = id => checkinFor(id)?.tekst ?? null
+  const svarbar = (row, kompakt) => inbox && !kompakt && typeof props.onSvarAaben === 'function' && kanSvares(row)
+  // Ordre 4254: efter Send åbner næste ulæste række (efter den besvarede, ellers den første tilbage).
+  const naesteUlaeste = sendt => {
+    const tilbage = svarRaekker.filter(r => r.key !== sendt.key), efter = svarRaekker.findIndex(r => r.key === sendt.key)
+    return (svarRaekker.slice(efter + 1).find(r => r.key !== sendt.key) ?? tilbage[0])?.key ?? null
+  }
   const rowButton = (row, index, plain = false, kompakt = false) => {
     const fjernbar = kanFjerne && (inbox || kompakt)
     const prikker = kompakt && Boolean(rowDetailParts(row, false, true))
@@ -343,7 +356,9 @@ export function CoachView(input = {}) {
     type: 'button', disabled: !available, 'data-coach-action': row.key,
     style: { ...button, width: '100%', marginBlock: kompakt ? 4 : 6, display: 'flex', alignItems: 'center', minHeight: kompakt ? 48 : 56, paddingBlock: kompakt ? 6 : 8,
       ...(kompakt ? { padding: `6px ${(kvitterSynlig(row) ? 140 : prikker ? 52 : 12) + (fjernbar ? 48 : 0)}px 6px 12px`, borderRadius: 10 } : fjernbar ? { paddingRight: 60 } : {}), ...(index === 0 && !inbox ? { borderColor: '#c8923a' } : {}) },
-    onClick: available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
+    ...(svarbar(row, kompakt) ? { 'aria-expanded': props.svarAaben === row.key } : {}),
+    onClick: svarbar(row, kompakt) ? () => props.onSvarAaben(props.svarAaben === row.key ? null : row.key)
+      : available ? () => openCoachRow(row, props, inbox ? 'inbox' : 'list') : undefined },
     !kompakt && h('span', { style: { ...s.avatar, display: 'inline-flex', flex: 'none', marginRight: 12 }, 'aria-hidden': true }, initials(row.athlete.name)),
     h('span', { style: { flex: 1, minWidth: 0 } },
       h('span', { 'data-u11-linje': '', style: twoLines },
@@ -356,6 +371,10 @@ export function CoachView(input = {}) {
       inbox && !kompakt && row.item?.kind === 'message' && typeof row.item.detail === 'string' && row.item.detail.trim() &&
         h('span', { 'data-coach-besked-uddrag': row.athlete.id, style: { ...twoLines, color: '#b9b4a8', overflowWrap: 'anywhere' } }, row.item.detail.trim()))),
     !inbox && !plain && !kompakt && rowDetails(row),
+    // Ordre 4254: svarfeltet folder ud i rækken; Åbn atlet fører til samtalen eller Analyse-fanen som før.
+    svarbar(row, kompakt) && props.svarAaben === row.key && h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
+      onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
+      onSendt: sendt => props.onSvarSendt?.(sendt, naesteUlaeste(sendt)) }),
     // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
     fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,
       () => { props.onFjern(row); if (inbox) fjernCheckin(row.athlete.id) },
@@ -393,7 +412,9 @@ export function CoachView(input = {}) {
     return n === 0 ? null : { ...row, item: { ...row.item, count: n },
       reason: `${n} ${antalOrd(n, 'ulæst', 'ulæste')} ${row.item.track === 'teknik' ? antalOrd(n, 'teknikbesked', 'teknikbeskeder') : antalOrd(n, 'besked', 'beskeder')}` }
   }
-  const rows = udenFjernede(inbox ? model.inbox : model.waiting, fjernet).map(medTal).filter(Boolean)
+  const besvaret = props.besvaret ?? {}
+  const ubesvaretRaekke = row => !besvaret[svarNoegle(row)]
+  const rows = udenFjernede(inbox ? model.inbox : model.waiting, fjernet).map(medTal).filter(Boolean).filter(ubesvaretRaekke)
   const firstRows = rows.slice(0, inbox ? inboxLimit : 3)
   // Ordre 2925: tællerne regner opgaver; visningen samler de viste opgaver i én række pr. atlet.
   const inboxAthletes = inbox ? new Set(rows.map(row => row.athlete?.id)).size : 0
@@ -403,6 +424,7 @@ export function CoachView(input = {}) {
     .map(row => ({ athlete: row.athlete, vigtigt: checkinFor(row.athlete.id) })).filter(row => row.vigtigt)
     .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst, sentAt: props.checkinSignaler[athlete.id].sent_at }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
+  const svarRaekker = inbox ? shownRows.flatMap(row => [row, ...(row.andre ?? [])]).filter(kanSvares) : []
   const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet)
   const idagRows = idagVisible(idagAlle)
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag. Ordre 3936: også når atleten allerede har en anden række.
@@ -417,7 +439,7 @@ export function CoachView(input = {}) {
   const pushKort = props.coachPush && typeof props.coachPush === 'object' && props.notesClient ? props.coachPush : null
   const aabne = inbox ? rows.length + checkinAlene.length : idagAlle.length + checkinIdag.length
   // Ordre 4242: menuens og ikonets tal er indbakkens åbne opgaver ("N opgaver i alt"), på begge faner og kun når data er læst.
-  const indbakkeTal = (inbox ? rows : udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean)).length
+  const indbakkeTal = (inbox ? rows : udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean).filter(ubesvaretRaekke)).length
   const talKlar = !ubesvaretData.isLoading && ubesvaretData.messages.usable === true && ubesvaretData.videos.usable === true
   // Ordre 4247: på andre skærme regnes tallet uden at tegne forsiden, så menuen og ikonet er rigtige lige efter login.
   if (props.kunTal === true) return h(Fragment, null, h(IndbakkeTalUdgiver, { tal: indbakkeTal, klar: talKlar }),
