@@ -1,0 +1,73 @@
+// Ordre 4328: coachen skriver feedback på et pas i Log og ser, om atleten har læst den (messages.read_at).
+// Kun Entropi 2 (LogTab får athleteId med coachTabCleanup); samme insert som Indbakkens svar (indbakkeSvar4254).
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase.js'
+import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../entropi2/home/pasFeedback4328.mjs'
+
+// Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
+const hentninger = new Map()
+function hentFeedback(athleteId, frisk = false) {
+  const gammel = hentninger.get(athleteId)
+  if (frisk || !gammel || Date.now() - gammel.at > 2000) {
+    hentninger.set(athleteId, { at: Date.now(), promise: Promise.resolve(supabase.from('messages').select('id,athlete_id,sender_role,content,read_at,created_at')
+      .eq('athlete_id', athleteId).eq('sender_role', 'coach').like('content', 'Feedback på passet %'))
+      .then(({ data, error }) => { if (error) throw error; return pasFeedbackListe(data || [], athleteId) })
+      .catch(() => { hentninger.delete(athleteId); return null }) })
+  }
+  return hentninger.get(athleteId).promise
+}
+
+const mono = { fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.06em' }
+
+export default function PasFeedback4328({ athleteId, dato, titel }) {
+  const [liste, setListe] = useState(null)
+  const [aaben, setAaben] = useState(false)
+  const [tekst, setTekst] = useState('')
+  const [status, setStatus] = useState('')
+  useEffect(() => {
+    let levende = true
+    hentFeedback(athleteId).then(rows => { if (levende) setListe(rows) })
+    return () => { levende = false }
+  }, [athleteId])
+  const mine = (liste || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
+  async function send() {
+    const content = pasFeedbackIndhold({ dato, titel, tekst })
+    if (!content) return
+    setStatus('sender')
+    const { data, error } = await supabase.from('messages').insert({ athlete_id: athleteId, sender_role: 'coach', content, category: PAS_FEEDBACK_KATEGORI })
+      .select('id,athlete_id,sender_role,content').single()
+    if (error || !data?.id) { setStatus('fejl'); return }
+    setTekst(''); setAaben(false); setStatus('')
+    setListe(await hentFeedback(athleteId, true))
+  }
+  return (
+    <div data-coach-pas-feedback={dato} style={{ margin: '0 0 1rem' }}>
+      {mine.map(f => (
+        <div key={f.id} data-coach-pas-feedback-raekke={f.id} style={{ fontSize: '0.8rem', color: '#edeae2', marginBottom: '0.4rem' }}>
+          <span style={{ ...mono, color: '#c8923a' }}>Din feedback · </span>{f.tekst}
+          <span data-coach-pas-feedback-laest={f.read_at ? 'ja' : 'nej'} style={{ ...mono, marginLeft: '0.5rem', color: f.read_at ? '#6cba6c' : '#7a7770' }}>
+            {f.read_at ? 'Læst' : 'Ikke læst endnu'}
+          </span>
+        </div>
+      ))}
+      {!aaben && (
+        <button type="button" data-coach-pas-feedback-aabn="" onClick={() => setAaben(true)}
+          style={{ ...mono, minHeight: '44px', background: 'none', border: '1px solid #4a4844', color: '#edeae2', padding: '0 0.9rem', cursor: 'pointer' }}>
+          Feedback på passet
+        </button>
+      )}
+      {aaben && (
+        <div>
+          <textarea aria-label={`Feedback på ${titel || 'passet'}`} placeholder="Skriv en kort feedback til atleten" value={tekst}
+            onChange={e => setTekst(e.target.value)} rows={3}
+            style={{ width: '100%', boxSizing: 'border-box', fontSize: '16px', background: '#1c1c18', color: '#edeae2', border: '1px solid #4a4844', padding: '0.5rem' }} />
+          <button type="button" data-coach-pas-feedback-send="" disabled={!tekst.trim() || status === 'sender'} onClick={send}
+            style={{ ...mono, minHeight: '44px', marginTop: '0.4rem', background: '#c8923a', border: 'none', color: '#141410', padding: '0 1rem', cursor: 'pointer' }}>
+            Send til atleten
+          </button>
+          {status === 'fejl' && <div role="alert" style={{ ...mono, color: '#e0a555', marginTop: '0.4rem' }}>Feedbacken blev ikke sendt. Prøv igen.</div>}
+        </div>
+      )}
+    </div>
+  )
+}

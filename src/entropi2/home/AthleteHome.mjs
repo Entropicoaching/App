@@ -31,6 +31,9 @@ import { addCalendarDays } from '../../calendarDate.js'
 import { kostKlient as erKostKlient } from '../../athlete/kostValg.mjs'
 import { laesNyKostugeSikkert, NY_KOSTUGE_TEKST } from '../kostplan/atlet/nyKostuge.mjs'
 import { exerciseViewGroups, planLinjeForGruppe } from '../../exerciseSetView.js'
+// Ordre 4328: coachens feedback på et pas; trykkede kort skjules, til beskederne er hentet igen med read_at.
+import { pasFeedbackPaaHjem, pasFeedbackUge } from './pasFeedback4328.mjs'
+const PAS_FEEDBACK_SET = new Set()
 
 const clock = () => new Date()
 const firstName = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
@@ -237,8 +240,10 @@ export default function AthleteHome(props) {
     target.week.start_date.slice(0, 10) > model.today
   const retryWeek = props.coachOwnTraining === true && !props.sessionReadOnly &&
     ((staleWeek && !futureWeek) || (retryState?.weekRefresh === true && retryState.busy === true))
+  // Ordre 4328: coachens ulæste feedback på et pas står ét sted (eget kort med passets dato), ikke også som seneste besked eller ulæst-linje.
+  const pasFeedback = props.sessionReadOnly || props.coachOwnTraining === true ? null : pasFeedbackPaaHjem(messages, athlete?.id, PAS_FEEDBACK_SET)
   const coach = (Array.isArray(messages) ? [...messages] : []).reverse()
-    .find(m => m?.sender_role === 'coach' && typeof m.content === 'string' && m.content.trim())
+    .find(m => m?.sender_role === 'coach' && typeof m.content === 'string' && m.content.trim() && !(pasFeedback && m.id === pasFeedback.id))
   const coachContent = coach && messageText(coach, { hideStandaloneVideoId: true })
   // A valid technique reference can be the entire message. Keep its existing
   // conversation link useful without exposing metadata or inventing video data.
@@ -249,7 +254,7 @@ export default function AthleteHome(props) {
   const videoSvar = quietHome ? null : homeVideoAnswer(messages, athlete?.id)
   // Ordre 4292 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): er det ulæste kun videosvaret, som kortet
   // "Svar på din video" allerede viser, står linjen ikke også over kortet; linjens ord bliver kortets overskrift.
-  const ulaesteBeskeder = unreadCoachCount(messages, athlete?.id), ulaesteVideoer = unreadVideoCount(athlete?.id)
+  const ulaesteBeskeder = unreadCoachCount(pasFeedback ? messages.filter(m => m?.id !== pasFeedback.id) : messages, athlete?.id), ulaesteVideoer = unreadVideoCount(athlete?.id)
   const linjeIKort = Boolean(videoSvar) && ulaesteBeskeder === 0 && ulaesteVideoer === 1
   const unreadLabel = quietHome || linjeIKort ? null
     : unreadCoachLabel(ulaesteBeskeder, ulaesteVideoer, { checkinSvar: unreadAreCheckinReplies(messages, athlete?.id) })
@@ -285,6 +290,21 @@ export default function AthleteHome(props) {
     // Ordre 1671: samme linje tæller også delte videoer, coachen har svaret på.
     // Tæller kun coachens ulæste beskeder fra den eksisterende beskedlæsning; teksten gentages ikke her.
     // Ordre 4278: står linjen allerede over det åbne check-in (HomeSession), vises den ikke to gange.
+    pasFeedback && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+      'data-pas-feedback': pasFeedback.dato, disabled: typeof setTab !== 'function', onClick: () => {
+        PAS_FEEDBACK_SET.add(pasFeedback.id)
+        // Læst ved tryk (samme read_at som Beskeder); uden klient åbnes passet alligevel.
+        // Dynamisk import holder Hjems lukkede importlister uændrede.
+        const id = pasFeedback.id, read_at = new Date().toISOString()
+        Promise.resolve(props.u5Client ?? import('../../supabase.js').then(m => m.supabase))
+          .then(client => client.from('messages').update({ read_at }).eq('id', id).is('read_at', null)).then(() => {}, () => {})
+        const ugeId = pasFeedbackUge(props.allWeeks, pasFeedback)
+        if (ugeId != null) { try { sessionStorage.setItem('entropi-se-ugen-2909', String(ugeId)) } catch { /* uden signal åbner Program som før */ } }
+        go('program')()
+      } },
+      h('strong', null, `Coachens feedback på dit pas ${pasFeedback.datoTekst}`), h('br'),
+      h('span', null, `${pasFeedback.titel}: ${pasFeedback.tekst}`), h('br'),
+      h('span', { style: { fontSize: '0.8rem' } }, 'Se passet')),
     unreadLabel && !props.nyBeskedOeverst && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
