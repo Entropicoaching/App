@@ -3,7 +3,7 @@ import { calculateMeals } from '../foedevarer.mjs'
 import { solvePortions } from './solver.mjs'
 import { juster } from './planMaal.mjs'
 import { suggestFoodItems, graenserFor } from './suggestions.mjs'
-import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider, NOEDDER, NOEDDER_MAX_GRAM } from './hoejeMaal.mjs'
+import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider, NOEDDER, NOEDDER_MAX_GRAM, BAELG, BAELG_MAX_GRAM } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 import { maaltidsLoft, maaltidsType, erSnack, erHovedmaaltid, mellemmaaltidLoft, hovedmaaltidMin, maksGramIMaaltid,
   hovedretVarer, fordelLoft, HOVEDMAALTID_ANDEL, parGraenser, maelkForhold } from '../maaltidsRegler.mjs'
@@ -64,15 +64,15 @@ export function generateGramPlan(input) {
   for (const trin of TRIN) {
     if (trin.ekstra && (valgt || input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
     if (!valgt && trin.hovedret && !trin.ekstra && input.meals?.every(meal => !meal?.items?.length)) {
-      const holdt = generer(input, trin, true)
+      const holdt = genererUdenBaelg(input, trin, true)
       if (holdt.meals.length === input.mealCount && holderAntal(holdt, input.targets.kcal)) return holdt
     }
-    const plan = generer(input, trin, valgt)
+    const plan = genererUdenBaelg(input, trin, valgt)
     // 4304 (KONTROL 4298: 3.800 kcal, 30 % protein, 4 måltider 13 % under i kcal og 17 % i protein): rammer planen ikke
     // med det valgte antal, eller har den over 75 g nødder i et måltid, prøves tætte varer i almindelige portioner
     // (hoejeMaal.mjs). Den tætte plan vælges kun, når intet måltid kommer under en femtedel af snittet (4289), ingen
     // nødder er over 75 g, og den holder 4298's grænser (rammer, ligger inden for 4289's grænser eller står på loftet).
-    const taet = valgt && (plan.status !== 'matched' || noedderOver(plan)) ? generer(input, trin, valgt, true) : null
+    const taet = valgt && (plan.status !== 'matched' || noedderOver(plan)) ? genererUdenBaelg(input, trin, valgt, true) : null
     const brugTaet = taet && taet.status !== 'no-plan' && !lilleMaaltid(taet) && !noedderOver(taet) && godkendt(taet)
     if (brugTaet && taet.status === 'matched') return taet
     if (plan.status === 'matched') return plan
@@ -81,6 +81,20 @@ export function generateGramPlan(input) {
   }
   return bedst
 }
+
+// 4308 (KONTROL 4304: aftensmad med linser 350 g): har en plan over 250 g bælgfrugt i et foreslået måltid, laves den igen
+// to veje: med bælgfrugterne højst 250 g fra start, og som før med bælgfrugten sat til 250 g til sidst og dagen løst
+// igen. Den, der rammer bedst, bruges. Andre planer er som før (et lavere loft flytter ellers hele fordelingen).
+const PARRET = /gryn|müsli|skyr|yoghurt|kvark|mælk/i
+const baelgOver = plan => plan.status !== 'no-plan' && plan.meals.some(meal => meal.items.some(item => BAELG.test(item.food.name) && item.grams > BAELG_MAX_GRAM))
+const genererUdenBaelg = (input, trin, hold, taet) => {
+  const plan = generer(input, trin, hold, taet)
+  if (!baelgOver(plan)) return plan
+  const start = generer(input, trin, hold, taet, 'start'), slut = generer(input, trin, hold, taet, 'slut')
+  return fejlAf(slut) < fejlAf(start) - 1e-9 ? slut : start
+}
+const fejlAf = plan => plan.status === 'no-plan' ? Infinity
+  : KEYS.reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
 
 const lilleMaaltid = plan => {
   const kcal = plan.meals.map(meal => meal.items.reduce((sum, item) => sum + item.food.kcal100 * item.grams / 100, 0))
@@ -92,7 +106,7 @@ const godkendt = plan => plan.status === 'matched' || plan.status === 'infeasibl
   || KEYS.some(key => plan.deviation[key].delta < -plan.tolerance[key] && plan.totals[key] >= plan.bounds[key].max - plan.tolerance[key])
 const noedderOver = plan => plan.meals.some(meal => meal.items.reduce((sum, item) => sum + (NOEDDER.test(item.food.name) ? item.grams : 0), 0) > NOEDDER_MAX_GRAM)
 
-function generer(input, trin, hold = false, taet = false) {
+function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   const valgt = input?.holdAntal === true
   const { targets, mealCount, meals, prioritizedFoodIds = [], availableFoodIds } = input ?? {}
   if (!targets || KEYS.some(key => !amount(targets[key], key === 'kcal' ? 100000 : 10000)) || targets.kcal === 0) {
@@ -124,7 +138,9 @@ function generer(input, trin, hold = false, taet = false) {
     if (!food || seen.has(food.id)) throw new TypeError('Vælg et kendt katalog-id én gang pr. måltid')
     seen.add(food.id); selected.add(food.id)
     if (suggested) usage.set(food.id, (usage.get(food.id) ?? 0) + 1)
-    const { minGrams, maxGrams } = item
+    // 4308: foreslåede bælgfrugter højst 250 g fra start (genererUdenBaelg); coachens egne varer røres ikke.
+    const baelg = baelgLoft === 'start' && suggested && BAELG.test(food.name)
+    const maxGrams = baelg ? Math.min(item.maxGrams, BAELG_MAX_GRAM) : item.maxGrams, minGrams = baelg ? Math.min(item.minGrams, maxGrams) : item.minGrams
     if (!amount(minGrams, 1000) || !amount(maxGrams, 1000) || minGrams < 5 || minGrams > maxGrams
       || minGrams % 5 || maxGrams % 5) throw new TypeError('Hver fødevare kræver min/max i trin på 5 g mellem 5 og 1000 g')
     const macros = NUTRIENTS.map(key => food.nutrientsPer100g[key])
@@ -352,6 +368,23 @@ function generer(input, trin, hold = false, taet = false) {
     const lav = Math.max(maelk.startMin, Math.min(maelk.maxGrams, brud.lav)), hoej = Math.min(maelk.maxGrams, Math.max(maelk.startMin, brud.hoej))
     gryn.row.minGrams = gryn.row.maxGrams = grams[gryn.i]
     maelk.minGrams = lav; maelk.maxGrams = hoej
+    grams = loes()
+  }
+  // 4308: på vejen 'slut' sættes en foreslået bælgfrugt over 250 g til 250 g, og dagen løses igen, så de andre varer tager
+  // resten (genererUdenBaelg). Coachens egne varer røres ikke.
+  const baelg = baelgLoft !== 'slut' ? [] : rows.map((row, i) => i).filter(i => foreslaaet.has(rows[i].mealIndex) && BAELG.test(rows[i].food.name) && grams[i] > BAELG_MAX_GRAM)
+  if (baelg.length) {
+    for (const i of baelg) {
+      // De frigjorte gram må gå til måltidets andre varer inden for deres egen portion (ikke nødder, olie, mejeri med eget
+      // loft eller varer i parringen), mest kulhydrat først (bælgfrugten var stivelsen), så måltidet ikke vokser i gram.
+      let fri = grams[i] - BAELG_MAX_GRAM
+      for (const row of rows.filter(row => row.mealIndex === rows[i].mealIndex && row !== rows[i] && !BAELG.test(row.food.name)
+        && !NOEDDER.test(row.food.name) && !PARRET.test(row.food.name) && !maksGramIMaaltid(row.food.name, navn(row.mealIndex))).sort((a, b) => b.macros[2] - a.macros[2])) {
+        const op = Math.min(fri, Math.max(0, graenserFor(row.food).maxGrams - row.maxGrams))
+        row.maxGrams += op; fri -= op
+      }
+      rows[i].maxGrams = BAELG_MAX_GRAM; rows[i].minGrams = Math.min(rows[i].minGrams, BAELG_MAX_GRAM)
+    }
     grams = loes()
   }
   const totals = Object.fromEntries(KEYS.map((key, k) => [key,

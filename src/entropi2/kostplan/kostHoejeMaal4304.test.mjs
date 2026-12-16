@@ -48,6 +48,13 @@ export function fund4304(p, kcal, mc) {
     }
     const noedder = sum(m.items.filter(it => NOEDDER.test(it.food.name)), it => it.grams)
     if (noedder > NOEDDER_MAX_GRAM) ud.push(`${m.name} ${noedder} g nødder`)
+    // 4308 (Marc 15. dec.: "en meget underlig blanding"; KONTROL 4304): æg og æggehvide aldrig i samme måltid, honning
+    // ikke med proteinpulver og kun til havregryn, skyr eller brød, bælgfrugter højst 250 g pr. måltid.
+    const navne = m.items.filter(it => it.grams > 0).map(it => it.food.name)
+    if (navne.includes('Æg helt') && navne.includes('Æggehvide')) ud.push(`${m.name} æg og æggehvide`)
+    if (navne.includes('Honning') && navne.includes('Proteinpulver whey')) ud.push(`${m.name} proteinpulver og honning`)
+    if (navne.includes('Honning') && !navne.some(n => /^(?:Havregryn|Skyr|Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager)/.test(n))) ud.push(`${m.name} honning uden grød, skyr eller brød`)
+    for (const it of m.items) if (/linser|kikærter|kidney|^(?:Bønner|Hvide bønner|Sorte bønner|Edamame)/i.test(it.food.name) && it.grams > 250) ud.push(`${m.name} ${it.food.name} ${it.grams} g`)
   }
   const dk = p.deviation.kcal.percent, dp = p.deviation.protein.percent
   if (Math.abs(dk) <= 7 && Math.abs(dp) <= 10) return ud
@@ -59,7 +66,7 @@ export function fund4304(p, kcal, mc) {
   return ud
 }
 
-test('4304: høje mål rammer kcal inden for 7 % og protein inden for 10 % over 308 planer uden brudte lofter', () => {
+test('4304 og 4308: høje mål rammer kcal inden for 7 % og protein inden for 10 % over 308 planer uden brudte lofter og uden underlige blandinger', () => {
   const fund = []
   let n = 0
   for (let kcal = 3000; kcal <= 4000; kcal += 100) for (const pp of [0.25, 0.27, 0.29, 0.30, 0.31, 0.33, 0.35]) for (const mc of [3, 4, 5, 6]) {

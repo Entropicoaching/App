@@ -24,14 +24,14 @@ const TILBEHOER = Object.freeze({ fat: ['Mandler', 'Valnødder', 'Olivenolie'], 
 // antal, kommer der intet ekstra måltid; så går tilbehøret til tætte varer i en almindelig portion (én skefuld
 // proteinpulver i morgenmaden eller mellemmåltidet, skinke eller æggehvider ved frokosten, honning i grøden), og et måltid
 // må have seks varer. Grænserne står her, fordi katalogets redaktionelle 5 til 300 g ikke er en portion.
-const TILBEHOER_HOLD = Object.freeze({ protein: ['Proteinpulver whey', 'Hytteost', 'Æg helt', 'Skinke mager', 'Æggehvide', 'Skyr naturel'],
-  carb: ['Rugbrød', 'Honning', 'Riskager naturel', 'Knækbrød'], fat: ['Olivenolie', 'Mandler', 'Valnødder', 'Græskarkerner', 'Peanutbutter'],
+const TILBEHOER_HOLD = Object.freeze({ protein: ['Proteinpulver whey', 'Hytteost', 'Æggehvide', 'Æg helt', 'Skinke mager', 'Skyr naturel'],
+  carb: ['Rugbrød', 'Honning', 'Havregryn', 'Riskager naturel', 'Knækbrød'], fat: ['Olivenolie', 'Mandler', 'Valnødder', 'Græskarkerner', 'Peanutbutter'],
   kcal: ['Olivenolie', 'Rugbrød', 'Mandler', 'Honning'] })
 const HOLD_GRAENSER = Object.freeze({ 'Proteinpulver whey': { minGrams: 20, maxGrams: 40 }, 'Æggehvide': { minGrams: 100, maxGrams: 200 },
   'Honning': { minGrams: 10, maxGrams: 30 }, 'Riskager naturel': { minGrams: 15, maxGrams: 45 }, 'Peanutbutter': { minGrams: 15, maxGrams: 30 } })
 // Proteinpulver og honning hører til grød, skyr og shake; skinke er pålæg til morgenbrødet, riskager og knækbrød ikke til aftensmad; olie er
 // til madlavning i frokost og aftensmad.
-const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^(?:morgen|mellem)/i,
+const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^(?:morgen|mellem)/i, 'Havregryn': /^(?:morgen|mellem)/i, 'Æggehvide': /^(?:frokost|aften)/i,
   'Skinke mager': /^morgen/i, 'Riskager naturel': /^(?:morgen|frokost|mellem)/i, 'Knækbrød': /^(?:morgen|frokost|mellem)/i,
   'Olivenolie': /^(?:frokost|aften)/i })
 // Højst én slags brød pr. måltid på den tætte vej (ikke rugbrød, knækbrød og riskager i samme morgenmad).
@@ -40,6 +40,18 @@ const BROED = /^(?:Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager naturel)$/
 export const NOEDDER = /^(?:Mandler|Valnødder|Græskarkerner|Peanutbutter|Cashewnødder|Hasselnødder|Pistacienødder|Peanuts)$/
 export const NOEDDER_MAX_GRAM = 75
 const MAKS_VARER_HOLD = 6
+// 4308 (Marc 15. dec.: "urealtiske måltider ... en meget underlig blanding"; KONTROL 4304: frokost med både æg og
+// æggehvide, morgenmad med whey og honning, aftensmad med linser 350 g): æg og æggehvide aldrig i samme måltid,
+// honning ikke sammen med proteinpulver og kun til havregryn, skyr eller brød, bælgfrugter højst 250 g pr. måltid.
+const AEG = /^(?:Æg helt|Æggehvide)$/
+const HONNING_TIL = /^(?:Havregryn|Skyr|Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager)/
+export const BAELG = /linser|kikærter|kidney|^(?:Bønner|Hvide bønner|Sorte bønner|Edamame)/i
+export const BAELG_MAX_GRAM = 250
+export function underligBlanding(name, navne) {
+  if (AEG.test(name) && navne.some(n => n !== name && AEG.test(n))) return true
+  if (name === 'Honning') return navne.includes('Proteinpulver whey') || !navne.some(n => HONNING_TIL.test(n))
+  return name === 'Proteinpulver whey' && navne.includes('Honning')
+}
 // Grønt og frugt under 100 kcal pr. 100 g fylder måltidets gramloft; når målet ellers ikke kan nås, står de på deres
 // mindste portion, så pladsen går til tættere varer.
 const letVare = row => row.macros[0] < 100 && row.macros[1] < 8
@@ -90,6 +102,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     for (const { mi, mine } of maaltider) for (const name of taet ? TILBEHOER_HOLD[key] : TILBEHOER[key]) {
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
+      if (underligBlanding(name, mine.map(row => row.food.name))) continue
       if (taet && PASSER[name] && !PASSER[name].test(navn(mi))) continue
       if (taet && BROED.test(name) && mine.some(row => BROED.test(row.food.name))) continue
       const g = taet && HOLD_GRAENSER[name] ? HOLD_GRAENSER[name] : graenserFor(food)
@@ -154,6 +167,7 @@ export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, e
       const mine = rows.filter(row => row.mealIndex === mi)
       if (loft(mine) * LUFT >= minKcal || mine.length >= MAKS_VARER) break
       const food = fyld.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
+        && !underligBlanding(food.name, mine.map(row => row.food.name))
         && (!baserLoft || basePlads(mine.map(row => ({ name: row.food.name, maxGrams: row.maxGrams })), food.name) >= graenserFor(food).maxGrams)
         && mine.reduce((sum, row) => sum + row.minGrams, 0) + graenserFor(food).minGrams <= GRAM_LUFT * gramLoft(mi))
       if (!food) break
