@@ -505,11 +505,14 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
           }
         }
         form.append(el('h2', 'Dit sæt'), fields, el('p', 'Skriv 0 kg ved en øvelse uden ekstra vægt.', { class: 'hint' }))
-        const approve = el('button', s.phase === 'queued' ? 'Venter på net' : busy ? 'Afventer svar' : s.approveLabel, { type: 'submit', class: 'approve' })
-        approve.disabled = busy
+        // Ordre 4244: mens Fortryd-beskeden står efter "Alle sæt klaret", siger den faste knap Fortryd (ikke "Som sidste sæt").
+        const venterId = alle.senesteId(), alleVenter = venterId != null && alle.besked(venterId)?.status === 'venter'
+        const approve = el('button', alleVenter ? 'Fortryd' : s.phase === 'queued' ? 'Venter på net' : busy ? 'Afventer svar' : s.approveLabel, { type: 'submit', class: 'approve', ...(alleVenter ? { 'data-approve-fortryd': venterId } : {}) })
+        approve.disabled = busy && !alleVenter
         form.addEventListener('submit', e => {
           e.preventDefault()
           if (!active()) return false
+          if (alleVenter) { if (!dead) alle.fortryd(venterId); return false }
           return controller.approve(key, { ...s.input, ...Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value])) }, s.selection.stamp)
         })
         form.append(createSetNote(doc, { value: s.note, disabled: busy,
