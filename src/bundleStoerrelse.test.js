@@ -150,7 +150,9 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109700, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4252 (oven paa 4250): atletens note til coachen sendes som besked (pasNoteTilCoach.mjs i HomeSession) og Indbakkens raekke viser beskeden (CoachScreen); maalt samlet 1165123 (+466 over 4250); samletGzipJs 1109300 -> 1109800 (maalt/1,05 = 1109641 rundet op til 1109700, plus 100 for hashvariation, graense 1165290), dashboardGzip uaendret.
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1109800, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
-const TAL = { samletGzipJs: 1109800, dashboardGzip: 165000, athleteViewGzip: 99446 }
+// ORDRE 4253 (oven paa 4252): programfanens vurdering med kommentar sendes som note til coachen (pasNoteTilCoach i saetSkrivning, ogsaa fra koeen, og i ProgramEnkel); maalt samlet 1165339 (+216 over 4252); samletGzipJs 1109800 -> 1110000 (maalt/1,05 = 1109847 rundet op til 1109900, plus 100 for hashvariation, graense 1165500), dashboardGzip uaendret.
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1110000, dashboardGzip 165000, athleteViewGzip 99446); endelig maaling sidst.
+const TAL = { samletGzipJs: 1110000, dashboardGzip: 165000, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
