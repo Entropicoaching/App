@@ -15,6 +15,7 @@ import { useLaestStatus, checkinSetTekst, kostSetTekst } from './laestStatus.mjs
 import { CoachTeamRegistrations, teamAthleteLines } from '../tracking/hold/CoachTeam.mjs'
 import { coachTeamModel } from './coachTeamModel.mjs'
 import { coachHomeModel, openCoachRow } from './coachModel.mjs'
+import { videoVenterLinje } from './videoVenter4303.mjs'
 import { registrerKoe } from './gemOgNaeste.mjs'
 import CoachRadar, { coachRadarEnabled } from './radar/CoachRadar.mjs'
 import { u3DataEnabled } from '../u3/flag.mjs'
@@ -552,7 +553,10 @@ export function CoachView(input = {}) {
         // Mangler ny uge og Sendt er foldet ind længere nede i Ugen.
         !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter', style: { marginTop: 8 } },
           model.athletes.length > 0 && h('h2', { style: { fontSize: 20, margin: '16px 0 8px' } }, `Dine atleter (${model.athletes.length})`),
-          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor, laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+          model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor,
+            // Ordre 4309: mærket "Video venter" står i atletens række uden ⋯; samme videorækker og samme svarvej som atletkortet (4303).
+            video: athlete => videoVenterLinje(model.inbox, athlete.id), onOpenVideo: available ? row => openCoachRow(row, props, 'list') : undefined,
+            laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
             style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),

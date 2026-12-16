@@ -160,6 +160,9 @@ const ROOT = join(import.meta.dirname, '..')
 // dashboardGzip: fletningen alene under graensen; med 4306 maalt 173490 (+135 over graensen 173355), fordi coachWorkspaceModel nu
 // importerer fremgang4306.mjs med 4300s topSetUger/topSetLinje (genbrug i stedet for ny beregning); 165100 -> 165300 (maalt/1,05 rundet op).
 // ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
+// ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
+// (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
+// ORDRE 4317: 4309 flettet ind i 4310; den hoejeste graense (4310) er beholdt.
 const TAL = { samletGzipJs: 1114300, dashboardGzip: 165700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
