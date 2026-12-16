@@ -170,6 +170,8 @@ const ROOT = join(import.meta.dirname, '..')
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111400, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4272: naeste uge sendes uden automatisk UDKAST-note og uden foraeldet kg-note (udkastTilAfsendelse, fjernForaeldetKgNote i naesteUgeUdkast.js); maalt samlet 1166987 (+323 over 4262); samletGzipJs 1111200 -> 1111500 (maalt/1,05 = 1111416 rundet op, graense 1167075).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
+// ORDRE 4274: fire smaa fund paa Hjem og coachens ugestatus (check-in foer sidste pasdag, mad venter paa kostplan, knapperaekkefoelge, ny uge uden pas) maaltes samlet 1161266; samletGzipJs 1105800 -> 1106000 (maalt/1,05 rundet op).
+// FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111500, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 const TAL = { samletGzipJs: 1111500, dashboardGzip: 166400, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 

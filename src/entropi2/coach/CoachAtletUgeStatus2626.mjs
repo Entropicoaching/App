@@ -12,6 +12,9 @@ export function ugeStatusLinje(weeks, today) {
   const planned = (Array.isArray(weeks) ? weeks : []).filter(w => /^\d{4}-\d{2}-\d{2}/.test(w?.start_date ?? '') && (w.sessions ?? []).some(s => (s.exercises ?? []).length > 0))
     .map(w => dag(w.start_date.slice(0, 10)))
   if (!Number.isFinite(T) || !Array.isArray(weeks) || !weeks.length) return null
+  // Ordre 4274: en ny uge uden pas endnu er ikke et udløbet program.
+  const tom = planned.length ? null : weeks.find(w => !/^\d{4}-\d{2}-\d{2}/.test(w?.start_date ?? '') || dag(w.start_date.slice(0, 10)) + 6 >= T)
+  if (tom) return { tone: 'warn', text: `${tom.week_number > 0 ? 'Uge ' + tom.week_number : 'Ugen'} har ingen pas endnu` }
   const slutter = planned.length ? Math.max(...planned) + 6 : -Infinity
   if (slutter < T) return { tone: 'warn', text: 'Programmet er udløbet' }
   const ugedag = new Date(T * 86400000).getUTCDay(), mandag = T + (8 - ugedag) % 7

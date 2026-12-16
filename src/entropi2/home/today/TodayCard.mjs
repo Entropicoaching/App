@@ -115,6 +115,7 @@ export default function TodayCard(props) {
       .then(start => { if (active) setNaesteStart(start ? { start, athleteId, day: today } : null) }, () => {})
     return () => { active = false }
   }, [showMeals, ingenPlanIDag, athleteId, today, readNext])
+  const startVist = ingenPlanIDag && naesteStart?.athleteId === athleteId && naesteStart?.day === today ? naesteStart.start : null
   const trainingToday = props.u5Training?.kind === 'today' && !props.sessionReadOnly && !!athleteId
   const readLast = props.u5ReadLastWeights ?? readLastWeights
   React.useEffect(() => {
@@ -232,7 +233,8 @@ export default function TodayCard(props) {
   const partialCopy = Boolean(copy && !copy.undoResult && !copy.running && copy.saved < copy.total)
   const mealItem = mealData ? { ...mealData, partial: partialCopy } : mealsError ? { status: 'error' } : null
   const model = todayItems({ weight: canWeight ? { done: wDone } : null, readiness: canReadiness ? { done: rDone } : null,
-    training: training ? { ...training, today: true } : null, meal: showMeals ? mealItem : null }, { passKort: true })
+    training: training ? { ...training, today: true } : null, meal: showMeals ? mealItem : null },
+  { passKort: true, madVenter: Boolean(startVist) })
   // Ordre 2991 (Marc 6. dec.: "effektivisere hvordan atleten bruger appen"): søvnkvalitet og smerte tastes her i
   // dagsformen, ikke under Mere i dag. Samme DayFeeling og samme kolonner i tracking_daily_v1; værten giver
   // u7DayFeeling ({ client, storage }), når søvn og smerte gælder for atleten. Rækken står, også når resten er logget.
@@ -379,7 +381,6 @@ export default function TodayCard(props) {
   // 4169: står kosttallet, er det dagens tal ét sted; den gamle planlinje skjules, og kun fri mad står kort under.
   // Uden kosttal (ingen plannavne eller måltider endnu) står planlinjen som før.
   const planTextVist = kostTal ? (mealData?.free > 0 ? '+ ' + mealData.free + (plan.friPct > 0 ? ' fri.' : ' uden for planen.') : null) : planText
-  const startVist = ingenPlanIDag && naesteStart?.athleteId === athleteId && naesteStart?.day === today ? naesteStart.start : null
   const starterLine = () => startVist ? h('p', { key: 'kostplan-starter', 'data-hjem-kostplan-starter': startVist, style: { ...hint, margin: '6px 0 0', color: '#edeae2' } },
     `Din kostplan starter ${dagOgDato(startVist).toLowerCase()}`.replace(/\.?$/, '. '),
     h('button', { type: 'button', style: { ...s.link, width: 'auto', minHeight: 44, fontSize: 14 }, onClick: go('kost') }, 'Se planen og køb ind')) : null
@@ -395,6 +396,7 @@ export default function TodayCard(props) {
       onClick: () => { setMeals(current => ({ ...current, retrying: true })); setMealsTry(n => n + 1) } }, meals?.retrying ? 'Henter…' : 'Hent mad igen'))
   const mealRow = () => !mealData && mealsError ? mealErrorRow() : mealVejviserSkjult && !copy && !(planText && mealData?.today > 0) && !naesteKnap() ? null : h('div', { key: 'meal', style: row, 'data-u5-meal': '' },
     h('p', { style: label }, 'Mad'),
+    starterLine(),
     naesteKnap(),
     copyList.length && !copy?.undoResult
       ? h('button', { type: 'button', style: primary, disabled: copy?.running || copy?.undoing, onClick: repeatYesterday },
@@ -403,7 +405,6 @@ export default function TodayCard(props) {
       : mealVejviserSkjult || naesteKnap() ? null : h('button', { type: 'button', style: primary, disabled: typeof props.setTab !== 'function', onClick: go('kost') }, 'Log mad'),
     undoRow(),
     kostTalLine(),
-    starterLine(),
     copy?.undoResult ? undoResultLine()
       : partialLine() ? partialLine()
           : planTextVist ? h('p', { style: hint, 'data-u5-meal-plan': '' }, planTextVist)
