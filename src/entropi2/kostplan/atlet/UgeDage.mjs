@@ -62,18 +62,20 @@ export function DagSum({ sum }) {
     h(Bjaelke, { navn: 'protein', vaerdi: vis.protein, maal: sum.maal.protein, enhed: 'g protein' }))
 }
 
-export function DagsRaekke({ raekker, today, valgt, onVaelg }) {
+// 4333: logget (Map dato -> spiste tal) markerer ugens tidligere dage med log: ✓ under datoen og "logget" i navnet.
+export function DagsRaekke({ raekker, today, valgt, onVaelg, logget = null }) {
   return h('div', { role: 'group', 'aria-label': 'Vælg dag', 'data-uge-dage': '', style: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 8 } },
     ...raekker.map(r => {
       const [dag, nr] = ugedagKort(r.date).split(' ')
-      const iDag = r.date === today, er = r.date === valgt
+      const iDag = r.date === today, er = r.date === valgt, harLog = r.date < today && !!logget?.has(r.date)
       return h('button', { key: r.date, type: 'button', 'data-uge-dag': r.date, 'aria-pressed': er,
-        ...(iDag ? { 'aria-current': 'date', 'data-i-dag': '' } : {}),
-        'aria-label': `${ugedagKort(r.date)}${iDag ? ' (i dag)' : ''}`,
+        ...(iDag ? { 'aria-current': 'date', 'data-i-dag': '' } : {}), ...(harLog ? { 'data-logget': '' } : {}),
+        'aria-label': `${ugedagKort(r.date)}${iDag ? ' (i dag)' : ''}${harLog ? ', logget' : ''}`,
         style: { ...knap, minWidth: 0, padding: '4px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2,
           ...(iDag ? { border: '2px solid #f2c14e' } : {}), ...(er ? { background: '#edeae2', color: '#1c1c18', fontWeight: 700 } : {}) },
         onClick: () => onVaelg(r.date) },
-      h('span', { style: { fontSize: 12 } }, iDag ? 'I dag' : dag), h('span', { style: { fontSize: 17, fontWeight: 700 } }, nr.replace('.', '')))
+      h('span', { style: { fontSize: 12 } }, iDag ? 'I dag' : dag), h('span', { style: { fontSize: 17, fontWeight: 700 } }, nr.replace('.', '')),
+      harLog && h('span', { 'aria-hidden': 'true', style: { fontSize: 12, color: '#f2c14e', fontWeight: 700 } }, '✓'))
     }))
 }
 
