@@ -5,6 +5,8 @@ import { weekEnd, datesAfterWeek, shoppingDates, shoppingVersion, shoppingWindow
 import { openPurchaseMarkers, purchaseScope } from './purchaseMarkers.mjs'
 
 const current = () => true
+// 4327: 7 dage med plads til, at dage er lavet igen (hver gang én plan mere med samme dato).
+const SENDT_UGE_RAEKKER = 50
 const reasons = { empty: 'Ingen godkendt plan', unavailable: 'Kostplanens tabeller er ikke tilgængelige',
   error: 'Læsning eller portionsgrundlag kunne ikke bekræftes', pending: 'Afventer læsning' }
 
@@ -52,8 +54,9 @@ export function createApprovedShopping(options = {}) {
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
       let gone = [], known = false, failed = false, sentEnd = null
       try {
+        // 4327: en dag lavet igen er en ny plan med samme valid_from; læs nok rækker til 7 forskellige dage, ellers falder ugen væk.
         const response = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
-          .order('valid_from', { ascending: false }).limit(7)
+          .order('valid_from', { ascending: false }).limit(SENDT_UGE_RAEKKER)
         if (!alive() || token !== attempt) return false
         failed = Boolean(response?.error) || !Array.isArray(response?.data)
         if (!failed && response.data.length > 0) {
