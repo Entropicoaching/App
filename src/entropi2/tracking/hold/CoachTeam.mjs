@@ -66,7 +66,8 @@ export function kostDageLinje(model, nutritionDays, startDay) {
   const dage = inde ? Math.round((Date.parse(`${model.asOf}T00:00:00Z`) - Date.parse(`${startDay}T00:00:00Z`)) / 86400000) + 1 : 7
   return `Kost ${danskDato(fra)} – ${danskDato(model.asOf)}: ${nutritionDays}/${dage} ${antalOrd(dage, 'dag', 'dage')} registreret.`
 }
-export function teamAthleteLines(model, athleteId, startDay) {
+// Ordre 4302: utenKost udelader kostlinjen, når atletkortet allerede viser kostdagene.
+export function teamAthleteLines(model, athleteId, startDay, { utenKost = false } = {}) {
   const athlete = model?.athletes?.find(a => a.athleteId === athleteId)
   if (!athlete) return []
   return [
@@ -75,7 +76,7 @@ export function teamAthleteLines(model, athleteId, startDay) {
     athlete.trainingDays !== null ? h('p', { key: 'tr' },
       `Træningslog ${danskDato(athlete.trainingFrom ?? model.trainingFrom)} – ${danskDato(model.asOf)}: ${athlete.trainingDays}/${athlete.trainingWindow ?? 28} dage registreret.`)
       : h('p', { key: 'tr' }, TRAINING_UNKNOWN),
-    athlete.nutritionDays !== null && h('p', { key: 'ko' },
+    athlete.nutritionDays !== null && !utenKost && h('p', { key: 'ko' },
       kostDageLinje(model, athlete.nutritionDays, startDay)),
   ].filter(Boolean)
 }
