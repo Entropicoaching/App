@@ -101,6 +101,31 @@ export function parGraenser(items) {
   return ud
 }
 
+// 4282 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end uden noget"; tjek: laks 220 g med
+// linser, hytteost 120 g og æg 95 g ved 2.800 kcal): to fyldige baser af samme slags, eller mejeri med en kulhydratbase,
+// fylder højst 400 g tilsammen. Kulhydratbaser er gryn, ris, pasta, kartofler, linser og brød; proteinbaser er kød,
+// fisk, tofu og æg; mejeri er skyr, yoghurt, kvark og hytteost. Ét stykke kød med én kulhydratbase er en almindelig
+// hovedret og følger hovedretsspændet. Et tilbehør får kun den plads, der er tilbage; resten af energien kommer fra
+// frugt, nødder og olie eller fra et andet måltid.
+export const BASER_MAX_GRAM = 400
+const KULHYDRAT_BASE = /^(?:Havregryn|Müsli|Ris kogt|Pasta kogt|Bulgur|Couscous|Quinoa|Kartofler|Søde kartofler|Linser|Kikærter|Rugbrød|Grovbrød|Franskbrød)/
+const MEJERI_BASE = /^(?:Skyr|Græsk yoghurt|Yoghurt|Kvark|Hytteost)/
+const KOED_BASE = /^(?:Kyllinge|Kalkun|Hakket|Bøf|Svinekød|Svinekam|Laks|Torsk|Tun|Tofu|Æg helt)/
+export const basisSlags = name => { const n = String(name ?? '')
+  return KULHYDRAT_BASE.test(n) ? 'kulhydrat' : MEJERI_BASE.test(n) ? 'mejeri' : KOED_BASE.test(n) ? 'protein' : null }
+// To baser fylder sammen, når de er af samme slags, eller den ene er mejeri og den anden en kulhydratbase.
+const fylderSammen = (a, b) => a === b || a === 'mejeri' && b === 'kulhydrat' || a === 'kulhydrat' && b === 'mejeri'
+// Et måltid har højst tre fyldige baser (hovedretten og ét tilbehør), så laks med linser ikke også får hytteost og æg.
+export const BASER_MAX_ANTAL = 3
+// varer: [{ name, maxGrams }] i måltidet. Giver de gram, kandidaten højst må have (Infinity, når den ikke er en base).
+export function basePlads(varer, kandidat) {
+  const s = basisSlags(kandidat)
+  if (!s) return Infinity
+  if (varer.filter(v => basisSlags(v.name)).length >= BASER_MAX_ANTAL) return 0
+  const med = varer.filter(v => { const t = basisSlags(v.name); return t && fylderSammen(s, t) })
+  return med.length ? BASER_MAX_GRAM - med.reduce((sum, v) => sum + v.maxGrams, 0) : Infinity
+}
+
 // 4245: efter løsningen holdes mælken inden for 2 til 3 gange grynene. Giver { maelk, lav, hoej } eller null.
 export function maelkForhold(items) {
   const gryn = items.find(i => i.name === 'Havregryn'), maelk = items.findIndex(i => VAESKE.test(i.name))
