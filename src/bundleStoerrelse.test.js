@@ -155,6 +155,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4254 (oven paa 4252): coachen svarer direkte i Indbakkens raekke (indbakkeSvar4254.mjs i CoachScreen, genbruger samtalens insert og Analyse-fanens createSendReplyHandler, som allerede ligger i startbundlen; lazy import proevet og gav 393 byte mere); maalt samlet 1166474 (+1351 over 4252); samletGzipJs 1109800 -> 1111100 (maalt/1,05 = 1110928 rundet op til 1111000, plus 100 for hashvariation, graense 1166655); svarfeltet ligger i Dashboard-chunken med CoachScreen, maalt dashboardGzip 174588; dashboardGzip 165000 -> 166400 (maalt/1,05 = 166275 rundet op til 166300, plus 100 for hashvariation).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111100, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
+<<<<<<< HEAD
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111100, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
 // ORDRE 4262 (oven paa 4260): log ud rydder ikonets tal og de viste notifikationer (logUdRyd.mjs i supabase.js, ca. 0,5 kB) og coachens notifikationer lukkes kun ved faldende tal; maalt samlet 1166664 (+9 over graensen, ca. 190 byte over 4260); samletGzipJs 1111100 -> 1111200 (maalt/1,05 = 1111108 rundet op, plus lidt luft).
 // FLETNING 4248p: hoejeste graense af begge sider (samletGzipJs 1111200, dashboardGzip 166400, athleteViewGzip 99446); endelig maaling sidst.
@@ -184,6 +185,11 @@ const TAL = { samletGzipJs: 1111600, dashboardGzip: 166400, athleteViewGzip: 994
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 const TAL = { samletGzipJs: 1111500, dashboardGzip: 166500, athleteViewGzip: 99446 }
 >>>>>>> origin/forside-note-pas-4280
+=======
+// ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
+// ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1111400, dashboardGzip: 164700, athleteViewGzip: 99446 }
+>>>>>>> origin/kost-maaltidstal-4298
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
