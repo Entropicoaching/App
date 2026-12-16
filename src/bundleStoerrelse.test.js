@@ -209,6 +209,7 @@ const TAL = { samletGzipJs: 1114300, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4300: top set fremgang over uger i enkel visning (enkelTopFremgang, EnkelUge genbruger 4228s topSetFremgang, som nu deles mellem passet og enkel visning); maalt samlet 1166338 (+1573 over graensen 1164765); samletGzipJs 1109300 -> 1110800 (maalt/1,05 rundet op til naermeste 100, graense 1166340), dashboardGzip uaendret.
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
 // ORDRE 4307: 4292 og 4300 samlet; samletGzipJs hoejeste af de to plus 4292s +100 (graense efter maaling).
+// ORDRE 4308: tre blandingsregler (underligBlanding i hoejeMaal.mjs, baelgloft og valget mellem to veje i index.mjs); maalt samlet 1168148 (+443 over graensen 1167705), tallet haeves 500 byte.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
