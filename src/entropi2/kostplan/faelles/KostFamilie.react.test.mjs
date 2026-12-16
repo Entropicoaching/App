@@ -212,3 +212,15 @@ test('4232: ingen dobbelt punktum efter datoen i Fælles aftensmad (retter passe
   assert.match(r.host.textContent, /Pasta bolognese med gulerod er valgt i dag \d+\.\d+\./)
   assert.doesNotMatch(r.host.textContent, /\d\.\./)
 })
+
+test('4266: krydser den anden af, mens Fælles er åben, ses krydset, når listen laves, uden Opdatér', async t => {
+  const f = toUger()
+  const c = klient(f.client, { medlemmer: medlemmerFixture(), maaltider: [{ id: 'm1', dato: today, slot: 'aftensmad', opskrift_id: 'hh-hakkeboef', valgt_af: partner }] })
+  const r = await mount(t, c)
+  await r.klik('Åbn Fælles')
+  // Den anden i husstanden krydser af, efter Fælles er åbnet her, men før listen laves.
+  c.t.kryds.push({ uge, noegle: 'pk:Kartofler kogte', kryds: true, pris_kr: null })
+  await r.klik('Lav fælles indkøbsliste')
+  const liste = sektion(r.host, 'Fælles indkøbsliste')
+  assert.equal(Boolean(input(liste, /^Købt: .*Kartofler 2 kg$/).checked), true)
+})
