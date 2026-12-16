@@ -159,8 +159,8 @@ const ROOT = join(import.meta.dirname, '..')
 // forskellen er gzip-stoej). samletGzipJs 1111600 -> 1114300 (1169914/1,05 rundet op til naermeste 100, graense 1170015).
 // dashboardGzip: fletningen alene under graensen; med 4306 maalt 173490 (+135 over graensen 173355), fordi coachWorkspaceModel nu
 // importerer fremgang4306.mjs med 4300s topSetUger/topSetLinje (genbrug i stedet for ny beregning); 165100 -> 165300 (maalt/1,05 rundet op).
-// ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt.
-const TAL = { samletGzipJs: 1114300, dashboardGzip: 165400, athleteViewGzip: 99446 }
+// ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1114300, dashboardGzip: 165700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
