@@ -54,6 +54,12 @@ export function fund4304(p, kcal, mc) {
     if (navne.includes('Æg helt') && navne.includes('Æggehvide')) ud.push(`${m.name} æg og æggehvide`)
     if (navne.includes('Honning') && navne.includes('Proteinpulver whey')) ud.push(`${m.name} proteinpulver og honning`)
     if (navne.includes('Honning') && !navne.some(n => /^(?:Havregryn|Skyr|Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager)/.test(n))) ud.push(`${m.name} honning uden grød, skyr eller brød`)
+    // 4311 (KONTROL 4308: skinke 120 g i morgenmad med skyr, havregryn og honning): intet pålæg (kød, fisk) i et sødt
+    // måltid (honning, syltetøj, sød topping eller skyr, kvark og yoghurt med müsli eller frugt).
+    const paalaeg = navne.filter(n => /^(?:Skinke|Bacon|Leverpostej|Medisterpølse|Pølse|Kalkun|Kylling|Hakket|Bøf|Okse|Svin|Nakkefilet|Lammekød|Kebabkød|Laks|Tun |Torsk|Tilapia|Rødspætte|Hellefisk|Makrel|Sild|Sardiner|Rejer|Blæksprutte)/.test(n))
+    const soedt = navne.some(n => /^(?:Honning|Syltetøj|Ahornsirup|Sukker|Nøddecreme|Skyr vanilje|Müsli med sukker)/.test(n))
+      || navne.some(n => /^(?:Skyr|Kvark|Græsk yoghurt|Yoghurt|A38)/.test(n)) && navne.some(n => /^(?:Müsli|Cornflakes|Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Kiwi|Fersken|Blommer)/.test(n))
+    if (paalaeg.length && soedt) ud.push(`${m.name} ${paalaeg.join(' og ')} i sødt måltid`)
     for (const it of m.items) if (/linser|kikærter|kidney|^(?:Bønner|Hvide bønner|Sorte bønner|Edamame)/i.test(it.food.name) && it.grams > 250) ud.push(`${m.name} ${it.food.name} ${it.grams} g`)
   }
   const dk = p.deviation.kcal.percent, dp = p.deviation.protein.percent
@@ -66,7 +72,7 @@ export function fund4304(p, kcal, mc) {
   return ud
 }
 
-test('4304 og 4308: høje mål rammer kcal inden for 7 % og protein inden for 10 % over 308 planer uden brudte lofter og uden underlige blandinger', () => {
+test('4304, 4308 og 4311: høje mål rammer kcal inden for 7 % og protein inden for 10 % over 308 planer uden brudte lofter, uden underlige blandinger og uden pålæg i sødt måltid', () => {
   const fund = []
   let n = 0
   for (let kcal = 3000; kcal <= 4000; kcal += 100) for (const pp of [0.25, 0.27, 0.29, 0.30, 0.31, 0.33, 0.35]) for (const mc of [3, 4, 5, 6]) {

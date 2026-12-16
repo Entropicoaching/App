@@ -215,6 +215,7 @@ const TAL = { samletGzipJs: 1114300, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
 // (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
 // ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
+// ORDRE 4311: intet paalaeg i soedt maaltid (PAALAEG, SOED og soedtMaaltid i underligBlanding, PASSER for honning og noedder i hoejeMaal.mjs); maalt samlet 1168540 (+310 over graensen 1168230), tallet haeves 400 byte.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
