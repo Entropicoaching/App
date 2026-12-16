@@ -16,10 +16,10 @@ const hook = registerHooks({ resolve(specifier, context, next) {
     url: 'data:text/javascript,' + encodeURIComponent('export const { createElement, useRef, useState, useSyncExternalStore } = globalThis.__syntheticDayFrame'), shortCircuit: true }
   return next(specifier, context)
 } })
-let Frame, View
+let Frame, PlanAdvice
 try {
   ;({ default: Frame } = await import('./KostDayFrame.mjs'))
-  ;({ KostplanAtletView: View } = await import('./KostplanAtlet.mjs'))
+  ;({ PlanAdvice } = await import('./KostplanAtlet.mjs'))
 } finally { hook.deregister(); delete globalThis.__syntheticDayFrame }
 
 const tracker = createElement('div', { 'data-frame-tracker': '' })
@@ -28,10 +28,12 @@ function fixture(initial) {
   let value = initial, calls = 0
   const refs = {}, controller = { subscribe: () => () => {}, snapshot: () => value, load() { calls++ } }
   return { controller, set(next) { value = next }, get calls() { return calls },
-    render(next = controller) { owner = refs; try { return Frame({ controller: next, tracker }) } finally { owner = null } } }
+    render(next = controller) { owner = refs; try { return Frame({ controller: next, tracker, athleteId: 'syntetisk', date: '2026-12-15', client: {} }) } finally { owner = null } } }
 }
 const fold = tree => nodes(tree).find(n => n.type === 'details')
-const planView = tree => nodes(tree).find(n => n.type === View)
+// 4238: den gamle dagsliste er væk; planen vises som styring til Ugen (UgeOverblik) og Planens råd.
+const planView = tree => tree.props.ugeOverblik?.props.styring ?? undefined
+const advice = tree => nodes(tree).find(n => n.type === PlanAdvice)
 const ready = () => ({ mode: 'plan', phase: 'ready', meals: [{ id: 'synthetic-meal', canSave: true }] })
 
 test('frame: loading, empty and failed reads have distinct status above the same open diary', () => {
@@ -51,9 +53,10 @@ test('frame: loading, empty and failed reads have distinct status above the same
   }
 })
 
-test('frame: verified plan uses the real meal view above the same open diary', () => {
+test('frame: verified plan gives Ugen the day model (styring) above the same open diary', () => {
   const f = fixture(ready()), tree = f.render(), details = fold(tree)
-  assert.ok(planView(tree))
+  assert.equal(planView(tree).snapshot, f.controller.snapshot()); assert.equal(planView(tree).controller, f.controller)
+  assert.ok(advice(tree))
   assert.equal(details.props.open, true)
   const [summary, content] = details.props.children
   assert.equal(summary.type, 'summary'); assert.equal(summary.props.hidden, undefined)

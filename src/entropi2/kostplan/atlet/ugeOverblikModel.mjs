@@ -43,7 +43,7 @@ export function maaltidsType(name) {
 
 // Kun rettens navn: opskriftens navn; ellers måltidsnavnet uden klokkeslæt; er det kun en typebetegnelse
 // (Aftensmad, Frokost), bruges de første fødevarer.
-const TYPEORD = /^(morgenmad|frokost|aftensmad|aftenmåltid|mellemmåltid|snack|måltid)\s*\d*$/i
+export const TYPEORD = /^(morgenmad|frokost|aftensmad|aftenmåltid|mellemmåltid|snack|måltid)\s*\d*$/i
 export function rettensNavn(meal) {
   const recipe = opskriftFor(meal)
   if (recipe) return recipe.name

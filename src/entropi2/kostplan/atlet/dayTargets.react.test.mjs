@@ -56,12 +56,17 @@ test('real ReactDOM daily targets: actual Entropi2Kost wiring updates both views
       assert.equal(tracker().querySelector('[data-focus="field-Måltid"]').value, 'Syntetisk ufærdigt måltid')
       assert.match(hero().textContent, /Aktiv plans indhold.*500 kcal.*50 g/)
       assert.doesNotMatch(hero().textContent, /2.400|160 g/)
-      const status = () => host.querySelectorAll('section').find(n => n.getAttribute('aria-label') === 'Dagens status')
-      assert.match(status().textContent, /Tilbage i dag: 500 kcal · 50 g protein/)
-      // 1659: Tilbage-linjen står kun i kortet Dagens kostplan, ikke også i kostloggen under det.
-      assert.doesNotMatch(tracker().textContent, /Tilbage (i dag|til målet)/)
-      assert.equal(host.textContent.match(/Tilbage (i dag|til målet)/g).length, 1)
+      assert.doesNotMatch(host.textContent, /Dagens kostplan|Tilbage (i dag|til målet)/)
+      // 4238: Spist bor i Ugens måltid (MaaltidHandling); åbn dagens måltid i Ugen og tryk Spist som planlagt.
+      const click = target => act(async () => {
+        host.dispatch('click', { type: 'click', target, button: 0, bubbles: true, stopPropagation() {} })
+        await flush()
+      })
+      const kort = host.querySelectorAll('button').find(n => (n.getAttribute('data-maaltid-kort') ?? '') !== '' && /Frokost <syntetisk>/.test(n.getAttribute('aria-label')))
+      assert.ok(kort)
+      await click(kort)
       const eat = host.querySelectorAll('button').find(n => n.getAttribute('aria-label') === 'Frokost <syntetisk>: Spist som planlagt')
+      assert.ok(eat)
       // The minimal DOM does not bubble. Deliver the native-shaped event to
       // ReactDOM's actual delegated listeners; never call replacement logic.
       await act(async () => {
@@ -69,16 +74,12 @@ test('real ReactDOM daily targets: actual Entropi2Kost wiring updates both views
         await flush()
       })
       assert.equal(f.rows.length, 1)
-      assert.match(status().textContent, /Tilbage i dag: 300 kcal · 30 g protein/)
-      assert.doesNotMatch(tracker().textContent, /Tilbage (i dag|til målet)/)
-      assert.equal(host.textContent.match(/Tilbage (i dag|til målet)/g).length, 1)
       assert.match(hero().textContent, /500 kcal.*50 g/)
       assert.equal(tracker().querySelector('[data-focus="field-Måltid"]').value, 'Syntetisk ufærdigt måltid')
       assert.equal(f.plan.writes().length, 0)
       props.enabled = false; await show(); assert.equal(host.textContent, '')
       props.enabled = true; await show()
       assert.match(hero().textContent, /500 kcal.*50 g/)
-      assert.match(status().textContent, /1 af 2 måltider spist/)
       assert.equal(f.rows.length, 1)
     } finally { release() }
   })
@@ -93,13 +94,13 @@ test('real ReactDOM daily targets: owner replacement ignores a delayed prior pla
       await show()
       const other = fixture(); props.client = other.client
       await show(); await act(async () => { release(); await flush() })
-      assert.doesNotMatch(host.textContent, /Dagens kostplan|500 kcal/)
+      assert.doesNotMatch(host.textContent, /Din godkendte kostplan vises nedenfor|500 kcal/)
       assert.match(host.textContent, /Profilens mål.*2.400 kcal/)
-      props.client = f.client; await show(); assert.match(host.textContent, /Dagens kostplan/)
+      props.client = f.client; await show(); assert.match(host.textContent, /Din godkendte kostplan vises nedenfor/)
       props.date = '2026-11-04'; await show()
-      assert.doesNotMatch(host.textContent, /Dagens kostplan|500 kcal/)
+      assert.doesNotMatch(host.textContent, /Din godkendte kostplan vises nedenfor|500 kcal/)
       props.date = date; props.athlete = { ...props.athlete, id: 'synthetic-other' }; await show()
-      assert.doesNotMatch(host.textContent, /Dagens kostplan|500 kcal/)
+      assert.doesNotMatch(host.textContent, /Din godkendte kostplan vises nedenfor|500 kcal/)
       assert.equal(f.plan.writes().length, 0); assert.equal(other.plan.writes().length, 0)
     } finally { release() }
   })
@@ -108,7 +109,7 @@ test('real ReactDOM daily targets: owner replacement ignores a delayed prior pla
 test('real ReactDOM daily targets: missing schema and unknown approved protein remain explicitly different from profile guesses', async () => {
   const missing = fixture({ missing: true })
   await withRoot(missing, async ({ host, show }) => {
-    await show(); assert.match(host.textContent, /Profilens mål/); assert.doesNotMatch(host.textContent, /Dagens kostplan/)
+    await show(); assert.match(host.textContent, /Profilens mål/); assert.doesNotMatch(host.textContent, /Din godkendte kostplan vises nedenfor/)
     assert.equal(missing.plan.writes().length, 0)
   })
   const f = fixture(); f.approve()
@@ -120,7 +121,8 @@ test('real ReactDOM daily targets: missing schema and unknown approved protein r
     const hero = host.querySelector('[data-kost-del="maal"]')
     assert.match(hero.textContent, /Aktiv plans indhold.*500 kcal/)
     assert.doesNotMatch(hero.textContent, /160 g|Protein: 50/)
-    assert.match(host.textContent, /protein ukendt|mål mangler/)
+    // 4238: ukendt protein vises i Ugen uden proteinmål (ingen gæt fra profilen).
+    assert.doesNotMatch(host.textContent, /\/ (50|160) g protein/)
     assert.equal(f.rows.length, 0)
   })
 })

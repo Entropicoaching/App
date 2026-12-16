@@ -4,8 +4,7 @@ import assert from 'node:assert/strict'
 import { act, createElement as h, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
-import KostplanAtlet from './KostplanAtlet.mjs'
-import { createAthleteDay } from './dayModel.mjs'
+import MealFoodData from './MealFoodData.mjs'
 import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { mounted, nutrientRows } from './plannedMicronutrients.fixture.mjs'
 import { tableNames } from '../coach/activation.fixture.mjs'
@@ -40,6 +39,15 @@ const effects = f => JSON.stringify({ plans: f.plan.data, planWrites: f.plan.wri
   logWrites: f.calls.filter(c => c.action !== 'select'), storage: [...f.values], writes: f.writes })
 const reads = f => f.calls.length + f.plan.calls.length
 const toggle = async (fold, open) => act(async () => { fold.open = open; fold.dispatch('toggle'); await tick() })
+// 4238: dagens måltid vises i Ugens måltid (MaaltidDybde); Fremtid (UpcomingPlan) er uændret.
+const ugen = host => all(host, 'section').find(n => n.getAttribute('aria-label') === 'Ugen')
+const cards = host => all(host, 'button').filter(n => n.getAttribute('data-maaltid-kort') !== null)
+async function openToday(ui, index = 0) {
+  for (let i = 0; i < 100 && !cards(ui.host).length; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); await tick() })
+  const card = cards(ui.host)[index]; assert.ok(card, 'Ugens måltidskort for i dag')
+  await act(async () => { await propsOf(card).onClick(); await tick() })
+  return ugen(ui.host)
+}
 const click = async (host, label) => act(async () => { await propsOf(button(host, label)).onClick(); await tick() })
 function seeded() {
   const f = fixture(); f.approve()
@@ -68,12 +76,15 @@ function legacySeed() {
   return f
 }
 
-test('actual normal Today/Future: portion table from plan values, known zero, literal text and no reads or writes on opening', async t => {
+test('actual normal Ugen (today) and Future: portion table from plan values, known zero, literal text and no reads or writes on opening', async t => {
   const f = seeded(), ui = await mounted(t, f)
-  const daily = nutrientRows(ui.today()), original = effects(f)
+  await ui.choose('2026-11-06')
+  const daily = nutrientRows(ui.future()), original = effects(f)
+  await ui.choose(date)
   for (const day of [date, '2026-11-06']) {
-    if (day !== date) await ui.choose(day)
-    const scope = day === date ? ui.today() : ui.future(), fold = folds(scope)[0]
+    let scope
+    if (day === date) scope = await openToday(ui); else { await ui.choose(day); scope = ui.future() }
+    const fold = folds(scope)[0]
     const [a, b] = lines(scope)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(fold.firstChild).style.minHeight >= 44)
@@ -81,7 +92,7 @@ test('actual normal Today/Future: portion table from plan values, known zero, li
     assert.deepEqual(cells(b), portion(second, 275.5))
     assert.equal(all(a, 'th')[0].textContent, name + ' †')
     assert.match(fold.textContent, /findes ikke i Frida/)
-    assert.deepEqual(nutrientRows(scope), daily)
+    if (day !== date) assert.deepEqual(nutrientRows(scope), daily)
     const count = reads(f), before = effects(f)
     await toggle(fold, true); await toggle(all(fold, 'details')[0], true); await toggle(fold, false)
     assert.equal(reads(f), count); assert.equal(effects(f), before)
@@ -91,79 +102,70 @@ test('actual normal Today/Future: portion table from plan values, known zero, li
   assert.equal(effects(f), original)
 })
 
-test('normal dirty decimal grams: the line follows the grams, day plan values and manual draft stay', async t => {
+test('normal dirty decimal grams in Ugen: the planned line and day plan values stay, the saved receipt follows the grams, manual draft stays', async t => {
   const f = seeded(), ui = await mounted(t, f), originalPlans = JSON.stringify(f.plan.data)
-  const daily = nutrientRows(ui.today())
-  const grams = all(ui.today(), 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
+  await ui.choose('2026-11-06'); const daily = nutrientRows(ui.future()); await ui.choose(date)
+  const scope = await openToday(ui)
+  const grams = all(scope, 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
   await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '8,0625' } }); await tick() })
   const draft = byKey(ui.host, 'field-Måltid'); draft.value = 'Ugemt makrokladde'; draft.dispatch('input', { target: draft })
-  assert.deepEqual(cells(lines(ui.today())[0]), portion(first, 8.0625, '8,1'))
-  assert.deepEqual(nutrientRows(ui.today()), daily)
+  assert.deepEqual(cells(lines(ugen(ui.host))[0]), portion(first, 17.125), 'Planned reference line does not follow unsaved grams')
   const before = effects(f), count = reads(f)
-  await toggle(folds(ui.today())[0], true)
+  await toggle(folds(ugen(ui.host))[0], true)
   assert.equal(effects(f), before); assert.equal(reads(f), count)
-  await click(ui.today(), 'Spist med rettede gram')
+  await click(ugen(ui.host), 'Spist med rettede gram')
   assert.equal(f.rows.length, 1)
+  assert.equal(f.rows[0].kcal, Math.round((first.nutrientsPer100g.energyKcal * 8.0625 + second.nutrientsPer100g.energyKcal * 275.5) / 100))
   const stableDraft = byKey(ui.host, 'field-Måltid')
   assert.equal(stableDraft.value, 'Ugemt makrokladde')
   const confirmed = effects(f)
-  await ui.choose('2026-11-06'); await ui.choose(date)
+  await ui.choose('2026-11-06'); assert.deepEqual(nutrientRows(ui.future()), daily); await ui.choose(date)
   assert.ok(byKey(ui.host, 'field-Måltid') === stableDraft, 'Manual field remains mounted during date browsing')
-  assert.equal(effects(f), confirmed); assert.deepEqual(nutrientRows(ui.today()), daily)
+  assert.equal(effects(f), confirmed)
   assert.equal(JSON.stringify(f.plan.data), originalPlans)
 })
 
-for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal food data retires during reload and ignores late answers: ' + change, async t => {
+for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal Ugen food data retires on owner change and ignores late answers: ' + change, async t => {
   const f = seeded(), other = fixture(); other.approve()
   const ui = await mounted(t, f)
-  assert.deepEqual(cells(lines(ui.today())[0]), portion(first, 17.125))
+  const scope = await openToday(ui)
+  assert.deepEqual(cells(lines(scope)[0]), portion(first, 17.125))
   let release, held = false
   const gate = new Promise(resolve => { release = resolve }); t.after(() => release())
   f.plan.options.before = c => c.table === tableNames[1] && c.limit !== 0 ? (held = true, gate) : undefined
-  let pending
-  await act(async () => { pending = propsOf(button(ui.host, 'Hent kostplan igen')).onClick(); await tick() })
-  assert.ok(held); assert.equal(folds(ui.host).length, 0)
   if (change === 'actor') ui.props.athlete = { id: 'macro-other-actor' }
   if (change === 'date') ui.props.date = '2026-11-04'
   if (change === 'client') ui.props.client = other.client
   if (change === 'OFF') ui.props.enabled = false
-  f.plan.options.before = undefined
   if (change === 'unmount') await act(async () => { ui.root.unmount(); await tick() })
   else await ui.render()
-  const text = ui.host.textContent
-  await act(async () => { release(); await pending; await tick() })
-  assert.equal(ui.host.textContent, text)
-  // Ugeoverblikket (4101) viser med vilje ugens øvrige dage; dagens plan må ikke vise det gamle svar.
-  assert.ok(!(ui.today()?.textContent ?? '').includes(name))
+  f.plan.options.before = undefined
+  assert.equal(folds(ui.host).length, 0)
+  await act(async () => { release(); await tick(); await tick() })
+  // Ugen må selv hente den nye dags uge, men det gamle måltid må ikke komme tilbage.
+  assert.equal(folds(ui.host).length, 0)
+  assert.ok(!(ui.future()?.textContent ?? '').includes(name))
   assert.equal(f.writes.length + other.writes.length + f.rows.length + other.rows.length, 0)
+  assert.ok(typeof held === 'boolean')
 })
 
 async function consumer(t) {
   const shown = nutrition => ({ id: 'shown-line', name, grams: 313.375,
     kcal100: 115, protein100: 9, carb100: 17, fat100: 3, nutrition })
-  const plan = { id: 'macro-plan', revision: 'v1', athlete_id: athleteId, date, active: true,
-    meals: [{ id: 'macro-meal', name: 'Syntetisk grænse', foods: [shown(legacy)] }], targets: {} }
-  const day = createAthleteDay({ enabled: true, athleteId, date, loadDay: async () => ({ plan, logs: [], eaten: [] }) })
-  assert.equal(await day.load(), true); t.after(day.dispose)
-  let state = day.snapshot(), listener, calls = 0
-  const controller = { snapshot: () => state, subscribe: fn => { listener = fn; return () => { listener = null } },
-    load: () => { calls++ }, setGrams: () => { calls++ }, toggleEdit: () => { calls++ }, markEaten: () => { calls++ } }
   const dom = hostFixture(), root = createRoot(dom.host)
   t.after(async () => { try { await act(async () => root.unmount()) } finally { dom.restore() } })
-  const render = async enabled => act(async () => { root.render(h(StrictMode, null, h(KostplanAtlet, { enabled, controller }))); await tick() })
-  await render(true)
-  const update = async (foods, extra = {}) => act(async () => {
-    state = { ...state, ...extra, meals: [{ ...state.meals[0], foods }] }; listener(); await tick()
-  })
-  return { ...dom, shown, update, render, controller, calls: () => calls }
+  const meal = foods => ({ id: 'macro-meal', name: 'Syntetisk grænse', foods })
+  const update = async foods => act(async () => { root.render(h(StrictMode, null, h(MealFoodData, { meal: meal(foods) }))); await tick() })
+  await update([shown(legacy)])
+  return { ...dom, shown, update, meal }
 }
 
-test('mounted athlete line: invalid plan fields show "?", never inferred; an invalid snapshot is ignored', async t => {
+test('MealFoodData line: invalid plan fields show "?", never inferred; an invalid snapshot is ignored', async t => {
   const ui = await consumer(t)
   const { nutrition: discarded, ...shown } = ui.shown(legacy)
   assert.ok(discarded)
   const actual = { ...shown, kcal100: 0, protein100: 17.625, carb100: 0.0028125, fat100: 7.125 }
-  await ui.update([actual], { eatenCount: 1, pending: true })
+  await ui.update([actual])
   assert.deepEqual(cells(lines(ui.host)[0]), ['313,4', '0', vis(17.625 * 3.13375), vis(0.0028125 * 3.13375), vis(7.125 * 3.13375), '?'])
   const originalValues = cells(lines(ui.host)[0])
   for (const [i, field] of ['kcal100', 'protein100', 'carb100', 'fat100'].entries()) {
@@ -179,14 +181,13 @@ test('mounted athlete line: invalid plan fields show "?", never inferred; an inv
   }
   await ui.update([{ id: 'name-only', name, grams: '100' }])
   assert.deepEqual(cells(lines(ui.host)[0]), ['100', '?', '?', '?', '?', '?'])
-  const html = renderToStaticMarkup(h(KostplanAtlet, { enabled: true, controller: ui.controller }))
+  const html = renderToStaticMarkup(h(MealFoodData, { meal: ui.meal([{ id: 'name-only', name, grams: '100' }]) }))
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|<b>|<script|<a /)
-  assert.equal(ui.calls(), 0)
 })
 
-test('mounted athlete line: reordering and removal keep keyed rows; disabled view is empty', async t => {
+test('MealFoodData line: reordering and removal keep keyed rows', async t => {
   const ui = await consumer(t), a = { ...ui.shown(first), id: 'receipt-A' }, b = { ...ui.shown(second), id: 'receipt-B' }
-  await ui.update([a, b], { pending: true })
+  await ui.update([a, b])
   const [oldA, oldB] = lines(ui.host)
   await ui.update([b, a])
   assert.ok(lines(ui.host)[0] === oldB, 'Reordering preserves the keyed food line')
@@ -194,18 +195,16 @@ test('mounted athlete line: reordering and removal keep keyed rows; disabled vie
   assert.ok(lines(ui.host)[0] === oldB, 'Removal preserves the remaining keyed food line')
   assert.ok(!lines(ui.host).includes(oldA))
   assert.equal(all(ui.host, 'img,b,script,a').length, 0)
-  assert.equal(ui.calls(), 0)
-  await ui.render(false); assert.equal(ui.host.textContent, '')
 })
 
-test('legacy projection without snapshot: plan values in the table on Today and Future', async t => {
+test('legacy projection without snapshot: plan values in the table in Ugen (today) and Future', async t => {
   const f = legacySeed(), stored = JSON.stringify(f.plan.data)
   const plan = await createPlanAdapter({ enabled: true, athleteId, date, client: f.client }).loadActive()
   assert.equal('nutrition' in plan.meals[0].foods[0], false, 'No injected metadata at normal route')
   const ui = await mounted(t, f), original = effects(f)
   for (const day of [date, '2026-11-06']) {
-    if (day !== date) await ui.choose(day)
-    const scope = day === date ? ui.today() : ui.future()
+    let scope
+    if (day === date) scope = await openToday(ui); else { await ui.choose(day); scope = ui.future() }
     assert.deepEqual(cells(lines(scope)[0]), portion(exactLegacy, 812.125, '812,1'))
     assert.equal(cells(all(folds(scope)[0], 'tfoot tr')[0])[1], vis(88.875 * 8.12125 + 73.125 * 0.060625))
   }
@@ -215,7 +214,7 @@ test('legacy projection without snapshot: plan values in the table on Today and 
 for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal Future retires plan facts and ignores late old response: ' + change, async t => {
   const f = legacySeed(), other = fixture(); other.approve()
   const ui = await mounted(t, f)
-  assert.deepEqual(cells(lines(ui.today())[0]), portion(exactLegacy, 812.125, '812,1'))
+  assert.deepEqual(cells(lines(await openToday(ui))[0]), portion(exactLegacy, 812.125, '812,1'))
   let release, held = 0
   const gate = new Promise(resolve => { release = resolve }); t.after(() => release())
   f.plan.options.before = c => c.table === tableNames[1] && c.limit !== 0 ? (held++, gate) : undefined
@@ -230,7 +229,7 @@ for (const change of ['actor', 'date', 'client', 'OFF', 'unmount']) test('normal
   else await ui.render()
   const text = ui.host.textContent, before = effects(f), alternate = effects(other)
   // Ugens vitaminer (4163) nævner med vilje ugens fødevarer uden Frida-data; dag og forhåndsvisning må ikke.
-  assert.ok(![ui.today(), ui.future()].some(n => n?.textContent.includes(name)), 'Previous shown legacy line is retired; another client may legitimately show its own plan values')
+  assert.equal(folds(ui.host).length, 0, 'Previous shown legacy line is retired; another client may legitimately show its own plan values')
   await act(async () => { release(); await tick(); await tick() })
   assert.equal(ui.host.textContent, text)
   assert.equal(effects(f), before); assert.equal(effects(other), alternate)

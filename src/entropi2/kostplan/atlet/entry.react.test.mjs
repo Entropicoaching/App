@@ -37,7 +37,7 @@ test('real ReactDOM: tracker host stays identical across loading/plan states; se
     const direct = tracker()
     assert.ok(direct)
     assert.match(direct.textContent, /Log hurtigt/)
-    assert.doesNotMatch(host.textContent, /Dagens kostplan|Dagens kost kunne ikke hentes/)
+    assert.doesNotMatch(host.textContent, /Dagens kost kunne ikke hentes/)
     assert.equal(direct.parentElement.tagName, 'DETAILS')
     const content = direct.firstChild
     const draft = direct.querySelector('[data-focus="field-Måltid"]')
@@ -49,7 +49,7 @@ test('real ReactDOM: tracker host stays identical across loading/plan states; se
     assert.equal(folded.firstChild, content)
     assert.equal(folded.querySelector('[data-focus="field-Måltid"]').value, 'Syntetisk kladde')
     assert.match(folded.textContent, /Log hurtigt/)
-    assert.match(host.textContent, /Dagens kostplan/)
+    assert.match(host.textContent, /Din godkendte kostplan vises nedenfor/)
     assert.equal(f.plan.calls.filter(c => c.limit === 0).length, 3)
     props.retryWeight = () => calls.push('latest')
     await show()

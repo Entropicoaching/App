@@ -52,7 +52,6 @@ export async function mounted(t, f, overrides = {}) {
     assert.ok(picker)
     await act(async () => { propsOf(picker).onChange({ currentTarget: { value } }); await tick() })
   }
-  const today = () => all(dom.host, 'section').find(n => n.getAttribute('aria-label') === 'Dagens kostplan')
   const future = () => all(dom.host, 'section').find(n => n.getAttribute('aria-label') === 'Kommende kostplan')
-  return { ...dom, root, props, render, choose, today, future }
+  return { ...dom, root, props, render, choose, future }
 }

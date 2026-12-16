@@ -77,7 +77,7 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
   // Detaljerne er lukket som standard, men alt er stadig monteret i laget.
   assert.equal(r.layer().getAttribute('data-kost-detaljer'), 'lukket')
   assert.equal(r.layer().getAttribute('hidden') !== null, true)
-  for (const name of ['Dagens kostvane', 'Kostplan fra din coach', 'Dagens kostplan'])
+  for (const name of ['Dagens kostvane', 'Kostplan fra din coach'])
     assert.ok(all(r.layer(), 'section').some(n => n.getAttribute('aria-label') === name), name)
   assert.ok(all(r.layer(), 'summary').some(n => n.textContent === 'Kostlog og vejning'))
   assert.ok(button(r.layer(), 'Log mad'))
@@ -179,7 +179,7 @@ test('Kost i dag: en uafklaret planregistrering siges som uafklaret og prøves i
   const r = await mount(t, { lostInsert: true })
   await r.press(r.labelled('Frokost <syntetisk>: spist som planlagt'))
   const alert = all(r.card(), '[role="alert"]')[0]
-  assert.match(alert?.textContent ?? r.card().textContent, /Frokost <syntetisk>: .*Se kostplanen under Kostlog, vægt og vand\./)
+  assert.match(alert?.textContent ?? r.card().textContent, /Frokost <syntetisk>: .*Se måltidet i Ugen\./)
   assert.equal(!!button(r.card(), 'Prøv igen'), false)
   assert.equal(!!button(r.card(), 'Hent dagen igen'), true)
   const igen = r.labelled('Frokost <syntetisk>: spist som planlagt')
@@ -527,7 +527,7 @@ test('Alt som planlagt 2156: en uafklaret registrering prøves ikke blindt igen'
   let inserts = 0
   const r = await mount(t, { tredjeMaaltid: true, beforeLog: call => { if (call.action === 'insert' && ++inserts === 2) throw Error('Synthetic lost response') } })
   await r.press(alt2156(r))
-  assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Se kostplanen under Kostlog, vægt og vand/)
+  assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Se måltidet i Ugen/)
   assert.ok(button(r.card(), 'Hent dagen igen'))
   assert.equal(r.inserts().length, 2, 'ingen tredje række og ingen gentagelse af den uafklarede')
 })
