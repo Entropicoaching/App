@@ -1,5 +1,6 @@
 import { mealKey } from '../../nutrition/controller.mjs'
 import { foodChoices } from '../../nutrition/foodSearch.mjs'
+import { rettensNavn, TYPEORD } from './ugeOverblikModel.mjs'
 
 // 1899 (Marc 19. nov.: "rigtig simpelt og overskueligt at indtaste"): ren model
 // for kortet "Kost i dag". Ingen ny tabel eller læsning; kun kostloggens og
@@ -16,6 +17,13 @@ export function koeTael(snapshot, koeRows = [], date = snapshot?.date) {
     .map(row => ({ id: row.id, values: { kcal: row.kcal, protein: row.protein } }))
 }
 
+// 4251: knappen Næste måltid nævner retten ("Næste: Kylling med ris"); er der kun en typebetegnelse, skjules knappen.
+export function naesteKnapTekst(meal) {
+  if (!meal) return null
+  const ret = rettensNavn(meal)
+  return ret && !TYPEORD.test(String(ret).trim()) ? `Næste: ${ret}` : null
+}
+
 export function statusLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
   if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne i Ugen.'
@@ -24,14 +32,15 @@ export function statusLinje(snapshot, pending = [], koe = []) {
   const kcal = snapshot.totals.kcal + extra('kcal'), protein = snapshot.totals.protein + extra('protein')
   // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
   const kcalMaal = positive(snapshot.targets?.kcal) ?? positive(snapshot.profileTargets?.kcal), proteinMaal = positive(snapshot.targets?.protein) ?? positive(snapshot.profileTargets?.protein)
-  // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; vis målet ved siden af, når de er forskellige.
+  // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; 4251: coachens mål vises som målet.
   const profilProtein = positive(snapshot.targets?.protein) ? positive(snapshot.profileTargets?.protein) : null
-  // 3955 (fund 11): hovedlinjen viser hele tal, og "(mål ...)" afgøres på de uafrundede tal, så den vises ens alle dage.
-  const maalNote = proteinMaal && profilProtein && Math.abs(profilProtein - proteinMaal) > 0.01 ? ` (mål ${hele(profilProtein)} g)` : ''
-  const tekst = `I dag ${hele(kcal)}${kcalMaal ? ` af ${hele(kcalMaal)}` : ''} kcal · ${hele(protein)}${proteinMaal ? ` af ${hele(proteinMaal)}` : ''} g protein`
+  // 3955 (fund 11): hovedlinjen viser hele tal.
+  // 4251: ét proteinmål i samme form som kcal ("72 af 160 g protein"); coachens mål vinder over planens, ingen løs "(mål ...)".
+  const visMaal = profilProtein ?? proteinMaal
+  const tekst = `I dag ${hele(kcal)}${kcalMaal ? ` af ${hele(kcalMaal)}` : ''} kcal · ${hele(protein)}${visMaal ? ` af ${hele(visMaal)}` : ''} g protein`
   // 3818: en mislykket genhentning viser sidste gode tal; det står der, så summen ikke ligner et friskt tal.
   const slut = pending.length ? ' (gemmer)' : koe.length ? ' (på telefonen)' : ''
-  return `${tekst}${slut}${maalNote}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
+  return `${tekst}${slut}${snapshot.foraeldet ? ' · kan være forældet' : ''}`
 }
 
 // 4176 (4173 punkt 3): ved 390 px brød linjen midt i "58 / af 73 g protein". Linjen deles i bidder, der tegnes ubrydelige;
