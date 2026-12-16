@@ -24,6 +24,7 @@ import {
   saveQueuedRecord, loadQueuedRecords, clearQueuedRecord, recordKey,
 } from '../offlineSetQueue.js'
 import { browserSaysOffline, seemsOffline, withSlowNetCutoff } from '../offlineSession.js'
+import { sendPasNoteTilCoach } from '../entropi2/home/pasNoteTilCoach.mjs'
 import { parsePlannedRpe, logFrontendError } from './ugeHjaelp.js'
 import { erDeloadBlok, erAntagetSaet, udenAntagetMaerke } from '../exerciseProgress.js'
 import { bygGrundlag, findRekord, rekordTekst, ugensSaet, ugensOevelsesIds } from './rekorder.js'
@@ -877,6 +878,17 @@ export function lavSaetSkrivning({
     fetchExerciseLogs(athlete.id, currentWeek)
   }
 
+  // Ordre 4253: en vurdering med kommentar (programfanens "Tilføj en kommentar...", Enkel visning, Hjem) sendes også som
+  // atletens besked, når vurderingen er gemt på passet, så den står i coachens Indbakke (samme pasNoteTilCoach som 4252).
+  // Fra køen sendes den, når køen tømmes, også når vurderingen blev gemt uden net. Samme note til samme pas sendes én gang.
+  // Coachens egen træning (atletrækken er coachens egen) sender ingen besked.
+  const noteTilCoach = (sessionId, vurdering) => {
+    if (!athlete?.id || typeof vurdering?.comment !== 'string' || !vurdering.comment.trim()) return
+    if (athlete.user_id && athlete.user_id === athlete.coach_id) return
+    const title = (allWeeks || []).flatMap(w => w?.sessions || []).find(s => String(s?.id) === String(sessionId))?.title
+    sendPasNoteTilCoach({ athleteId: athlete.id, sessionId, rating: vurdering.rating, note: vurdering.comment, title, client: supabase }).catch(() => {})
+  }
+
   // ORDRE 419 (I3): `direkte` = { rating } fra Dagens pas-kortet (samme
   // skrivning, uden om feedbackInputs, som ikke er opdateret i samme tryk).
   // Returnerer true/false, så kortet ved, om vurderingen blev gemt.
@@ -910,6 +922,7 @@ export function lavSaetSkrivning({
       ...w,
       sessions: (w.sessions || []).map(s => s.id === sessionId ? { ...s, athlete_rating: input.rating, athlete_comment: input.comment || null } : s),
     })))
+    noteTilCoach(sessionId, input)
     return true
   }
 
@@ -948,6 +961,7 @@ export function lavSaetSkrivning({
             break
           }
           clearQueuedRatingIfSame(athlete.id, sessionId, v)
+          noteTilCoach(sessionId, v)
         }
         if (fejl || !ratingRerun) break
       }

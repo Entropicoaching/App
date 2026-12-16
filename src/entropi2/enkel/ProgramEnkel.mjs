@@ -5,6 +5,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import EnkelUge from './EnkelUge.mjs'
 import { programGem } from './enkelPas.mjs'
 import { writeSessionRating } from '../home/homeSessionRating.mjs'
+import { sendPasNoteTilCoach } from '../home/pasNoteTilCoach.mjs'
 import { ugeLinje } from './enkelFremgang.mjs'
 import { isEnkelVisning, laesRetSignal, kanGaaTilHjem, gaaTilHjem } from '../../enkelVisning.js'
 import { programUge } from '../home/checkinAabnerUge.mjs'
@@ -74,7 +75,12 @@ export default function ProgramEnkel({ Fuld, props: fuldProps, storage, sessionS
     ugeLinje: paaFerie ? null : ugeLinje({ ...props, now: props.now ?? props.getNow?.() ?? new Date() }),
     gem: programGem(props.logSet), skipSet: props.skipSet,
     // Ordre 3327: samme regel som Hjem (HomeSession rateSession): saveFeedback vinder, ellers homeSessionRating. Ikke coachens egen træning.
+    // Ordre 4253: saveFeedback (saetSkrivning) sender selv noten til coachen; den egne skriver sender den her, når vurderingen er gemt.
     vurder: props.coachOwnTraining === true ? undefined : (id, rating, comment) => typeof props.saveFeedback === 'function'
-      ? props.saveFeedback(id, { rating, comment: comment || null }) : writeSessionRating({ sessionId: id, rating, comment, athleteId: props.athlete?.id }),
+      ? props.saveFeedback(id, { rating, comment: comment || null }) : writeSessionRating({ sessionId: id, rating, comment, athleteId: props.athlete?.id }).then(ok => {
+        if (ok === true) sendPasNoteTilCoach({ athleteId: props.athlete?.id, sessionId: id, rating, note: comment,
+          title: (props.currentWeek?.sessions || []).find(s => String(s?.id) === String(id))?.title }).catch(() => {})
+        return ok
+      }),
     onRet: sessionId => { open(sessionId); setFuld(true) } })
 }
