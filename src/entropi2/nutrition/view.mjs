@@ -25,7 +25,7 @@ let mountSequence = 0
 // Mount inside an assembly-owned host; load nutrition.css separately. No global DOM.
 // The caller disposes/remounts on athlete/date change. No shared entry is changed.
 // One meal's numbers, shared by the diary and the history lines; invalid numbers keep the check text.
-function mealNutritionText(row) {
+export function mealNutritionText(row) {
   const valid = typeof row.meal === 'string' && row.meal.trim()
     && ['kcal', 'protein', 'carb', 'fat'].every(key => parseInputNumber(row[key]) !== null)
   return valid ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.'
@@ -55,7 +55,7 @@ function weekAverageText(week, macros) {
 }
 
 // Pure label for a history day: reached.kcal/protein are true, false or null (unknown, shown as nothing).
-function historyReachedText(reached) {
+export function historyReachedText(reached) {
   const known = [['kcal', reached.kcal], ['protein', reached.protein]].filter(([, value]) => value !== null)
   if (!known.length) return ''
   if (known.every(([, value]) => value === known[0][1]) && known.length === 2) return known[0][1] ? 'Mål nået' : 'Under mål'
@@ -156,6 +156,9 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     if (destroyed) return
     const s = controller.snapshot()
     const isToday = s.date === calendarDay(clock())
+    // 4288 (Marc 15. dec.: "kode det gamle væk så det hele styres fra et sted"): med Kost i dag øverst (kompakt, i dag) står vægt,
+    // hurtiglog, nyt måltid, dagbogens Ret og Fjern og historikken kun i Kost i dag. Her bliver skabeloner, eget måltid, favoritter og Ugeplan.
+    const nytKort = kompakt === true && isToday
     // Preserve focus on state updates; all user data enters the DOM as textContent.
     const active = inHost(doc.activeElement) ? doc.activeElement : null
     const focusKeys = []
@@ -180,7 +183,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     main.setAttribute('data-focus', 'main')
     if (s.loaded) {
       const fast = append(main, 'section', 'card'); fast.setAttribute('data-kost-del', 'hurtig')
-      append(fast, 'h2', '', 'Log hurtigt')
+      if (!nytKort) append(fast, 'h2', '', 'Log hurtigt')
       const templateState = s.mealTemplates
       // One shared limit across sources, using the controller's existing identity.
       // Keep every remaining choice reachable without adding duplicate log buttons.
@@ -189,7 +192,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         ['Gentag i går', s.yesterday, 'yesterday'],
         ['Favoritter', s.favorites, 'fav'],
         ['Seneste måltider', s.recent, 'recent'],
-      ]) items.forEach((meal, i) => {
+      ].filter(() => !nytKort)) items.forEach((meal, i) => {
         const key = mealKey(meal)
         if (quickKeys.has(key)) return
         quickKeys.add(key); choices.push({ title, meal, prefix, i })
@@ -246,7 +249,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         }
       }
       if (templateState?.error) { const p = append(fast, 'p', 'space', templateState.error); p.setAttribute('role', 'alert') }
-      const details = append(fast, 'details', 'space'); details.setAttribute('data-focus', 'log-form')
+      // 4288: nyt måltid (egne tal og fødevarer) logges kun i Kost i dag.
+      const details = append(nytKort ? node('div') : fast, 'details', 'space'); details.setAttribute('data-focus', 'log-form')
       details.open = manualOpen
       append(details, 'summary', '', 'Notér et måltid').setAttribute('data-focus', 'log-form-summary')
       const inner = append(details, 'div')
@@ -293,8 +297,9 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         if (errors.length) { inputs.get(errors[0].key).focus(); return }
         if (await action({ ...manual }) && !destroyed) { manual = {}; manualAttempted = false; draw() }
       })
+      // 4288: Frida-valget bliver (også med Kost i dag øverst); fødevarerne søges så under Nyt måltid i Kost i dag.
       if (isToday && s.fridaLog?.writable) {
-        const group = append(inner, 'div', 'stack space')
+        const group = append(nytKort ? fast : inner, 'div', 'stack space')
         if (s.fridaLog.status !== 'enabled') {
           const enable = button(group, s.fridaLog.status === 'loading' ? 'Henter Frida-fødevarer…'
             : s.fridaLog.status === 'error' ? 'Prøv Frida-fødevarer igen' : 'Brug Frida-fødevarer i loggen', () => {
@@ -332,7 +337,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         }
         append(group, 'p', 'small muted', 'Frida-referenceværdier beregner kcal og makroer. Kostloggen gemmer makroer; valget registrerer ikke indtag af mikronæringsstoffer eller dokumenteret behovsdækning.')
       }
-      if (s.foods.length) {
+      if (s.foods.length && !nytKort) {
         const foodForm = append(inner, 'form', 'stack space')
         if (selection === null) selection = foodIdentity(s.foods[0])
         const choices = foodChoices(s.foods, foodQuery, selection)
@@ -447,6 +452,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         })
       }
       if (templateState?.templates.length || templateState?.suggestions.length) fast.append(templates)
+      if (nytKort && !fast.children.length) fast.remove()
     }
     const weightStatus = weightProps.weightStatus
     const weightReady = weightStatus?.athleteId === s.athleteId && weightStatus.state === 'ready'
@@ -454,11 +460,10 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     const weightLoading = weightStatus?.athleteId === s.athleteId && weightStatus.state === 'loading'
     const weightEmpty = weightReady && Array.isArray(weightProps.weightLogs) && weightProps.weightLogs.length === 0
     const summary = weightSummary(weightReady ? weightProps.weightLogs : [], s.athleteId, s.date)
-    const weightConnected = isToday && typeof weightProps.logWeight === 'function' && typeof weightProps.onWeightInput === 'function'
+    const weightConnected = !nytKort && isToday && typeof weightProps.logWeight === 'function' && typeof weightProps.onWeightInput === 'function'
     const weighing = node('section', 'card'); weighing.setAttribute('data-kost-del', 'vaegt')
-    // 2858: med det nye Kost i dag øverst (kompakt, i dag) skjules overskrift og målkort. Din vægt bliver, fordi to prøver læser vægtfeltet her.
-    const nytKort = kompakt === true && isToday
-    if (summary.latest || weightReady || weightLoading || weightReadError || weightConnected || weightError) {
+    // 2858: med det nye Kost i dag øverst (kompakt, i dag) skjules overskrift og målkort. 4288: Din vægt står så kun i Kost i dag.
+    if (!nytKort && (summary.latest || weightReady || weightLoading || weightReadError || weightConnected || weightError)) {
       main.append(weighing)
       append(weighing, 'h2', '', 'Din vægt')
     }
@@ -553,7 +558,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
     diary.setAttribute('data-focus', 'diary')
     const diarySummary = append(diary, 'summary')
     diarySummary.setAttribute('data-focus', 'diary-summary')
-    append(s.loaded ? diarySummary : main, 'h2', s.loaded ? '' : 'section-head', isToday ? 'Dagens dagbog' : 'Dagbog for den valgte dag')
+    // 4288: dagbogens Ret og Fjern står i Kost i dag (Logget i dag); her samles dagens måltider til favorit eller skabelon.
+    append(s.loaded ? diarySummary : main, 'h2', s.loaded ? '' : 'section-head', nytKort ? 'Saml dagens måltider' : isToday ? 'Dagens dagbog' : 'Dagbog for den valgte dag')
     const status = append(main, 'p', 'space', s.phase === 'load-error' ? readText.diaryError : s.message)
     status.setAttribute('role', s.phase.endsWith('error') ? 'alert' : 'status')
     status.setAttribute('aria-live', 'polite')
@@ -600,7 +606,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
             feedback.setAttribute('aria-live', 'polite')
           }
         }
-        if (s.editableIds?.includes(row.id)) {
+        if (!nytKort && s.editableIds?.includes(row.id)) {
           const edit = button(li, 'Ret måltid: ' + label, () => {
             if (destroyed || controller.snapshot().pending) return
             editing = { id: row.id, intent: intent(), meal: row.meal,
@@ -610,7 +616,7 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
           }, s.pending)
           edit.setAttribute('data-focus', 'edit-' + row.id)
         }
-        if (s.removableIds?.includes(row.id)) {
+        if (!nytKort && s.removableIds?.includes(row.id)) {
           const remove = button(li, 'Fjern måltid: ' + label, () => {
             if (destroyed || controller.snapshot().pending) return
             removing = { id: row.id, intent: intent() }; editing = null; draw()
@@ -748,9 +754,10 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
       }
       plan.addEventListener('toggle', openPlan)
       if (openDetails.includes('week-plan')) { plan.open = true; openPlan() }
-      const hb = button(main, 'Se historik', () => controller.toggleHistory(), s.pending)
-      hb.setAttribute('aria-expanded', String(s.history)); hb.setAttribute('data-focus', 'history')
-      if (s.history) {
+      // 4288: Se historik står i Kost i dag.
+      const hb = nytKort ? null : button(main, 'Se historik', () => controller.toggleHistory(), s.pending)
+      hb?.setAttribute('aria-expanded', String(s.history)); hb?.setAttribute('data-focus', 'history')
+      if (s.history && !nytKort) {
         const section = append(main, 'section', 'card'); append(section, 'h2', '', 'Historik · seneste 30 dage')
         append(section, 'p', 'small muted', 'Sammenligning bruger profilens nuværende mål, ikke historiske planmål.')
         const days = historyDays(s.historyRows, s.profileTargets || s.targets)
@@ -783,7 +790,8 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
         }
       }
     }
-    if (s.undo) {
+    // 4288: Kost i dag har sin egen Fortryd.
+    if (s.undo && !nytKort) {
       const undo = append(app, 'section', 'undo-bar')
       undo.setAttribute('role', 'status'); undo.setAttribute('aria-live', 'polite')
       append(undo, 'p', 'small', 'Gemt: ' + s.undo.meal + ' · Fortryd inden 5 sekunder')

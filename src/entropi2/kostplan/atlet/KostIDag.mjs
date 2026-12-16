@@ -18,6 +18,10 @@ import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } fro
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
 import { parseInputNumber } from '../../../athlete/kostNumbers.mjs'
+import { historyDays, historyMacros } from '../../nutrition/historyDays.mjs'
+import { mealNutritionText, historyReachedText } from '../../nutrition/view.mjs'
+import { mealLabel } from '../../nutrition/mealLabel.mjs'
+import { isDayReceipt } from '../../../mealEvidence.mjs'
 
 // 1899 (Marc 19. nov.): Kost skal være "rigtig simpelt og overskueligt at indtaste";
 // detaljerne er et lag, man åbner. Kortet bruger kostloggens egen log og
@@ -61,7 +65,7 @@ function whenReady(sources, ms = 10000) {
   })
 }
 
-export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, onCustom, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false }) {
+export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false }) {
   const t = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || noneState, tracker?.snapshot || noneState)
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
@@ -82,6 +86,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const [friKcal, setFriKcal] = useState('')
   // 4158: Egne tal står lige under søgefeltet (før et hop på ca. 6.000 px til kostloggen).
   const [egne, setEgne] = useState(null)
+  // 4288: dagbogens "Ret måltid" (egne tal) og "Se historik" bor her; den gamle tracker viser dem ikke længere.
+  const [retEgne, setRetEgne] = useState(null)
+  const [historik, setHistorik] = useState(false)
   const queue = useRef(Promise.resolve())
   const mangdeRef = useRef(null)
   const groupRef = useRef(null)
@@ -294,7 +301,20 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // alt andet står i én liste, Logget i dag, med Fjern i samme række.
   const planRaekker = new Set(kanRettePlan ? eaten.flatMap(meal => meal.logId ? [meal.logId] : []) : [])
   const redigerbare = new Set(logget.map(item => item.id))
-  const listen = (log.logs ?? []).filter(row => !planRaekker.has(row.id) && (fjernbarIds.has(row.id) || redigerbare.has(row.id)))
+  // 4288: en række uden fødevaregram rettes med egne tal (samme felter og update som dagbogens Ret måltid).
+  const egneRedigerbare = new Set(typeof tracker?.update === 'function' ? (log.editableIds ?? []).filter(id => !redigerbare.has(id)) : [])
+  const listen = (log.logs ?? []).filter(row => !planRaekker.has(row.id) && (fjernbarIds.has(row.id) || redigerbare.has(row.id) || egneRedigerbare.has(row.id)))
+  const retEgneRaekke = retEgne && egneRedigerbare.has(retEgne.id) ? (log.logs ?? []).find(row => row.id === retEgne.id) : null
+  const retEgneFejl = retEgneRaekke ? manualDraftErrors(retEgne.values) : []
+  const gemRetEgne = () => {
+    if (!retEgneRaekke || pending.length > 0) return
+    if (retEgneFejl.length) { setRetEgne({ ...retEgne, forsoegt: true }); return }
+    const row = retEgneRaekke
+    const nyt = Object.fromEntries(manualFields.map(([key]) => [key, key === 'meal' ? retEgne.values.meal.trim() : parseInputNumber(retEgne.values[key])]))
+    run(nyt.meal, { kcal: nyt.kcal - (Number(row.kcal) || 0), protein: nyt.protein - (Number(row.protein) || 0) },
+      intent => tracker.update(row.id, nyt, intent), { gemmer: `Retter ${nyt.meal}…`, gemt: `${nyt.meal} er rettet.`, fejl: `${nyt.meal} blev ikke rettet. Prøv igen.` })
+    setRetEgne(null)
+  }
   const fjern = row => {
     const navn = String(row.meal ?? '').trim()
     const planMeal = eaten.find(meal => meal.logId === row.id)
@@ -414,7 +434,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const { ids } = groupRef.current
           const antal = await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(antal === ids.length ? { text: `${ids.length} måltider fra i går er fortrudt.` }
-            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Kostlog, vægt og vand.` })
+            : { error: true, text: `${antal} af ${ids.length} måltider fra i går blev fortrudt. Resten er stadig gemt; se Logget i dag.` })
         } }, 'Fortryd'),
       // 2156: Alt som planlagt fortryder alle sine planrækker (markEaten giver ingen kort fortrydelse; rækkeiderne læses fra kostplanen).
       note?.intent && planGruppeRef.current?.intent === note.intent && typeof tracker?.undoRows === 'function' && h('button', { type: 'button',
@@ -425,7 +445,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           planGruppeRef.current = null
           const antal = ids.length > 0 ? await tracker.undoRows(ids, `kost-i-dag-fortryd:${date}:${Date.now()}`) : 0
           if (alive.current) setNote(antal === mealIds.length ? { text: `${mealIds.length} planmåltider er fortrudt.` }
-            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Kostlog, vægt og vand.` })
+            : { error: true, text: `${antal} af ${mealIds.length} planmåltider blev fortrudt. Resten er stadig gemt; se Logget i dag.` })
         } }, 'Fortryd'),
       note?.intent && fjernRef.current?.intent === note.intent && h('button', { type: 'button',
         style: { ...control, minHeight: 32, padding: '2px 10px', marginTop: 4 }, disabled: pending.length > 0, onClick: fortrydFjern }, 'Fortryd'),
@@ -605,7 +625,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
 
     // 1923: tryk på et logget måltid åbner mængden udfyldt; Gem retter samme række.
     // 1940: samme række har Fjern (1936, Fortryd i beskeden); ingen bekræftelsesdialog.
-    listen.length > 0 && h('p', { style: label }, kanRetteNogen(listen, redigerbare) ? 'Logget i dag · tryk på navnet for at rette mængden' : 'Logget i dag'),
+    listen.length > 0 && h('p', { style: label }, kanRetteNogen(listen, redigerbare) || egneRedigerbare.size > 0 ? 'Logget i dag · tryk på navnet for at rette mængden' : 'Logget i dag'),
     listen.length > 0 && h('ul', { style: { listStyle: 'none', margin: '8px 0 0', padding: 0 } },
       ...listen.map(raekke => {
         const navn = String(raekke.meal ?? '').trim(), item = logget.find(x => x.id === raekke.id)
@@ -613,6 +633,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           item ? h('button', { type: 'button', style: { ...control, minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left' }, disabled: pending.length > 0,
             'aria-label': `Ret mængde: ${item.row.meal}`, 'aria-pressed': retItem?.id === item.id,
             onClick: () => setRet(retItem?.id === item.id ? null : { id: item.id, amount: String(item.grams) }) }, item.row.meal)
+            : egneRedigerbare.has(raekke.id) ? h('button', { type: 'button', style: { ...control, minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left' }, disabled: pending.length > 0,
+              'aria-label': `Ret måltid: ${navn}`, 'aria-pressed': retEgne?.id === raekke.id,
+              onClick: () => setRetEgne(retEgne?.id === raekke.id ? null : { id: raekke.id, forsoegt: false,
+                values: Object.fromEntries(manualFields.map(([key]) => [key, raekke[key] == null ? '' : String(raekke[key])])) }) }, navn)
             : h('span', { style: { minWidth: 0, overflowWrap: 'anywhere' } }, navn),
           fjernbarIds.has(raekke.id) && h('button', { type: 'button', style: fjernKnap, disabled: pending.length > 0, 'aria-label': `Fjern måltid: ${navn}`,
             onClick: () => fjern(raekke) }, 'Fjern'))
@@ -624,6 +648,22 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: primary, disabled: !retNy || !!retUkendt || pending.length > 0, 'aria-label': `Gem ${retItem.name}`, onClick: gemRet },
         retUkendt ? `Ukendt ${retUkendt}: ret med egne tal` : retNy ? `Gem · ${fmt(retNy.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
+    retEgneRaekke && h('div', { role: 'group', 'aria-label': `Ret måltid: ${String(retEgneRaekke.meal ?? '').trim()}`, style: { marginTop: 8, display: 'grid', gap: 8 } },
+      ...manualFields.map(([key, navn]) => h('label', { key, style: { display: 'grid', gap: 4 } }, navn,
+        h('input', { type: 'text', inputMode: key === 'meal' ? 'text' : 'decimal', value: retEgne.values[key] ?? '', autoComplete: 'off', 'aria-label': navn,
+          'aria-invalid': retEgne.forsoegt && retEgneFejl.some(e => e.key === key) ? 'true' : 'false',
+          style: { ...control, cursor: 'text', width: '100%' },
+          onChange: event => { const value = event.currentTarget.value; setRetEgne(nu => nu && { ...nu, values: { ...nu.values, [key]: value } }) } }))),
+      retEgne.forsoegt && retEgneFejl.length > 0 && h('p', { role: 'status', style: { margin: 0 } }, [
+        retEgneFejl.some(e => e.missing) ? `Mangler: ${retEgneFejl.filter(e => e.missing).map(e => e.label).join(', ')}.` : '',
+        retEgneFejl.some(e => !e.missing) ? `Angiv gyldige værdier: ${retEgneFejl.filter(e => !e.missing).map(e => e.label).join(', ')}.` : ''].filter(Boolean).join(' ')),
+      h('div', { style: row },
+        h('button', { type: 'button', style: primary, disabled: pending.length > 0, onClick: gemRetEgne }, 'Gem ændring'),
+        h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRetEgne(null) }, 'Annuller rettelse'))),
+    // 4288: historikken fra den gamle dagbog (seneste 30 dage), samme tal og tekster.
+    log.loaded && Array.isArray(log.historyRows) && h('button', { type: 'button', style: { ...control, marginTop: 12 }, 'aria-expanded': historik,
+      onClick: () => setHistorik(!historik) }, 'Se historik'),
+    historik && Array.isArray(log.historyRows) && h(Historik, { rows: log.historyRows, targets: log.profileTargets || log.targets }),
 
     water,
 
@@ -638,7 +678,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       ...valg.foods.map(item => h('button', { key: 'f' + item.index, type: 'button', style: control,
         'aria-label': `Vælg ${item.food.name}`, onClick: () => choose(item) }, item.food.name)),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, 'aria-expanded': !!egne,
-        onClick: () => egne ? setEgne(null) : typeof tracker?.log === 'function' ? setEgne({ values: { meal: query.trim() }, forsoegt: false }) : onCustom?.() },
+        onClick: () => egne ? setEgne(null) : typeof tracker?.log === 'function' ? setEgne({ values: { meal: query.trim() }, forsoegt: false }) : setNote({ error: true, text: 'Kostloggen er ikke klar. Prøv igen om lidt.' }) },
         valg.meals.length || valg.foods.length ? 'Egne tal' : 'Ikke fundet: notér med egne tal')),
     egne && h('div', { role: 'group', 'aria-label': 'Egne tal', 'data-egne-tal': '', style: { marginTop: 8, display: 'grid', gap: 8 } },
       ...manualFields.map(([key, navn]) => h('label', { key, style: { display: 'grid', gap: 4 } }, navn,
@@ -665,11 +705,33 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setChosen(null) }, 'Fortryd'))))
 }
 
+const historikDato = new Intl.DateTimeFormat('da-DK', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+// 4288: Se historik flyttet fra den gamle dagbog (view.mjs); samme beregning (historyDays, historyMacros) og samme tekster.
+function Historik({ rows, targets }) {
+  const days = historyDays(rows, targets), macros = historyMacros(rows)
+  return h('div', { 'data-kost-historik': '', style: { marginTop: 8 } },
+    h('h3', { style: { margin: '8px 0 4px', fontSize: '1.05rem' } }, 'Historik · seneste 30 dage'),
+    h('p', { style: { margin: 0, opacity: 0.85, fontSize: 13 } }, 'Sammenligning bruger profilens nuværende mål, ikke historiske planmål.'),
+    !days.length && h('p', { style: { margin: '4px 0 0' } }, 'Ingen registreringer i perioden.'),
+    ...days.map(day => {
+      const dayMacros = macros.get(day.date), reached = historyReachedText(day.reached)
+      return h('section', { key: day.date, style: { marginTop: 8 } },
+        h('h4', { style: { margin: 0 } }, h('time', { dateTime: day.date }, historikDato.format(new Date(day.date + 'T00:00:00Z')))),
+        h('p', { style: { margin: 0, opacity: 0.85 } }, day.kcal === null || day.protein === null ? 'Næringsdata skal kontrolleres'
+          : `${displayNumber(day.kcal)} kcal · ${displayNumber(day.protein)} g protein`),
+        dayMacros && day.kcal !== null && h('p', { style: { margin: 0, opacity: 0.85 } }, `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`),
+        reached && h('p', { style: { margin: 0, fontSize: 13, color: reached === 'Mål nået' ? 'var(--gold)' : 'var(--ink)' } }, reached),
+        h('ul', { style: { margin: '4px 0 0', paddingLeft: 18 } },
+          ...rows.filter(row => row.date === day.date && !isDayReceipt(row)).map((row, i) => h('li', { key: row.id ?? i }, mealLabel(row.meal) + ' · ' + mealNutritionText(row)))))
+    }))
+}
+
 // 4241: knappen i det kompakte kort åbner loggen for i dag (vægt, planmåltider, nyt måltid og vand).
 export const LOG_AABN = 'Log mad eller vægt i dag'
 export const LOG_LUK = 'Luk log for i dag'
 // 4233: laget rummer nu kun det, der ikke står i Kost i dag eller Ugen (kostlog, vægt, kostvane, vand); navnet siger det.
-export const LAG_NAVN = 'Kostlog, vægt og vand'
+// 4288: vægt, nyt måltid, dagbogens Ret og Fjern, historik og vand står nu kun i Kost i dag; laget har kostvane, favoritter, skabeloner og Ugeplan.
+export const LAG_NAVN = 'Kostvane, favoritter og ugeplan'
 export const LAG_SKJUL = 'Skjul kostlog'
 export const INGEN_PLAN_TEKST = 'Ingen kostplan fra din coach i dag. Du kan stadig logge mad og vand.'
 
@@ -678,12 +740,10 @@ const device = () => { try { return typeof localStorage === 'undefined' ? null :
 // Laget "Vis detaljer": alt det gamle står uændret og monteret i children; det
 // skjules kun. Valget huskes pr. atlet på enheden. Uden en skrivbar dag i dag
 // (fremtidig dato, anden dag) vises laget åbent som før.
-export function KostLag({ quick, preview, athleteId, date, checkin, controller, planHenter = false, weight, foodEntry, foodGate, trackerFold, water,
+export function KostLag({ quick, preview, athleteId, date, checkin, controller, planHenter = false, weight, water,
   noPlanToday = false, client, onShowPlan, planSeen = false, planRevision, onSeen, nyUge = false, ugeOverblik = null, indkoeb = null, children }) {
   const [details, setDetails] = useState(() => ({ athleteId, open: laesDetaljer(device(), athleteId) }))
   const detailsOpen = details.athleteId === athleteId ? details.open : laesDetaljer(device(), athleteId)
-  const [custom, setCustom] = useState(0)
-  const [notReady, setNotReady] = useState(false)
   const setOpen = next => { gemDetaljer(device(), athleteId, next); setDetails({ athleteId, open: next }) }
   const layerOpen = !quick || detailsOpen || preview
   // 1916: læs den næste sendte uge kun, når Kost i dag er vist uden planmåltider.
@@ -713,13 +773,8 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
   const seenNow = planSeen || (quick && detailsOpen)
   // 3597: en gensendt dag er en ny planversion; den markeres, når den står synligt.
   useEffect(() => { if (seenNow) onSeen?.(planRevision) }, [seenNow, onSeen, planRevision])
-  // "Egne tal" åbner laget og derefter kostloggens eget felt (samme vej som Log mad).
-  useEffect(() => {
-    if (!custom || !layerOpen) return
-    // Svigter åbningen (gem i gang, kostloggen ikke skrivbar), siges det; et nyt tryk prøver igen.
-    setNotReady(!foodGate?.current || foodEntry?.openFoodLog?.(trackerFold?.current) !== true)
-  }, [custom, layerOpen])
-  const waterLog = h(WaterDayLog, { key: 'vand', ...water, compact: quick && !layerOpen })
+  // 4288: vandet står ét sted: i loggen i Kost i dag, når den vises; ellers nederst i laget som før.
+  const waterLog = h('div', { key: 'vand', 'data-kost-vand-log': '' }, h(WaterDayLog, { ...water, compact: false }))
   // 3983: den allerede læste næste plan (nextStart) gives videre til kostvanekortet som planKommende (7 dage); ingen ny læsning.
   const kids = [].concat(children).map(kid => nextStart && React.isValidElement(kid) && kid.key === 'kostvane' ? React.cloneElement(kid, { planKommende: 7 }) : kid)
   return h('div', { style: { textAlign: 'left' } },
@@ -727,8 +782,8 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
-    quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik,
-      onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
+    // 4288: "Nyt måltid" og Egne tal bruger kun kostloggens log (tracker.log); intet åbner den gamle formular.
+    quick && h(KostIDag, { planHenter, tracker: checkin, controller, athleteId, date, weight, client, water: waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik }),
     // 4233: indkøb som én knap "Indkøb (N varer)"; listen hentes efter behov.
     // 4283 (Marc 15. dec.: "over 10 sek at scrolle"): knappen står over Ugen, så den ses i første skærm ved 390 px.
     indkoeb,
@@ -741,6 +796,6 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
     h('div', { id: `kost-detaljer-${athleteId}`, hidden: !layerOpen, 'data-kost-detaljer': layerOpen ? 'aaben' : 'lukket' },
       ...kids,
       // 3959 (fund 10): væskemålet ligger nederst bag en lukket knap, så kostvane og indkøb står øverst. Intet fjernet.
-      layerOpen && h('details', { key: 'vand-lag', 'data-kost-vand': '' },
+      layerOpen && !quick && h('details', { key: 'vand-lag', 'data-kost-vand': '' },
         h('summary', { style: { ...control, cursor: 'pointer', display: 'flex', alignItems: 'center' } }, 'Vand og væskemål'), waterLog)))
 }
