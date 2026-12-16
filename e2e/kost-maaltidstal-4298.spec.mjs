@@ -46,6 +46,12 @@ try {
     await li.getByRole('button', { name: 'Flere rettelser i kostplan-editoren' }).click()
     await c.getByText('Plandato', { exact: true }).waitFor({ timeout: 15000 }); await c.waitForTimeout(1500)
     await c.locator('input[name="maintenanceKcal"]').fill('3500')
+    // Som i 4295: måltiderne står tomme, så Generér foreslår varerne (Ret denne dag udfylder editoren med dagens varer).
+    for (let mi = 0; mi < 3; mi++) {
+      await c.locator(`select[name="template-food-${mi}-0"]`).selectOption('')
+      await c.locator(`input[name="template-minGrams-${mi}-0"]`).fill('')
+      await c.locator(`input[name="template-maxGrams-${mi}-0"]`).fill('')
+    }
     // Valget står ved Generér; ved 390 px uden vandret scroll.
     const valg = c.locator('select[name="maaltidstal"]')
     await valg.waitFor({ timeout: 15000 }); await valg.selectOption('4')
@@ -62,7 +68,9 @@ try {
     const ids = mock.table('kostplan_v1_plans').filter(x => x.valid_from === s.today).map(x => x.id)
     const v = mock.table('kostplan_v1_versions').filter(x => ids.includes(x.plan_id)).at(-1)
     const navne = (v?.meals ?? v?.plan?.meals ?? []).map(m => m.name)
-    console.log(JSON.stringify({ version: v?.version_no, kcal: v?.targets?.kcal ?? v?.target_kcal, maaltider: navne }))
+    const kcal = Math.round((v?.meals ?? []).flatMap(m => m.portions ?? []).reduce((sum, x) => sum + x.food.nutrientsPer100g.energyKcal * x.grams / 100, 0))
+    console.log(JSON.stringify({ maaltider: navne, kcal }))
+    krav(kcal >= 3500 * 0.88, `coach: dagen skal ligge tæt på 3.500 kcal, fik ${kcal}`)
     krav(navne.length === 4, `coach: den aktiverede plan skal have 4 måltider, fik ${navne.length}: ${navne.join(', ')}`)
     await cctx.close()
 
