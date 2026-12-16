@@ -69,6 +69,11 @@ async function main() {
     const boks = antal ? await maerke.first().boundingBox() : null
     tjek('3 mærket kan trykkes (mindst 44 px højt) og der er ingen vandret rulning', boks && boks.height >= 44 &&
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), boks ? `højde ${Math.round(boks.height)}` : 'intet mærke')
+    // Ordre 4315: mærket står inde i selve rækken (rækkeknappens kant), ikke i et løsrevet felt under den.
+    const raekkeBoks = await page.locator(`[data-u11-atlet="${ATHLETE_ID}"]`).boundingBox()
+    const inde = !!(boks && raekkeBoks && boks.x >= raekkeBoks.x && boks.y >= raekkeBoks.y &&
+      boks.x + boks.width <= raekkeBoks.x + raekkeBoks.width + 0.5 && boks.y + boks.height <= raekkeBoks.y + raekkeBoks.height + 0.5)
+    tjek('3b mærket ligger inden for rækkens boundingBox ved 390 px', inde, boks && raekkeBoks ? `mærke ${JSON.stringify(boks)}, række ${JSON.stringify(raekkeBoks)}` : 'mangler')
     const rolig = page.locator(`section[aria-label="Dine atleter"] li:has([data-u11-atlet="${ROLIG_ID}"]) [data-coach-dine-atleter-video]`)
     tjek('4 Atlet Rolig (kun besvaret video): intet mærke i rækken', await rolig.count() === 0, `antal ${await rolig.count()}`)
 
