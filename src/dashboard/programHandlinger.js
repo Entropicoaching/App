@@ -12,6 +12,7 @@ import { progressionOverrideErrors, updateDraftForecast, updateForecastOverrideR
 import { blockPurpose, buildPeriodizationSuggestion } from '../periodizationAssistant.js'
 import { nextWeekStartDate, fillMissingWeekDates } from '../weekDates.js'
 import { exerciseDeletion } from './exerciseDeletion.js'
+import { fjernForaeldetKgNote } from './naesteUgeUdkast.js'
 import { DEFAULT_PROGRAM_COPY, copyProgramWeeks, copyBlockName, skippedProgressions } from './programCopy.js'
 
 // ORDRE 456 (A6 i docs/kritik-446): "Kopiér seneste uge" kører ~8 s på en
@@ -196,7 +197,7 @@ export function lavProgramHandlinger({
         ...current,
         data: {
           ...draftData,
-          draft: { ...draftData.draft, p_payload: changed.draftPayload, progression_state_id: null },
+          draft: { ...draftData.draft, p_payload: fjernForaeldetKgNote(draftPayload, changed.draftPayload), progression_state_id: null },
           progression: {
             ...progression,
             status: 'approval_required',

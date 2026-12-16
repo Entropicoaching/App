@@ -25,3 +25,6 @@ export const toggleWarmupName = name => name
 // Ordre 4197: udkastpanelets dagsliste og fejltekst; coachPlan-prøverne åbner ikke udkastet.
 export const udkastDage = () => []
 export const laesUdkastFejl = async () => 'Udkastet kunne ikke dannes. Prøv igen.'
+// Ordre 4272: udkastet sendes uden automatisk note; coachPlan-prøverne sender ikke udkastet.
+export const udkastTilAfsendelse = draft => draft
+export const fjernForaeldetKgNote = (_foer, efter) => efter
