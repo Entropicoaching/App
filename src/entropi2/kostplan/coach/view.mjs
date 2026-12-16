@@ -77,6 +77,7 @@ export function coachPlanView(h, snapshot, actions) {
           onChange: event => actions.set('intensity', Number(event.currentTarget.value)) },
         ...INTENSITIES.map(value => h('option', { key: value, value }, `${value} %`)))),
         field('maintenanceKcal', s.gramGenerator ? 'Vedligeholdelsesenergi (kcal, valgfrit estimat)' : 'Vedligeholdelsesenergi (kcal)', s.form.maintenanceKcal, value => actions.set('maintenanceKcal', value)),
+        s.calculated && field('proteinPct', 'Proteinprocent af energi (tom = beregnet)', s.form.proteinPct ?? '', value => actions.set('proteinPct', value)),
         !s.calculated && field('protein', 'Proteinmål (g)', s.form.protein, value => actions.set('protein', value)),
         !s.calculated && field('fat', 'Fedtmål (g)', s.form.fat, value => actions.set('fat', value))),
       h('p', null, 'Vælg dagens mål.'),
