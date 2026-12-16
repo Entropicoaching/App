@@ -326,7 +326,7 @@ export function mountConversation(root, controller, { enabled = false, now = () 
         Object.assign(li.style, { borderInlineStart: `3px solid ${unread ? '#d8b16b' : 'transparent'}`,
           paddingInlineStart: '8px' })
       }
-      const label = [item.kind === 'video' ? `Video${videoSuffix.get(item.key) || ''}` : row.sender_role === 'coach' ? 'Coach' : 'Atlet',
+      const label = [item.kind === 'video' ? `Video${videoSuffix.get(item.key) || ''}` : row.sender_role === 'coach' ? 'Coach' : state.role === 'coach' ? (controller.afsenderNavn?.() || 'Atlet') : 'Atlet',
         formatConversationTime(item.at), unread ? 'Ulæst' : '', item === newestOwn && item.readByCoach || coachSeesReceipts && item.readByAthlete ? 'Læst' : '',
         item === newestCoachOwn && !item.readByAthlete ? 'Ikke læst endnu' : ''].filter(Boolean).join(' · ')
       const toggle = button(label, async () => {

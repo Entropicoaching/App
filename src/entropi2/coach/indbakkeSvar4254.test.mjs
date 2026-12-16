@@ -57,3 +57,16 @@ test('videosvar på en allerede delt video afvises', async () => {
   const klient = falskKlient(() => ({ data: { id: 'v1', athlete_id: ATLET, status: 'shared', athlete_feedback: {} }, error: null }))
   await assert.rejects(sendVideoSvar({ client: klient, row: { athlete: { id: ATLET }, item: { kind: 'video', video: { id: 'v1' } } }, text: 'Hej' }))
 })
+
+// Ordre 4258: rækken folder hele noten ud over svarfeltet, så den kan læses helt (rækkens uddrag er afkortet).
+test('svarfeltet viser hele notens tekst over feltet', async () => {
+  const { createElement: h } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { IndbakkeSvar } = await import('./indbakkeSvar4254.mjs')
+  const lang = 'Første linje af en lang syntetisk note. '.repeat(12) + 'SLUTORD'
+  const html = renderToStaticMarkup(h(IndbakkeSvar, { row: { key: 'k', athlete: { id: ATLET, name: 'Syntetisk Atlet' }, item: { kind: 'message', detail: lang } }, client: {} }))
+  assert.match(html, /data-coach-indbakke-note/)
+  assert.ok(html.includes('SLUTORD'))
+  const video = renderToStaticMarkup(h(IndbakkeSvar, { row: { key: 'v', athlete: { id: ATLET, name: 'X' }, item: { kind: 'video', detail: 'Video venter på feedback' } }, client: {} }))
+  assert.doesNotMatch(video, /data-coach-indbakke-note/)
+})
