@@ -5,7 +5,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, naesteKnapTekst, maalLinje, manglerLinje, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -434,13 +434,14 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           const ok = await tracker.undoLog(note.intent, `kost-i-dag-fortryd:${date}:${Date.now()}`)
           if (alive.current) setNote(ok === true ? { text: `${navn} er fortrudt.` } : { error: true, text: `${navn} blev ikke fortrudt. Det er stadig gemt.` })
         } }, 'Fortryd'))
-  const naeste = open[0]
-  const naesteBlok = naeste ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn næste måltid: ${naeste.name}`,
-    style: { ...control, width: '100%', marginTop: 8, textAlign: 'left', display: 'grid', gap: 2 },
+  const naeste = open[0], naesteTekst = naesteKnapTekst(naeste)
+  // 4251: knappen nævner retten på én linje (afkortet med ... ved smal skærm); uden ret skjules den.
+  const naesteBlok = naeste && naesteTekst ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
+    style: { ...control, width: '100%', marginTop: 8, textAlign: 'left', display: 'grid', gap: 2, minWidth: 0 },
     onClick: () => { if (!aabnIUgen(naeste.id)) setLogAaben(true) } },
-  h('span', { style: { fontWeight: 600 } }, `Næste måltid: ${naeste.name} ›`),
+  h('span', { style: { fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `${naesteTekst} ›`),
   (kcalProteinLinje(naeste) || planVarerLinje(naeste)) && h('small', { style: { opacity: 0.8, fontSize: 13 } }, kcalProteinLinje(naeste) || planVarerLinje(naeste)))
-    : planMeals.length > 0 && blocked.length === 0 && h('p', { 'data-kost-alt-spist': '', style: { margin: '8px 0 0' } }, 'Alle dagens måltider fra planen er spist.')
+    : !naeste && planMeals.length > 0 && blocked.length === 0 && h('p', { 'data-kost-alt-spist': '', style: { margin: '8px 0 0' } }, 'Alle dagens måltider fra planen er spist.')
   return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),

@@ -31,10 +31,9 @@ const snap = (kcal, protein, plan, profil) => ({ loaded: true, totals: { kcal, p
 test('fund 11: hovedlinjen viser hele tal', () => {
   assert.equal(statusLinje(snap(1234.4, 80.6, 160, 160)), 'I dag 1.234 af 2.624 kcal · 81 af 160 g protein')
 })
-test('fund 11: (mål ...) afgøres på uafrundede tal, så den vises ens alle dage', () => {
-  // 159,6 og 160,3 runder begge til 160 og 160, men er forskellige tal.
+test('fund 11 (4251): ét proteinmål, aldrig en løs "(mål ...)"', () => {
   const a = statusLinje(snap(0, 0, 159.6, 160.3)), b = statusLinje(snap(0, 0, 150, 160.3))
-  assert.match(a, /\(mål 160 g\)$/)
-  assert.match(b, /\(mål 160 g\)$/)
+  assert.match(a, /0 af 160 g protein$/)
+  assert.match(b, /0 af 160 g protein$/)
   assert.doesNotMatch(statusLinje(snap(0, 0, 160.3, 160.3)), /mål/)
 })
