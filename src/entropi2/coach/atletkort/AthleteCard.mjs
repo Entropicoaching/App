@@ -14,16 +14,22 @@ export default function AthleteCard(props = {}) {
   const canOpen = typeof props.onOpen === 'function'
   // Ordre 4297: ugens kostlinje sættes ind lige under vægtlinjen (compact.kostEfter linjer nede).
   const kost = typeof props.compact?.kost === 'string' && props.compact.kost
-  const medKost = (lines, line) => line ? [...lines.slice(0, props.compact.kostEfter), line, ...lines.slice(props.compact.kostEfter)] : lines
+  // Ordre 4306: top set fremgangen står lige under kostlinjen (eller hvor den ville stå), én linje pr. løft.
+  const fremgang = Array.isArray(props.compact?.fremgang) ? props.compact.fremgang.filter(t => typeof t === 'string' && t) : []
+  const medKost = (lines, ...ind) => {
+    const nye = ind.flat().filter(Boolean)
+    return nye.length ? [...lines.slice(0, props.compact.kostEfter), ...nye, ...lines.slice(props.compact.kostEfter)] : lines
+  }
   // Ordre 1692: under atletens række i Dine atleter står navnet og seneste pas allerede; kun beskeder og korte signaler står her.
   if (props.utenNavn === true && props.compact) {
     const beskeder = model.messages.state === 'ready' && model.messages.count > 0 && model.messages.text
     const signaler = props.compact.signals.slice(0, 2)
-    if (!beskeder && !signaler.length && !kost) return null
+    if (!beskeder && !signaler.length && !kost && !fremgang.length) return null
     return h('div', { 'data-coach-summary': model.id, style: { minWidth: 0, overflowWrap: 'anywhere' } },
       beskeder && h('p', null, beskeder),
       ...medKost(signaler.map(text => h('p', { key: text, 'data-coach-short-signal': true }, text)),
-        kost && h('p', { key: 'kost-uge', 'data-coach-kost-uge': model.id }, kost)))
+        kost && h('p', { key: 'kost-uge', 'data-coach-kost-uge': model.id }, kost),
+        fremgang.map(text => h('p', { key: text, 'data-coach-fremgang': model.id }, text))))
   }
   if (props.compact) {
     const status = [['ready', 'empty'].includes(model.lastSession.state) && model.lastSession.text,
@@ -38,7 +44,8 @@ export default function AthleteCard(props = {}) {
         status && h('span', { style: { display: 'block' } }, status),
         ...medKost(props.compact.signals.slice(0, 2).map(text => h('span', { key: text,
           'data-coach-short-signal': true, style: { display: 'block' } }, text)),
-          kost && h('span', { key: 'kost-uge', 'data-coach-kost-uge': model.id, style: { display: 'block' } }, kost)),
+          kost && h('span', { key: 'kost-uge', 'data-coach-kost-uge': model.id, style: { display: 'block' } }, kost),
+          fremgang.map(text => h('span', { key: text, 'data-coach-fremgang': model.id, style: { display: 'block' } }, text))),
         h('span', { style: { display: 'block' } }, 'Åbn')))
   }
   const rows = [['Træning', model.lastSession], ['Kost', model.nutrition],

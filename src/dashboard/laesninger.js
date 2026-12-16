@@ -244,9 +244,11 @@ export function lavLaesninger({
     if (!athleteIds.length) return
     // Ordre 3419: over 1000 sæt hentes resten side for side; før mistede atleter uden for de
     // første 1000 rækker "sidst logget" og ugens pas. id gør siderne stabile ved ens logged_at.
+    // Ordre 4306: samme opslag har også id, sætnummer, kg, reps og øvelsens navn, så atletkortet viser
+    // top set fremgangen (4300) uden et nyt opslag.
     const build = () => supabase
       .from('exercise_logs')
-      .select('athlete_id, logged_at, rpe_actual, note, exercises(sessions(id))')
+      .select('id, athlete_id, logged_at, set_number, weight, reps_completed, rpe_actual, note, exercises(name, sessions(id))')
       .in('athlete_id', athleteIds)
       .eq('skipped', false)
       .order('logged_at', { ascending: false })
