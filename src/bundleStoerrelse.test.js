@@ -182,6 +182,7 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4278: coachens ulaeste svar staar over det aabne check-in paa Hjem (HomeSession.mjs); maalt samlet 1167137 (+150 over 4272); samletGzipJs 1111500 -> 1111600 (maalt/1,05 = 1111559 rundet op, graense 1167180).
 // FLETNING 4248p: samlegren ad (66 grene) maaltes samlet 1178793; samletGzipJs 1114300 -> 1122700 (maalt/1,05 rundet op til naermeste 100, graense 1178835). dashboardGzip maalt 176293, 166500 -> 167900 (graense 176295).
 // ORDRE 4325: samlegren af 12 grene minus 4317 maaltes samlet 1179861 (+1026 over graensen 1178835); samletGzipJs 1122700 -> 1123700 (maalt/1,05 rundet op til naermeste 100), dashboardGzip maalt 176325 (+30 over 176295), 167900 -> 168000 (maalt/1,05 = 167929 rundet op).
+// ORDRE 4323: 4320 (top set i Program) flettet paa main; maalt samlet 1179072 (+237 over graensen 1178835); samletGzipJs 1122700 -> 1123000 (maalt/1,05 rundet op til naermeste 100, graense 1179150), dashboardGzip uaendret.
 const TAL = { samletGzipJs: 1123700, dashboardGzip: 168000, athleteViewGzip: 99446 }
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
@@ -220,6 +221,8 @@ const TAL = { samletGzipJs: 1123700, dashboardGzip: 168000, athleteViewGzip: 994
 // ORDRE 4311: intet paalaeg i soedt maaltid (PAALAEG, SOED og soedtMaaltid i underligBlanding, PASSER for honning og noedder i hoejeMaal.mjs); maalt samlet 1168540 (+310 over graensen 1168230), tallet haeves 400 byte.
 // ORDRE 4317: 4309 flettet ind i 4310 (maerket i Dine atleter er nu atletkortets videolinje over folden, ordet hentes et sted);
 // samletGzipJs maalt 1170036 (+21 over 1170015), 1114300 -> 1114400; dashboardGzip maalt 174112 (+127 over 173985), 165700 -> 165900 (maalt/1,05 rundet op til naermeste 100).
+// ORDRE 4320: Alle saet i saettenes raekke og top set i Programs enkle visning (ProgramEnkel bruger Hjems readHomeLastSets, som nu deles); maalt samlet 1166802 (+252 over graensen 1166550); samletGzipJs 1111000 -> 1111300 (maalt/1,05 rundet op til naermeste 100, graense 1166865), dashboardGzip uaendret.
+// FLETNING 4323: 4320 flettet paa main 51f24493; 4320s TAL-linje (1111300) erstattes af mains, som haeves under ORDRE 4323 ovenfor.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
