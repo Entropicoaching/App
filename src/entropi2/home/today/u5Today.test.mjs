@@ -121,3 +121,12 @@ test('2425: med passKort står et åbent pas hverken som række eller mangel; kl
   assert.equal(todayItems({ weight: { done: false }, training: { kind: 'done', today: true } }, { passKort: true }).doneLine, 'Klaret: træning')
   assert.deepEqual(todayItems({ weight: { done: false }, training: open }).missing, ['weight', 'training'])
 })
+
+test('4274: mad tæller ikke som mangel, før kostplanen er startet', () => {
+  const meal = { status: 'ready', today: 0, free: 0 }
+  const venter = todayItems({ weight: { done: false }, meal }, { madVenter: true })
+  assert.equal(venter.headline, 'Mangler i dag: vægt')
+  assert.deepEqual(venter.missing, ['weight', 'meal'])
+  assert.equal(todayItems({ weight: { done: true }, meal }, { madVenter: true }).headline, 'Resten er logget i dag')
+  assert.equal(todayItems({ weight: { done: false }, meal }).headline, 'Mangler i dag: vægt og mad')
+})

@@ -162,3 +162,13 @@ test('Hjem: Luk giver linjen, som står efter genindlæsning og åbner formen ig
   await settle(mandag)
   assert.equal(mandag.tree, null)
 })
+
+test('4274: efter ugens første pas står check-in ikke øverst før ugens sidste planlagte dag', () => {
+  // Uge med to pas (mandag og torsdag); begge klaret allerede mandag giver ikke aaben mandag, men torsdag.
+  const alt = [...foerste, log('e2', 1, '2026-11-30')]
+  const mandag = programUge({ ...base, now: new Date('2026-11-30T15:00:00Z'), exerciseLogs: alt })
+  assert.equal(mandag.allDone, true)
+  assert.equal(checkinVisning({ uge: mandag, sendt: false, lukket: false }), null)
+  const torsdagUge = programUge({ ...base, exerciseLogs: alt })
+  assert.equal(checkinVisning({ uge: torsdagUge, sendt: false, lukket: false }), 'aaben')
+})

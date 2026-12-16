@@ -15,8 +15,12 @@ test('2626: ingen uger giver ingen linje (siden har allerede Ingen uger endnu)',
 test('2626: programmet er udløbet', () => {
   assert.deepEqual(ugeStatusLinje([uge('2026-11-09')], LOERDAG), { tone: 'warn', text: 'Programmet er udløbet' })
 })
-test('2626: uger uden øvelser tæller ikke som program (samme regel som forsiden)', () => {
-  assert.deepEqual(ugeStatusLinje([{ id: 'x', start_date: '2026-11-23', sessions: [] }], LOERDAG), { tone: 'warn', text: 'Programmet er udløbet' })
+test('2626: gamle uger uden øvelser tæller ikke som program (samme regel som forsiden)', () => {
+  assert.deepEqual(ugeStatusLinje([{ id: 'x', start_date: '2026-11-09', sessions: [] }], LOERDAG), { tone: 'warn', text: 'Programmet er udløbet' })
+})
+test('4274: ny uge uden pas er ikke et udløbet program', () => {
+  assert.deepEqual(ugeStatusLinje([{ id: 'x', start_date: '2026-11-23', week_number: 1, sessions: [] }], LOERDAG), { tone: 'warn', text: 'Uge 1 har ingen pas endnu' })
+  assert.deepEqual(ugeStatusLinje([{ id: 'x', start_date: null, week_number: 1, sessions: [{ exercises: [] }] }], LOERDAG), { tone: 'warn', text: 'Uge 1 har ingen pas endnu' })
 })
 test('2626: fredag til søndag uden uge til næste mandag mangler ny uge', () => {
   assert.deepEqual(ugeStatusLinje([uge('2026-11-23')], LOERDAG), { tone: 'warn', text: 'Mangler ny uge: ingen uge sendt til 30. nov.' })

@@ -20,13 +20,15 @@ export function programUge(props = {}) {
   const addressed = result.sessions.filter(s => s.done === s.planned).length
   const confirmed = result.sessions.filter(s => s.done === s.planned && s.confirmed > 0).length
   return { weekId: weeks[0].id, start: result.start, end: result.end, lukker: result.end, today,
-    total: result.sessions.length, addressed, confirmed, allDone: addressed === result.sessions.length }
+    total: result.sessions.length, sidsteDag: result.sessions.map(x => x.date).sort().at(-1), addressed, confirmed, allDone: addressed === result.sessions.length }
 }
 
 // Hvad Hjem viser: 'aaben' (formen åbner selv), 'linje' ("Ugens check-in mangler") eller null.
 // sendt: true/false fra telefon og server; null betyder ukendt (læsning fejlede eller venter), og så vises intet.
 export function checkinVisning({ uge, sendt, lukket }) {
   if (!uge || sendt !== false) return null
+  // Ordre 4274: før ugens sidste planlagte dag står dagens ting først; check-in åbner selv fra den dag.
+  if (uge.allDone && uge.today < uge.sidsteDag) return null
   if (uge.allDone) return lukket ? 'linje' : 'aaben'
   return uge.today === (uge.lukker ?? uge.end) ? 'linje' : null
 }

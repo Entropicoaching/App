@@ -89,3 +89,14 @@ test('4271: plan om mere end en uge eller ingen plan giver ingen startlinje', ga
     } finally { await m.done() }
   }
 })
+
+test('4274: før planen starter står "Se planen og køb ind" over Log mad, og mad er ikke en mangel', gate, async () => {
+  const m = await mount({ u5Client: fakeClient(planTables('2026-12-14')), setTab() {} })
+  try {
+    const knapper = elements(m.host).filter(n => n.tagName === 'BUTTON').map(n => n.textContent)
+    const se = knapper.indexOf('Se planen og køb ind'), log = knapper.indexOf('Log mad')
+    assert.ok(se >= 0, 'knappen mangler: ' + m.tekst())
+    assert.ok(log < 0 || se < log, 'Se planen og køb ind skal stå over Log mad: ' + knapper.join(' | '))
+    assert.doesNotMatch(m.tekst(), /Mangler i dag:[^.]*mad/)
+  } finally { await m.done() }
+})
