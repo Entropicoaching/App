@@ -144,7 +144,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4245: Generer parrer maelk, skyr og havregryn (parGraenser, maelkForhold, maksGramIMaaltid i maaltidsRegler.mjs), roterer protein i ekstra mellemmaaltider og fjerner et ekstra maaltid under 100 kcal; maalt 1164758 foer de to sidste rettelser; samletGzipJs 1108300 -> 1109700 (plads til rettelserne efter KONTROL), dashboardGzip uaendret.
 // ORDRE 4261: vareloftet (vareLofter, holdUnderLoft, loftTekst i portioner.mjs med maaltidsRegler.mjs) i coachens Ret gram, editor og skabelon; maalt 1165767; samletGzipJs 1109700 -> 1111000, dashboardGzip uaendret.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1111100, dashboardGzip: 164700, athleteViewGzip: 99446 }
+// ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
+const TAL = { samletGzipJs: 1111400, dashboardGzip: 164700, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
