@@ -131,13 +131,18 @@ function ClockedCoach(props) {
     const timer = setTimeout(() => setFortrydBatch(null), FORTRYD_MS)
     return () => clearTimeout(timer)
   }, [fortrydBatch])
+  // Ordre 4259: når en besked er læst (svar, Fjern) eller åbnet igen (Fortryd), hentes coachens indbakke igen ét sted
+  // (Dashboards refreshCoachInbox), så tallet i bjælken, prikken på Beskeder og banneret følger samme læsning.
+  const hentIgen = () => { if (typeof props.reloadOverview === 'function') Promise.resolve().then(props.reloadOverview).catch(() => {}) }
   const fjern = rows => {
     const liste = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
     if (!liste.length) return
     const batch = startBatch()
     for (const [key, value] of Object.entries(huskFoer(fjernet, liste))) if (!(key in batch.foer)) batch.foer[key] = value
     setFjernet(old => { const next = medFjernet(old, liste); gemFjernet(coachId, next); return next })
-    for (const row of beskedRaekker(liste)) batch.beskeder.push(markerBeskederLaestMedId(props.notesClient, row.athlete.id, row.item.track))
+    const laest = beskedRaekker(liste).map(row => markerBeskederLaestMedId(props.notesClient, row.athlete.id, row.item.track))
+    batch.beskeder.push(...laest)
+    if (laest.length) Promise.all(laest).then(hentIgen, hentIgen)
   }
   const fjernCheckinMedFortryd = athleteId => {
     if (checkins[athleteId]) startBatch().checkins[athleteId] = checkins[athleteId]
@@ -149,6 +154,7 @@ function ClockedCoach(props) {
     setFortrydBatch(null)
     setFjernet(old => { const next = gendanFjernet(old, batch.foer); gemFjernet(coachId, next); return next })
     await fortrydDb({ batch, coachId, client: props.notesClient })
+    if (batch.beskeder.length) hentIgen()
     if (Object.keys(batch.checkins).length) setCheckins(old => ({ ...old, ...batch.checkins }))
   }
   // Ordre 3933: køen og "åbn række" gives videre til Gem og næste i tråden (kun læsning; ingen skrivning her).
@@ -200,8 +206,7 @@ function ClockedCoach(props) {
     inboxLimit: props.inboxLimit ?? inboxLimit,
     onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)),
     ...(props.tab === 'inbox' && props.notesClient && props.onSvarAaben === undefined ? { svarAaben, onSvarAaben: setSvarAaben, besvaret,
-      onSvarSendt: (row, naeste) => { setBesvaret(b => ({ ...b, [svarNoegle(row)]: true })); setSvarAaben(naeste ?? null)
-        if (typeof props.reloadOverview === 'function') Promise.resolve().then(props.reloadOverview).catch(() => {}) } } : {}) })
+      onSvarSendt: (row, naeste) => { setBesvaret(b => ({ ...b, [svarNoegle(row)]: true })); setSvarAaben(naeste ?? null); hentIgen() } } : {}) })
   if (props.kunTal === true) return view
   return h(Fragment, null, h(CheckinFejl, { vis: checkinFejl }), targetSync.failed ? h(TargetSyncNotice, { sync: targetSync }) : null, view)
 }
