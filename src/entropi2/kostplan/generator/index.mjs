@@ -72,10 +72,11 @@ export function generateGramPlan(input) {
     // med det valgte antal, eller har den over 75 g nødder i et måltid, prøves tætte varer i almindelige portioner
     // (hoejeMaal.mjs). Den tætte plan vælges kun, når intet måltid kommer under en femtedel af snittet (4289), ingen
     // nødder er over 75 g, og den holder 4298's grænser (rammer, ligger inden for 4289's grænser eller står på loftet).
-    const taet = valgt && (plan.status !== 'matched' || noedderOver(plan)) ? genererUdenBaelg(input, trin, valgt, true) : null
+    // 4319: også når et måltid i den rammende plan er under en femtedel af snittet (fx 10 g mandler som mellemmåltid).
+    const taet = valgt && (plan.status !== 'matched' || noedderOver(plan) || lilleMaaltid(plan)) ? genererUdenBaelg(input, trin, valgt, true) : null
     const brugTaet = taet && taet.status !== 'no-plan' && !lilleMaaltid(taet) && !noedderOver(taet) && godkendt(taet)
     if (brugTaet && taet.status === 'matched') return taet
-    if (plan.status === 'matched') return plan
+    if (plan.status === 'matched') return brugTaet && lilleMaaltid(plan) ? taet : plan
     if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
     if (brugTaet && (noedderOver(bedst) || fejl(taet) < fejl(bedst) - 1e-9)) bedst = taet
   }
