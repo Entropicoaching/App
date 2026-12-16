@@ -135,16 +135,18 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
     } catch (e) { if (mit === gen.current) setStatus(e.message) }
   }
   useEffect(() => { if (aaben && findes === 'ja' && familie !== null) { setIndkoeb(null); void hent() } }, [aaben, findes, familie, athleteId, today])
-  // Kryds og budget læses igen med mellemrum, mens listen er åben, så den anden i husstanden ses.
+  // Kryds, budget og fælles aftensmad læses igen med mellemrum, mens Fælles er åben, så den anden i husstanden ses.
+  // 4268: før kun, mens listen var lavet; den andens valg af aftensmad sås først efter Luk og Åbn.
   const hentKryds = async () => {
     if (ventende.current > 0) return
     try { const famNy = await laesFamilie({ client, uge, fra: dates[0], til: dates[dates.length - 1] }); setFam(famNy) } catch { /* næste gang */ }
   }
+  const harHusstand = harFamilie && Boolean(data?.husstand)
   useEffect(() => {
-    if (!aaben || !harFamilie || !indkoeb || !(krydsInterval > 0)) return undefined
+    if (!aaben || !harHusstand || !(krydsInterval > 0)) return undefined
     const id = setInterval(() => { void hentKryds() }, krydsInterval)
     return () => clearInterval(id)
-  }, [aaben, harFamilie, indkoeb, krydsInterval])
+  }, [aaben, harHusstand, krydsInterval, today])
   if (enabled !== true || findes !== 'ja') return null
   const handling = (fn, ok) => async () => {
     if (arbejder) return
