@@ -198,7 +198,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     if (await (somOpskrift ? controller.markEatenAsRecipe(meal.id) : controller.markEaten(meal.id)) === true) return true
     // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
     const now = controller.snapshot()
-    return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Kostlog, vægt og vand.`,
+    return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se måltidet i Ugen.`,
       retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
   })
   // 3178: Hjems "<måltid> som planlagt" er bestilt; når dagen og planen er hentet, gemmes det her med samme knap-vej.
@@ -278,7 +278,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     run(navn, { kcal: nyt.values.kcal - meal.values.kcal, protein: nyt.values.protein - meal.values.protein }, async intent => {
       if (await controller.adjustEaten(meal.id, nyt.grams, (rowId, value) => tracker.update(rowId, value, intent)) === true) return true
       const now = controller.snapshot()
-      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se kostplanen under Kostlog, vægt og vand.`,
+      return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message} Se måltidet i Ugen.`,
         retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
     })
     setRet(null)
@@ -473,7 +473,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
                 if (await controller.markEaten(meal.id) !== true) {
                   // En uafklaret registrering kan være gemt; den må ikke prøves blindt igen.
                   const now = controller.snapshot()
-                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se kostplanen under Kostlog, vægt og vand.`,
+                  return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se måltidet i Ugen.`,
                     retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
                 }
                 gemt.add(meal.id)
@@ -520,7 +520,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'button', style: primary, disabled: !planNy || pending.length > 0, 'aria-label': `Gem ${retPlan.name}`, onClick: gemPlan },
         planNy ? `Gem · ${fmt(planNy.values.kcal)} kcal` : 'Gem'),
       h('button', { type: 'button', style: { ...control, background: 'transparent' }, onClick: () => setRet(null) }, 'Annuller')),
-    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres under Kostlog, vægt og vand.`),
+    blocked.length > 0 && h('p', { style: { margin: '8px 0 0' } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres: åbn måltidet i Ugen.`),
 
     // 2137: fast base plus fri kcal-pulje. Kun når coachen har sat et niveau over 0 %; ellers vises intet nyt.
     fri && h('div', { 'data-kost-fri': fri.pulje, role: 'group', 'aria-label': 'Fri pulje i dag' },

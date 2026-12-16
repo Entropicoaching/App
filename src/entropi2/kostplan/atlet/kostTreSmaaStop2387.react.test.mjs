@@ -2,14 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, createElement as h, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { renderToStaticMarkup } from 'react-dom/server'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
-import { KostplanAtletView } from './KostplanAtlet.mjs'
 import { fixture, athleteId, date } from './daySession.fixture.mjs'
-import { setup } from './day.fixture.mjs'
 import { all, propsOf, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 
-// 2387 (de tre niveau 3 stop fra 2384): Alt fra i går med andre retter end planen, Marcs faste mål i headeren og hele kcal i "Tilbage i dag".
+// 2387 (de tre niveau 3 stop fra 2384): Alt fra i går med andre retter end planen, Marcs faste mål i headeren (4238: Tilbage i dag er væk med den gamle dagsliste).
 // Fixturens planmåltider: Frokost <syntetisk> 200 kcal / 20 g protein, Aftensmad 300 kcal / 30 g protein (dagens plan 500 kcal); profilmål 2600 kcal.
 const hist = (navn, kcal, protein, i) => ({ athlete_id: athleteId, date: '2026-11-04', meal: navn, kcal, protein, carb: 20, fat: 5, id: `h${i}`, created_at: `2026-11-04T1${i}:00:00Z` })
 const andre = [hist('Frokost <syntetisk>', 500, 30, 0), hist('Aftensmad', 700, 30, 1)]
@@ -55,13 +52,4 @@ test('2739 stop 3: headeren viser den aktive plan som eneste mål, ikke profilen
   assert.match(tekst, /I dag 0 af 500 kcal/)
   assert.doesNotMatch(tekst, /2.600 kcal/)
   assert.doesNotMatch(tekst, /Dagens plan 500 kcal/)
-})
-
-test('2387 stop 4: Tilbage i dag viser hele kcal', async () => {
-  const f = setup(); await f.model.load()
-  const html = renderToStaticMarkup(h(KostplanAtletView, { enabled: true, snapshot: { ...f.model.snapshot(), remaining: { kcal: 0.4, protein: 0 } }, onRetry() {} }))
-  assert.match(html, /Tilbage i dag: 0 kcal/)
-  assert.doesNotMatch(html, /0,4/)
-  const hel = renderToStaticMarkup(h(KostplanAtletView, { enabled: true, snapshot: { ...f.model.snapshot(), remaining: { kcal: 1234.6, protein: 12.5 } }, onRetry() {} }))
-  assert.match(hel, /Tilbage i dag: 1\.235 kcal · 13 g protein/)
 })

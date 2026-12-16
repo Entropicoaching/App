@@ -53,7 +53,7 @@ test('actual mounted StrictMode entry shares three pending schema probes across 
       await aabnIndkoeb(host)
       await act(async () => { release(); for (let i = 0; i < 5; i++) await flush() })
       assert.equal(f.plan.calls.filter(c => c.limit === 0).length, 3)
-      assert.match(host.textContent, /Dagens kostplan/)
+      assert.match(host.textContent, /Din godkendte kostplan vises nedenfor/)
       assert.match(host.textContent, /Alle valgte datoer er læst fra godkendte versioner/)
       assert.ok(host.querySelector('[data-entropi2-kost]'))
       assert.equal(host.querySelector('[data-shopping-complete]').getAttribute('data-shopping-complete'), 'true')

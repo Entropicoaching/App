@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { createKostDaySession } from './daySession.mjs'
 import Frame from './KostDayFrame.mjs'
+import MaaltidHandling from './MaaltidHandling.mjs'
 
 function independent() {
   const athleteId = 'independent-status', date = '2027-03-14'
@@ -69,7 +70,8 @@ test('independent oracle: a shared adapter negative cache cannot block explicit 
   assert.equal(s.mode, 'plan')
   assert.equal(s.meals[0].foods[0].grams, 75)
   assert.deepEqual(s.meals[0].values, { kcal: 150, protein: 9, carb: 15, fat: 3 })
-  assert.match(f.html(), /Spist som planlagt/)
+  // 4238: Spist bor i Ugens måltid (MaaltidHandling), ikke i rammen.
+  assert.match(renderToStaticMarkup(h(MaaltidHandling, { styring: { snapshot: s, controller: f.s.controller }, mealId: s.meals[0].id })), /Spist som planlagt/)
   assert.deepEqual(f.writes, [])
 })
 

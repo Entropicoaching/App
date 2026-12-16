@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module'
 import { syntheticHost, find } from '../../nutrition/synthetic-dom.mjs'
 import { fixture, athleteId, date, flush } from './daySession.fixture.mjs'
 import { createElement, text } from '../coach/portal.fixture.mjs'
+import MaaltidHandling from './MaaltidHandling.mjs'
 
 let current
 const react = {
@@ -36,11 +37,10 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context)
 } })
-let Entry, Frame, View, TrackerHost
+let Entry, Frame, TrackerHost
 try {
   ;({ default: Entry, KostTrackerHost: TrackerHost } = await import('../../Entropi2Kost.mjs'))
   ;({ default: Frame } = await import('./KostDayFrame.mjs'))
-  ;({ KostplanAtletView: View } = await import('./KostplanAtlet.mjs'))
 } finally { hook.deregister(); delete globalThis.__syntheticKostEntry }
 
 const owner = () => ({ values: [], effects: [], pending: new Set(), cursor: 0 })
@@ -55,6 +55,10 @@ function commit(state) {
   state.pending.clear()
 }
 function unmount(state) { for (const effect of state.effects) effect?.cleanup?.() }
+// 4238: den gamle dagsliste er væk; Spist og kontrol bor i MaaltidHandling (Ugens måltid) med dagsmodellen som styring.
+const rtext = n => n == null || typeof n === 'boolean' ? '' : typeof n !== 'object' ? String(n) : [n.props.children].flat(Infinity).map(rtext).join(' ')
+const handling = (screen, id) => MaaltidHandling({ styring: { snapshot: screen.controller.snapshot(), controller: screen.controller }, mealId: id })
+const rnodes = n => !n || typeof n !== 'object' ? [] : [n, ...[n.props.children].flat(Infinity).flatMap(rnodes)]
 const nodes = node => !node || typeof node !== 'object' ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(nodes)]
 function mount(f, extra = {}) {
   const entry = owner(), frame = owner()
@@ -78,8 +82,7 @@ function mount(f, extra = {}) {
       if (folded !== inFold) { unmount(tracker); tracker = owner(); host = syntheticHost(); inFold = folded }
       const mounted = render(tracker, TrackerHost, tree.props.tracker.props)
       mounted.props.ref.current = host; commit(tracker)
-      const expand = node => !node || typeof node !== 'object' ? node : node.type === View ? View(node.props)
-        : node.type === TrackerHost ? mounted
+      const expand = node => !node || typeof node !== 'object' ? node : node.type === TrackerHost ? mounted
           : { ...node, props: { ...node.props, children: [node.props.children].flat(Infinity).map(expand) } }
       return expand(result)
     },
@@ -113,15 +116,18 @@ test('entry actual effects: approved plan, one tap, stable tracker host, no dupl
   const screen = mount(f); t.after(screen.unmount)
   screen.render(); await flush()
   let tree = screen.render()
-  assert.match(text(tree), /Dagens kostplan.*Tilbage i dag: 500 kcal · 50 g protein/)
-  assert.doesNotMatch(text(tree), /Plan fra din coach/)
+  assert.equal(screen.controller.snapshot().mode, 'plan')
+  assert.deepEqual([screen.controller.snapshot().remaining.kcal, screen.controller.snapshot().remaining.protein], [500, 50])
+  assert.doesNotMatch(text(tree), /Dagens kostplan|Plan fra din coach/)
   const trackerHost = screen.host
   const details = nodes(tree).find(n => n.type === 'details' && n.props.children?.[0]?.type === 'summary' && text(n.props.children[0]) === 'Kostlog og vejning')
   assert.equal(details.props.open, true)
   assert.equal(details.props.children[1].props.ref.current, trackerHost)
-  await nodes(tree).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.onClick()
+  const meal = screen.controller.snapshot().meals[0]
+  await rnodes(handling(screen, meal.id)).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.onClick()
   await flush(); tree = screen.render()
-  assert.match(text(tree), /1 af 2 måltider spist.*Tilbage i dag: 300 kcal · 30 g protein/)
+  assert.equal(screen.controller.snapshot().eatenCount, 1)
+  assert.deepEqual([screen.controller.snapshot().remaining.kcal, screen.controller.snapshot().remaining.protein], [300, 30])
   assert.equal(f.rows.length, 1); assert.equal(f.plan.writes().length, 0)
   assert.match(screen.host.textContent, /Frokost <syntetisk>/)
   assert.doesNotMatch(screen.host.textContent, /Ingen måltider registreret i dag/)
@@ -151,14 +157,15 @@ test('entry actual effects: uncertain insert refreshes the real tracker and neve
   t.after(() => { if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage); else delete globalThis.localStorage })
   const screen = mount(f); t.after(screen.unmount); screen.render(); await flush()
   let tree = screen.render()
-  const action = nodes(tree).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt')
+  const mealId = screen.controller.snapshot().meals[0].id
+  const action = rnodes(handling(screen, mealId)).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt')
   await action.props.onClick(); await flush(); tree = screen.render()
-  assert.match(text(tree), /Gemningen kunne ikke bekræftes/)
+  assert.match(rtext(handling(screen, mealId)), /Gemningen kunne ikke bekræftes/)
   assert.match(screen.host.textContent, /Frokost <syntetisk>/)
-  await nodes(tree).find(n => n.type === 'button' && text(n) === 'Hent dagen igen').props.onClick()
+  await rnodes(handling(screen, mealId)).find(n => n.type === 'button' && rtext(n) === 'Hent dagen igen').props.onClick()
   tree = screen.render()
-  assert.match(text(tree), /Registreringen er uafklaret/)
-  assert.equal(nodes(tree).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.disabled, true)
+  assert.match(rtext(handling(screen, mealId)), /Registreringen er uafklaret/)
+  assert.equal(rnodes(handling(screen, mealId)).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.disabled, true)
   await action.props.onClick(); assert.equal(f.rows.length, 1)
 })
 
@@ -185,7 +192,7 @@ test('entry fallback: offline first entry recovers after reopening with the same
   offline = false
   const second = mount(f); t.after(second.unmount)
   second.render(); await flush()
-  assert.match(text(second.render()), /Dagens kostplan/)
+  second.render(); assert.equal(second.controller.snapshot().mode, 'plan')
   await flush()
   assert.ok(find(second.host, 'h2', 'Log hurtigt'))
   assert.equal(f.rows.length, 0); assert.equal(f.plan.writes().length, 0); assert.deepEqual(f.writes, [])
@@ -204,7 +211,7 @@ test('entry fallback: known-plan failure stays retryable; removing the plan pres
   assert.equal(nodes(tree).filter(n => n.props.role === 'alert').length, 1)
   delete options.error
   await nodes(tree).find(n => n.type === 'button' && text(n) === 'Hent kostplan igen').props.onClick()
-  assert.match(text(screen.render()), /Dagens kostplan/)
+  screen.render(); assert.equal(screen.controller.snapshot().mode, 'plan')
   f.plan.data.kostplan_v1_plans.length = 0
   await controller.load(); tree = screen.render(); await flush()
   assert.equal(screen.controller, controller)

@@ -4,6 +4,7 @@ import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
+import { blokeredeIds } from './MaaltidHandling.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState } = React
@@ -32,7 +33,8 @@ const rulFrem = () => rulTilUgen()
 
 // 4205: dage (kun atletens Kost) viser ugen som 7 dagknapper og måltidskort; tabellen pr. måltidstype foldes væk.
 // Uden dage (coachens portal) er visningen uændret.
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null }) {
+// 4238: styring ({ snapshot, controller } fra dagsmodellen) giver dagens måltider Spist, Ret gram og kontrol i Ugens måltid.
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null, styring = null }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const [dagValg, setDagValg] = useState(null)
@@ -82,12 +84,14 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const dagNu = raekker.find(r => r.date === dagValg?.date && dagValg.today === today) ?? raekker.find(iDag) ?? raekker[0]
   const iDagSpist = dagNu.date === today && (spist instanceof Set || spist instanceof Map) ? spist : null
   const maaltid = aaben && aaben.date === dagNu.date ? dagensMaaltider(dagNu).find(meal => meal.id === aaben.id) : null
-  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, onTilbage: () => setAaben(null) }))
+  const iDagStyring = dagNu.date === today ? styring : null
+  const blokeret = blokeredeIds(iDagStyring)
+  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
   return ramme(
     h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
-    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
+    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),
     // 4217 (Marc 15. dec.: ja til at fjerne den tomme boks): "Ugen pr. måltid" er væk fra atletens Ugen; dagknapperne viser det samme.
@@ -100,17 +104,24 @@ function ugensMikro(raekker, koen) {
   return dage.length ? plannedMicronutrientsView(h, dage.flat(), { dage: dage.length, koen, titel: 'Ugens vitaminer og mineraler', uge: true }) : null
 }
 
-export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null }) {
+// 4238: læsenøglen for Ugen: ny plan eller planversion giver ny nøgle; uden plan (mellem to hentninger) beholdes den forrige.
+export const ugeVersion = (forrige, s) => s?.planId && s?.planRevision ? `${s.planId}|${s.planRevision}` : forrige
+
+export default function UgeOverblik({ athleteId, date, client, koen, dage = false, spist = null, styring = null }) {
   const [res, setRes] = useState(null)
   const bred = useBred()
+  // 4238: Ugen læser igen, når dagsmodellen får en ny plan eller planversion (godkendt eller gensendt, mens Kost er åben).
+  // Mellem to hentninger (plan tom) beholdes den sidste version, så et spist måltid ikke læser ugen igen.
+  const version = useRef(null)
+  const laes = version.current = ugeVersion(version.current, styring?.snapshot)
   useEffect(() => {
     let live = true
     readUge({ client, athleteId, today: date, isCurrent: () => live }).then(raekker => {
       if (live) setRes({ athleteId, date, client, raekker })
     }, () => { if (live) setRes(null) })
     return () => { live = false }
-  }, [athleteId, date, client])
+  }, [athleteId, date, client, laes])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring })
 }

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
 import ActivePlan from './ActivePlan.mjs'
 import KostDayFrame from './KostDayFrame.mjs'
-import { KostplanAtletView } from './KostplanAtlet.mjs'
+import MaaltidHandling from './MaaltidHandling.mjs'
 import { createKostDaySession } from './daySession.mjs'
 import { fixture, athleteId, date, flush } from './daySession.fixture.mjs'
 
@@ -52,14 +52,16 @@ test('real React: a failed first read exposes retry and never claims an empty pl
 test('real React: active day uses actual adapter/contracts and one-tap handler, escaped food and an open tracker', async t => {
   const f = fixture(); f.approve(); const s = open(f); t.after(s.dispose); await s.controller.load()
   let html = render(s.controller)
-  assert.equal((html.match(/Dagens kostplan<\/h1>/g) || []).length, 1)
-  assert.match(html, /Frokost &lt;syntetisk&gt;/)
-  assert.match(html, /Tilbage i dag: 500 kcal · 50 g protein/)
+  // 4238: den gamle dagsliste er væk; rammen viser planens status, og Spist bor i Ugens måltid (MaaltidHandling).
+  assert.doesNotMatch(html, /Dagens kostplan/)
+  assert.match(html, /Din godkendte kostplan vises nedenfor/)
   assert.match(html, /<details open=""><summary[^>]*>Kostlog og vejning/)
   assert.doesNotMatch(html, /Plan fra din coach/)
-  const tree = KostplanAtletView({ enabled: true, snapshot: s.controller.snapshot(), onEaten: s.controller.markEaten })
-  await nodes(tree).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.onClick()
+  const handling = () => MaaltidHandling({ styring: { snapshot: s.controller.snapshot(), controller: s.controller }, mealId: s.controller.snapshot().meals[0].id })
+  assert.match(renderToStaticMarkup(handling()), /Frokost &lt;syntetisk&gt;/)
+  await nodes(handling()).find(n => n.type === 'button' && n.props['aria-label'] === 'Frokost <syntetisk>: Spist som planlagt').props.onClick()
   await flush(); html = render(s.controller)
-  assert.match(html, /1 af 2 måltider spist/); assert.match(html, /Tilbage i dag: 300 kcal · 30 g protein/)
+  assert.match(renderToStaticMarkup(handling()), /role="status">Spist</)
+  assert.equal(s.controller.snapshot().meals.filter(m => m.eaten).length, 1)
   assert.equal(f.rows.length, 1); assert.equal(f.plan.writes().length, 0)
 })

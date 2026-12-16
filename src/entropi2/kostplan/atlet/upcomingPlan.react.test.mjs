@@ -43,13 +43,19 @@ const input=(host,key,value)=>{const n=byKey(host,key);assert.ok(n,key);n.value=
 const click=async(host,label)=>{const n=button(host,label);assert.ok(n,label);await act(async()=>{n.click();await tick()})}
 const preview=host=>all(host,'section').find(n=>n.getAttribute('aria-label')==='Kommende kostplan')
 
-test('actual StrictMode Kost route: all three future dates, literal advice, readonly actions and today draft/receipt identities survive',async t=>{
+test('actual StrictMode Kost route: all three future dates, literal advice, readonly actions and today draft/receipt identities survive (Ugens måltid)',async t=>{
  const r=await route(t)
  assert.ok(r.select());assert.equal(all(r.select(),'option').length,4)
  const todayAdvice=all(r.host,'section').find(n=>n.getAttribute('aria-label')==='Planens råd');assert.match(todayAdvice.textContent,/Dagens råd/)
+ // 4238: Spist og Ret gram bor i Ugens måltid; kortene hentes først, når Ugen er læst.
+ const cards=()=>all(r.host,'button').filter(n=>n.getAttribute('data-maaltid-kort')!==null)
+ const openCard=async i=>{for(let k=0;k<200&&!cards().length;k++) await act(async()=>{await new Promise(resolve=>setTimeout(resolve,5))});await act(async()=>{await propsOf(cards()[i]).onClick();await tick()})}
+ const back=async()=>act(async()=>{await propsOf(all(r.host,'button').find(n=>n.getAttribute('data-tilbage')!==null)).onClick();await tick()})
+ await openCard(0)
  const eaten=all(r.host,'button').find(n=>n.getAttribute('aria-label')==='Frokost <syntetisk>: Spist som planlagt')
  assert.ok(eaten);await act(async()=>{await propsOf(eaten).onClick();await tick()})
  assert.equal(r.f.rows.length,2)
+ await back()
  await click(r.host,'Gem som skabelon: Syntetisk log')
  await click(r.host,'Tilføj ingrediens')
  input(r.host,'template-ingredients-0-0-name','Ugemt ingrediens')
@@ -57,8 +63,10 @@ test('actual StrictMode Kost route: all three future dates, literal advice, read
  input(r.host,'field-Måltid','Manuel kladde');input(r.host,'field-Protein (g)','12,5')
  input(r.host,'food-search','Søgning bevaret')
  input(r.host,'field-Vægt (kg)','81,2')
+ await openCard(1)
  const gram=all(r.host,'input').find(n=>n.getAttribute('aria-label')==='Aftensmad: Syntetisk mad 2 (g)')
  await act(async()=>{propsOf(gram).onChange({currentTarget:{value:'245,5'}});await tick()})
+ await back()
  const tracker=all(r.host,'[data-entropi2-kost]')[0], manual=byKey(r.host,'field-Måltid'), ingredient=byKey(r.host,'template-ingredients-0-0-name')
  const bytes=[...r.f.values],writes=r.f.writes.length,logCalls=r.f.calls.length,weightCalls=[...r.weightCalls]
  for(const day of ['2026-11-06','2026-11-07','2026-11-08',date,'2026-11-07',date]){
@@ -74,11 +82,13 @@ test('actual StrictMode Kost route: all three future dates, literal advice, read
   assert.strictEqual(byKey(r.host,'field-Måltid'),manual);assert.equal(manual.value,'Manuel kladde')
   assert.strictEqual(byKey(r.host,'template-ingredients-0-0-name'),ingredient);assert.equal(ingredient.value,'Ugemt ingrediens')
   assert.equal(byKey(r.host,'food-search').value,'Søgning bevaret');assert.equal(byKey(r.host,'field-Vægt (kg)').value,'81,2')
-  assert.equal(propsOf(all(r.host,'input').find(n=>n.getAttribute('aria-label')==='Aftensmad: Syntetisk mad 2 (g)')).value,'245,5')
   assert.deepEqual([...r.f.values],bytes);assert.equal(r.f.writes.length,writes);assert.equal(r.f.calls.length,logCalls)
   assert.deepEqual(r.weightCalls,weightCalls);assert.equal(r.f.rows.length,2);assert.equal(r.f.plan.writes().length,0)
  }
- assert.match(r.host.textContent,/1 af 2 måltider spist/)
+ await openCard(1)
+ assert.equal(propsOf(all(r.host,'input').find(n=>n.getAttribute('aria-label')==='Aftensmad: Syntetisk mad 2 (g)')).value,'245,5')
+ await back()
+ assert.equal(all(r.host,'[data-spist]').length,1,'Frokost er spist i Ugen, aftensmad ikke')
  assert.deepEqual(r.warnings,[])
 })
 

@@ -1,10 +1,10 @@
 // Real ReactDOM/StrictMode and copied product controllers. Synthetic data only.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { act, createElement as h, StrictMode } from 'react'
+import { act, createElement as h, StrictMode, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
-import KostplanAtlet from './KostplanAtlet.mjs'
+import MealDayOverview from './MealDayOverview.mjs'
 import UpcomingPlan from './UpcomingPlan.mjs'
 import { createAthleteDay } from './dayModel.mjs'
 import { source, consumed, setup, deferred, athleteId as directAthlete, date as directDate } from './day.fixture.mjs'
@@ -13,6 +13,14 @@ import { mounted, seeded } from './plannedMicronutrients.fixture.mjs'
 import { tableNames } from '../coach/activation.fixture.mjs'
 import { all, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 
+// 4238: den gamle dagsliste (som monterede MealDayOverview for i dag) er væk. Overblikket for i dag prøves direkte på
+// komponenten med den rigtige dagsmodel, samme nøgle og samme krav til planen som listen havde; Fremtid (UpcomingPlan) er uændret.
+function TodayOverview({ enabled, controller }) {
+  if (enabled !== true || !controller) return null
+  const s = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot)
+  if (['idle', 'loading', 'load-error'].includes(s.phase) || s.mode !== 'plan' || !s.planId || !s.planRevision || !s.meals.length) return null
+  return h(MealDayOverview, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision]), meals: s.meals, uncertain: s.phase === 'uncertain' })
+}
 const title = 'Dagens måltider i overblik'
 const names = ['Kl. 07.15 · Morgenmad', 'Før træning <img src=x>', 'Efter træning & restitution',
   'Frokost uden klokkeslæt', 'Kl. 18:30 · Aftensmad', 'Aftenmåltid med et meget langt dansk måltidsnavn '.repeat(3).trimEnd()]
@@ -39,7 +47,7 @@ async function direct(t, controller) {
   const dom = hostFixture(), root = createRoot(dom.host)
   let props = { enabled: true, controller }, alive = true
   const render = async patch => act(async () => {
-    props = { ...props, ...patch }; root.render(h(StrictMode, null, h(KostplanAtlet, props))); await tick()
+    props = { ...props, ...patch }; root.render(h(StrictMode, null, h(TodayOverview, props))); await tick()
   })
   const unmount = async () => { if (alive) { alive = false; await act(async () => { root.unmount(); await tick() }) } }
   t.after(async () => { try { await unmount() } finally { dom.restore() } })
@@ -47,35 +55,31 @@ async function direct(t, controller) {
   return { ...dom, render, unmount }
 }
 
-test('normal six-card Today/Future: native closed ordered list above cards, exact coach names, read-only future and no side effects', async t => {
+test('normal six-card Future: native closed ordered list above cards, exact coach names, read-only and no side effects', async t => {
   const f = sixMeals(), ui = await mounted(t, f), stored = JSON.stringify(f.plan.data)
-  for (const day of [date, '2026-11-06']) {
-    if (day !== date) await ui.choose(day)
-    const scope = day === date ? ui.today() : ui.future(), fold = overview(scope)
-    assert.ok(fold); assert.equal(fold.getAttribute('open'), null)
-    const summary = all(fold, 'summary')[0]
-    assert.equal(fold.firstChild, summary); assert.equal(summary.textContent, title)
-    assert.ok(propsOf(summary).style.minHeight >= 44)
-    assert.equal(propsOf(fold).style.minWidth, 0)
-    assert.equal(propsOf(fold).style.overflowWrap, 'anywhere')
-    for (const key of ['role', 'tabIndex', 'onClick', 'onKeyDown', 'aria-expanded']) assert.equal(propsOf(summary)[key], undefined)
-    for (const key of ['open', 'onToggle']) assert.equal(propsOf(fold)[key], undefined)
-    assert.equal(all(fold, 'ol').length, 1); assert.equal(all(fold, 'li').length, 6)
-    assert.deepEqual(rows(scope), names.map(name => [name, day === date ? 'Ikke registreret' : 'Planlagt · kun læsning']))
-    const mealSections = all(scope, 'section').filter(n => names.includes(n.getAttribute('aria-label')))
-    assert.deepEqual(mealSections.map(n => all(n, 'h2')[0].textContent), names)
-    const ordered = all(scope, 'details,section')
-    assert.ok(ordered.indexOf(fold) < ordered.indexOf(mealSections[0]))
-    assert.equal(all(fold, 'button,input,form,a,time,dl,table,img,script').length, 0)
-    const unchanged = effects(f), reads = f.plan.calls.length + f.calls.length
-    summary.focus(); await toggle(fold, true); await toggle(fold, false)
-    assert.equal(ui.doc.activeElement, summary); assert.equal(effects(f), unchanged)
-    assert.equal(f.plan.calls.length + f.calls.length, reads)
-    if (day !== date) {
-      assert.deepEqual(all(scope, 'button').map(n => n.textContent), ['Hent planen igen'])
-      assert.equal(all(scope, 'input').length, 0)
-    }
-  }
+  await ui.choose('2026-11-06')
+  const scope = ui.future(), fold = overview(scope)
+  assert.ok(fold); assert.equal(fold.getAttribute('open'), null)
+  const summary = all(fold, 'summary')[0]
+  assert.equal(fold.firstChild, summary); assert.equal(summary.textContent, title)
+  assert.ok(propsOf(summary).style.minHeight >= 44)
+  assert.equal(propsOf(fold).style.minWidth, 0)
+  assert.equal(propsOf(fold).style.overflowWrap, 'anywhere')
+  for (const key of ['role', 'tabIndex', 'onClick', 'onKeyDown', 'aria-expanded']) assert.equal(propsOf(summary)[key], undefined)
+  for (const key of ['open', 'onToggle']) assert.equal(propsOf(fold)[key], undefined)
+  assert.equal(all(fold, 'ol').length, 1); assert.equal(all(fold, 'li').length, 6)
+  assert.deepEqual(rows(scope), names.map(name => [name, 'Planlagt · kun læsning']))
+  const mealSections = all(scope, 'section').filter(n => names.includes(n.getAttribute('aria-label')))
+  assert.deepEqual(mealSections.map(n => all(n, 'h2')[0].textContent), names)
+  const ordered = all(scope, 'details,section')
+  assert.ok(ordered.indexOf(fold) < ordered.indexOf(mealSections[0]))
+  assert.equal(all(fold, 'button,input,form,a,time,dl,table,img,script').length, 0)
+  const unchanged = effects(f), reads = f.plan.calls.length + f.calls.length
+  summary.focus(); await toggle(fold, true); await toggle(fold, false)
+  assert.equal(ui.doc.activeElement, summary); assert.equal(effects(f), unchanged)
+  assert.equal(f.plan.calls.length + f.calls.length, reads)
+  assert.deepEqual(all(scope, 'button').map(n => n.textContent), ['Hent planen igen'])
+  assert.equal(all(scope, 'input').length, 0)
   assert.equal(JSON.stringify(f.plan.data), stored)
   assert.equal(f.rows.length + f.writes.length + f.plan.writes().length, 0)
 })
@@ -90,7 +94,7 @@ test('real controller distinguishes confirmed, blocked and unregistered; dirty g
   assert.deepEqual(rows(ui.host), [['Frokost <test>', 'Registrering uafklaret'], ['Mellemmåltid', 'Spist'], [extra.name, 'Ikke registreret']])
   await act(async () => { f.model.setGrams(extra.id, 'rice', '125,5'); await tick() })
   assert.equal(rows(ui.host)[2][1], 'Ikke registreret')
-  assert.match(ui.host.textContent, /1 af 3 måltider spist/)
+  assert.match(ui.host.textContent, /1 af 3 spist · 1 skal tjekkes/)
   const before = f.model.snapshot().totals
   await act(async () => { await f.model.markEaten(extra.id); await tick() })
   assert.equal(f.model.snapshot().phase, 'uncertain')
@@ -99,36 +103,22 @@ test('real controller distinguishes confirmed, blocked and unregistered; dirty g
   assert.equal(f.model.snapshot().eatenCount, 1)
 })
 
-test('normal route: overview toggles preserve focused dirty grams, food/source folds, macros and Today/Future/Today identities', async t => {
-  const f = seeded(), ui = await mounted(t, f)
-  const today = ui.today(), fold = overview(today)
-  const food = all(today, 'details').find(n => all(n, 'summary')[0]?.textContent === 'Fødevaredata for dette måltid')
-  const sourceFold = all(food, 'details')[0]
-  assert.ok(sourceFold)
-  await toggle(food, true); await toggle(sourceFold, true)
-  const grams = all(today, 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
-  await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '123,5' } }); await tick() })
-  const ret = all(today, 'details').find(n => all(n, 'summary')[0]?.textContent.startsWith('Ret gram:'))
-  await toggle(ret, true)
-  const unchanged = effects(f), reads = f.plan.calls.length + f.calls.length
-  const status = all(today, 'section').find(n => n.getAttribute('aria-label') === 'Dagens status').textContent
-  grams.focus()
-  await toggle(fold, true); await toggle(fold, false); await ui.render()
-  assert.equal(ui.doc.activeElement, grams); assert.equal(propsOf(grams).value, '123,5')
-  assert.equal(overview(ui.today()), fold); assert.ok(all(ui.today(), 'details').includes(food))
-  assert.equal(food.open, true); assert.equal(sourceFold.open, true); assert.equal(ret.open, true)
-  assert.equal(all(ui.today(), 'section').find(n => n.getAttribute('aria-label') === 'Dagens status').textContent, status)
-  assert.equal(effects(f), unchanged); assert.equal(f.plan.calls.length + f.calls.length, reads)
-  await ui.choose('2026-11-06'); assert.ok(overview(ui.future())); await ui.choose(date)
-  assert.equal(overview(ui.today()), fold); assert.equal(propsOf(grams).value, '123,5')
-  assert.equal(food.open, true); assert.equal(sourceFold.open, true); assert.equal(ret.open, true)
-  assert.equal(effects(f), unchanged)
-  await click(ui.today(), 'Spist med rettede gram')
-  assert.equal(rows(ui.today())[0][1], 'Spist'); assert.equal(rows(ui.today())[1][1], 'Ikke registreret')
-  assert.match(ui.today().textContent, /1 af 2 måltider spist/); assert.equal(f.rows.length, 1)
-  const confirmed = effects(f)
-  await toggle(overview(ui.today()), true); await toggle(overview(ui.today()), false)
-  assert.equal(effects(f), confirmed)
+test('overview toggles keep identity and open state while grams are edited; confirming a meal updates the rows and counter', async t => {
+  const g = setup(); t.after(g.model.dispose); await g.model.load()
+  const ui = await direct(t, g.model)
+  const fold = overview(ui.host)
+  assert.ok(fold)
+  await toggle(fold, true)
+  await act(async () => { g.model.setGrams('lunch', 'rice', '123,5'); await tick() })
+  assert.equal(overview(ui.host), fold); assert.equal(fold.open, true)
+  assert.equal(rows(ui.host)[0][1], 'Ikke registreret')
+  await toggle(fold, false); await ui.render()
+  assert.equal(overview(ui.host), fold); assert.equal(fold.open, false)
+  assert.equal(g.calls.length, 0)
+  await act(async () => { await g.model.markEaten('lunch'); await tick() })
+  assert.equal(rows(ui.host)[0][1], 'Spist')
+  assert.match(ui.host.textContent, /1 af 2 spist/); assert.equal(g.calls.length, 1)
+  assert.equal(overview(ui.host), fold)
 })
 
 for (const changed of ['athlete', 'date', 'revision', 'controller']) test('current overview retires scope and late prior response on ' + changed, async t => {
@@ -169,10 +159,8 @@ test('no fabricated list during loading, failed reads, empty plan, tracker or OF
   const full = setup({ value }); t.after(full.model.dispose); assert.equal(await full.model.load(), true)
   await ui.render({ controller: full.model }); assert.equal(rows(ui.host).length, 30)
   assert.deepEqual(rows(ui.host).map(r => r[0]), value.plan.meals.map(m => m.name))
-  const html = renderToStaticMarkup(h(KostplanAtlet, { enabled: true, controller: full.model }))
+  const html = renderToStaticMarkup(h(TodayOverview, { enabled: true, controller: full.model }))
   assert.match(html, /&lt;test&gt;/); assert.doesNotMatch(html, /<test>|<img|<script/)
-  const poison = new Proxy({}, { get() { throw Error('OFF dependency accessed') } })
-  assert.equal(renderToStaticMarkup(h(KostplanAtlet, { enabled: false, controller: poison })), '')
   await ui.render({ enabled: false }); assert.equal(ui.host.textContent, '')
 })
 

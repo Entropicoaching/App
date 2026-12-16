@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seeded, mounted, nutrientFold, nutrientRows, freeze, micros, athleteId, date, all, propsOf } from './plannedMicronutrients.fixture.mjs'
+import { seeded, mounted, nutrientFold, nutrientRows, freeze, micros, athleteId, date, all, propsOf, act, tick } from './plannedMicronutrients.fixture.mjs'
 import { tableNames } from '../coach/activation.fixture.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { readAthletePlan } from './dayModel.mjs'
@@ -8,8 +8,16 @@ import { readAthletePlan } from './dayModel.mjs'
 // 4163 (Marc 13. dec.): tolv stoffer; ukendt kun når ingen fødevare har tallet, og fødevaren nævnes.
 const labels = ['D-vitamin', 'B12-vitamin', 'Folat', 'C-vitamin', 'A-vitamin', 'Jern', 'Calcium', 'Magnesium', 'Zink', 'Kalium', 'Jod', 'Selen']
 const unknown = 'ukendt'
+// 4238: for i dag findes planens vitaminer kun som Ugens vitaminer og mineraler (snit pr. plandag, her lig dagens tal);
+// "Vitaminer og mineraler i dag" står stadig i Fremtid (UpcomingPlan).
+const ugenFold = host => all(host, 'details').find(n => all(n, 'summary')[0]?.textContent.startsWith('Ugens vitaminer og mineraler'))
+const foldRows = fold => Object.fromEntries(all(fold, 'tbody tr').map(tr => [all(tr, 'th')[0].textContent.replace(' ▼ lavt', ''), all(tr, 'td')[0].textContent]))
+async function ugenMikro(ui) {
+  for (let i = 0; i < 600 && !ugenFold(ui.host); i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); await tick() })
+  const fold = ugenFold(ui.host); assert.ok(fold, 'Ugens vitaminer og mineraler'); return fold
+}
 
-for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead: actual StrictMode Today/Future names every supported nutrient for ' + kind, async t => {
+for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead: actual StrictMode Ugen (today) and Future names every supported nutrient for ' + kind, async t => {
   const f = seeded(kind === 'partial' ? 'partial' : 'complete')
   if (kind !== 'partial') for (const index of [0, 1]) {
     const version = structuredClone(f.plan.data[tableNames[1]][index])
@@ -21,14 +29,14 @@ for (const kind of ['partial', 'legacy', 'unsupported']) test('missing-data lead
   }
   const original = JSON.stringify(f.plan.data), ui = await mounted(t, f)
   for (const selected of [date, '2026-11-06']) {
-    if (selected !== date) await ui.choose(selected)
-    const scope = selected === date ? ui.today() : ui.future(), fold = nutrientFold(scope)
-    const rows = nutrientRows(scope)
+    let fold
+    if (selected === date) fold = await ugenMikro(ui); else { await ui.choose(selected); fold = nutrientFold(ui.future()) }
+    const rows = foldRows(fold)
     assert.deepEqual(Object.keys(rows), labels)
     assert.equal(all(fold, 'tbody tr').length, labels.length)
     assert.equal(fold.getAttribute('open'), null)
     assert.ok(propsOf(all(fold, 'summary')[0]).style.minHeight >= 44)
-    assert.match(fold.textContent, /Planlagte mængder for dagen/)
+    assert.match(fold.textContent, selected === date ? /Snit pr. dag af planens [0-9] dage i ugen/ : /Planlagte mængder for dagen/)
     assert.doesNotMatch(fold.textContent, /RDA|tilskud|dosis/)
     const plan = await createPlanAdapter({ enabled: true, athleteId, date: selected, client: f.client }).loadActive()
     const known = readAthletePlan(plan, athleteId, selected).plannedMicronutrients ?? []

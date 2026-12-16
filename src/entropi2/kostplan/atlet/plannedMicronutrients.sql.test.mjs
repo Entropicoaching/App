@@ -13,7 +13,7 @@ import { all, propsOf, hostFixture, tick, button } from '../../nutrition/diaryTe
 const today = '2026-11-07', future = '2026-11-08'
 const basis = Object.fromEntries(['weight_trend', 'training_volume', 'training_intensity', 'food_log', 'readiness', 'competition_date'].map(k => [k, null]))
 
-test('original SQL-approved immutable nutrient snapshots through athlete RLS and actual mounted Today/Future, including correction/zero/unknown and readonly display', { timeout: 60000 }, async t => withDatabase(async f => {
+test('original SQL-approved immutable nutrient snapshots through athlete RLS and actual mounted Ugen (today) and Future, including correction/zero/unknown and readonly display', { timeout: 60000 }, async t => withDatabase(async f => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(today + 'T12:00:00+01:00') })
   await f.db.exec('reset role')
   await f.db.query('insert into public.kostplan_v1_plans(id,athlete_id,valid_from) values($1,$2,$3)', [uuid(950), athleteId, today])
@@ -47,15 +47,26 @@ test('original SQL-approved immutable nutrient snapshots through athlete RLS and
     assert.ok(predicate(), dom.host.textContent.slice(0, 600))
   }
   const scope = label => all(dom.host, 'section').find(n => n.getAttribute('aria-label') === label)
+  // 4238: dagens måltider vises i Ugens måltid; vitaminerne pr. måltid står i Fødevaredata for dette måltid.
+  const ugen = () => all(dom.host, 'section').find(n => n.getAttribute('aria-label') === 'Ugen')
+  const cards = () => all(dom.host, 'button').filter(n => n.getAttribute('data-maaltid-kort') !== null)
+  const mealMicro = async index => {
+    await wait(() => cards().length)
+    await act(async () => { await propsOf(cards()[index]).onClick(); await tick() })
+    const fold = all(ugen(), 'details').find(n => all(n, 'summary')[0]?.textContent === 'Fødevaredata for dette måltid'); assert.ok(fold)
+    const rows = Object.fromEntries(all(fold, 'dt').map((n, i) => [n.textContent, all(fold, 'dd')[i].textContent.split(' · ')[0]]))
+    await act(async () => { await propsOf(all(dom.host, 'button').find(n => n.getAttribute('data-tilbage') !== null)).onClick(); await tick() })
+    return rows
+  }
   const retry = async () => {
     await act(async () => { void propsOf(button(scope('Kommende kostplan'), 'Hent planen igen')).onClick(); await tick() })
     await wait(() => nutrientFold(scope('Kommende kostplan')))
   }
   try {
     await act(async () => { root.render(h(StrictMode, null, h(Entropi2Kost, props))); await tick() })
-    await wait(() => nutrientFold(scope('Dagens kostplan') ?? dom.host))
-    assert.equal(nutrientRows(scope('Dagens kostplan')).Jern, '3,5 mg')
-    assert.equal(nutrientRows(scope('Dagens kostplan'))['D-vitamin'], '0 µg')
+    const first = await mealMicro(0), second = await mealMicro(1)
+    assert.equal(first.Jern, '3 mg'); assert.equal(second.Jern, '0,5 mg', 'Dagens to måltider giver tilsammen 3,5 mg jern')
+    assert.equal(first['D-vitamin'], '0 µg'); assert.equal(second['D-vitamin'], '0 µg')
     const choose = all(dom.host, 'select').find(n => n.getAttribute('aria-label') === 'Vælg plandato')
     await act(async () => { propsOf(choose).onChange({ currentTarget: { value: future } }); await tick() })
     await wait(() => nutrientFold(scope('Kommende kostplan') ?? dom.host))

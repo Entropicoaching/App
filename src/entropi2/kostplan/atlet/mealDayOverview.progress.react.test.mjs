@@ -1,15 +1,22 @@
 // Actual product imports and real ReactDOM/StrictMode on the existing synthetic host.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { act, createElement as h, StrictMode } from 'react'
+import { act, createElement as h, StrictMode, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import MealDayOverview from './MealDayOverview.mjs'
-import KostplanAtlet from './KostplanAtlet.mjs'
 import { consumed, source, setup } from './day.fixture.mjs'
-import { seeded, mounted, date } from './plannedMicronutrients.fixture.mjs'
+import { seeded, mounted } from './plannedMicronutrients.fixture.mjs'
 import { all, propsOf, hostFixture, tick } from '../../nutrition/diaryTemplate.fixture.mjs'
 
+// 4238: den gamle dagsliste er væk; overblikket for i dag prøves direkte på MealDayOverview med den rigtige dagsmodel
+// (samme nøgle og krav til planen som listen havde). Fremtid (UpcomingPlan) er uændret.
+function TodayOverview({ enabled, controller }) {
+  if (enabled !== true || !controller) return null
+  const s = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot)
+  if (['idle', 'loading', 'load-error'].includes(s.phase) || s.mode !== 'plan' || !s.planId || !s.planRevision || !s.meals.length) return null
+  return h(MealDayOverview, { key: JSON.stringify([s.athleteId, s.date, s.planId, s.planRevision]), meals: s.meals, uncertain: s.phase === 'uncertain' })
+}
 const title = 'Dagens måltider i overblik'
 const overview = scope => all(scope, 'details').find(n => all(n, 'summary')[0]?.textContent === title)
 const progress = scope => all(overview(scope).parentNode, 'p').find(n => n.getAttribute('role') === 'status')
@@ -141,65 +148,51 @@ test('standalone progress rendering and disclosure updates never access callback
   assert.equal(all(ui.host, 'button,input,form').length, 0)
 })
 
-test('actual current controller: six mixed meals, uncertain save, native fold and focused gram draft survive', async t => {
+test('actual current controller: six mixed meals, uncertain save, native fold and gram draft in the model survive', async t => {
   const value = consumed(), template = value.plan.meals[0]
   for (let i = 0; i < 4; i++) value.plan.meals.push({ ...structuredClone(template), id: 'extra-' + i, name: 'Ekstra ' + i })
   value.blockedMeals = ['lunch', 'extra-0']
   let writes = 0
   const f = setup({ value, saveMeal: async () => { writes++; throw Error('Synthetic missing acknowledgement') } })
   t.after(f.model.dispose); assert.equal(await f.model.load(), true)
-  const ui = await renderComponent(t, KostplanAtlet, { enabled: true, controller: f.model })
-  const fold = overview(ui.host), status = progress(ui.host)
+  const ui = await renderComponent(t, TodayOverview, { enabled: true, controller: f.model })
+  const fold = overview(ui.host), status = progress(ui.host), summary = all(fold, 'summary')[0]
   assert.equal(status.textContent, text(1, 3, 2))
   assert.equal(fold.getAttribute('open'), null)
-  const grams = all(ui.host, 'input').find(n => n.getAttribute('aria-label')?.startsWith('Ekstra 3:'))
-  assert.ok(grams)
-  await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '123,5' } }); await tick() })
-  grams.focus()
+  const draft = () => f.model.snapshot().meals.find(meal => meal.id === 'extra-3').foods[0].grams
+  await act(async () => { f.model.setGrams('extra-3', f.model.snapshot().meals[0].foods[0].id, '123,5'); await tick() })
+  summary.focus()
   await toggle(fold, true)
   await ui.render({})
   assert.equal(status.textContent, text(1, 3, 2)); assert.equal(writes, 0)
-  assert.equal(ui.doc.activeElement, grams); assert.equal(propsOf(grams).value, '123,5')
+  assert.equal(ui.doc.activeElement, summary); assert.equal(draft(), '123,5')
   await act(async () => { await f.model.markEaten('extra-3'); await tick() })
   assert.equal(f.model.snapshot().phase, 'uncertain')
   assert.equal(progress(ui.host), status); assert.equal(status.textContent, text(1, 0, 5))
   assert.equal(overview(ui.host), fold); assert.equal(fold.open, true)
-  assert.equal(ui.doc.activeElement, grams); assert.equal(propsOf(grams).value, '123,5')
+  assert.equal(ui.doc.activeElement, summary)
   await toggle(fold, false)
   assert.equal(status.textContent, text(1, 0, 5)); assert.equal(writes, 1)
 })
 
-test('actual Today/Future/Today route: visible status and user drafts retain caller identities without passive writes', async t => {
+test('actual Future route: read-only status keeps caller identities through toggles and re-render without passive writes', async t => {
   const f = seeded(), ui = await mounted(t, f)
-  const fold = overview(ui.today()), status = progress(ui.today())
-  assert.equal(status.textContent, text(0, 2, 0))
-  const grams = all(ui.today(), 'input').find(n => n.getAttribute('aria-label')?.endsWith('(g)'))
-  await act(async () => { propsOf(grams).onChange({ currentTarget: { value: '123,5' } }); await tick() })
-  await toggle(fold, true)
-  grams.focus()
-  const unchanged = effects(f)
-  await ui.render()
-  assert.equal(ui.doc.activeElement, grams); assert.equal(propsOf(grams).value, '123,5')
-  assert.equal(overview(ui.today()), fold); assert.equal(progress(ui.today()), status)
-  assert.equal(fold.open, true); assert.equal(effects(f), unchanged)
-  await toggle(fold, false)
-  assert.equal(status.textContent, text(0, 2, 0))
+  const unchangedStart = effects(f)
   await ui.choose('2026-11-06')
   const future = overview(ui.future()), futureStatus = progress(ui.future())
   assert.equal(future.getAttribute('open'), null)
   assert.equal(futureStatus.textContent, '2 planlagte måltider · kun læsning')
   const futureUnchanged = effects(f)
   await toggle(future, true); await toggle(future, false); await ui.render()
-  assert.equal(progress(ui.future()), futureStatus); assert.equal(effects(f), futureUnchanged)
-  await ui.choose(date)
-  assert.equal(overview(ui.today()), fold); assert.equal(progress(ui.today()), status)
-  assert.equal(fold.open, false); assert.equal(propsOf(grams).value, '123,5')
+  assert.equal(overview(ui.future()), future); assert.equal(progress(ui.future()), futureStatus)
+  assert.equal(effects(f), futureUnchanged)
   assert.equal(f.rows.length + f.writes.length + f.plan.writes().length, 0)
+  assert.ok(unchangedStart)
 })
 
 test('actual caller key: new plan revision retires progress and native state, old controller cannot relabel it', async t => {
   const first = setup(); t.after(first.model.dispose); await first.model.load()
-  const ui = await renderComponent(t, KostplanAtlet, { enabled: true, controller: first.model })
+  const ui = await renderComponent(t, TodayOverview, { enabled: true, controller: first.model })
   const oldFold = overview(ui.host), oldStatus = progress(ui.host)
   await toggle(oldFold, true)
   const value = source(); value.plan.revision = 'r2'; value.plan.meals = value.plan.meals.slice(0, 1)
