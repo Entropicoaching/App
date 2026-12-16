@@ -210,6 +210,8 @@ const TAL = { samletGzipJs: 1114300, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4300 kontrol: afkrydsede saet taeller som loeftet i enkel visning (enkelTopFremgang); maalt samlet 1166374 (+34 over graensen 1166340); samletGzipJs 1110800 -> 1110900 (graense 1166445), dashboardGzip uaendret.
 // ORDRE 4307: 4292 og 4300 samlet; samletGzipJs hoejeste af de to plus 4292s +100 (graense efter maaling).
 // ORDRE 4308: tre blandingsregler (underligBlanding i hoejeMaal.mjs, baelgloft og valget mellem to veje i index.mjs); maalt samlet 1168148 (+443 over graensen 1167705), tallet haeves 500 byte.
+// ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
+// (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

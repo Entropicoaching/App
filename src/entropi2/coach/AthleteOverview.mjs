@@ -153,7 +153,7 @@ export function samlHusstande(rows, husstande) {
   return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
 }
 
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -182,6 +182,9 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
   }
   const list = h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...rows.map(row => {
     const more = flere(row)
+    // Ordre 4309: ubesvaret video står som et lille mærke under rækken, så coachen ikke skal åbne ⋯; uden video intet.
+    const venter = typeof video === 'function' ? video(row.athlete) : null
+    const kanVideo = typeof onOpenVideo === 'function'
     return h('li', { key: row.athlete.id, style: { position: 'relative' } }, h('button', {
       type: 'button', disabled: !canOpen, 'data-u11-atlet': row.athlete.id,
       'aria-label': `Åbn programmet for ${row.athlete.name}`,
@@ -198,7 +201,11 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     husstande?.get?.(row.athlete.id) && h('span', { 'data-u11-familie': row.athlete.id, title: husstandTekst(husstande.get(row.athlete.id)),
       style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Familie'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
-      whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
+      whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }),
+    venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, disabled: !kanVideo,
+      'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
+      style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, margin: '0 0 6px 20px', padding: '0 14px', font: 'inherit', fontSize: 14,
+        border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.kort), more)
   }))
   return h('div', null,
     h('input', { type: 'search', value: query, 'aria-label': 'Søg efter atletnavn', placeholder: 'Søg efter atletnavn',
