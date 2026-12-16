@@ -127,9 +127,9 @@ try {
         await page.locator('[data-alle-saet-klaret]').tap()
         kraev(await vent(() => logs(mock, BAENK).length === 3, 25000), 'bænkpres: 3 sæt gemt')
         const opsum = page.getByText('Opsummering af passet')
-        if (!(await opsum.isVisible().catch(() => false))) {
-          const afslut = page.getByRole('button', { name: /^Afslut pas$/ })
-          if (await afslut.isVisible().catch(() => false)) await afslut.tap()
+        // Efter sidste sæt går passet selv til opsummeringen; "Afslut pas" trykkes kun, hvis den ikke kommer.
+        if (!(await opsum.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false))) {
+          await page.getByRole('button', { name: /^Afslut pas$/ }).tap({ timeout: 5000 }).catch(() => {})
         }
         kraev(await opsum.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'passet afsluttes med opsummering')
         const rating = page.locator('section[data-session-rating] button[data-rating="4"]')
