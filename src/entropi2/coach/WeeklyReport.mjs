@@ -14,7 +14,8 @@ const kostNaevner = ({ startDay, day } = {}) => {
 const antagneTekst = t => (t.antagnePas > 0 ? ` (${t.antagnePas} markeret lavet uden log)` : '') +
   (t.ikkeLavetPas > 0 ? ` (${t.ikkeLavetPas} markeret ikke lavet)` : '')
 // Ordre 1692: atletens ugerapport uden navn, til rækken i Dine atleter.
-export function weeklyReportLines({ training: t, nutrition: n }, kostVindue) {
+// Ordre 4302: utenKostdage udelader kostdagslinjen, når atletkortet allerede viser den.
+export function weeklyReportLines({ training: t, nutrition: n }, kostVindue, { utenKostdage = false } = {}) {
   return [
     t.start && h('p', null, 'Programuge fra ', h('time', { dateTime: t.start }, displayDate(t.start))),
     t.holidayUntil && h('p', null, `På ferie til ${Number(t.holidayUntil.slice(8))}/${Number(t.holidayUntil.slice(5, 7))}, ugen tæller ikke som tabt`),
@@ -23,7 +24,7 @@ export function weeklyReportLines({ training: t, nutrition: n }, kostVindue) {
       t.planned !== null && h('p', null, `Pas planlagt: ${t.planned}`),
     t.rpe !== null && h('p', null,
       `Seneste pas · RPE-snit: ${t.rpe.toFixed(1).replace('.', ',')} (${t.rpeCount} sæt med RPE)`),
-    n && h('p', null, `Kostdage logget: ${n.logged}/${kostNaevner(kostVindue)}`),
+    n && !utenKostdage && h('p', null, `Kostdage logget: ${n.logged}/${kostNaevner(kostVindue)}`),
     n && n.plan && h('p', null,
       `Proteinmål nået mod kostplan: ${n.plan.reached} af ${n.plan.logged} ${antalOrd(n.plan.logged, 'logget dag', 'loggede dage')} (seneste 7 dage)`),
     n && n.plan && (n.plan.carb || n.plan.fat) && h('p', null,

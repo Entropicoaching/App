@@ -2,6 +2,7 @@ import { createElement as h, Fragment, useEffect, useRef, useState } from 'react
 import { s, initials } from '../../dashboardShared.js'
 import WeeklyReport, { weeklyReportLines } from './WeeklyReport.mjs'
 import { weeklyReportModel, hasWeeklyReportData } from './weeklyReportModel.mjs'
+import { kostUgeTekst } from './kostUge4297.mjs'
 import CoachAthleteWorkspace from './CoachAthleteWorkspace.mjs'
 import { coachAthleteWorkspace } from './coachWorkspaceModel.mjs'
 import CoachSessionNotes from './SessionNotesView.mjs'
@@ -480,11 +481,14 @@ export function CoachView(input = {}) {
   const detailsFor = athlete => {
     const reportRow = report?.ready ? report.rows.find(r => r.athlete.id === athlete.id) : null
     const startDay = typeof athlete.created_at === 'string' ? activityDay(athlete.created_at) : undefined
-    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow, { startDay, day: report.day }) : []
     const kost = model.nutritionState === 'ready' && model.nutrition.get(athlete.id)?.text
     const summary = model.summaries.find(row => row.athlete.id === athlete.id)
+    // Ordre 4302 (Marc 15. dec.: "især når den samme ting opstår 2 gange"): står atletkortets kostlinje fra 4297
+    // under vægtlinjen, er den det ene sted for kostdagene; holdets og ugerapportens kostdagslinjer udelades her.
+    const kostEtSted = Boolean(summary && kostUgeTekst(props, athlete, model.day))
+    const reportLines = reportRow && hasWeeklyReportData(reportRow) ? weeklyReportLines(reportRow, { startDay, day: report.day }, { utenKostdage: kostEtSted }) : []
     const lines = [
-      ...(team ? teamAthleteLines(team, athlete.id, startDay) : []), ...reportLines,
+      ...(team ? teamAthleteLines(team, athlete.id, startDay, { utenKost: kostEtSted }) : []), ...reportLines,
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...[checkinSetTekst(props.laestStatus?.[athlete.id]), kostSetTekst(props.laestStatus?.[athlete.id])].filter(Boolean)
         .map((text, i) => h('p', { key: `laest${i}`, 'data-coach-laest': athlete.id }, text)),

@@ -21,9 +21,13 @@ test('real React: current Dashboard data mount one closed fold after attention, 
   assert.doesNotMatch(section.split('<summary')[0], / open(?:=|>| )/)
   assert.equal((section.match(/>Holdoverblik</g) ?? []).length, 1)
   for (const text of ['Syntetisk atlet', '1 registreringssignal', '1/2 dage registreret',
-    '7/7 dage registreret', '02.11.2026', '28.10.2026']) {
+    '02.11.2026']) {
     assert.ok(raekker(html).includes(text), text)
   }
+  // Ordre 4302: kostdagene står én gang i rækken, i atletkortets kostlinje (4297), ikke også som holdlinje
+  // med kostvinduets startdato (28.10.2026).
+  assert.match(raekker(html), /Kost: 7 af 7 dage logget/)
+  assert.ok(!raekker(html).includes('7/7 dage registreret'), 'kostdagene gentages ikke som holdlinje')
   assert.ok(!section.includes('Syntetisk atlet'), 'Holdoverblik gentager ikke atletens navn')
   assert.doesNotMatch(section, /ukendt|kunne ikke|Vægt|Dagsform|Lavt protein|Seneste pas|ulæst|<button/i)
   // Kontrol-genbasering: basens atletkort viser nu ogsaa det korte signal (data-coach-short-signal);
