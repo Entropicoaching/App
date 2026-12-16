@@ -11,6 +11,7 @@ import { rulSvarfeltNaarKlar, bedOmSvarfeltRul } from './svarfeltRul.mjs'
 import { laesSkjulTraening } from './kostKlientLaesning.mjs'
 import { medFuldTekstLaesning } from './atletLaestFuldTekst.mjs'
 import { lukSvarNotifikationerIBrowseren } from './lukSvarNotifikationer.mjs'
+import { afsenderNavn } from './afsenderNavn4258.mjs'
 
 // All names below are existing App/AthleteView/Dashboard capabilities.
 // getEntry must read current render state, not capture a previous athlete/session.
@@ -33,6 +34,8 @@ export function createEntryFactory({ enabled = false, role, getEntry, openFeedba
       } })
     const controller = createConversation({ enabled, adapters, storage: () => getEntry().storage(),
       pendingStorage: () => getEntry().storage() })
+    // Ordre 4258: coachens samtale viser atletens navn som afsender (læses ved hver tegning, så skift af atlet følger med).
+    if (role === 'coach') controller.afsenderNavn = () => afsenderNavn(getEntry().selectedAthlete)
     controller.setSkjulTraening(role === 'athlete' && getSkjulTraening() === true)
     // U6: et udkast fra "Skriv" på forsiden lægges i feltet, når tråden er hentet. Intet sendes.
     if (enabled === true && role === 'coach' && u6Enabled('drafts')) applyCoachDraft(controller, entry.selectedAthlete?.id)

@@ -65,6 +65,9 @@ export function IndbakkeSvar({ row, client, onSendt, onAabn, send = sendIndbakke
     finally { setSender(false) }
   }
   return h('div', { 'data-coach-indbakke-svar': row.key, style: { margin: '0 4px 10px', display: 'grid', gap: 8 } },
+    // Ordre 4258: rækkens uddrag er afkortet; her står hele noten, så den kan læses helt før svaret.
+    !video && typeof row.item?.detail === 'string' && row.item.detail.trim() && h('p', { 'data-coach-indbakke-note': row.key,
+      style: { margin: 0, color: '#d9d4c8', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }, row.item.detail.trim()),
     h('textarea', { ref: felt, value: tekst, rows: 3, maxLength: video ? VIDEO_REPLY_MAX : undefined,
       'aria-label': video ? `Svar på video til ${navn}` : `Svar til ${navn}`, placeholder: video ? 'Skriv dit svar på videoen' : 'Skriv dit svar',
       onChange: e => setTekst(e.target.value), style: feltStil }),
