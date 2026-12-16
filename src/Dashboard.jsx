@@ -672,7 +672,7 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
   })
   // Ordre 1707 (Marc 18. nov.: "coachens opgaver er lidt off"): i Entropi 2 tæller menuens Coach Briefing kun det,
   // indbakken viser (beskeder og videoer), og "Aktuel opgave" står kun, mens opgaven stadig står i køen, med køens mærke.
-  const navPriorityCount = e2 ? coachPriorityItems.filter(item => item.kind === 'message' || item.kind === 'video').length : coachPriorityCount
+  const navPriorityCount = e2 ? 0 : coachPriorityCount
   const liveProfileItem = profilePriorityContext ? coachPriorityItems.find(item => item.key === profilePriorityContext.key) : null
   const shownPriorityContext = !e2 ? profilePriorityContext : liveProfileItem ? { ...profilePriorityContext,
     label: liveProfileItem.label || profilePriorityContext.label, color: liveProfileItem.color || profilePriorityContext.color } : null
@@ -812,6 +812,17 @@ export default function Dashboard({ mobilitetCoach = false, mobilitetHjemme = fa
           reloadOverview={async () => { if (loadError) await fetchAthletes(); await refreshCoachInbox() }}
           notesClient={supabase}
           onNyAtlet={() => setShowAddModal(true)}
+          noteSignalEnabled={COACH_NOTE_SIGNAL_ENABLED} coachNutrition={e2CoachNutrition}
+          readContext={e2ReadContext} />
+        )}
+        {/* Ordre 4247: på andre skærme regnes menuens tal alligevel, så det er rigtigt lige efter login (kunTal tegner intet). */}
+        {e2 && view !== 'inbox' && view !== 'list' && (
+          <CoachScreen enabled={true} tab="home" kunTal={true} {...{
+            session, athletes, hiddenAthleteIds, loading, loadError, calendarWeeks, coachActionsStatus, coachMorningData, inboxRefreshing,
+          }}
+          {...e2Beskeder}
+          videoReviewQueueError={entropi2VideoQueueError(coachMorningData.videos)}
+          notesClient={supabase}
           noteSignalEnabled={COACH_NOTE_SIGNAL_ENABLED} coachNutrition={e2CoachNutrition}
           readContext={e2ReadContext} />
         )}

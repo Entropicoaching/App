@@ -9,7 +9,13 @@ let senest = null
 const lyttere = new Set()
 
 export const senesteIndbakkeTal = () => senest
-export function nulstilIndbakkeTal() { senest = null }
+// Ordre 4247: ved log ud og skift af coach tømmes tallet, og menuen får det at vide, så den forrige coachs tal ikke står tilbage.
+export function nulstilIndbakkeTal() {
+  const havdeTal = senest !== null
+  senest = null
+  if (!havdeTal) return
+  for (const lyt of [...lyttere]) { try { lyt(null) } catch { /* en lytter må ikke stoppe de andre */ } }
+}
 
 export function udgivIndbakkeTal(tal, target = globalThis.window) {
   if (!Number.isInteger(tal) || tal < 0 || tal === senest) return false

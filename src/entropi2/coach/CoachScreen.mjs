@@ -41,7 +41,7 @@ import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedI
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
-import { IndbakkeTalUdgiver } from './indbakkeTal.mjs'
+import { IndbakkeTalUdgiver, nulstilIndbakkeTal } from './indbakkeTal.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
@@ -62,6 +62,8 @@ function ClockedCoach(props) {
   const [athleteQuery, setAthleteQuery] = useState('')
   const [athletesOpen, setAthletesOpen] = useState(false)
   const [inboxLimit, setInboxLimit] = useState(10)
+  // Ordre 4247: tallet hører til én coach; ved log ud og skift af coach tømmes det, så intet gammelt tal vises i menuen.
+  useEffect(() => () => nulstilIndbakkeTal(), [props.readContext?.coachId])
   // Ordre 1711: kvittering for smerte og ømhed gemmes lokalt pr. coach. Ordre 2926: og hos coachen i databasen,
   // så den følger med til en anden enhed; browserens lager er den hurtige visning, indtil databasen har svaret.
   const coachId = props.readContext?.coachId
@@ -191,6 +193,7 @@ function ClockedCoach(props) {
     onAthletesOpenChange: props.onAthletesOpenChange ?? setAthletesOpen,
     inboxLimit: props.inboxLimit ?? inboxLimit,
     onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)) })
+  if (props.kunTal === true) return view
   return h(Fragment, null, h(CheckinFejl, { vis: checkinFejl }), targetSync.failed ? h(TargetSyncNotice, { sync: targetSync }) : null, view)
 }
 
@@ -413,6 +416,9 @@ export function CoachView(input = {}) {
   // Ordre 4242: menuens og ikonets tal er indbakkens åbne opgaver ("N opgaver i alt"), på begge faner og kun når data er læst.
   const indbakkeTal = (inbox ? rows : udenFjernede(model.inbox, fjernet).map(medTal).filter(Boolean)).length
   const talKlar = !ubesvaretData.isLoading && ubesvaretData.messages.usable === true && ubesvaretData.videos.usable === true
+  // Ordre 4247: på andre skærme regnes tallet uden at tegne forsiden, så menuen og ikonet er rigtige lige efter login.
+  if (props.kunTal === true) return h(Fragment, null, h(IndbakkeTalUdgiver, { tal: indbakkeTal, klar: talKlar }),
+    pushKort && h(CoachPushRyd, { setup: pushKort.setup, aabne: talKlar ? indbakkeTal : null }))
   // Marc 3. nov.: keep it simple. Kun det vigtigste staar aabent; resten er foldet ind.
   const fold = { marginBlock: 16, borderTop: '1px solid #414139', paddingTop: 8 }
   const foldSummary = { cursor: 'pointer', minHeight: 48, display: 'flex', alignItems: 'center', minWidth: 0, overflowWrap: 'anywhere' }

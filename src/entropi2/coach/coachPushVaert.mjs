@@ -46,9 +46,11 @@ export function CoachPushRyd({ setup, aabne, env: given }) {
     if (!klar || !Number.isInteger(aabne)) return undefined
     const tal = paa ? aabne : 0
     if (sidst.current === tal) return undefined
+    // Ordre 4247: luk kun ved første åbning og når tallet falder, ikke når det stiger.
+    const luk = sidst.current === null || tal < sidst.current
     sidst.current = tal
     let active = true
-    registrationOf(env.current).then(registration => { if (active) return rydCoachPush({ registration, navigator: env.current.navigator, aabne: tal }) }, () => {})
+    registrationOf(env.current).then(registration => { if (active) return rydCoachPush({ registration, navigator: env.current.navigator, aabne: tal, luk }) }, () => {})
     return () => { active = false }
   }, [klar, paa, aabne])
   return null
