@@ -457,7 +457,10 @@ export default function ProgramTab({
                           </div>
                         )}
                         {coachTabCleanup && weekDraft.saveError && <div role="alert">{weekDraft.saveError}</div>}
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {/* Ordre 4284: på telefonen står knaprækken fast over bundmenuen, mens udkastet er åbent, så Godkend og send ses uden rulning
+                            efter en kg-ændring (sticky virker ikke, fordi en forælder har overflow). Pladsholderen holder de sidste linjer fri. */}
+                        {isMobile && <div aria-hidden="true" style={{ height: 64 }} />}
+                        <div data-udkast-knapper="4284" style={{ display: 'flex', gap: '0.5rem', ...(isMobile ? { position: 'fixed', left: 0, right: 0, bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))', zIndex: 140, background: '#1c1c18', borderTop: '1px solid rgba(237,234,226,0.12)', padding: '0.5rem 1rem' } : {}) }}>
                           <button style={s.btnPrimary} disabled={sendingDraft || approvingProgression || !(weekDraft.data.progression?.can_commit === true || kraeverGodkendelse)} onClick={async () => {
                             let draft = weekDraft.data.draft
                             if (weekDraft.data.progression?.can_commit !== true) {
@@ -478,6 +481,8 @@ export default function ProgramTab({
                                 else showFlash('Ugen er gemt til atleten', 'success')
                                 setWeekDraft(null)
                                 fetchWeeks(athleteId)
+                                // Ordre 4284: Forsiden genlæser ugerne, så "Programmet slutter" forsvinder uden genindlæsning.
+                                window.dispatchEvent(new CustomEvent('entropi2:uge-gemt', { detail: { athleteId } }))
                               } catch {
                                 if (copyAthleteRef.current === athleteId) setWeekDraft(current => ({ ...current, saveError: 'Ugen blev ikke gemt. Prøv igen.' }))
                               } finally { setSendingDraft(false) }
@@ -498,6 +503,7 @@ export default function ProgramTab({
                             else showFlash(`Uge ${data?.week_number || ''} er oprettet`, 'success')
                             setWeekDraft(null)
                             fetchWeeks(selectedAthlete.id)
+                            window.dispatchEvent(new CustomEvent('entropi2:uge-gemt', { detail: { athleteId: selectedAthlete.id } }))
                           }}>
                             {sendingDraft ? 'Sender…' : weekDraft.data.draft.target_week_id ? 'Udfyld planlagt uge' : kraeverGodkendelse ? 'Godkend og send' : 'Send til atleten'}
                           </button>

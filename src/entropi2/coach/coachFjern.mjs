@@ -18,6 +18,14 @@ export const medAndre = rows => rows.flatMap(row => [row, ...(row?.andre ?? [])]
 export function udenFjernede(rows, fjernet) {
   return Array.isArray(rows) ? rows.filter(row => !erFjernet(fjernet, row)) : []
 }
+// Ordre 4284: en række, der står tilbage, mister de grunde, coachen har fjernet (fx en besked fjernet i Indbakken), så
+// "Også: 1 ulæst besked" ikke står på Forsiden, når Indbakkens tal er 0. Den første tilbageværende grund bliver rækkens grund.
+export function udenFjernedeGrunde(row, fjernet) {
+  const grunde = row?.grunde
+  if (!Array.isArray(grunde) || grunde.length < 2) return row
+  const rest = grunde.filter(g => !(g?.key && fjernet?.[g.key] === fjernAftryk(g)))
+  return rest.length && rest.length < grunde.length ? { ...row, ...rest[0], reasons: rest.map(g => g.reason), grunde: rest } : row
+}
 export function medFjernet(fjernet, rows) {
   const next = { ...(fjernet ?? {}) }
   for (const g of medAndre(rows).flatMap(grundeAf)) if (g?.key) { delete next[g.key]; next[g.key] = fjernAftryk(g) }

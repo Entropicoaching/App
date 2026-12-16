@@ -185,4 +185,17 @@ export function useDashboardEffekter({
     window.addEventListener('entropi2:samtale-ulaest', onUnread)
     return () => window.removeEventListener('entropi2:samtale-ulaest', onUnread)
   })
+
+  // Ordre 4284: når coachen har sendt en uge (ProgramTab), genlæses kalenderen straks, også under 30 s-reglen fra 3138,
+  // så Forsidens "Programmet slutter om 1 dag" ikke står tilbage, efter at næste uge er sendt.
+  useEffect(() => {
+    const onUgeGemt = () => {
+      const ids = athletes.map(a => a.id)
+      if (!ids.length) return
+      fetchCalendarWeeks(ids)
+      fetchCalendarProgress(ids)
+    }
+    window.addEventListener('entropi2:uge-gemt', onUgeGemt)
+    return () => window.removeEventListener('entropi2:uge-gemt', onUgeGemt)
+  })
 }

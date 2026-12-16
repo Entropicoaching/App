@@ -36,7 +36,7 @@ import { attentionDraft } from '../u6/coachDraft.mjs'
 import { offerCoachDraft } from '../u6/draftHandoff.mjs'
 import HeavyWeekLine from '../u6/HeavyWeekLine.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
-import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede } from './coachFjern.mjs'
+import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede, udenFjernedeGrunde } from './coachFjern.mjs'
 import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedId } from './fortrydFjern4104.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
@@ -425,7 +425,7 @@ export function CoachView(input = {}) {
     .sort((a, b) => a.vigtigt.rang - b.vigtigt.rang).map(({ athlete, vigtigt }) => ({ athlete, text: vigtigt.tekst, sentAt: props.checkinSignaler[athlete.id].sent_at }))
   const shownRows = inbox ? groupInboxByAthlete(firstRows) : firstRows
   const svarRaekker = inbox ? shownRows.flatMap(row => [row, ...(row.andre ?? [])]).filter(kanSvares) : []
-  const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet)
+  const idagAlle = inbox ? [] : udenFjernede(model.idag, fjernet).map(row => udenFjernedeGrunde(row, fjernet))
   const idagRows = idagVisible(idagAlle)
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag. Ordre 3936: også når atleten allerede har en anden række.
   const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && checkinTekstFor(row.athlete.id))
