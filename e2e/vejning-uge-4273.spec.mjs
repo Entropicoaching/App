@@ -129,9 +129,13 @@ async function main() {
     const kortTekst = flad(await kort.innerText())
     console.log('ATLETKORT', kortTekst.slice(0, 300))
     krav(!/Vægttrend[: ]*[+−-]\d|ugesnit/.test(kortTekst), `atletkortet må ikke vise fortegnstal eller "ugesnit": ${kortTekst}`)
-    krav(!/Vægttrend/.test(kortTekst) || kortTekst.includes(`Vægttrend: ${AENDRING} kg lavere end ugen før`), `atletkortet skal bruge Kosts ord: ${kortTekst}`)
+    // 4291: forsiden læser nu vejningerne selv, så linjen skal stå i kortet med Kosts ord.
+    krav(kortTekst.includes(`Vægttrend: ${AENDRING} kg lavere end ugen før`), `atletkortet skal vise vægtlinjen med Kosts ord: ${kortTekst}`)
+    const kortScroll = await k.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
+    krav(kortScroll[0] <= kortScroll[1], `vandret scroll på coachens forside ${kortScroll}`)
     krav(!k.fejl.length, `atletkort browserfejl ${k.fejl.join(' | ')}`)
-    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4285-atletkort-390.png') })
+    await kort.scrollIntoViewIfNeeded()
+    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4291-atletkort-390.png') })
     await k.ctx.close()
     console.log('vejning-uge-4273: PASS')
   } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1 }
