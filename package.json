@@ -19,6 +19,7 @@
     "e2e:traening-top-4286": "node e2e/traening-top-4286.spec.mjs",
     "e2e:traening-fremgang-4300": "node e2e/traening-fremgang-4300.spec.mjs",
     "e2e:atletkort-fremgang-4306": "node e2e/atletkort-fremgang-4306.spec.mjs",
+    "e2e:traeningsdag-samlet-4307": "node e2e/traeningsdag-samlet-4307.spec.mjs",
     "e2e:kost-testuge-4229": "node e2e/kost-testuge-4229.spec.mjs",
     "e2e:vejning-uge-4273": "node e2e/vejning-uge-4273.spec.mjs",
     "e2e:kost-et-sted-4283": "node e2e/kost-et-sted-4283.spec.mjs",
