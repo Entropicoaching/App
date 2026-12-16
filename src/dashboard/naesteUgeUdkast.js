@@ -61,6 +61,12 @@ export function fjernForaeldetKgNote(foer, efter) {
   return aendret ? { ...efter, sessions } : efter
 }
 
+// Ordre 4277: edge-funktionens justeringslinjer ("80 -> 82.5 kg (+2.5kg ...)") vises som resten af panelet: komma og pil.
+/** Justeringslinje med decimalkomma, mellemrum før kg og pil i stedet for "->". */
+export function justeringTekst(linje) {
+  return String(linje).replace(/->/g, '→').replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)kg/g, '$1 kg')
+}
+
 const DAGE = { monday: 'Mandag', tuesday: 'Tirsdag', wednesday: 'Onsdag', thursday: 'Torsdag', friday: 'Fredag', saturday: 'Lørdag', sunday: 'Søndag' }
 const tal = v => String(v).replace('.', ',')
 

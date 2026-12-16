@@ -122,7 +122,7 @@ export function lavProgramHandlinger({
     const draftData = weekDraft?.data
     const proposal = draftData?.progression?.proposal
     const draft = draftData?.draft
-    if (!proposal || !draft || !selectedAthlete?.id) return
+    if (!proposal || !draft || !selectedAthlete?.id) return null
     const overrideErrors = progressionOverrideErrors(proposal)
     if (overrideErrors.length) {
       setWeekDraft(current => current?.data ? {
@@ -132,7 +132,7 @@ export function lavProgramHandlinger({
           progression: { ...current.data.progression, approval_error: overrideErrors.join(' · ') },
         },
       } : current)
-      return
+      return null
     }
     setApprovingProgression(true)
     const approvalRequest = supabase.functions.invoke('draft-next-week', {
@@ -150,7 +150,7 @@ export function lavProgramHandlinger({
     })
     const { data, error } = await (coachTabCleanup ? Promise.resolve(approvalRequest).catch(() => ({ error: true })) : approvalRequest)
     setApprovingProgression(false)
-    if (coachTabCleanup && currentProgramAthleteRef && currentProgramAthleteRef.current !== selectedAthlete.id) return
+    if (coachTabCleanup && currentProgramAthleteRef && currentProgramAthleteRef.current !== selectedAthlete.id) return null
     if (error || data?.error || !data?.progression?.state_id) {
       let msg = data?.error || error?.message || 'Progressionstilstanden kunne ikke godkendes'
       if (coachTabCleanup) msg = 'Progressionen blev ikke godkendt. Prøv igen.'
@@ -162,7 +162,7 @@ export function lavProgramHandlinger({
           progression: { ...current.data.progression, approval_error: msg },
         },
       } : current)
-      return
+      return null
     }
     setWeekDraft(current => {
       if (!current?.data?.draft || current.data.draft.source_week_id !== draft.source_week_id) return current
@@ -175,6 +175,7 @@ export function lavProgramHandlinger({
       }
     })
     showFlash('Progressionstilstanden er godkendt for dette ugeudkast', 'success')
+    return { ...draft, progression_state_id: data.progression.state_id }
   }
 
   function editDraftForecast(key, field, value) {

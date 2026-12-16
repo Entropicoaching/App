@@ -1,5 +1,5 @@
 // ORDRE 4272: næste uge fra udkast til atletens skærm i mocken ved 390 px. Coachen trykker "Generér næste uge",
-// ændrer kg på én øvelse (Bænkpres 55 -> 57,5), sender; atleten logger ind og ser næste uge med 57,5 kg;
+// ændrer kg på én øvelse (Bænkpres 55 -> 57,5) og sender med ét tryk (4277: Godkend og send); atleten logger ind og ser næste uge med 57,5 kg;
 // coachen ser ugen som sendt. Kun syntetiske data (Testatlet fra fixtures).
 // Kør: node e2e/naeste-uge-sendt-4272.spec.mjs [mappe til skærmbilleder]
 import { join } from 'node:path'
@@ -62,14 +62,16 @@ try {
   await coach.getByLabel('Vægt (kg)').nth(0).fill('85')
   const begrundSquat = coach.getByLabel('Begrundelse for ændringen: Squat')
   if (await begrundSquat.count()) await begrundSquat.fill('Squat kan tåle mere')
-  const godkend = coach.getByRole('button', { name: 'Godkend progressionstilstand' })
-  if (await godkend.count()) await godkend.click()
+  // Ordre 4277: ingen ekstra godkend-tryk; ét tryk "Godkend og send" efter kg-ændring.
+  kraev(await coach.getByRole('button', { name: 'Godkend progressionstilstand' }).count() === 0, 'der er intet ekstra godkend-tryk')
   kraev(/Bænkpres: 4 × 6 · 57,5 kg/.test(await coach.locator('[data-udkast-dage="4197"]').innerText()), 'udkastet viser den ændrede kg (57,5)')
-  const send = coach.getByRole('button', { name: /Send til atleten|Udfyld planlagt uge/ })
+  const send = coach.getByRole('button', { name: /Godkend og send|Send til atleten|Udfyld planlagt uge/ })
   await send.scrollIntoViewIfNeeded()
-  await coach.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /Send til atleten|Udfyld planlagt uge/.test(b.textContent) && !b.disabled), null, { timeout: 10000 }).catch(() => {})
+  await coach.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /Godkend og send|Send til atleten|Udfyld planlagt uge/.test(b.textContent) && !b.disabled), null, { timeout: 10000 }).catch(() => {})
   await billede(coach, '2-coach-aendret-kg')
   kraev(await send.isEnabled(), 'Send er aktiv efter ændring')
+  kraev(/godkend og send/i.test(await send.innerText()), 'knappen hedder "Godkend og send" efter kg-ændring')
+  kraev(!/gemmer ugen/.test(await tekst(coach)), 'panelet siger ikke "gemmer ugen"')
   await send.click()
   kraev(await coach.getByText('Ugen er gemt til atleten').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'coachen får besked om, at ugen er sendt')
   await coach.waitForTimeout(1000)
