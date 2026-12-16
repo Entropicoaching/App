@@ -45,21 +45,21 @@ async function monteret(t, opts) {
 
 test('fælles aftensret valgt og fjernet: den personlige liste følger med straks, uden ekstra tryk', async t => {
   const r = await monteret(t)
-  assert.match(list(r.dom.host).textContent, /Linser: 450 g/)
+  assert.match(list(r.dom.host).textContent, /Linser: 528 g/)
   assert.equal(all(section(r.dom.host), 'p').some(p => p.getAttribute('data-faelles-aftensmad') !== null), false)
   await r.vaelg('hh-bolognese')
-  assert.match(list(r.dom.host).textContent, /Linser: 422 g/)
+  assert.match(list(r.dom.host).textContent, /Linser: 500 g/)
   assert.match(section(r.dom.host).textContent, /dit eget aftensmåltid de dage er ikke med/)
   await r.vaelg(null)
-  assert.match(list(r.dom.host).textContent, /Linser: 450 g/)
+  assert.match(list(r.dom.host).textContent, /Linser: 528 g/)
   assert.doesNotMatch(section(r.dom.host).textContent, /dit eget aftensmåltid de dage er ikke med/)
   assert.deepEqual(r.kald, ['kost_husstand_v1_vaelg_maaltid', 'kost_husstand_v1_vaelg_maaltid'])
 })
 
 test('uden husstandens tabel (prod før migration 4150) er listen som før, også efter et valg', async t => {
   const r = await monteret(t, { tabel: false })
-  assert.match(list(r.dom.host).textContent, /Linser: 450 g/)
+  assert.match(list(r.dom.host).textContent, /Linser: 528 g/)
   await r.vaelg('hh-bolognese')
-  assert.match(list(r.dom.host).textContent, /Linser: 450 g/)
+  assert.match(list(r.dom.host).textContent, /Linser: 528 g/)
   assert.doesNotMatch(section(r.dom.host).textContent, /dit eget aftensmåltid/)
 })

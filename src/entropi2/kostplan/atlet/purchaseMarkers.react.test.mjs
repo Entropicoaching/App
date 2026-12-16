@@ -38,19 +38,21 @@ async function mounted(t, { route = false, denied = false } = {}) {
 
 test('pinned missing-checkbox behavior: actual mounted consumer offers bought checkboxes and remaining count', async t => {
   const r = await mounted(t)
-  assert.equal(marks(r.host).length, 5)
+  // 4293: Linser kogte fra to kataloger og Ris fra to id'er står som én linje hver; 5 varer, 3 linjer.
+  assert.equal(marks(r.host).length, 3)
   assert.match(shop(r.host).textContent, /Mangler at købe: 5 af 5/)
   for (const n of marks(r.host)) {
     const p = propsOf(n); assert.equal(p.type, 'button'); assert.equal(p.style.minHeight, 44); assert.equal(p.style.minWidth, 44)
     assert.ok(p['aria-label'].includes('Tilberedning:')); assert.equal(p.tabIndex, undefined, 'native button keyboard focus')
     assert.equal(p.onKeyDown, undefined, 'native button Enter/Space click behavior')
   }
-  await r.mark(0); assert.equal(checked(r.host)[0], true)
-  assert.match(shop(r.host).textContent, /Mangler at købe: 4 af 5/)
+  // Ét tryk krydser begge linser-varer; linjen falder ned i "I kurven" sidst i listen.
+  await r.mark(0); assert.equal(checked(r.host).at(-1), true)
+  assert.match(shop(r.host).textContent, /Mangler at købe: 3 af 5/)
   assert.match(shop(r.host).textContent, /ikke spist mad.*ikke lager.*ikke grambehov.*ikke til coachen/)
   assert.match(shop(r.host).textContent, /Linser: 450 g/)
-  await r.remount(); assert.equal(checked(r.host)[0], true)
-  await r.mark(0); assert.equal(checked(r.host)[0], false)
+  await r.remount(); assert.equal(checked(r.host).at(-1), true)
+  await r.mark(2); assert.deepEqual(checked(r.host), [false, false, false])
 })
 
 test('actual athlete route keeps tracker, search/draft and backend untouched while marks and full copy work', async t => {
@@ -59,7 +61,7 @@ test('actual athlete route keeps tracker, search/draft and backend untouched whi
   await act(async () => { await tick() })
   const manual = byKey(r.host, 'field-Måltid'), tracker = all(r.host, '[data-entropi2-kost]')[0]
   const bytes = JSON.stringify(r.day.plan.data), logs = r.day.calls.length, drafts = [...r.day.values], localWrites = [...r.day.writes]
-  await r.mark(0); await r.mark(3)
+  await r.mark(0); await r.mark(1)
   assert.ok(all(r.host, '[data-entropi2-kost]')[0] === tracker)
   assert.ok(byKey(r.host, 'field-Måltid') === manual); assert.equal(manual.value, 'Syntetisk bevaret kladde')
   assert.equal(r.day.calls.length, logs); assert.deepEqual([...r.day.values], drafts); assert.deepEqual(r.day.writes, localWrites)
@@ -71,9 +73,9 @@ test('actual athlete route keeps tracker, search/draft and backend untouched whi
 
 test('quota denied keeps session checkmarks, full list/copy and manual fallback; refresh retains session, reopen resets honestly', async t => {
   const r = await mounted(t, { denied: true })
-  await r.mark(0); assert.equal(checked(r.host)[0], true)
+  await r.mark(0); assert.equal(checked(r.host).at(-1), true)
   assert.match(shop(r.host).textContent, /kun i denne åbne visning/)
-  await r.click('Hent indkøbsgrundlag igen'); assert.equal(checked(r.host)[0], true)
+  await r.click('Hent indkøbsgrundlag igen'); assert.equal(checked(r.host).at(-1), true)
   r.props.clipboard = null; await r.render(); await r.click('Kopiér indkøbsliste')
   assert.match(propsOf(all(shop(r.host), 'textarea')[0]).value, /Linser: 450 g/)
   await r.remount(); assert.equal(checked(r.host)[0], false)

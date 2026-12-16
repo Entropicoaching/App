@@ -29,10 +29,10 @@ function varerListe(grupper, navn, s, controller) {
     h('ul', { 'aria-label': g.afdeling, style: { listStyle: 'none', padding: 0, margin: 0 } }, ...g.lines.map(line => {
       const checked = lineBought(line, s.purchases.bought), tekst = rowTekst(line)
       const itemLabel = `${tekst} Vare ${line.indexes[0] + 1} af ${s.result.items.length}.`
-      return h('li', { key: line.key, 'data-shopping-index': line.indexes[0], style: { display: 'flex', alignItems: 'center', gap: 8, marginBlock: 2 } },
+      return h('li', { key: line.key, 'data-shopping-index': line.indexes[0], style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBlock: 2 } },
         h('button', { type: 'button', role: 'checkbox', 'aria-checked': checked, 'aria-label': `Købt: ${itemLabel}`,
           style: { ...control, minWidth: 44, padding: '4px 10px' }, onClick: () => controller.markBoughtMany(line.indexes, !checked, s.result) }, checked ? '☑' : '☐'),
-        h('div', { style: { flex: '1 1 auto', minWidth: 0, maxWidth: '100%' } },
+        h('div', { style: { flex: '1 1 16rem', minWidth: 0, maxWidth: '100%' } },
           h('span', { style: checked ? { textDecoration: 'line-through', opacity: 0.6 } : undefined }, tekst)))
     })))))
 }
