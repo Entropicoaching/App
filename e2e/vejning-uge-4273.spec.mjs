@@ -18,6 +18,10 @@ const SNIT = '81,5', AENDRING = '0,9'
 // 4279: samme linje med samme ord hos atlet (Kost i dag), Hjem og coach.
 const LINJE = `Snit 7 dage: ${SNIT} kg, ${AENDRING} kg lavere end ugen før`
 const SIDSTE = kl9('2026-12-15')
+// 4297: opdigtede måltider i coachens 7 dage (9. til 15. dec.): fem loggede dage, 2000, 2500 (to måltider), 2400, 2500
+// og 2350 kcal giver snit 11.750 / 5 = 2.350 kcal, samme tal som Kost & mål.
+const MAALTIDER = [['2026-12-09', 2000], ['2026-12-10', 1500], ['2026-12-10', 1000], ['2026-12-11', 2400], ['2026-12-13', 2500], ['2026-12-15', 2350]]
+const KOSTLINJE = 'Kost: 5 af 7 dage logget, snit 2.350 kcal'
 
 async function nyKontekst(browser, nu) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
@@ -51,6 +55,8 @@ async function main() {
   const seed = buildSeed({ now: kl9('2026-12-09') })
   seed.tables.weight_logs = UGEN_FOER.map((dag, i) => ({ id: `vejning-4273-${i}`, athlete_id: ATHLETE_ID, weight: 82.4, logged_at: dag, created_at: `${dag}T07:00:00.000Z` }))
   kostPakkeTilAtlet(seed.tables, { now: kl9('2026-12-09') })
+  seed.tables.meal_logs = [...(seed.tables.meal_logs ?? []), ...MAALTIDER.map(([dag, kcal], i) => ({ id: `00000000-0000-4000-8000-00000004297${i}`,
+    athlete_id: ATHLETE_ID, date: dag, meal: 'Opdigtet måltid', kcal, protein: 40, carb: 200, fat: 60, created_at: `${dag}T12:00:00.000Z` }))]
   const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
   try {
     // Atleten vejer sig hver morgen i Kost i dag; uret flyttes dag for dag.
@@ -114,6 +120,7 @@ async function main() {
     krav(await coachSnit.count() === 1, `coachen skal se snittet ${SNIT} kg · 6 vejedage én gang: ${coachTekst}`)
     krav(await coachSnit.isVisible(), `coachens snit ${SNIT} kg må ikke ligge under en lukket fold`)
     krav(coachTekst.includes(`${AENDRING} kg lavere end ugen før`), `coachen skal se ændringen med samme ord som atleten: ${coachTekst}`)
+    krav(coachTekst.includes('gns. 2.350 kcal'), `Kost & mål skal vise samme kostsnit som atletkortet: ${coachTekst}`)
     krav(!new RegExp(`[−-]${AENDRING} kg`).test(coachTekst), `coachen må ikke se fortegnstallet −${AENDRING} kg: ${coachTekst}`)
     krav(!k.fejl.length, `coach browserfejl ${k.fejl.join(' | ')}`)
     await coachSnit.scrollIntoViewIfNeeded()
@@ -134,8 +141,18 @@ async function main() {
     const kortScroll = await k.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
     krav(kortScroll[0] <= kortScroll[1], `vandret scroll på coachens forside ${kortScroll}`)
     krav(!k.fejl.length, `atletkort browserfejl ${k.fejl.join(' | ')}`)
+    // 4297: ugens kost står lige under vægtlinjen, fra de rigtige måltidslogs.
+    await k.page.locator('[data-coach-kost-uge]').first().waitFor({ timeout: 15000 })
+    const kortTekst2 = flad(await kort.innerText())
+    console.log('ATLETKORT KOST', kortTekst2.slice(0, 300))
+    krav(kortTekst2.includes(KOSTLINJE), `atletkortet skal vise "${KOSTLINJE}": ${kortTekst2}`)
+    const vIdx = kortTekst2.indexOf('Vægttrend:'), kIdx = kortTekst2.indexOf(KOSTLINJE)
+    krav(vIdx >= 0 && kIdx > vIdx, `kostlinjen skal stå under vægtlinjen: ${kortTekst2}`)
+    krav(await k.page.locator('[data-coach-kost-uge]').first().isVisible(), 'kostlinjen skal være synlig i den åbne fold')
     await kort.scrollIntoViewIfNeeded()
     await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4291-atletkort-390.png') })
+    await k.page.locator('[data-coach-kost-uge]').first().scrollIntoViewIfNeeded()
+    await k.page.screenshot({ path: join(OUT_DIR, 'atletkort-kost-390.png') })
     await k.ctx.close()
     console.log('vejning-uge-4273: PASS')
   } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1 }

@@ -188,6 +188,9 @@ const TAL = { samletGzipJs: 1112100, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4292: ulaest besked og videosvar staar et sted paa Hjem (EnkelUge, HomeSession, AthleteHome); maalt samlet 1164855 (+90 over graensen 1164765); samletGzipJs 1109300 -> 1109400 (maalt/1,05 rundet op til naermeste 100, graense 1164870), dashboardGzip uaendret.
 // ORDRE 4243: raadsfilteret, fangst af kastet netfejl og Faelles foerst naar svaret er kendt maaltes samlet 1158158; samletGzipJs 1103000 -> 1103100 (maalt/1,05 rundet op).
 // FLETNING 4293: familie-390-aftensmad-4268 (4266, 4243) flettet ind i kost-et-sted-4283; graensen fra 4283 (1111000) beholdes og maales i suiten.
+// ORDRE 4297: atletkortets kostlinje (kostUge4297.mjs i coachWorkspaceModel, genbruger Kost & maals nutritionWeek, ingen ny laesning);
+// maalt 1167151 (+496 over); samletGzipJs 1111100 -> 1111600 og dashboardGzip maalt 173285 (+140 over), 164900 -> 165100
+// (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
