@@ -25,13 +25,17 @@ const TILBEHOER = Object.freeze({ fat: ['Mandler', 'Valnødder', 'Olivenolie'], 
 // proteinpulver i morgenmaden eller mellemmåltidet, skinke eller æggehvider ved frokosten, honning i grøden), og et måltid
 // må have seks varer. Grænserne står her, fordi katalogets redaktionelle 5 til 300 g ikke er en portion.
 const TILBEHOER_HOLD = Object.freeze({ protein: ['Proteinpulver whey', 'Hytteost', 'Æg helt', 'Skinke mager', 'Æggehvide', 'Skyr naturel'],
-  carb: ['Rugbrød', 'Honning', 'Riskager naturel', 'Knækbrød'], fat: ['Mandler', 'Valnødder', 'Græskarkerner', 'Olivenolie', 'Peanutbutter'],
-  kcal: ['Rugbrød', 'Mandler', 'Honning', 'Olivenolie'] })
+  carb: ['Rugbrød', 'Honning', 'Riskager naturel', 'Knækbrød'], fat: ['Olivenolie', 'Mandler', 'Valnødder', 'Græskarkerner', 'Peanutbutter'],
+  kcal: ['Olivenolie', 'Rugbrød', 'Mandler', 'Honning'] })
 const HOLD_GRAENSER = Object.freeze({ 'Proteinpulver whey': { minGrams: 20, maxGrams: 40 }, 'Æggehvide': { minGrams: 100, maxGrams: 200 },
   'Honning': { minGrams: 10, maxGrams: 30 }, 'Riskager naturel': { minGrams: 15, maxGrams: 45 }, 'Peanutbutter': { minGrams: 15, maxGrams: 30 } })
-// Proteinpulver og honning hører til grød, skyr og shake; skinke og riskager er pålæg og brød, ikke aftensmad.
+// Proteinpulver og honning hører til grød, skyr og shake; skinke er pålæg til morgenbrødet, riskager og knækbrød ikke til aftensmad; olie er
+// til madlavning i frokost og aftensmad.
 const PASSER = Object.freeze({ 'Proteinpulver whey': /^(?:morgen|mellem)/i, 'Honning': /^(?:morgen|mellem)/i,
-  'Skinke mager': /^(?:morgen|frokost|mellem)/i, 'Riskager naturel': /^(?:morgen|frokost|mellem)/i })
+  'Skinke mager': /^morgen/i, 'Riskager naturel': /^(?:morgen|frokost|mellem)/i, 'Knækbrød': /^(?:morgen|frokost|mellem)/i,
+  'Olivenolie': /^(?:frokost|aften)/i })
+// Højst én slags brød pr. måltid på den tætte vej (ikke rugbrød, knækbrød og riskager i samme morgenmad).
+const BROED = /^(?:Rugbrød|Grovbrød|Franskbrød|Knækbrød|Riskager naturel)$/
 // Nødder og kerner højst 75 g tilsammen i ét måltid (KONTROL 4298: 50 g mandler og 20 g valnødder er grænsen for en portion).
 export const NOEDDER = /^(?:Mandler|Valnødder|Græskarkerner|Peanutbutter|Cashewnødder|Hasselnødder|Pistacienødder|Peanuts)$/
 export const NOEDDER_MAX_GRAM = 75
@@ -72,7 +76,9 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   const byName = new Map(foods.map(food => [food.name, food]))
   // 4298: holdes det valgte antal måltider (hold), kommer der ingen ekstra måltider; så dæmpes grundvarerne ikke, og et
   // hovedmåltid må nå en fjerdedel over dagens gennemsnit pr. måltid. Vareloftet (4261) og gramloftet gælder stadig.
-  const hovedLoft = hold && antal ? Math.max(MAALTID_LOFT_KCAL, Math.round(target.kcal / antal * 1.25)) : MAALTID_LOFT_KCAL
+  // 4304: på den tætte vej må et hovedmåltid nå 40 % over snittet (3.800 kcal i fire måltider: 1.330 kcal); gramloftet
+  // gælder stadig.
+  const hovedLoft = hold && antal ? Math.max(MAALTID_LOFT_KCAL, Math.round(target.kcal / antal * (hold && taet ? 1.4 : 1.25))) : MAALTID_LOFT_KCAL
   const loftFor = mi => erMellemmaaltid(navn(mi)) ? snackLoft() : hovedLoft
   // 4224: mellemmåltidets loft gælder altid, også når dagen kan nås uden tilbehør.
   holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft })
@@ -85,6 +91,7 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
       if (taet && PASSER[name] && !PASSER[name].test(navn(mi))) continue
+      if (taet && BROED.test(name) && mine.some(row => BROED.test(row.food.name))) continue
       const g = taet && HOLD_GRAENSER[name] ? HOLD_GRAENSER[name] : graenserFor(food)
       const noedder = taet && NOEDDER.test(name) ? NOEDDER_MAX_GRAM - mine.reduce((sum, row) => sum + (NOEDDER.test(row.food.name) ? row.maxGrams : 0), 0) : Infinity
       // 4227: tilbehøret skal kunne være i måltidets gramloft med luft, ellers presser mindsteportionerne alle varer ned.
@@ -100,12 +107,12 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     }
     return false
   }
-  const mangler = () => {
+  const mangler = (alle = false) => {
     regler()
     const max = Object.fromEntries(KEYS.map((key, k) => [key, rows.reduce((sum, row) => sum + row.macros[k] * row.maxGrams / 100, 0)]))
     // 4298: holdes antallet, får den makro, der mangler mest, tilbehøret først (ellers fyldte nødder pladsen før protein).
     const raekke = hold ? ['protein', 'carb', 'fat', 'kcal'].sort((a, b) => max[a] / target[a] - max[b] / target[b]) : ['fat', 'carb', 'protein', 'kcal']
-    return raekke.find(key => max[key] * LUFT < target[key])
+    return alle ? raekke.filter(key => max[key] * LUFT < target[key]) : raekke.find(key => max[key] * LUFT < target[key])
   }
   // Kan dagen nås med luft, er alt som før 4223 (de foreslåede grænser fra graenserFor).
   if (!mangler()) return
@@ -120,6 +127,8 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
     const key = mangler()
     if (!key) return
     if (tilfoej(key)) continue
+    // 4304: på den tætte vej prøves de andre manglende makroer (og til sidst kcal), før der gives op.
+    if (taetVej && [...mangler(true), 'kcal'].some(k => k !== key && tilfoej(k))) continue
     const foer = rows.length, mi = nytMaaltid()
     if (mi === null) return
     foreslaaet.add(mi)
