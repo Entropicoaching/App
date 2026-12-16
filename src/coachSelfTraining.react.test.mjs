@@ -188,14 +188,23 @@ test('verified dual owner uses actual readiness, bodyweight and food adapters; r
   const nutrition = fixture.captured.Entropi2Kost
   assert.ok(nutrition.client)
   assert.equal(nutrition.athlete.id, dual.id)
+  // 4294: den gamle formular (field-Måltid, Gem måltid) er væk; coachens eget måltid logges i Kost i dag (Nyt måltid, Egne tal).
+  assert.equal(f.host.querySelectorAll('input').find(n => n.getAttribute('data-focus') === 'field-Måltid'), undefined)
+  const reactProps = node => node[Object.keys(node).find(k => k.startsWith('__reactProps$'))]
+  const skriv = async (input, value) => act(async () => { reactProps(input).onChange({ currentTarget: { value } }); await settle() })
+  const tryk = async node => act(async () => { await reactProps(node).onClick(); for (let i = 0; i < 10; i++) await settle() })
+  const nyt = f.host.querySelectorAll('input').find(n => n.getAttribute('aria-label') === 'Nyt måltid')
+  assert.ok(nyt, 'Nyt måltid i Kost i dag')
+  await skriv(nyt, 'Syntetisk måltid')
+  await tryk(f.host.querySelectorAll('button').find(n => /^(Egne tal|Ikke fundet: notér med egne tal)$/.test(n.textContent)))
+  const gruppe = f.host.querySelectorAll('[data-egne-tal]')[0]
+  assert.ok(gruppe, 'Egne tal')
   for (const [label, value] of [['Måltid', 'Syntetisk måltid'], ['Energi (kcal)', '300'], ['Protein (g)', '20'], ['Kulhydrat (g)', '30'], ['Fedt (g)', '10']]) {
-    const input = f.host.querySelectorAll('input').find(n => n.getAttribute('data-focus') === 'field-' + label)
+    const input = gruppe.querySelectorAll('label').find(n => n.textContent.startsWith(label))?.querySelectorAll('input')[0]
     assert.ok(input, label)
-    input.value = value
-    await act(async () => input.dispatch('input', { target: input }))
+    await skriv(input, value)
   }
-  const mealForm = f.host.querySelectorAll('form').find(n => n.querySelectorAll('button').some(b => b.textContent === 'Gem måltid'))
-  await act(async () => { mealForm.dispatch('submit'); await settle() })
+  await tryk(f.host.querySelectorAll('button').find(n => n.textContent === 'Log egne tal'))
   assert.equal(writes('meal_logs').length, 1)
   assert.equal(writes('meal_logs')[0].body.athlete_id, dual.id)
   assert.equal(f.button('Mig'), undefined, 'Separate athlete login has no account settings')

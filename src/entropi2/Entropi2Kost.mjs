@@ -146,17 +146,12 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
       onDiaryChanged: () => screen.current?.refresh?.(),
       currentDay: () => (typeof latest.current.currentDay === 'function' ? latest.current.currentDay() : date) })
     let trackerHost, cleanup, active = true
-    // Capture this exact session and cleanup, never a later screen owner.
-    const foodEntry = { openFoodLog(outer) {
-      if (!active || !cleanup || screen.current !== cleanup || !trackerHost?.isConnected) return false
-      return cleanup.openFoodLog?.(outer) === true
-    } }
     // Set-mærket til coachen (1914): skrives først, når atleten ser planen (KostDayFrame
     // kalder markSeen), højst én gang pr. åbning og planversion (3597: en gensendt dag er en ny version) og aldrig med en fejl på skærmen.
     // Den rå klient bruges, ikke kapacitetsproberne.
     const markVersion = markOncePerVersion(() => markSentWeekSeen({ client, athleteId: athlete.id, date }))
     const markSeen = revision => { if (active) markVersion(revision) }
-    setSession({ ...day, foodEntry, markSeen, attachTracker(container, currentWeight) {
+    setSession({ ...day, markSeen, attachTracker(container, currentWeight) {
       if (!trackerHost) {
         const target = container.ownerDocument.createElement('div')
         // 3412: monteres trackeren efter et målskift, bruges de nyeste mål for samme atlet.
@@ -185,6 +180,6 @@ export default function Entropi2Kost({ enabled = false, athlete, date, client, f
     koen: athlete.sex,
     weightLogs, weightStatus, weight,
     kostKlient: hul?.athleteId === athlete.id && hul.kostKlient === true, nyUge: hul?.athleteId === athlete.id && hul.nyUge === true,
-    foodEntry: current?.foodEntry, onSeen: current?.markSeen,
+    foodAvailable: !!current, onSeen: current?.markSeen,
     checkin: checkin?.athleteId === athlete?.id && checkin?.date === date && current ? checkin.tracker : null, tracker: createElement(KostTrackerHost, { session: current, screen, weight }) }) : null
 }

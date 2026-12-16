@@ -59,7 +59,7 @@ async function mounted(t, options = {}) {
 async function reactMounted(run) {
   mock.timers.enable({ apis: ['Date'], now: new Date(date + 'T12:00:00Z') })
   const f = fixture(), doc = sessionReactDocument(), host = doc.createElement('div'); doc.body.append(host)
-  // 1899: Log mad og Frida-fødevarerne står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
+  // 1899: Frida-valget står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
   f.values.set(detaljerNoegle(athleteId), '1')
   const replacements = { window: doc.defaultView, IS_REACT_ACT_ENVIRONMENT: true, localStorage: f.storage }
   const originals = new Map(Object.keys(replacements).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]))
@@ -101,58 +101,6 @@ test('Frida default graph: controller/view have no static Frida dependency; norm
   assert.ok(LOCAL_FOODS.length > 0)
 })
 
-test('Frida normal ReactDOM StrictMode: explicit opt-in, official IDs and known zero macros, comma grams, exact existing math, one original writer', async t => {
-  await reactMounted(async ({ f, host, props, show, foods }) => {
-    t.diagnostic('Observed legacy=' + LOCAL_FOODS.length + ', custom+legacy=' + foods.length)
-    const original = JSON.stringify(foods)
-    assert.equal(key(host, 'food-choice').querySelectorAll('option').length, foods.length)
-    assert.ok(!key(host, 'food-choice').querySelectorAll('option').some(n => n.textContent === 'Jordbær, rå'))
-    enter(host, 'food-choice', '0', 'change'); enter(host, 'unit-choice', '1', 'change'); enter(host, 'field-Mængde', '2,25')
-    key(host, 'log-form').open = true
-    const before = draft(host), calls = [f.calls.length, f.plan.calls.length, f.writes.length]
-    await act(async () => { click(host, 'enable-frida-log'); await settleFrida(host) })
-    assert.equal(key(host, 'enable-frida-log'), undefined)
-    assert.deepEqual(draft(host), before)
-    assert.deepEqual([f.calls.length, f.plan.calls.length, f.writes.length], calls)
-    const options = key(host, 'food-choice').querySelectorAll('option')
-    assert.equal(options.length, foods.length + 40)
-    assert.deepEqual(options.slice(0, foods.length).map(n => n.textContent), foods.map(f => f.name))
-    assert.equal(JSON.stringify(foods), original)
-    assert.equal(key(host, 'frida-source-summary'), undefined)
-    assert.match(host.textContent, /Kostloggen gemmer makroer/)
-    const index = choose(host, 'frida55:1')
-    assert.equal(Number(index), foods.length)
-    enter(host, 'field-Mængde', '137,5')
-    assert.equal(key(host, 'frida-portion-values').textContent, '49 kcal · 1 g protein · 8 g kulhydrat · 1 g fedt')
-    let source = key(host, 'frida-source-frida55:1')
-    assert.ok(!source.open); assert.match(source.textContent, /FoodID=1;/)
-    assert.ok(source.textContent.includes(FRIDA_FOODS[0].source.citation))
-    assert.match(source.textContent, /Som navngivet: Jordbær, rå/)
-    assert.equal(f.rows.length, 0)
-    choose(host, 'frida55:2'); enter(host, 'field-Mængde', '72,5')
-    assert.equal(key(host, 'frida-portion-values').textContent, '38 kcal · 0 g protein · 8 g kulhydrat · 0 g fedt')
-    source = key(host, 'frida-source-frida55:2')
-    assert.match(source.textContent, /FoodID=2;/); assert.doesNotMatch(source.textContent, /FoodID=1;/)
-    choose(host, 'frida55:1467'); enter(host, 'field-Mængde', '72,5')
-    assert.equal(key(host, 'frida-portion-values').textContent, '653 kcal · 0 g protein · 0 g kulhydrat · 73 g fedt')
-    assert.match(key(host, 'frida-source-frida55:1467').textContent, /FoodID=1467;/)
-    enter(host, 'food-search', 'ingen match')
-    assert.equal(key(host, 'field-Mængde').value, '72,5'); assert.ok(key(host, 'log-portion').disabled)
-    click(host, 'clear-food-search')
-    props.weightStatus = { athleteId, state: 'ready' }; await show()
-    assert.equal(key(host, 'field-Mængde').value, '72,5')
-    assert.equal(f.rows.length, 0)
-    await act(async () => { form(host).dispatch('submit'); await flush(); await flush() })
-    assert.deepEqual(f.rows, [{ athlete_id: athleteId, date, id: 'synthetic-diary-1',
-      meal: 'Olivenolie · 73 g', kcal: 653, protein: 0, carb: 0, fat: 73 }])
-    assert.equal(f.calls.filter(c => c.action === 'insert').length, 1)
-    assert.equal(f.plan.writes().length, 0)
-    assert.deepEqual(f.writes, ['entropi2:nutrition:portions:v1:' + athleteId])
-    const saved = JSON.parse(f.values.get(f.writes[0]))
-    assert.deepEqual(JSON.parse(saved[0][0]), ['frida55:1467', 'Olivenolie', false, null, null])
-    assert.equal(saved[0][1], 72.5)
-  })
-})
 
 test('Frida pending load: exactly one import, stable query/selection/typed unit and grams, same prefix objects, no I/O', async t => {
   const gate = defer(); let imports = 0
@@ -276,56 +224,95 @@ test('Frida known zero stays valid, unknown fails closed; synthetic source rende
   assert.deepEqual(f.saves, [{ athlete_id: athleteId, date, meal: 'Jordbær, rå · 41 g', kcal: 50, protein: 0, carb: 1, fat: 0 }])
 })
 
+// 4294: med Kost i dag øverst er den gamle formular (food-choice, field-Mængde, log-portion) væk fra ruten (4288).
+// Frida-valget står i laget; derefter findes Frida-fødevarerne under Nyt måltid i Kost i dag og logges med samme
+// controller (logFood). Kilde og portionstal i den gamle formular prøves fortsat direkte på mountNutrition ovenfor.
+const reactProps = node => node[Object.keys(node).find(k => k.startsWith('__reactProps$'))]
+const byAria = (host, tag, pred) => [...host.querySelectorAll(tag)].find(n => pred(n.getAttribute('aria-label') ?? ''))
+const nyt = host => byAria(host, 'input', l => l === 'Nyt måltid')
+const maengde = host => byAria(host, 'input', l => l.startsWith('Mængde '))
+const logKnap = host => [...host.querySelectorAll('button')].find(n => n.textContent.startsWith('Log ·'))
+const skriv = (node, value) => act(async () => { assert.ok(node); reactProps(node).onChange({ currentTarget: { value } }); await flush() })
+const tryk = (node, n = 12) => act(async () => { assert.ok(node); await reactProps(node).onClick(); for (let i = 0; i < n; i++) await flush() })
+const vaelg = (host, navn) => byAria(host, 'button', l => l === 'Vælg ' + navn)
+const inserts = f => f.calls.filter(c => c.action === 'insert')
+async function vaelgFrida(host, id, amount) {
+  const food = fridaLogFoods().find(x => x.id === id); assert.ok(food, id)
+  await skriv(nyt(host), food.name)
+  await tryk(vaelg(host, food.name), 2)
+  await skriv(maengde(host), amount)
+  return food
+}
+
+test('4294 Frida normal ReactDOM StrictMode: explicit opt-in in the layer, then Nyt måltid finds Frida, comma grams, existing math, one writer', async t => {
+  await reactMounted(async ({ f, host, foods }) => {
+    t.diagnostic('Observed legacy=' + LOCAL_FOODS.length + ', custom+legacy=' + foods.length)
+    const original = JSON.stringify(foods), jordbaer = fridaLogFoods().find(x => x.id === 'frida55:1')
+    assert.equal(key(host, 'food-choice'), undefined, 'den gamle formular er væk')
+    await skriv(nyt(host), jordbaer.name)
+    assert.equal(vaelg(host, jordbaer.name), undefined, 'Frida foreslås ikke før tilvalg')
+    const calls = [f.calls.length, f.plan.calls.length, f.writes.length]
+    await act(async () => { click(host, 'enable-frida-log'); await settleFrida(host) })
+    assert.equal(key(host, 'enable-frida-log'), undefined)
+    assert.deepEqual([f.calls.length, f.plan.calls.length, f.writes.length], calls)
+    assert.equal(nyt(host).value, jordbaer.name, 'kladden i Nyt måltid står')
+    assert.equal(JSON.stringify(foods), original)
+    assert.match(host.textContent, /Kostloggen gemmer makroer/)
+    await vaelgFrida(host, 'frida55:1', '137,5')
+    assert.match(logKnap(host).textContent, /^Log · 49 kcal$/)
+    assert.equal(f.rows.length, 0)
+    await vaelgFrida(host, 'frida55:2', '72,5')
+    assert.match(logKnap(host).textContent, /^Log · 38 kcal$/)
+    await tryk(logKnap(host))
+    assert.equal(inserts(f).length, 1)
+    const row = inserts(f)[0].value
+    assert.ok(row.meal.startsWith(fridaLogFoods().find(x => x.id === 'frida55:2').name), row.meal)
+    assert.equal(row.kcal, 38); assert.equal(row.date, date)
+  })
+})
+
 for (const replacement of ['OFF', 'athlete', 'date', 'client', 'unmount']) {
-  test('Frida real ReactDOM StrictMode: captured loaded controls are revoked on ' + replacement, async () => {
+  test('4294 Frida real ReactDOM StrictMode: a retained Frida Log in Nyt måltid is revoked on ' + replacement, async () => {
     await reactMounted(async ({ f, host, props, root, show }) => {
       await act(async () => { click(host, 'enable-frida-log'); await settleFrida(host) })
-      choose(host, 'frida55:3'); enter(host, 'field-Mængde', '83,5')
-      const staleForm = form(host), staleChoice = key(host, 'food-choice'), staleAmount = key(host, 'field-Mængde')
+      await vaelgFrida(host, 'frida55:3', '83,5')
+      const retained = reactProps(logKnap(host)).onClick
+      const other = fixture()
       if (replacement === 'OFF') props.enabled = false
       if (replacement === 'athlete') props.athlete = { id: 'synthetic-other-athlete' }
       if (replacement === 'date') props.date = '2026-11-06'
-      if (replacement === 'client') props.client = fixture().client
+      if (replacement === 'client') props.client = other.client
       if (replacement === 'unmount') await act(async () => root.render(null)); else await show()
-      await act(async () => {
-        staleChoice.value = '0'; staleChoice.dispatch('change', { target: staleChoice })
-        staleAmount.value = '999'; staleAmount.dispatch('input', { target: staleAmount }); staleForm.dispatch('submit'); await flush()
-      })
-      assert.equal(f.rows.length, 0); assert.equal(f.calls.filter(c => c.action === 'insert').length, 0)
+      await act(async () => { retained(); for (let i = 0; i < 12; i++) await flush() })
+      assert.equal(f.rows.length + other.rows.length, 0)
+      assert.equal(inserts(f).length + inserts(other).length, 0)
       assert.equal(f.writes.length, 0); assert.equal(f.plan.writes().length, 0)
-      if (key(host, 'food-choice')) {
-        assert.equal(key(host, 'food-choice').value, '0'); assert.equal(key(host, 'field-Mængde').value, '100')
-        assert.equal(key(host, 'frida-source-summary'), undefined)
-      }
     })
   })
 }
 
-test('Frida real ReactDOM: hidden future preview blocks retained opt-in and portion handlers, then returns without resetting draft', async () => {
+test('4294 Frida real ReactDOM: a hidden future preview blocks a retained opt-in and a retained portion Log, and returns without resetting the draft', async () => {
   await reactMounted(async ({ f, host, props, show }) => {
-    enter(host, 'field-Mængde', '19,5')
-    const retained = key(host, 'enable-frida-log')
+    const retainedOptIn = key(host, 'enable-frida-log')
     const dateSelect = host.querySelectorAll('select').find(n => n.getAttribute('aria-label') === 'Vælg plandato')
-    dateSelect.value = '2026-11-06'
-    const change = event => Object.entries(dateSelect).find(([k]) => k.startsWith('__reactProps$'))[1].onChange(event)
-    await act(async () => { change({ currentTarget: dateSelect }); await flush() })
-    retained.dispatch('click'); await flush()
-    assert.equal(key(host, 'food-choice').querySelectorAll('option').length, frozenPrefix().length)
-    dateSelect.value = date
-    await act(async () => { change({ currentTarget: dateSelect }); await flush() })
-    assert.equal(key(host, 'field-Mængde').value, '19,5')
+    const change = value => act(async () => { reactProps(dateSelect).onChange({ currentTarget: { value } }); await flush() })
+    await change('2026-11-06')
+    retainedOptIn.dispatch('click'); await flush()
+    await change(date)
+    const jordbaer = fridaLogFoods().find(x => x.id === 'frida55:1')
+    await skriv(nyt(host), jordbaer.name)
+    assert.equal(vaelg(host, jordbaer.name), undefined, 'det tilbageholdte tilvalg hentede intet')
     await act(async () => { click(host, 'enable-frida-log'); await settleFrida(host) })
-    choose(host, 'frida55:1'); enter(host, 'field-Mængde', '44,5')
-    const retainedForm = form(host), retainedAmount = key(host, 'field-Mængde')
-    dateSelect.value = '2026-11-06'
-    await act(async () => { change({ currentTarget: dateSelect }); await flush() })
-    retainedAmount.value = '999'; retainedAmount.dispatch('input', { target: retainedAmount }); retainedForm.dispatch('submit'); await flush()
-    assert.equal(f.rows.length, 0); assert.equal(f.writes.length, 0)
-    dateSelect.value = date
-    await act(async () => { change({ currentTarget: dateSelect }); await flush() })
-    // Programmatic mutation of a hidden DOM field must not change the owned draft.
+    await vaelgFrida(host, 'frida55:1', '44,5')
+    const retained = reactProps(logKnap(host)).onClick
+    await change('2026-11-06')
+    await act(async () => { retained(); for (let i = 0; i < 12; i++) await flush() })
+    assert.equal(f.rows.length, 0); assert.equal(f.writes.length, 0); assert.equal(inserts(f).length, 0)
+    await change(date)
     props.weightInput = '71,5'; await show()
-    assert.equal(key(host, 'field-Mængde').value, '44,5')
+    assert.equal(maengde(host).value, '44,5')
+    await tryk(logKnap(host))
+    assert.equal(inserts(f).length, 1)
   })
 })
 

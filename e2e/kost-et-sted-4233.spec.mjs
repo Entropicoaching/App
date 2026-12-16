@@ -2,6 +2,7 @@
 // Atletens Kost ved 390 x 844 mod mocken (syntetisk testuge fra 4229, mandag). Måler hver sektion i px og kræver:
 // hele Kost-siden kan ses med højst 2 skærmhøjders scroll, når indkøb er lukket; indkøb er én knap "Indkøb (N varer)", der åbner listen;
 // ingen gamle dobbeltvisninger på siden (gammel dagsliste "Dagens plan", gammel ugetabel); log, Ret gram og familie findes stadig.
+// 4294: afkrydsning, nyt måltid, vægt og vand prøves i loggen i Kost i dag (åbnet med ét tryk).
 // Kør: E2E_VITE_PORT=5433 E2E_MOCK_PORT=8433 VITE_SUPABASE_URL=http://127.0.0.1:8433 node e2e/kost-et-sted-4233.spec.mjs
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -107,9 +108,20 @@ try {
     tjek(await page.locator('section[aria-label="Indkøb fra kostplanen"]').count() === 0, 'Luk indkøb lukker listen igen')
   }
   // Det, der kun fandtes i det gamle, findes stadig: afkrydsning, Ret gram/mængde, log mad, vægt, vand, familie.
-  tjek(await kost.getByRole('button', { name: /: spist som planlagt$/ }).count() > 0, 'afkrydsning spist som planlagt')
-  tjek(await page.getByText('Nyt måltid').count() > 0, 'Nyt måltid (log egen mad)')
-  tjek(await page.locator('[data-kost-vand]').count() + await page.getByText(/Vand/).count() > 0, 'vand findes')
+  // 4294: siden 4241 står loggen i Kost i dag bag ét tryk, og siden 4288 står vægt, nyt måltid og vand kun dér; loggen åbnes først.
+  await kost.locator('[data-kost-log-knap]').click()
+  await kost.locator('[data-kost-log="aaben"]').waitFor({ timeout: 15000 })
+  // Kompakt viser Kost i dag "Alt som planlagt (N)"; afkrydsningen pr. måltid står i måltidskortet i Ugen.
+  tjek(await kost.getByRole('button', { name: /^Alt som planlagt \(\d+\)$/ }).count() === 1, 'Alt som planlagt i Kost i dag')
+  tjek(await kost.getByRole('searchbox', { name: 'Nyt måltid' }).count() === 1, 'Nyt måltid (log egen mad) i Kost i dag')
+  tjek(await kost.getByRole('textbox', { name: 'Vægt i kg' }).count() === 1, 'vægt i Kost i dag')
+  tjek(await page.locator('[data-kost-vand-log]').count() === 1 && await kost.locator('[data-kost-vand-log] [data-water-goal]').count() === 1, 'vand findes ét sted, i Kost i dag')
+  tjek(await page.getByRole('button', { name: 'Log mad', exact: true }).count() === 0, 'den gamle knap Log mad er væk')
+  await page.screenshot({ path: join(SKAERM, `${FASE}-kost-log-390.png`) })
+  await ugen.locator('[data-maaltid-kort]').first().click()
+  const spist = page.getByRole('button', { name: /: Spist som planlagt$/ })
+  await spist.first().waitFor({ timeout: 15000 }).catch(() => {})
+  tjek(await spist.count() > 0, 'afkrydsning spist som planlagt (måltidskortet i Ugen)')
   noter('scrollWidth: ' + await page.evaluate(() => document.documentElement.scrollWidth))
   tjek(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'ingen vandret rulning')
   noter('browserfejl: ' + JSON.stringify(fejl))

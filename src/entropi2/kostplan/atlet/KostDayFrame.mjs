@@ -23,24 +23,7 @@ const dayLabel = (today, day) => {
   return n === 0 ? 'I dag' : n === 1 ? 'I morgen' : 'Om ' + n + ' dage'
 }
 
-// A new capability is committed for each visible current-day session. Retained
-// callbacks cannot become valid again when returning from a future preview.
-function FoodLogEntry({ entry, gateRef, trackerFold }) {
-  const capability = React.useMemo(() => ({ entry }), [entry])
-  React.useLayoutEffect(() => {
-    gateRef.current = capability
-    return () => { if (gateRef.current === capability) gateRef.current = null }
-  }, [capability, gateRef])
-  const [unavailable, setUnavailable] = useState(false)
-  return React.createElement('div', { style: { padding: '0 16px 16px' } },
-    React.createElement('button', { type: 'button', style: control, onClick: () => {
-      if (gateRef.current !== capability) return
-      setUnavailable(entry.openFoodLog(trackerFold.current) !== true)
-    } }, 'Log mad'),
-    unavailable && React.createElement('p', { role: 'status' }, 'Kostloggen er ikke klar til at åbne. Prøv igen, når den er tilgængelig.'))
-}
-
-export default function KostDayFrame({ controller, tracker, athleteId, date, client, currentDay, foodEntry, checkin, weightLogs, weightStatus, weight, shopping, onSeen, kostKlient = false, nyUge = false, koen }) {
+export default function KostDayFrame({ controller, tracker, athleteId, date, client, currentDay, foodAvailable, checkin, weightLogs, weightStatus, weight, shopping, onSeen, kostKlient = false, nyUge = false, koen }) {
   const [selection, setSelection] = useState(null)
   const owned = selection && selection.athleteId === athleteId && selection.today === date && selection.client === client
   // 1916: "Se planen" kan vælge en sendt uges start ud over de 3 dage; den kommer så med i listen.
@@ -49,21 +32,17 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   const selected = owned && dates.includes(selection.date) ? selection.date : date
   const preview = selected !== date
   const waterGate = React.useRef(null)
-  const foodGate = React.useRef(null)
-  const trackerFold = React.useRef(null)
   const selectDate = event => {
     const next = event.currentTarget.value
     if (dates.includes(next) && next !== selected) {
       // Retire retained intake callbacks before React commits the preview.
       waterGate.current = null
-      foodGate.current = null
       setSelection({ athleteId, today: date, client, date: next, planStart })
     }
   }
   const showPlan = start => {
     if (!previewDates(date, start).includes(start) || start === date) return
     waterGate.current = null
-    foodGate.current = null
     setSelection({ athleteId, today: date, client, date: start, planStart: start })
   }
   const s = useSyncExternalStore(controller?.subscribe || subscribe, controller?.snapshot || snapshot, controller?.snapshot || snapshot)
@@ -80,27 +59,28 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
   const noPlanToday = !preview && !loading && !failed && !mealsShown && (empty || (plan && s.phase === 'ready'))
   // 1914: dagens planmåltider står synligt (i Kost i dag eller i kostplanens kort); så har atleten set den sendte uge.
   const planSeen = mealsShown
-  let foodDayAvailable = !preview && foodEntry && date === calendarDay(new Date())
-  if (foodDayAvailable && typeof currentDay === 'function') {
-    try { foodDayAvailable = currentDay() === date } catch { foodDayAvailable = false }
+  const iDag = !!foodAvailable && date === calendarDay(new Date())
+  let iDagSkrivbar = iDag, dagFejl = false
+  if (iDagSkrivbar && typeof currentDay === 'function') {
+    try { iDagSkrivbar = currentDay() === date } catch { iDagSkrivbar = false; dagFejl = true }
   }
+  const foodDayAvailable = !preview && iDagSkrivbar
   // 4205: dagens spiste planmåltider vises som ✓ på kortene i Ugen (kun læsning).
   // Ingen ny hook her: KostDayFrames prøver stubber React med kun de hooks, rammen bruger.
   // 4229: med dagsmodellens spiste tal (rettede gram), så Ugens "Spist" er det samme som Kost i dag.
   const spistIds = new Map(plan && Array.isArray(s.meals) ? s.meals.filter(meal => meal.eaten).map(meal => [meal.id, meal.values]) : [])
   // 1899: "Kost i dag" øverst; alt herunder ligger uændret i laget "Vis detaljer" (KostLag ejer valget).
-  return React.createElement(KostLag, { quick: !!foodDayAvailable, preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
-    weight, foodEntry, foodGate, trackerFold, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, indkoeb: shopping || null, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds, iDagOverUgen: !!foodDayAvailable, styring: plan ? { snapshot: s, controller } : null }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
+  // 4294: under en kommende dag (eller når dagsudbyderen fejler) bliver Kost i dag monteret og skjult, så en kladde i Nyt måltid eller Egne tal overlever (som i den gamle formular).
+  return React.createElement(KostLag, { quick: !!foodDayAvailable, bevarIDag: (preview && iDagSkrivbar) || (dagFejl && iDag), preview, athleteId, date, checkin, controller: plan ? controller : null, planHenter: loading,
+    weight, noPlanToday, client, onShowPlan: showPlan, planSeen, planRevision: s.planRevision, onSeen, nyUge: nyUge === true && !preview, indkoeb: shopping || null, ugeOverblik: !preview && client && athleteId ? React.createElement(UgeOverblik, { key: 'uge-overblik', athleteId, date, client, koen, dage: true, spist: spistIds, iDagOverUgen: !!foodDayAvailable, styring: plan ? { snapshot: s, controller } : null }) : null, water: { enabled: !preview, athleteId, date, client, currentDay, gateRef: waterGate } },
     // 3002 (Marc 6. dec.): Din uge står øverst i Uge og indkøb, før kostvanekortet og Vælg plandato (vandmålet over den ejer KostLag).
     ...(foodDayAvailable && checkin ? [React.createElement(DinUge, { key: 'din-uge', tracker: checkin })] : []),
-    // U1: today's habit card; then the date picker and the "Log mad" entry; the full diary stays below.
+    // U1: today's habit card; then the date picker. 4288: "Log mad" (den gamle formular) er væk; nyt måltid logges i Kost i dag.
     ...(foodDayAvailable && checkin ? [React.createElement(KostvaneCheckin, { key: 'kostvane', tracker: checkin, athleteId, date, client, udenEnergi: true, udenTrin: true, planDage: mealsShown ? 7 : undefined, planNames: mealsShown ? s.meals.map(meal => meal.name) : [] })] : []),
     dates.length > 1 && React.createElement('label', { key: 'plandato', style: { display: 'block', padding: 16 } }, 'Vælg plandato',
       React.createElement('select', { value: selected, 'aria-label': 'Vælg plandato', style: { ...control, display: 'block', marginTop: 8, maxWidth: '100%' },
         onChange: selectDate }, ...dates.map(day => React.createElement('option', { key: day, value: day },
         `${dayLabel(date, day)} · ${new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))}`)))),
-    ...(foodDayAvailable ? [
-      React.createElement(FoodLogEntry, { key: 'food-entry', entry: foodEntry, gateRef: foodGate, trackerFold })] : []),
     // 4233: indkøbslisten står ikke længere i laget, men som én knap under Ugen (KostLag, indkoeb).
     preview && React.createElement(UpcomingPlan, { athleteId, today: date, date: selected, client, planStart }),
     // This subtree keeps its identity while browsing. No load, date change or
@@ -120,6 +100,7 @@ export default function KostDayFrame({ controller, tracker, athleteId, date, cli
     // Keep both the React host and all imperative/nested React content in place
     // across status transitions. The diary is usable before a plan is assigned.
     // 2862: indkøbslisten står øverst i laget (ikke her).
-    React.createElement('details', { key: 'tracker', open: true, ref: trackerFold },
-      React.createElement('summary', { style: { minHeight: 44, padding: 12, cursor: 'pointer' } }, 'Kostlog og vejning'), tracker)))
+    // 4288: i dag står vejning og kostlog i Kost i dag; her bliver favoritter, skabeloner og Ugeplan.
+    React.createElement('details', { key: 'tracker', open: true },
+      React.createElement('summary', { style: { minHeight: 44, padding: 12, cursor: 'pointer' } }, foodDayAvailable ? 'Favoritter, skabeloner og ugeplan' : 'Kostlog og vejning'), tracker)))
 }

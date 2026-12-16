@@ -39,7 +39,7 @@ async function mounted(t, options={}) {
 async function route(t) {
   t.mock.timers.enable({apis:['Date'],now:new Date(date+'T12:00:00Z')})
   const f=fixture(),doc=sessionReactDocument(),host=doc.createElement('div');doc.body.append(host)
-  // 1899: Log mad og Frida-fødevarerne står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
+  // 1899: Frida-valget står i laget Vis detaljer; prøven kører med laget åbent (huskes på enheden).
   f.values.set(detaljerNoegle(athleteId),'1')
   const globals={window:doc.defaultView,IS_REACT_ACT_ENVIRONMENT:true,localStorage:f.storage}
   const originals=new Map(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]))
@@ -69,51 +69,47 @@ test('cold normal StrictMode and original40 click never load new80; new80 remain
   }finally{observer.deregister()}
 })
 
-test('normal StrictMode: progressive old40/new80, dirty drafts/source, top Log mad, actual new portion and only explicit original seven-field writer',async t=>{
+// 4294: med Kost i dag øverst er den gamle formular (food-choice, field-Mængde, log-portion) og knappen Log mad væk
+// fra ruten (4288). Frida 40 og de 80 nye slås til i laget og findes derefter under Nyt måltid; logFood er samme skriver.
+const reactProps=node=>node[Object.keys(node).find(k=>k.startsWith('__reactProps$'))]
+const byAria=(host,tag,pred)=>host.querySelectorAll(tag).find(n=>pred(n.getAttribute('aria-label')??''))
+const nyt=host=>byAria(host,'input',l=>l==='Nyt måltid')
+const maengde=host=>byAria(host,'input',l=>l.startsWith('Mængde '))
+const logKnap=host=>host.querySelectorAll('button').find(n=>n.textContent.startsWith('Log ·'))
+const vaelg=(host,navn)=>byAria(host,'button',l=>l==='Vælg '+navn)
+const skriv=(node,value)=>act(async()=>{assert.ok(node);reactProps(node).onChange({currentTarget:{value}});await flush()})
+const tryk=(node,n=12)=>act(async()=>{assert.ok(node);await reactProps(node).onClick();for(let i=0;i<n;i++)await flush()})
+const begge=async host=>act(async()=>{click(host,'enable-frida-log');await wait(host,'enable-frida-log');click(host,'enable-extended-frida-log');await wait(host,'enable-extended-frida-log')})
+async function vaelgFood(host,food,amount){await skriv(nyt(host),food.name);await tryk(vaelg(host,food.name),2);await skriv(maengde(host),amount)}
+
+test('4294 normal StrictMode: progressive old40/new80 in the layer, Nyt måltid draft kept, no Log mad, actual new portion and only the original seven-field writer',async t=>{
   const r=await route(t),{host,f}=r
   assert.equal(key(host,'enable-extended-frida-log'),undefined)
-  assert.equal(key(host,'food-choice').querySelectorAll('option').length,prefix.length)
-  for(const [i,k]of manual.entries()) enter(host,k,['Bevar manuel','100,5','','0','2,5'][i])
-  enter(host,'unit-choice','1','change');enter(host,'field-Mængde','1,75');enter(host,'food-search','skål')
-  const original=draft(host)
+  assert.equal(key(host,'food-choice'),undefined,'den gamle formular er væk')
+  assert.equal(host.querySelectorAll('button').some(n=>n.textContent==='Log mad'),false)
+  const added=await extendedFridaLogFoods(), food=added[0]
+  await skriv(nyt(host),food.name)
+  assert.equal(vaelg(host,food.name),undefined,'new80 foreslås ikke før tilvalg')
   await act(async()=>{click(host,'enable-frida-log');await wait(host,'enable-frida-log')})
-  assert.deepEqual(draft(host),original)
-  enter(host,'food-search','')
-  assert.equal(key(host,'food-choice').querySelectorAll('option').length,prefix.length+40)
-  enter(host,'food-choice',String(prefix.length),'change');enter(host,'field-Mængde','37,5');enter(host,'food-search','Jordbær')
-  key(host,'frida-source-frida55:1').open=true
-  const before=draft(host), calls=[f.calls.length,f.plan.calls.length,f.writes.length]
+  assert.equal(nyt(host).value,food.name)
+  const calls=[f.calls.length,f.plan.calls.length,f.writes.length]
   assert.ok(Number.parseFloat(key(host,'enable-extended-frida-log').style.minHeight)>=44)
   await act(async()=>{click(host,'enable-extended-frida-log');await wait(host,'enable-extended-frida-log')})
   assert.equal(key(host,'enable-extended-frida-log'),undefined)
-  assert.deepEqual(draft(host),before);assert.equal(key(host,'frida-source-frida55:1').open,true)
+  assert.equal(nyt(host).value,food.name,'kladden i Nyt måltid står')
   assert.deepEqual([f.calls.length,f.plan.calls.length,f.writes.length],calls)
-  const top=host.querySelectorAll('button').find(n=>n.textContent==='Log mad')
-  const currentForm=form(host);await r.press(top)
-  assert.equal(form(host),currentForm);assert.equal(r.doc.activeElement,key(host,'food-search'))
-  enter(host,'food-search','')
-  const options=key(host,'food-choice').querySelectorAll('option'), added=await extendedFridaLogFoods()
-  assert.equal(options.length,prefix.length+120)
-  assert.deepEqual(options.slice(prefix.length+40).map(n=>n.textContent),added.map(food=>food.name+' · Frida-reference ('+food.id+')'))
-  assert.deepEqual(options.slice(0,prefix.length).map(n=>n.textContent),prefix.map(food=>food.name))
-  const food=added[0], index=prefix.length+40
-  enter(host,'food-search',food.name);enter(host,'food-choice',String(index),'change');enter(host,'field-Mængde','137,5')
-  assert.ok(key(host,'frida-source-'+food.id).textContent.includes(food.source.citation))
-  assert.ok(key(host,'frida-source-'+food.id).textContent.includes(food.preparation))
-  assert.equal(key(host,'extended-frida-per100').textContent,
-    `Pr. 100 g: ${food.kcal100} kcal · ${food.protein100} g protein · ${food.carb100} g kulhydrat · ${food.fat100} g fedt`)
+  await vaelgFood(host,food,'137,5')
   assert.equal(f.rows.length,0)
-  r.props.weightInput='73,5';await r.show();assert.equal(key(host,'field-Mængde').value,'137,5')
+  r.props.weightInput='73,5';await r.show();assert.equal(maengde(host).value,'137,5')
   const reference=(await import('../kostplan/foedevarer/frida55Extended.mjs')).ADDITIONAL_FRIDA_FOODS[0]
   const expected={meal:reference.name+' · 138 g',...Object.fromEntries(Object.entries({kcal:'energyKcal',protein:'proteinG',carb:'carbohydrateG',fat:'fatG'})
     .map(([flat,nutrient])=>[flat,Math.round(reference.nutrientsPer100g[nutrient]*1.375)]))}
-  await act(async()=>{form(host).dispatch('submit');await flush();await flush()})
-  assert.deepEqual(f.rows,[{athlete_id:athleteId,date,id:'synthetic-diary-1',...expected}])
+  await tryk(logKnap(host))
   const insert=f.calls.find(c=>c.action==='insert')
   assert.equal(f.calls.filter(c=>c.action==='insert').length,1)
   assert.deepEqual(insert.value,{athlete_id:athleteId,date,...expected})
-  assert.equal(Object.keys(f.rows[0]).length,8) // seven original payload fields + synthetic identity
-  assert.ok(insert);assert.equal(f.plan.writes().length,0)
+  assert.equal(f.rows.length,1);assert.equal(Object.keys(f.rows[0]).length,8) // seven original payload fields + synthetic identity
+  assert.equal(f.plan.writes().length,0)
 })
 
 test('pending exactly80 append once, preserves default objects/order, drafts, query/units; no automatic retry',async t=>{
@@ -209,38 +205,35 @@ test('extended opt-in refuses notloaded, pending and disabled controls before lo
   assert.equal(r.imports(),0);assert.equal(r.c.snapshot().foods.length,count)
 })
 
-test('normal StrictMode future preview rejects retained new80 food controls before commit and preserves draft on return',async t=>{
+test('4294 normal StrictMode future preview blocks a retained new80 Log in Nyt måltid and preserves the draft on return',async t=>{
   const r=await route(t),{host}=r
-  await act(async()=>{click(host,'enable-frida-log');await wait(host,'enable-frida-log');click(host,'enable-extended-frida-log');await wait(host,'enable-extended-frida-log')})
-  enter(host,'food-choice',String(prefix.length+40),'change');enter(host,'field-Mængde','57,75');enter(host,manual[0],'Bevar fremtid')
-  const before=draft(host),select=host.querySelectorAll('select').find(n=>n.getAttribute('aria-label')==='Vælg plandato')
-  const oldForm=form(host),oldAmount=key(host,'field-Mængde')
-  const event=(n,type)=>host.dispatch(type,{type,target:n,button:0,bubbles:true,stopPropagation(){}})
-  await act(async()=>{
-    select.value='2026-11-06';event(select,'change')
-    oldAmount.value='999';oldAmount.dispatch('input',{target:oldAmount});oldForm.dispatch('submit');await flush()
-  })
+  await begge(host)
+  const food=(await extendedFridaLogFoods())[0]
+  await vaelgFood(host,food,'57,75')
+  const retained=reactProps(logKnap(host)).onClick, select=host.querySelectorAll('select').find(n=>n.getAttribute('aria-label')==='Vælg plandato')
+  await act(async()=>{reactProps(select).onChange({currentTarget:{value:'2026-11-06'}});await flush()})
+  await act(async()=>{retained();for(let i=0;i<12;i++)await flush()})
   assert.equal(r.f.rows.length+r.f.writes.length,0)
-  await act(async()=>{select.value=date;event(select,'change');await flush()})
+  await act(async()=>{reactProps(select).onChange({currentTarget:{value:date}});await flush()})
   r.props.weightInput='73';await r.show()
-  assert.deepEqual(draft(host),before)
+  assert.equal(maengde(host).value,'57,75')
   assert.equal(r.f.rows.length+r.f.writes.length+r.f.plan.writes().length,0)
 })
 
 for(const replacement of ['OFF','owner','date','client','unmount']) {
-  test('normal StrictMode new80 source and retained form cannot cross '+replacement,async t=>{
+  test('4294 normal StrictMode retained new80 Log in Nyt måltid cannot cross '+replacement,async t=>{
     const r=await route(t),{host}=r
-    await act(async()=>{click(host,'enable-frida-log');await wait(host,'enable-frida-log');click(host,'enable-extended-frida-log');await wait(host,'enable-extended-frida-log')})
-    enter(host,'food-choice',String(prefix.length+40),'change');enter(host,'field-Mængde','83,5')
-    const oldForm=form(host),oldAmount=key(host,'field-Mængde')
+    await begge(host)
+    await vaelgFood(host,(await extendedFridaLogFoods())[0],'83,5')
+    const retained=reactProps(logKnap(host)).onClick, other=fixture()
     if(replacement==='OFF')r.props.enabled=false
     if(replacement==='owner')r.props.athlete={id:'other'}
     if(replacement==='date')r.props.date='2026-11-06'
-    if(replacement==='client')r.props.client=fixture().client
+    if(replacement==='client')r.props.client=other.client
     if(replacement==='unmount')await act(async()=>r.root.render(null));else await r.show()
-    oldAmount.value='999';oldAmount.dispatch('input',{target:oldAmount});oldForm.dispatch('submit');await flush()
-    assert.equal(r.f.rows.length+r.f.writes.length+r.f.plan.writes().length,0)
-    if(key(host,'food-choice'))assert.equal(key(host,'food-choice').querySelectorAll('option').length,prefix.length)
+    await act(async()=>{retained();for(let i=0;i<12;i++)await flush()})
+    assert.equal(r.f.rows.length+r.f.writes.length+r.f.plan.writes().length+other.rows.length,0)
+    assert.equal(r.f.calls.filter(c=>c.action==='insert').length+other.calls.filter(c=>c.action==='insert').length,0)
   })
 }
 

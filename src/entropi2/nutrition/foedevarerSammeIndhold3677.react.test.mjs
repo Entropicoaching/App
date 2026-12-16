@@ -35,20 +35,32 @@ async function opsaet(t) {
   return { host, props, show }
 }
 
+// 4294: den gamle formular (field-Måltid) er væk fra Kost; nyt måltid skrives i Kost i dag (Nyt måltid), og trackeren i laget
+// har favoritter, skabeloner og dagens samling (diary-summary). Begge må ikke tabes af et nyt foods-array med samme indhold.
+const nyt = host => [...host.querySelectorAll('input')].find(n => n.getAttribute('aria-label') === 'Nyt måltid')
+const reactProps = node => node[Object.keys(node).find(k => k.startsWith('__reactProps$'))]
+const skriv = (node, value) => act(async () => { reactProps(node).onChange({ currentTarget: { value } }); await flush() })
+const knapper = host => [...host.querySelectorAll('button')].map(n => n.getAttribute('aria-label') || n.textContent)
+
 test('nyt foods-array med samme indhold genmonterer ikke trackeren og bevarer kladden', async t => {
   const r = await opsaet(t), { host } = r
-  const node = key(host, 'field-Måltid'); assert.ok(node)
-  node.value = 'Halvskrevet'; node.dispatch('input', { target: node })
+  assert.equal(key(host, 'field-Måltid'), undefined, 'den gamle formular er væk')
+  const samling = key(host, 'diary-summary'); assert.ok(samling)
+  const felt = nyt(host); assert.ok(felt)
+  await skriv(felt, 'Halvskrevet')
   r.props.foods = r.props.foods.map(x => ({ ...x }))
   await r.show()
-  assert.equal(key(host, 'field-Måltid'), node)
-  assert.equal(key(host, 'field-Måltid').value, 'Halvskrevet')
+  assert.equal(key(host, 'diary-summary'), samling)
+  assert.equal(nyt(host), felt)
+  assert.equal(nyt(host).value, 'Halvskrevet')
 })
 
 test('foods med andet indhold genmonterer stadig, så ny egen fødevare kommer med', async t => {
   const r = await opsaet(t), { host } = r
-  const node = key(host, 'field-Måltid'); assert.ok(node)
+  const samling = key(host, 'diary-summary'); assert.ok(samling)
   r.props.foods = [{ ...food, id: 'ny-egen', name: 'Ny egen skål' }, ...r.props.foods]
   await r.show()
-  assert.notEqual(key(host, 'field-Måltid'), node)
+  assert.notEqual(key(host, 'diary-summary'), samling)
+  await skriv(nyt(host), 'ny egen')
+  assert.ok(knapper(host).includes('Vælg Ny egen skål'), knapper(host).join(' | '))
 })

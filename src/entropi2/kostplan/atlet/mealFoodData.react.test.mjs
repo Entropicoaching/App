@@ -18,6 +18,8 @@ import { createFood } from '../foedevarer/index.mjs'
 import { FRIDA_FOODS } from '../foedevarer/frida55.mjs'
 import { withDatabase, athleteId as sqlAthlete, coachId, owner } from '../coach/generatorSql.fixture.mjs'
 import { uuid } from '../dailyReference.fixture.mjs'
+// 4294: kladden står i Kost i dag (Egne tal), ikke i den gamle formular.
+import { egneTalKladde, egneFelt } from './kostIDagKladde.fixture.mjs'
 
 const title = 'Fødevaredata for dette måltid'
 const missing = 'Næringsgrundlag ikke dokumenteret for denne fødevare'
@@ -146,18 +148,19 @@ test('actual normal route: Ugen meal keeps reference values per100g through dirt
   const grams = all(scope, 'input').filter(n => n.getAttribute('aria-label')?.endsWith('(g)'))
   await act(async () => { propsOf(grams[0]).onChange({ currentTarget: { value: '12,125' } }); await tick() })
   assert.deepEqual(tableRows(folds(ugen(ui.host))[0]), planned, 'Planned reference values do not follow unsaved grams')
-  const field = byKey(ui.host, 'field-Måltid'); field.value = 'Ugemt ' + literal; field.dispatch('input', { target: field })
+  const { maaltid: field } = await egneTalKladde(ui.host, 'Ugemt ' + literal)
   const plan = f.plan.data[tableNames[1]][0], expectedKcal = Math.round((reference.nutrientsPer100g.energyKcal * 12.125 + 100 * 25.25 + 100 * 12.125) / 100)
   await click(ugen(ui.host), 'Spist med rettede gram')
   assert.equal(f.rows.length, 1); assert.equal(f.rows[0].kcal, expectedKcal)
   const spist = () => all(ugen(ui.host), 'p').some(n => n.getAttribute('role') === 'status' && n.textContent === 'Spist')
   assert.ok(spist())
-  const stableField = byKey(ui.host, 'field-Måltid')
+  const stableField = egneFelt(ui.host, 'Måltid')
   const confirmed = effects(f), calls = reads(f)
   for (const fold of folds(ugen(ui.host))) { await toggle(fold, true); await toggle(fold, false) }
   assert.equal(effects(f), confirmed); assert.equal(reads(f), calls)
   await ui.choose('2026-11-06'); inspect(ui.future()); assert.deepEqual(nutrientRows(ui.future()), daily); await ui.choose(date)
-  assert.ok(byKey(ui.host, 'field-Måltid') === stableField, 'Manual field survives future browsing'); assert.equal(stableField.value, 'Ugemt ' + literal)
+  // 4294: Kost i dag kan tegne feltet igen under en genhentning; kladden (værdien) er det, der skal overleve.
+  assert.ok(field && stableField, 'Manual field survives future browsing'); assert.equal(egneFelt(ui.host, 'Måltid').value, 'Ugemt ' + literal)
   assert.equal(effects(f), confirmed)
   assert.equal(JSON.stringify(f.plan.data), original)
   assert.equal(plan.meals[0].portions[0].grams, 150.5)

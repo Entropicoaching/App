@@ -5,6 +5,8 @@ import { tableNames } from '../coach/activation.fixture.mjs'
 import { byKey, hostFixture, button } from '../../nutrition/diaryTemplate.fixture.mjs'
 import { createRoot } from 'react-dom/client'
 import UpcomingPlan from './UpcomingPlan.mjs'
+// 4294: kladden står i Kost i dag (Egne tal), ikke i den gamle formular.
+import { egneTalKladde, egneFelt, skriv } from './kostIDagKladde.fixture.mjs'
 
 // 4163 (Marc 13. dec.): tolv stoffer med tal og procent af NNR 2023. Et stof uden tal for en fødevare
 // viser summen af resten og nævner fødevaren; kun når ingen fødevare har tallet, står der ukendt.
@@ -114,20 +116,18 @@ test('actual route: approved plantal stay fixed through edited/eaten grams in Ug
   await backToWeek(ui)
   assert.deepEqual(foldRows(await ugenMikro(ui)), complete)
   assert.equal(all(ui.host, '[data-spist]').length, 1, 'Frokost er markeret som spist i Ugen')
-  const tracker = all(ui.host, '[data-entropi2-kost]')[0], field = byKey(ui.host, 'field-Måltid')
-  field.value = 'Ugemt manuel kostlog'; field.dispatch('input', { target: field })
-  const protein = byKey(ui.host, 'field-Protein (g)'); protein.value = '12,5'; protein.dispatch('input', { target: protein })
+  const tracker = all(ui.host, '[data-entropi2-kost]')[0], { maaltid: field, protein } = await egneTalKladde(ui.host, 'Ugemt manuel kostlog')
+  assert.ok(field); await skriv(protein, '12,5')
   await openCard(ui, 1)
   const second = all(ui.host, 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')
   await act(async () => { propsOf(second).onChange({ currentTarget: { value: '22,75' } }); await tick() })
   await backToWeek(ui)
-  const stableField = byKey(ui.host, 'field-Måltid'), stableProtein = byKey(ui.host, 'field-Protein (g)')
-  const calls = f.calls.length, writes = f.writes.length, planWrites = f.plan.writes().length
+    const calls = f.calls.length, writes = f.writes.length, planWrites = f.plan.writes().length
   await ui.choose('2026-11-06'); assert.deepEqual(nutrientRows(ui.future()), complete)
   assert.ok(all(ui.host, '[data-entropi2-kost]')[0] === tracker, 'Tracker host retained')
-  assert.ok(byKey(ui.host, 'field-Måltid') === stableField, 'Manual input retained while browsing'); assert.equal(stableField.value, 'Ugemt manuel kostlog')
+  assert.equal(egneFelt(ui.host, 'Måltid')?.value, 'Ugemt manuel kostlog', 'Manual input retained while browsing')
   await ui.choose(date); assert.deepEqual(foldRows(await ugenMikro(ui)), complete)
-  assert.ok(byKey(ui.host, 'field-Protein (g)') === stableProtein, 'Protein input retained while browsing'); assert.equal(stableProtein.value, '12,5')
+  assert.equal(egneFelt(ui.host, 'Protein (g)')?.value, '12,5', 'Protein input retained while browsing')
   await openCard(ui, 1)
   assert.equal(propsOf(all(ui.host, 'input').find(n => n.getAttribute('aria-label') === 'Aftensmad: Syntetisk mad 2 (g)')).value, '22,75')
   assert.equal(f.calls.length, calls); assert.equal(f.writes.length, writes); assert.equal(f.plan.writes().length, planWrites)
