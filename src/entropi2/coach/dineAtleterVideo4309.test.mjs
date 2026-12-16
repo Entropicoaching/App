@@ -16,7 +16,8 @@ const video = athlete => videoVenterLinje(inbox, athlete.id)
 test('4309: mærket står i rækken uden for ⋯, kun for atleten med ubesvaret video', () => {
   const html = renderToStaticMarkup(h(AthleteOverview, { context, openProfile: () => {}, video, onOpenVideo: () => {} }))
   assert.equal((html.match(/data-coach-dine-atleter-video="/g) || []).length, 1)
-  assert.match(html, /<button[^>]*data-coach-dine-atleter-video="a"[^>]*>Video venter · 14\. dec<\/button>/)
+  // Ordre 4317: mærket bruger samme ord som Kræver dig.
+  assert.match(html, /<button[^>]*data-coach-dine-atleter-video="a"[^>]*>Video venter på feedback · 14\. dec<\/button>/)
   assert.match(html, /aria-label="Video venter på feedback · 14\. dec fra Anna Prøve, åbn videoen"/)
   // Ikke inde i ⋯-folden.
   const flere = html.indexOf('data-u11-flere="a"')

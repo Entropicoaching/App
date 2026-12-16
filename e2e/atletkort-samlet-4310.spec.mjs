@@ -109,7 +109,8 @@ try {
       kcalSnit: await taelSynlige(fold, '2\\.350 kcal'),
       ugensVaegt: await taelSynlige(fold, 'kg lavere end ugen før|Vægttrend'),
       checkIn: await taelSynlige(fold, 'check-?in'),
-      video: await taelSynlige(fold, 'Video venter på svar'),
+      // Ordre 4317: videolinjen står over folden i atletens række (samme li), med samme ord som Kræver dig.
+      video: await taelSynlige(fold.locator('xpath=..'), 'Video venter på feedback'),
     }
     console.log('TAELLING', JSON.stringify(antal))
     kraev(antal.kostdage === 1, `kostdage står én gang (${antal.kostdage})`)
@@ -119,7 +120,7 @@ try {
     kraev(antal.video === 1, `video står én gang (${antal.video})`)
     kraev(tekst.includes(KOSTLINJE), `kostlinjen "${KOSTLINJE}" findes`)
     kraev(tekst.includes('Vægttrend: 0,9 kg lavere end ugen før'), 'vægtlinjen findes')
-    kraev(/Video venter på svar · 14\. dec/.test(tekst), 'videolinjen med 14. dec findes')
+    kraev(!/Video venter/.test(tekst), 'videolinjen gentages ikke inde i folden (ordre 4317)')
     const vIdx = tekst.indexOf('Vægttrend:'), kIdx = tekst.indexOf(KOSTLINJE)
     kraev(kIdx > vIdx, 'kostlinjen står under vægtlinjen')
     let forrige = kIdx

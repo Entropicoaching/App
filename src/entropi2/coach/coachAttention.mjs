@@ -7,6 +7,7 @@ import { friUge } from '../kostplan/friPulje.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { painFromDaily, sleepFromDaily } from '../u7/coachData.mjs'
 import { erKvitteret, markFor } from './smerteKvittering.mjs'
+import { VIDEO_VENTER } from './videoVenter4303.mjs'
 
 // U3-planen afsnit 2: nye grunde under "Kræver dit blik". Rene funktioner uden
 // læsninger. Tekst fra noter og kommentarer citeres aldrig; kun en fast tekst og
@@ -206,7 +207,6 @@ export function attentionCandidates({ athlete, day, attention, weeks, nutritionS
 
 // Ordre 3935: samme grund flere gange siges ét sted med tal ("2 videoer venter på feedback"); rækkens egen grund gentages ikke (3998). Resten står med lille begyndelsesbogstav, uden gentagelse.
 const lille = r => r.charAt(0).toLocaleLowerCase('da') + r.slice(1)
-const VIDEO_VENTER = 'Video venter på feedback'
 export const alsoLine = reasons => {
   if (reasons.length < 2) return null
   // Ordre 3998: rækkens egen grund (den første) gentages ikke; er der intet andet tilbage, vises ingen linje.

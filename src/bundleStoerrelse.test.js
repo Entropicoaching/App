@@ -162,8 +162,9 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
 // ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
 // (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
-// ORDRE 4317: 4309 flettet ind i 4310; den hoejeste graense (4310) er beholdt.
-const TAL = { samletGzipJs: 1114300, dashboardGzip: 165700, athleteViewGzip: 99446 }
+// ORDRE 4317: 4309 flettet ind i 4310 (maerket i Dine atleter er nu atletkortets videolinje over folden, ordet hentes et sted);
+// samletGzipJs maalt 1170036 (+21 over 1170015), 1114300 -> 1114400; dashboardGzip maalt 174112 (+127 over 173985), 165700 -> 165900 (maalt/1,05 rundet op til naermeste 100).
+const TAL = { samletGzipJs: 1114400, dashboardGzip: 165900, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).

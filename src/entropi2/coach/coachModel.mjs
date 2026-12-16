@@ -10,6 +10,7 @@ import { attentionCandidates } from './coachAttention.mjs'
 import { attentionFor } from './coachAttentionRead.mjs'
 import { erKostKlient, kostMangler } from './kostKlienter.mjs'
 import { inactiveTraining } from '../../dashboard/coachInactive.mjs'
+import { VIDEO_VENTER } from './videoVenter4303.mjs'
 import { idagCandidates, idagRow, idagOrder } from './coachIDag.mjs'
 import { traenedeIGaar } from './hvemTraenede2921.mjs'
 
@@ -130,7 +131,7 @@ export function coachHomeModel(props = {}, today = new Date()) {
       if (videoKeys.has(videoKey)) continue
       videoKeys.add(videoKey)
       const item = { kind: 'video', key: `video-${video.id}`, athlete, video,
-        title: athlete.name, detail: 'Video venter på feedback', createdAt: video.created_at || video.analyzed_at }
+        title: athlete.name, detail: VIDEO_VENTER, createdAt: video.created_at || video.analyzed_at }
       candidates.push({ key: item.key, athlete, rank: 0, item, reason: item.detail })
     }
     inbox.push(...candidates)

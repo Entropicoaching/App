@@ -183,6 +183,7 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
   const list = h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...rows.map(row => {
     const more = flere(row)
     // Ordre 4309: ubesvaret video står som et lille mærke under rækken, så coachen ikke skal åbne ⋯; uden video intet.
+    // Ordre 4317: mærket er atletkortets videolinje over folden, med samme ord som Kræver dig ("Video venter på feedback · 14. dec").
     const venter = typeof video === 'function' ? video(row.athlete) : null
     const kanVideo = typeof onOpenVideo === 'function'
     return h('li', { key: row.athlete.id, style: { position: 'relative' } }, h('button', {
@@ -202,10 +203,10 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
       style: { flex: 'none', ...tones.calm, fontSize: 12, padding: '1px 8px', borderRadius: 999 } }, 'Familie'),
     row.note && h('span', { 'data-u11-note': row.athlete.id, style: { flex: '0 1 55%', minWidth: 0, color: '#b9b4a8', fontSize: 14, textAlign: 'right',
       whiteSpace: 'normal', overflowWrap: 'break-word' } }, row.note)), h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }),
-    venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, disabled: !kanVideo,
+    venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, 'data-coach-atletkort-video': row.athlete.id, disabled: !kanVideo,
       'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
       style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, margin: '0 0 6px 20px', padding: '0 14px', font: 'inherit', fontSize: 14,
-        border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.kort), more)
+        border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text), more)
   }))
   return h('div', null,
     h('input', { type: 'search', value: query, 'aria-label': 'Søg efter atletnavn', placeholder: 'Søg efter atletnavn',
