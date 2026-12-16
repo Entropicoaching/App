@@ -18,6 +18,7 @@
     "e2e:ny-klient-4271": "node e2e/ny-klient-4271.spec.mjs",
     "e2e:kost-testuge-4229": "node e2e/kost-testuge-4229.spec.mjs",
     "e2e:vejning-uge-4273": "node e2e/vejning-uge-4273.spec.mjs",
+    "e2e:kost-et-sted-4283": "node e2e/kost-et-sted-4283.spec.mjs",
     "e2e:ny-atlet-ikke-koblet-4027": "node e2e/ny-atlet-ikke-koblet-4027.spec.mjs",
     "e2e:atlet-mobilitet-2482m": "node e2e/atlet-mobilitet-2482m.spec.mjs",
     "e2e:coach": "node e2e/coach.spec.mjs",

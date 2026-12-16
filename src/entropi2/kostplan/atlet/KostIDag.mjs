@@ -729,10 +729,11 @@ export function KostLag({ quick, preview, athleteId, date, checkin, controller, 
       h('p', { style: { margin: 0 } }, 'Du kan stadig logge mad og vægt her, indtil den er sendt.')),
     quick && h(KostIDag, { planHenter, customNote: notReady ? 'Kostloggen er ikke klar. Prøv igen om lidt.' : null, tracker: checkin, controller, athleteId, date, weight, client, water: layerOpen ? null : waterLog, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik,
       onCustom: () => { if (!layerOpen) setOpen(true); setCustom(n => n + 1) } }),
+    // 4233: indkøb som én knap "Indkøb (N varer)"; listen hentes efter behov.
+    // 4283 (Marc 15. dec.: "over 10 sek at scrolle"): knappen står over Ugen, så den ses i første skærm ved 390 px.
+    indkoeb,
     // 4101: Ugen (alle ugens måltider på ét blik) står øverst i Kost, uden for laget.
     ugeOverblik,
-    // 4233: indkøb som én knap "Indkøb (N varer)" lige under Ugen; listen hentes efter behov.
-    indkoeb,
     quick && h('div', { style: { padding: '0 16px 8px' } },
       h('button', { type: 'button', style: control, 'aria-expanded': layerOpen, 'aria-controls': `kost-detaljer-${athleteId}`,
         onClick: () => setOpen(!detailsOpen) }, layerOpen ? LAG_SKJUL : LAG_NAVN)),

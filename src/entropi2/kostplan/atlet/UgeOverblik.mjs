@@ -5,6 +5,7 @@ import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen } from './seUgenSi
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
+
 const h = React.createElement
 const { useEffect, useRef, useState } = React
 
