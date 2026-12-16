@@ -144,7 +144,7 @@ export default function EnkelUge(props) {
     const kanSpring = kanGemme && typeof props.skipSet === 'function'
     // Ordre 4263: et sæt med kryds (venter, gemmer eller gemt) tæller som lavet, også før loggen er hentet igen;
     // "Ikke lavet" gælder kun sæt uden kryds og uden log.
-    const harKryds = x => { const st = saetCtl.current.status(`${session.id}|${x.exerciseId}|${x.setNumber}`); return st === 'venter' || st === 'gemmer' || st === 'gemt' }
+    const harKryds = x => ['venter', 'gemmer', 'gemt'].includes(saetCtl.current.status(`${session.id}|${x.exerciseId}|${x.setNumber}`))
     const ikkeSaet = () => ikkeLavetSaet(session, ret ? latest.current.exerciseLogs : [], latest.current.parsePlannedRpe).filter(x => !harKryds(x))
     const ikkeKnap = kanSpring && ikkeSaet().length > 0 && h('button', { type: 'button', style: { ...s.link, marginTop: 8 }, 'data-enkel-ikke-lavet': '',
       onClick: () => { const saet = ikkeSaet()
