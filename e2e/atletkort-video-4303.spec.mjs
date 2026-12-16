@@ -1,6 +1,6 @@
 // ORDRE 4303 (Marc 12. dec.: coach- og feedbacksiden udvikles; Marc 15. dec.: "det skal være iniativt"):
 // coachens atletkort (Flere tal under atletens række i Dine atleter) viser seneste ubesvarede video som én linje
-// "Video venter på svar" med dato, og ét tryk åbner den eksisterende svarvej. Uden ubesvarede videoer står intet.
+// "Video venter på feedback" (ordre 4309: samme ord som Kræver dig) med dato, og ét tryk åbner den eksisterende svarvej. Uden ubesvarede videoer står intet.
 // Kun opdigtede data i mocken: Testatlet har to ubesvarede videoer (11. og 14. dec.) og én besvaret (15. dec.).
 // Atlet Rolig har kun en besvaret video. Mock, Chromium, 390 x 844, fast tid onsdag 2026-12-16 kl. 9. Hvert trin PASS/FAIL.
 // Kørsel: E2E_VITE_PORT=5703 E2E_MOCK_PORT=8703 VITE_SUPABASE_URL=http://127.0.0.1:8703 node e2e/atletkort-video-4303.spec.mjs [billedmappe]
@@ -61,8 +61,8 @@ async function main() {
     const antal = await linje.count()
     const tekst = antal ? flad(await linje.first().innerText()) : ''
     tjek('1 Testatlet: atletkortet viser én linje om ubesvaret video', antal === 1, `antal ${antal}`)
-    tjek('2 linjen siger "Video venter på svar" med datoen for den seneste ubesvarede (14. dec.)',
-      /^Video venter på svar · 14\. dec$/.test(tekst), tekst)
+    tjek('2 linjen siger "Video venter på feedback" med datoen for den seneste ubesvarede (14. dec.)',
+      /^Video venter på feedback · 14\. dec$/.test(tekst), tekst)
     tjek('3 linjen er synlig og kan trykkes (mindst 44 px høj, ingen vandret rulning)', antal === 1 && await linje.first().isVisible() &&
       (await linje.first().boundingBox()).height >= 44 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     if (antal) await linje.first().scrollIntoViewIfNeeded()

@@ -3,7 +3,7 @@ import { activityDay } from '../../dashboard/coachInactive.mjs'
 const MDR = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 // Ordre 4303 (Marc 15. dec.: "det skal være iniativt"): atletkortet viser seneste ubesvarede video som én linje,
-// fx "Video venter på svar · 14. dec". Ingen ny læsning: forsidens egne videorækker (context.inbox, video_analyses
+// fx "Video venter på feedback · 14. dec". Ingen ny læsning: forsidens egne videorækker (context.inbox, video_analyses
 // med status draft indsendt af atleten). Rækken bæres med, så ét tryk åbner samme svarvej som Kræver dig.
 // Uden ubesvaret video: null (intet vises).
 export function videoVenterLinje(inbox, athleteId) {
@@ -13,5 +13,7 @@ export function videoVenterLinje(inbox, athleteId) {
   const row = rows.reduce((a, b) => tid(b) > tid(a) ? b : a)
   const dag = typeof row.item.createdAt === 'string' ? activityDay(row.item.createdAt) : null
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(dag || '')
-  return { text: 'Video venter på svar' + (m ? ` · ${Number(m[2])}. ${MDR[Number(m[1]) - 1]}` : ''), row }
+  // Ordre 4309: samme ord som Kræver dig ("Video venter på feedback"); kort er mærket i atletens række i Dine atleter.
+  const dato = m ? ` · ${Number(m[2])}. ${MDR[Number(m[1]) - 1]}` : ''
+  return { text: 'Video venter på feedback' + dato, kort: 'Video venter' + dato, row }
 }

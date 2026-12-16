@@ -16,10 +16,10 @@ const inbox = [videoRow('v1', '2026-12-11T10:00:00.000Z'), videoRow('v2', '2026-
 
 test('4303: seneste ubesvarede video for atleten, med dansk dato', () => {
   const linje = videoVenterLinje(inbox, athlete.id)
-  assert.equal(linje.text, 'Video venter på svar · 14. dec')
+  assert.equal(linje.text, 'Video venter på feedback · 14. dec')
   assert.equal(linje.row.item.video.id, 'v2')
   // Dansk dato: 23:30 UTC den 15. er den 16. i København.
-  assert.equal(videoVenterLinje(inbox, 'anden').text, 'Video venter på svar · 16. dec')
+  assert.equal(videoVenterLinje(inbox, 'anden').text, 'Video venter på feedback · 16. dec')
 })
 
 test('4303: uden ubesvaret video vises intet', () => {
@@ -34,7 +34,7 @@ test('4303: atletkortet viser linjen som én knap, og trykket åbner rækken', (
   const linje = videoVenterLinje(inbox, athlete.id)
   const html = renderToStaticMarkup(h(AthleteCard, { enabled: true, utenNavn: true, facts: { athlete, today: '2026-12-16' },
     compact: { signals: [], video: linje }, onOpenVideo: () => {} }))
-  assert.match(html, /<button[^>]*data-coach-atletkort-video="a-4303"[^>]*>Video venter på svar · 14\. dec<\/button>/)
+  assert.match(html, /<button[^>]*data-coach-atletkort-video="a-4303"[^>]*>Video venter på feedback · 14\. dec<\/button>/)
   assert.doesNotMatch(html, /disabled/)
   let aabnet = null
   const el = AthleteCard({ enabled: true, utenNavn: true, facts: { athlete, today: '2026-12-16' }, compact: { signals: [], video: linje }, onOpenVideo: row => { aabnet = row } })

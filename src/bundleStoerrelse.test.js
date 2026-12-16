@@ -150,7 +150,9 @@ const ROOT = join(import.meta.dirname, '..')
 // (maalt/1,05 rundet op). Lazy import blev ikke proevet igen: 4291 viste, at en lazy chunk goer samlet stoerre.
 // ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
 // ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
-const TAL = { samletGzipJs: 1111950, dashboardGzip: 165400, athleteViewGzip: 99446 }
+// ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
+// (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
+const TAL = { samletGzipJs: 1111950, dashboardGzip: 165600, athleteViewGzip: 99446 }
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
