@@ -78,7 +78,10 @@ test('real React keeps goals and trend outside native folds and opens help durin
   const render = patch => renderToStaticMarkup(React.createElement(KostMaal, { ...props, ...patch }))
   const html = render(), basis = html.match(/<details><summary[^>]*>Vægtgrundlag<\/summary>([\s\S]*?)<\/details>/)
   assert.ok(basis); assert.match(basis[1], /Kropsvægt i profilen[\s\S]*90 kg/)
-  assert.match(basis[1], /Ugegennemsnit[\s\S]*81 kg/)
+  // 4273: ugegennemsnittet står synligt ved trenden, én gang, ikke under folden.
+  assert.doesNotMatch(basis[1], /Ugegennemsnit/)
+  assert.match(html.slice(0, basis.index), /Ugegennemsnit · seneste 7 dage[\s\S]*81 kg · 2 vejedage/)
+  assert.equal((html.match(/Ugegennemsnit/g) ?? []).length, 1)
   assert.match(html.slice(0, basis.index), /Seneste vejning[\s\S]*80 kg · 2026-11-02/)
   assert.match(html.slice(0, basis.index), /Trend · mod de foregående 7 dage[\s\S]*-6 kg/)
   assert.match(html, /<details><summary[^>]*>Hjælp til kostmål/)

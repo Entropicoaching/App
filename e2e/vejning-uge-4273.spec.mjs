@@ -1,0 +1,115 @@
+// ORDRE 4273: atleten vejer sig over en uge (én dag springes over) i Kost; ugens snit og ændring mod ugen før
+// står ét sted uden scroll ved 390 px, og coachen ser de samme tal synligt. Mock, opdigtede tal, uret styres i prøven.
+// Koersel: E2E_VITE_PORT=5573 E2E_MOCK_PORT=8573 VITE_SUPABASE_URL=http://127.0.0.1:8573 node e2e/vejning-uge-4273.spec.mjs
+import { join } from 'node:path'
+import { createMockSupabase } from './mock-supabase.mjs'
+import { ATHLETE_USER, COACH_USER, ATHLETE_ID, buildSeed, kostPakkeTilAtlet } from './fixtures.mjs'
+import { startVite, launchBrowser, APP_URL, MOCK_PORT, OUT_DIR } from './harness.mjs'
+
+const krav = (ok, tekst) => { if (!ok) throw new Error(tekst) }
+const flad = t => t.replace(/\s+/g, ' ').trim()
+const kl9 = dag => new Date(`${dag}T09:00:00+01:00`)
+// Ugen før (2. til 8. dec.): syv vejninger på 82,4 kg, lagt i mocken.
+const UGEN_FOER = ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08']
+// Denne uge (9. til 15. dec.): atleten vejer seks dage i appen; 12. dec. springes over.
+const VEJNINGER = [['2026-12-09', '82,0'], ['2026-12-10', '81,8'], ['2026-12-11', '81,6'], ['2026-12-13', '81,4'], ['2026-12-14', '81,2'], ['2026-12-15', '81,0']]
+// Snit = 489 / 6 = 81,5 kg (ikke / 7); ændring 81,5 mod 82,4 = 0,9 kg lavere.
+const SNIT = '81,5', AENDRING = '0,9'
+const SIDSTE = kl9('2026-12-15')
+
+async function nyKontekst(browser, nu) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await ctx.addInitScript(({ id }) => {
+    try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch { /* ignoreret */ }
+    localStorage.setItem('entropi2:onboarding:v1', '1'); localStorage.setItem(`entropi2:onboarding:v1:athlete:${encodeURIComponent(id)}`, '1')
+  }, { id: ATHLETE_ID })
+  const page = await ctx.newPage(); page.setDefaultTimeout(15000)
+  const fejl = []; page.on('pageerror', e => fejl.push(e.message))
+  await page.clock.setFixedTime(nu)
+  return { ctx, page, fejl }
+}
+
+async function log(page, bruger, ventPaa) {
+  await page.goto(APP_URL, { timeout: 90000 })
+  await page.locator('#athlete-auth-email').fill(bruger.email)
+  await page.locator('#athlete-auth-password').fill(bruger.password)
+  await page.getByRole('button', { name: 'Log ind' }).click()
+  await page.locator(ventPaa).first().waitFor({ state: 'visible', timeout: 25000 })
+  await page.waitForTimeout(1000)
+}
+
+async function aabnKost(page) {
+  await page.getByRole('button', { name: 'Kost', exact: true }).first().click()
+  await page.locator('[data-kost-i-dag-vaegt]').waitFor({ timeout: 20000 })
+  await page.waitForFunction(() => !/Henter vægt/.test(document.querySelector('[data-kost-i-dag-vaegt]')?.innerText || ''), null, { timeout: 15000 })
+}
+
+async function main() {
+  const vite = await startVite(), browser = await launchBrowser()
+  const seed = buildSeed({ now: kl9('2026-12-09') })
+  seed.tables.weight_logs = UGEN_FOER.map((dag, i) => ({ id: `vejning-4273-${i}`, athlete_id: ATHLETE_ID, weight: 82.4, logged_at: dag, created_at: `${dag}T07:00:00.000Z` }))
+  kostPakkeTilAtlet(seed.tables, { now: kl9('2026-12-09') })
+  const mock = createMockSupabase(seed); await mock.listen(MOCK_PORT)
+  try {
+    // Atleten vejer sig hver morgen i Kost i dag; uret flyttes dag for dag.
+    for (const [dag, kg] of VEJNINGER) {
+      mock.setClock?.(kl9(dag).toISOString())
+      const k = await nyKontekst(browser, kl9(dag))
+      await log(k.page, ATHLETE_USER, '[data-u5-today]')
+      await aabnKost(k.page)
+      await k.page.getByLabel('Vægt i kg').fill(kg)
+      await k.page.getByRole('button', { name: /^Gem vægt/ }).click()
+      await k.page.getByText(/^Vægt gemt: /).waitFor({ timeout: 15000 })
+      krav(!k.fejl.length, `${dag}: browserfejl ${k.fejl.join(' | ')}`)
+      await k.ctx.close()
+    }
+    const raekker = mock.table('weight_logs').filter(r => String(r.logged_at) >= '2026-12-09')
+    console.log('UGEN', JSON.stringify(raekker.map(r => [String(r.logged_at).slice(0, 10), r.weight])))
+    krav(raekker.length === 6, `seks vejninger denne uge, fandt ${raekker.length}`)
+    krav(!raekker.some(r => String(r.logged_at).startsWith('2026-12-12')), '12. dec. skal være sprunget over')
+
+    // Sidste dag: Kost viser snit og ændring ét sted, uden scroll.
+    let k = await nyKontekst(browser, SIDSTE)
+    await log(k.page, ATHLETE_USER, '[data-u5-today]')
+    await aabnKost(k.page)
+    await k.page.evaluate(() => window.scrollTo(0, 0))
+    const blok = k.page.locator('[data-kost-i-dag-vaegt] p').first()
+    const blokTekst = flad(await blok.innerText())
+    console.log('ATLET', blokTekst)
+    krav(blokTekst.includes(`${SNIT} kg`), `atleten skal se ugens snit ${SNIT} kg (manglende dag tæller ikke): ${blokTekst}`)
+    krav(new RegExp(`${AENDRING} kg lavere`).test(blokTekst), `atleten skal se ændringen ${AENDRING} kg lavere mod ugen før samme sted: ${blokTekst}`)
+    const boks = await blok.boundingBox()
+    krav(boks && boks.y >= 0 && boks.y + boks.height <= 844, `snit og ændring skal ses uden scroll ved 390 px: ${JSON.stringify(boks)}`)
+    // Samme tal står kun ét synligt sted på Kost.
+    const synligeSnit = await k.page.evaluate(snit => [...document.querySelectorAll('body *')]
+      .filter(el => el.children.length === 0 && el.offsetParent !== null && (el.textContent || '').includes(`${snit} kg`)).length, SNIT)
+    krav(synligeSnit === 1, `snittet ${SNIT} kg skal stå ét synligt sted på Kost, står ${synligeSnit} steder`)
+    const scroll = await k.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
+    krav(scroll[0] <= scroll[1], `vandret scroll ${scroll}`)
+    krav(!k.fejl.length, `atlet browserfejl ${k.fejl.join(' | ')}`)
+    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4273-atlet-390.png') })
+    await k.ctx.close()
+
+    // Coachen ser de samme tal synligt, ikke under en fold.
+    k = await nyKontekst(browser, SIDSTE)
+    await log(k.page, COACH_USER, '[data-coach-idag]')
+    await k.page.getByRole('button', { name: 'Åbn programmet for Testatlet' }).click()
+    await k.page.getByRole('button', { name: /Kost & mål/ }).first().click()
+    const region = k.page.getByRole('region', { name: 'Kostmål og vægtgrundlag' })
+    await region.waitFor({ timeout: 20000 })
+    await k.page.waitForFunction(() => !/Indlæser vægtgrundlag/.test(document.querySelector('[data-entropi2-kost-maal]')?.innerText || ''), null, { timeout: 15000 })
+    const coachTekst = flad(await region.innerText())
+    console.log('COACH', coachTekst.slice(0, 400))
+    const coachSnit = region.getByText(new RegExp(`${SNIT} kg · 6 vejedage`))
+    krav(await coachSnit.count() === 1, `coachen skal se snittet ${SNIT} kg · 6 vejedage én gang: ${coachTekst}`)
+    krav(await coachSnit.isVisible(), `coachens snit ${SNIT} kg må ikke ligge under en lukket fold`)
+    krav(new RegExp(`[−-]${AENDRING} kg`).test(coachTekst), `coachen skal se ændringen −${AENDRING} kg: ${coachTekst}`)
+    krav(!k.fejl.length, `coach browserfejl ${k.fejl.join(' | ')}`)
+    await coachSnit.scrollIntoViewIfNeeded()
+    await k.page.screenshot({ path: join(OUT_DIR, 'vejning-uge-4273-coach-390.png') })
+    await k.ctx.close()
+    console.log('vejning-uge-4273: PASS')
+  } catch (err) { console.error('\nFEJL:', err.message); process.exitCode = 1 }
+  finally { await mock.close?.().catch?.(() => {}); await browser.close().catch(() => {}); await vite.stop().catch(() => {}) }
+}
+main()
