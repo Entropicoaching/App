@@ -41,7 +41,7 @@ async function main() {
       const tekst = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 1800))
       console.log(`ATLET ${navn}:`, tekst)
       await page.screenshot({ path: join(OUT_DIR, `2626-${navn}.png`) })
-      const kraev = { Charlie: /Mangler ny uge: ingen uge sendt til 30. nov./, Lima: /Programmet er udløbet/, Kilo: /Ny uge sendt/ }[navn]
+      const kraev = { Charlie: /Programmet slutter om d+ dage?/, Lima: /Programmet er udløbet/, Kilo: /Ny uge sendt/ }[navn]
       if (kraev) { const linje = await page.locator('[data-atletside-ugestatus]').first().innerText(); if (!kraev.test(linje)) throw new Error(navn + ': ' + linje) }
     }
   } catch (err) { console.error('FEJL:', err.message); process.exitCode = 1 }

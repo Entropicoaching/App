@@ -23,7 +23,7 @@ test('4274: ny uge uden pas er ikke et udløbet program', () => {
   assert.deepEqual(ugeStatusLinje([{ id: 'x', start_date: null, week_number: 1, sessions: [{ exercises: [] }] }], LOERDAG), { tone: 'warn', text: 'Uge 1 har ingen pas endnu' })
 })
 test('2626: fredag til søndag uden uge til næste mandag mangler ny uge', () => {
-  assert.deepEqual(ugeStatusLinje([uge('2026-11-23')], LOERDAG), { tone: 'warn', text: 'Mangler ny uge: ingen uge sendt til 30. nov.' })
+  assert.deepEqual(ugeStatusLinje([uge('2026-11-23')], LOERDAG), { tone: 'warn', text: 'Programmet slutter om 1 dag' })
 })
 test('2626: næste uge er sendt', () => {
   assert.deepEqual(ugeStatusLinje([uge('2026-11-23'), uge('2026-11-30')], LOERDAG), { tone: 'ok', text: 'Ny uge sendt: programmet dækker til og med 6. dec.' })
@@ -33,6 +33,6 @@ test('2626: midt på ugen er der intet at mangle, kun hvor langt programmet ræk
 })
 test('2626: komponenten viser linjen med data-attribut, og intet uden linje', () => {
   const html = render(h(UgeStatus, { weeks: [uge('2026-11-23')], day: LOERDAG }))
-  assert.match(html, /data-atletside-ugestatus="warn"/); assert.match(html, /Mangler ny uge/)
+  assert.match(html, /data-atletside-ugestatus="warn"/); assert.match(html, /Programmet slutter om 1 dag/)
   assert.equal(render(h(UgeStatus, { weeks: [], day: LOERDAG })), '')
 })

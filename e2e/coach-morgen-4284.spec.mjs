@@ -79,6 +79,8 @@ async function main() {
     const dobbelt = [['syg-beskeden', /syg i weekenden/], ['pasnoten', /Ryggen var stram/], ['ingen log', /Ingen log i \d+ dage?/], ['programslut', /Programmet slutter/]].map(([n, re]) => [n, gange(re)])
     tjek('1 Forside: hver ting står kun ét sted', dobbelt.every(([, n]) => n <= 1), JSON.stringify(dobbelt))
 
+    const slutForside = (forsideTekst.match(/Programmet slutter.*/) || [''])[0].trim()
+
     // 2 Indbakke: tallet på fanen passer med antal rækker.
     const tal0 = await navTal()
     await nav.getByRole('button', { name: /Indbakke|Briefing/i }).first().click()
@@ -131,6 +133,9 @@ async function main() {
     const gen = page.getByRole('button', { name: /Generér næste uge/ }).first()
     const mg = (await gen.count()) ? await iSkaermen(gen) : null
     tjek('6 Programfanen: Generér næste uge ses uden rulning', mg?.synlig, JSON.stringify(mg))
+    // Fund 6 (4290): Programfanen og Forsiden siger samme ting med samme ordlyd.
+    const slutFane = kort(await page.locator('[data-atletside-ugestatus]').first().innerText().catch(() => ''))
+    tjek('6b Programfanen og Forsiden bruger samme ordlyd om programslut', /^Programmet slutter om 1 dag$/.test(slutFane) && /^Programmet slutter om 1 dag/.test(slutForside), `fane "${slutFane}", forside "${slutForside}"`)
 
     // 7 Godkend og send: ændr kg, send med ét tryk; knappen ses uden rulning efter ændringen.
     await gen.click()
@@ -141,6 +146,10 @@ async function main() {
     const send = page.getByRole('button', { name: /Godkend og send/ }).first()
     const mgs = (await send.count()) ? await send.evaluate(el => { const r = el.getBoundingClientRect(), n = Math.min(innerHeight, ...[...document.querySelectorAll('nav')].map(x => x.getBoundingClientRect().top).filter(t => t > innerHeight / 2)); return { top: Math.round(r.top), bund: Math.round(r.bottom), navTop: Math.round(n), synlig: r.top >= 0 && r.bottom <= n } }) : null
     if (BILLEDER) await page.screenshot({ path: `${BILLEDER}/4b-godkend-og-send.png` })
+    // Fund 4 (4290): samme besked kun én gang i udkastets kasse.
+    const kasse = await page.evaluate(() => document.body.innerText)
+    const kraever = (kasse.match(/Kræver godkendelse/g) || []).length, ingenTilstand = (kasse.match(/Ingen godkendt progressionstilstand/g) || []).length
+    tjek('7a Udkastet siger Kræver godkendelse uden at gentage Ingen godkendt progressionstilstand', kraever >= 1 && ingenTilstand === 0, `kræver ${kraever}, ingen tilstand ${ingenTilstand}`)
     tjek('7 Godkend og send ses uden rulning efter kg-ændringen', mgs?.synlig, JSON.stringify(mgs))
     await send.click()
     await page.getByText('Ugen er gemt til atleten').first().waitFor({ timeout: 15000 })
@@ -149,7 +158,18 @@ async function main() {
     tjek('7 Godkend og send: uge 2 er gemt med 102,5 kg fra 30. nov.', !!kg && uge2.start_date === '2026-11-30', uge2 ? `uge2 ${uge2.start_date}` : 'ingen uge 2')
 
     // 8 Forsiden bagefter: Atlet Slut står ikke længere med Programmet slutter om 1 dag.
-    await tilForside()
+    await nav.getByRole('button', { name: /Forside/i }).first().click()
+    await idag.waitFor({ state: 'visible', timeout: 30000 })
+    // Fund 5 (4290): flashbeskeden må ikke dække Forsidens overskrift ved 390 px.
+    const dæk = await page.evaluate(() => {
+      const toast = [...document.querySelectorAll('div')].find(d => getComputedStyle(d).position === 'fixed' && /Ugen er gemt til atleten/.test(d.innerText) && d.children.length === 0)
+      const hoved = [...document.querySelectorAll('body *')].find(e => e.children.length === 0 && (e.innerText || '').trim().startsWith('Coach'))
+      if (!toast || !hoved) return { toast: !!toast, hoved: !!hoved, dæker: false }
+      const a = toast.getBoundingClientRect(), b = hoved.getBoundingClientRect()
+      return { toast: true, hoved: true, dæker: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, flashTop: Math.round(a.top), hovedTop: Math.round(b.top), hovedBund: Math.round(b.bottom) }
+    })
+    tjek('8a Flashbeskeden dækker ikke Forsidens overskrift', dæk.hoved && !dæk.dæker, JSON.stringify(dæk))
+    await page.waitForTimeout(1500)
     if (BILLEDER) await page.screenshot({ path: `${BILLEDER}/5-forside-slut.png` })
     const f3 = await page.evaluate(() => [...document.querySelectorAll('[data-coach-idag] [data-coach-action]')].map(el => el.innerText.replace(/\s+/g, ' ').trim()))
     tjek('8 Forside efter Godkend og send: Atlet Slut står ikke med Programmet slutter', !f3.some(t => t.includes('Atlet Slut') && /Programmet slutter/.test(t)), JSON.stringify(f3))
