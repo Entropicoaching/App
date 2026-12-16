@@ -455,7 +455,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     // 4152 (Marc 13. dec.): Ugen (4101) ligger under hele kortet; ét tryk her ruller den frem i stedet for en lang rulning.
     // 4241: med det kompakte kort står Ugen lige under; knappen ville pege på noget, der allerede ses.
     !kompakt && seUgen && !ingenPlan && h('button', { type: 'button', 'data-kost-se-ugen': '', style: { ...control, minHeight: 40, marginTop: 6, padding: '4px 12px' }, onClick: () => rulTilUgen() }, 'Ugens måltider'),
-    kompakt && naesteBlok,
+    // 4264: Næste nævner retten for alle dage med en plan, også uden Ugen under kortet.
+    !ingenPlan && naesteBlok,
     kompakt && blocked.length > 0 && h('p', { 'data-kost-kontroller': '', style: { margin: '8px 0 0', fontWeight: 600 } }, `${blocked.map(meal => meal.name).join(', ')} skal kontrolleres: åbn måltidet i Ugen.`),
     kompakt && beskeder,
     kompakt && h('button', { type: 'button', 'data-kost-log-knap': '', 'aria-expanded': logAaben, 'aria-controls': `kost-i-dag-log-${athleteId}`,
