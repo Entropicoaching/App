@@ -140,10 +140,11 @@ try {
       }
       kraev(await c.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'ingen sidelæns rulning hos coachen')
       kraev(c.sidefejl.length === 0, `ingen sidefejl hos coachen ${c.sidefejl.join(' | ')}`)
-      // Billedet viser kostlinjen og de tre fremgangslinjer (kontrol 4306: før stod kun kortets top i billedet).
-      await linjer.nth(1).evaluate(el => el.scrollIntoView({ block: 'center' }))
+      // Billedet viser kostlinjen og de tre fremgangslinjer (kontrol 4306: billedet tages af kortet selv, ikke af skærmen).
+      await c.page.setViewportSize({ width: 390, height: 1600 })
+      await linjer.nth(2).scrollIntoViewIfNeeded()
       await c.page.waitForTimeout(300)
-      await c.page.screenshot({ path: join(DIR, 'efter-atletkort-fremgang-390.png') })
+      await kort.screenshot({ path: join(DIR, 'efter-atletkort-fremgang-390.png') })
     } finally { await c.ctx.close() }
   } finally { await mock.close().catch(() => {}) }
 } finally { await browser.close().catch(() => {}); await vite.stop?.() }
