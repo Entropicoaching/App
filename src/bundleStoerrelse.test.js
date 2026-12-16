@@ -200,6 +200,8 @@ const TAL = { samletGzipJs: 1114300, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
 // ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
 // ORDRE 4304: taette varer ved hoeje maal med valgt antal (TILBEHOER_HOLD, PASSER, noeddeloft i hoejeMaal.mjs og valget af den taette plan i index.mjs); maalt samlet 1167688 (+718 over graensen); samletGzipJs 1111400 -> 1112100 (maalt/1,05 rundet op), dashboardGzip uaendret.
+// ORDRE 4303: atletkortets videolinje (videoVenter4303.mjs i coachWorkspaceModel og en knap i AthleteCard, genbruger forsidens videoraekker,
+// ingen ny laesning); maalt 1167501 (+321 over); samletGzipJs 1111600 -> 1111950; dashboardGzip maalt 173636 (+281 over), 165100 -> 165400 (maalt/1,05 rundet op).
 // ORDRE 4306: fletning af 4300 og 4297, den hoejeste graense er beholdt. 4300 og 4297 haevede hver sin graense paa hver sin gren
 // (+1500 og +500); sammen er de over: fletningen alene maalt 1169914, med 4306s atletkort 1169415 (4306 laegger intet maalbart til,
 // forskellen er gzip-stoej). samletGzipJs 1111600 -> 1114300 (1169914/1,05 rundet op til naermeste 100, graense 1170015).
@@ -212,6 +214,7 @@ const TAL = { samletGzipJs: 1114300, dashboardGzip: 166500, athleteViewGzip: 994
 // ORDRE 4308: tre blandingsregler (underligBlanding i hoejeMaal.mjs, baelgloft og valget mellem to veje i index.mjs); maalt samlet 1168148 (+443 over graensen 1167705), tallet haeves 500 byte.
 // ORDRE 4309: 4302 og 4303 flettet (hver for sig under grænsen, sammen 173694, +24 over) plus maerket "Video venter" i Dine atleter
 // (genbruger videoVenter4303.mjs, ingen ny laesning); dashboardGzip maalt 173874 (+204 over), 165400 -> 165600 (maalt/1,05 rundet op).
+// ORDRE 4310: samling af 4302, 4303 og 4306, hoejeste graense af de tre beholdt; dashboardGzip maalt 173924 (+254 over 173670), 165400 -> 165700 (maalt/1,05 rundet op).
 const MARGEN = 1.05
 
 // ORDRE 3057: chunks hentet ved start og deres statiske imports (import() tæller ikke).
