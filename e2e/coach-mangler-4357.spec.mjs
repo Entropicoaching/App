@@ -100,7 +100,9 @@ try {
       kraev(/Syntetisk T · Ingen uge sendt til næste mandag/.test(linje(raekker, `program-${T}`)) || /Syntetisk T · Programmet slutter i dag/.test(idag),
         'søndag: T står som manglende træningsuge (Mangler ny uge eller Kræver dig i dag)')
       kraev(!/kostuge/i.test(idag), 'søndag: ingen kostugelinje i Kræver dig i dag')
-      kraev(!raekker.some(([k]) => k.includes(K) || k.includes(A)), 'søndag: ingen linje for K (kostugen kører i dag) og A')
+      // 4370: fra torsdag står K allerede med "Mangler ny kostuge", når intet er sendt til mandag.
+      kraev(/Syntetisk K · Mangler ny kostuge/.test(linje(raekker, `kostuge-${K}`)), 'søndag: K står med "Mangler ny kostuge" (intet sendt til mandag, 4370)')
+      kraev(!raekker.some(([k]) => k === `program-${K}`) && !raekker.some(([k]) => k.includes(A)), 'søndag: ingen træningslinje for K og intet for A')
       kraev(sidefejl.length === 0, `søndag: ingen sidefejl ${sidefejl.join(' | ')}`)
     } finally { await ctx.close() }
   }

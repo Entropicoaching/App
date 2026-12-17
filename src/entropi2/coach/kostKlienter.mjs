@@ -1,7 +1,11 @@
 // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): en kostklient har en sendt kostuge og intet program.
 // Samme regel som atletens egen læsning (laesninger.js, 42 dage); intet nyt felt, ingen migration.
 // En læsefejl eller manglende tabel giver ingen kostklienter, så coachens forside er som før.
+import { naesteMandag } from '../kostplan/atlet/nyKostuge.mjs'
+
 export const KOST_KLIENT_DAGE = 42
+const VARSEL = [4, 5, 6, 0]
+const ugedag = day => new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay()
 export const civil = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
 
 // Ordre 3481: serveren giver højst 1000 rækker pr. kald, så planer læses i sider (sorteret på id) til en side er kortere end sidestørrelsen.
@@ -49,6 +53,7 @@ export const erKostKlient = (athlete, weeks) => athlete?.kostPakke === true && !
 // Intet program er en forudsætning; atleter med program følger træningsreglerne. Uden kladde kan en solgt kostklient ikke kendes.
 export function kostMangler(athlete, weeks, day) {
   if (!athlete || harProgram(weeks) || !civil(day)) return null
-  if (athlete.kostPakke === true) return civil(athlete.kostSendtTil) && athlete.kostSendtTil < day ? 'ny' : null
+  // 4370: fra torsdag mangler den nye uge også, når den sendte slutter før næste mandag.
+  if (athlete.kostPakke === true) return civil(athlete.kostSendtTil) && (athlete.kostSendtTil < day || (VARSEL.includes(ugedag(day)) && athlete.kostSendtTil < naesteMandag(day))) ? 'ny' : null
   return athlete.kostKladde === true ? 'foerste' : null
 }

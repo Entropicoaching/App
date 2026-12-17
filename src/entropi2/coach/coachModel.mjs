@@ -9,7 +9,7 @@ import { u3DataEnabled } from '../u3/flag.mjs'
 import { attentionCandidates } from './coachAttention.mjs'
 import { attentionFor } from './coachAttentionRead.mjs'
 import { erKostKlient, kostMangler } from './kostKlienter.mjs'
-import { kostugeHul } from '../kostplan/atlet/nyKostuge.mjs'
+import { kostugeManglerCoach } from '../kostplan/atlet/nyKostuge.mjs'
 import { inactiveTraining } from '../../dashboard/coachInactive.mjs'
 import { VIDEO_VENTER } from './videoVenter4303.mjs'
 import { idagCandidates, idagRow, idagOrder } from './coachIDag.mjs'
@@ -318,7 +318,8 @@ export function coachWeekModel(data = {}) {
     }
     if (erKostKlient(athlete, weeks)) continue
     // Ordre 4357: en atlet med program og kostpakke mangler også en kostuge, når atleten ser "Ny kostuge er på vej" (4354, samme regel).
-    if (kostugeHul(athlete.kostGodkendte, day, { kraevSendtUge: true }))
+    // 4370: og allerede fra torsdag, når intet er sendt til næste mandag.
+    if (kostugeManglerCoach(athlete.kostGodkendte, day))
       nyUge.push({ key: `kostuge-${athlete.id}`, athlete, rank: 1, tab: 'kost', reason: 'Mangler ny kostuge', reasons: ['Mangler ny kostuge'], daysLeft: -1 })
     const entry = entries.get(athlete.id)
     // En ny atlet oprettes med status onboarding (entropi-checkin og entropi); uden program mangler første uge.

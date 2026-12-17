@@ -97,7 +97,10 @@ test('radaren: ingen "Ingen træningslog i 5 dage" for en kostklient; en atlet u
 test('kostMangler: første uge ved kun kladde, ny uge når den sendte er løbet ud, aldrig for atleter med program', () => {
   assert.equal(kostMangler({ kostKladde: true }, [], day), 'foerste')
   assert.equal(kostMangler({ kostPakke: true, kostSendtTil: '2026-11-01', kostKladde: true }, [], day), 'ny')
-  assert.equal(kostMangler({ kostPakke: true, kostSendtTil: day }, [], day), null, 'sidste dag er i dag: endnu ikke løbet ud')
+  // 4370: fixturens dag er en fredag; slutter ugen før næste mandag, mangler den nye uge allerede nu.
+  assert.equal(kostMangler({ kostPakke: true, kostSendtTil: day }, [], day), 'ny', 'sidste dag er i dag (fredag): intet til mandag')
+  assert.equal(kostMangler({ kostPakke: true, kostSendtTil: '2026-11-09' }, [], day), null, 'mandag er dækket')
+  assert.equal(kostMangler({ kostPakke: true, kostSendtTil: '2026-11-04' }, [], '2026-11-04'), null, 'onsdag: endnu intet varsel')
   assert.equal(kostMangler({ kostPakke: true, kostSendtTil: '2099-01-01' }, [], day), null)
   assert.equal(kostMangler({ kostPakke: true, kostSendtTil: '2026-11-01' }, [uge], day), null, 'med program: træningsreglerne')
   assert.equal(kostMangler({ kostKladde: true }, [uge], day), null)

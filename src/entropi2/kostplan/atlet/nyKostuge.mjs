@@ -23,6 +23,19 @@ export function kostugeHul(godkendte, today, { kraevSendtUge = false } = {}) {
   // 4354 (KONTROL): en gammel prøveuge giver ikke beskeden for evigt; ugen skal være slut for højst 14 dage siden.
   return !kraevSendtUge || Date.parse(today + 'T00:00:00Z') - Date.parse(slut + 'T00:00:00Z') <= NY_KOSTUGE_DAGE * 86400000
 }
+// 4370: coachen skal nå at sende næste uge, før atleten står uden. Fra torsdag til søndag mangler kostugen også hos coachen,
+// når der ellers er hul næste mandag (samme dom som kostugeHul, bare taget på næste mandag). Atletens besked er uændret.
+const KOST_VARSEL_DAGE = [4, 5, 6, 0]
+export const naesteMandag = today => {
+  const t = Date.parse(today + 'T00:00:00Z'), dow = new Date(t).getUTCDay()
+  return new Date(t + ((8 - dow) % 7 || 7) * 86400000).toISOString().slice(0, 10)
+}
+export function kostugeManglerCoach(godkendte, today) {
+  if (kostugeHul(godkendte, today, { kraevSendtUge: true })) return true
+  if (!Array.isArray(godkendte) || !/^\d{4}-\d{2}-\d{2}$/.test(String(today))) return false
+  if (!KOST_VARSEL_DAGE.includes(new Date(Date.parse(today + 'T00:00:00Z')).getUTCDay())) return false
+  return kostugeHul(godkendte, naesteMandag(today), { kraevSendtUge: true })
+}
 export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = false } = {}) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return false
   if (!client || typeof client.from !== 'function') return false
