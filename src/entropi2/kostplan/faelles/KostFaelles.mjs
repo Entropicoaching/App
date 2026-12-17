@@ -142,9 +142,11 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
     try { const famNy = await laesFamilie({ client, uge, fra: dates[0], til: dates[dates.length - 1] }); setFam(famNy) } catch { /* næste gang */ }
   }
   const harHusstand = harFamilie && Boolean(data?.husstand)
+  // 4329: medlemmerne læses med (hent), så en ny voksen får sin portion i den fælles aftensmad uden Opdatér.
+  // Venter et kryds på at blive gemt, springes runden over som før.
   useEffect(() => {
     if (!aaben || !harHusstand || !(krydsInterval > 0)) return undefined
-    const id = setInterval(() => { void hentKryds() }, krydsInterval)
+    const id = setInterval(() => { if (ventende.current === 0) void hent() }, krydsInterval)
     return () => clearInterval(id)
   }, [aaben, harHusstand, krydsInterval, today])
   if (enabled !== true || findes !== 'ja') return null

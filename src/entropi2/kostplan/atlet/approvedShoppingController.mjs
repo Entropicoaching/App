@@ -52,6 +52,8 @@ export function createApprovedShopping(options = {}) {
       if (!selected.length) return false
       // 2123: en plan gælder til den næste kommer; den sendte uge slutter på den seneste godkendte plans første dag.
       // 2373: læses før dagene, så dagene efter ugens slut ikke hentes for ingenting (vinduet er nu 7 dage).
+      // 4329: en rettet dag (Ret denne dag, Aktivér) er en ny plan med samme startdag. Med kun 7 rækker gav dubletten
+      // 6 forskellige dage, ugen blev ikke genkendt, og den rettede dag faldt af listen. weekEnd fjerner selv dubletter.
       let gone = [], known = false, failed = false, sentEnd = null
       try {
         // 4327: en dag lavet igen er en ny plan med samme valid_from; læs nok rækker til 7 forskellige dage, ellers falder ugen væk.
