@@ -1,7 +1,7 @@
 // ORDRE 4342 (Marc 12. dec.: "coach- og feedbacksiden udvikles"; først skal coachen kunne fjerne notifikationer):
 // coachen giver feedback på et pas (4328), atleten svarer fra Hjem (4335), og coachen får svaret som notifikation uden at åbne Log:
 // tallet i menuen og en række i Indbakke med svaret. Rækken åbnes, "Se ved passet" lander i Log ved passet med "Atletens svar",
-// coachen fjerner notifikationen med ×, og efter genindlæsning er den og tallet væk.
+// "Se ved passet" læser notifikationen (4355), og efter genindlæsning er den og tallet væk.
 // Opdigtede data (Testatlet fra fixtures). Mock, Chromium, 390x844. Hvert trin OK/FEJL.
 // Kør: E2E_VITE_PORT=5442 E2E_MOCK_PORT=8442 VITE_SUPABASE_URL=http://127.0.0.1:8442 node e2e/svar-notifikation-4342.spec.mjs [billedmappe]
 process.env.E2E_VITE_PORT ||= '5442'
@@ -138,17 +138,12 @@ try {
         'coach: svaret står ved det pas, feedbacken var til')
       await billede(page, '2-coach-lander-ved-passet-390')
 
-      // Tilbage til Indbakke og fjern notifikationen med ×.
+      // Ordre 4355: "Se ved passet" er at læse svaret; tilbage i Indbakke er notifikationen væk uden ×.
       await page.goto(APP_URL, { timeout: 90000 })
       await tilIndbakke(page)
-      const kryds = svarRaekke(page).locator('[data-coach-fjern]').first()
-      const harKryds = await kryds.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false)
-      kraev(harKryds, 'coach: notifikationen har × efter åbning')
-      if (harKryds) await kryds.click()
-      await page.waitForTimeout(2500)
-      kraev(await indbakke(page).locator('li').filter({ hasText: SVAR }).count() === 0, 'coach: notifikationen er væk efter ×')
-      // Ordre 4347: mocken giver en indsat besked read_by_coach false som databasen, så × prøves på selve rækken.
-      kraev(svar().length === 1 && svar()[0].read_by_coach === true, `coach: × har sat read_by_coach på svaret (${svar().map(m => m.read_by_coach).join(',')})`)
+      kraev(await indbakke(page).locator('li').filter({ hasText: SVAR }).count() === 0, 'coach: notifikationen er væk efter Se ved passet')
+      // Ordre 4347: mocken giver en indsat besked read_by_coach false som databasen, så læsningen prøves på selve rækken.
+      kraev(svar().length === 1 && svar()[0].read_by_coach === true, `coach: Se ved passet har sat read_by_coach på svaret (${svar().map(m => m.read_by_coach).join(',')})`)
 
       await page.reload({ timeout: 90000 })
       await tilIndbakke(page)
