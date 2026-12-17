@@ -36,6 +36,7 @@ import { createSessionRating } from './afslut/sessionRatingDom.mjs'
 import { hovedloeftUger, topSetAendring } from './fremgang/topSetFremgang.mjs'
 import { createFremgangFold, createLoeftFremgang } from './fremgang/fremgangDom.mjs'
 import { alleSaetForOevelse, lavAlleSaetKlaret } from './alleSaet/alleSaetKlaret.mjs'
+import { koePost, fortrydIKoe } from './alleSaet/alleSaetKoe.mjs'
 
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
 const given = v => v != null && String(v).trim() !== ''
@@ -54,29 +55,75 @@ const COACH_WARMUP_FAILED = 'Coachens opvarmning kunne ikke hentes. Her er et fo
 
 export function mountSession(root, latest, { clock = globalThis, timers = typeof clock.setTimeout === 'function' ? clock : globalThis } = {}) {
   const doc = root.ownerDocument
-  // Ordre 4234: "Alle sæt klaret" gemmer øvelsens manglende sæt efter 10 sekunder med samme skriver som godkend
-  // (sessionOnly, telefonens kø uden net). Et sæt, der har fået en række i mellemtiden, skrives ikke igen.
-  // Står passet på sættet, går det gennem godkend (controller.approve), så passet følger det som et godkendt sæt,
-  // også i telefonens kø; ellers (passet lukket eller afsluttet) gennem samme skriver direkte.
+  // Ordre 4234: "Alle sæt klaret" gemmer øvelsens manglende sæt med samme skriver som godkend (sessionOnly, telefonens
+  // kø uden net). Et sæt, der har fået en række i mellemtiden, skrives ikke igen. Står passet på sættet, går det gennem
+  // godkend (controller.approve), så passet følger det som et godkendt sæt, også i telefonens kø; ellers (fx et supersæt,
+  // hvor næste sæt er en anden øvelse) gennem samme skriver direkte, bag de andre.
+  // Ordre 4391 (Marc 17. dec.: "der er en fortryd og det tager lidt tid"): alle sæt godkendes i selve trykket og står
+  // straks som klaret (passets kø fra ordre 3086 skriver dem i baggrunden). Fortryd står i 10 sekunder: usendte sæt
+  // trækkes ud af køen, sendte slettes med passets "Fortryd spring over" eller i telefonens kø. Mens sletningen kører,
+  // skjules sættene her, så passet straks står på øvelsen igen.
+  const raa = latest, skjulte = new Map()
+  const saetNoegle = saet => `${saet.exerciseId}_${saet.setNumber}`
+  const skjultRaekke = l => { const h = l && skjulte.get(`${l.exercise_id}_${l.set_number}`)
+    return !!h && (l.logged_at == null || !(Date.parse(l.logged_at) > h.t)) }
+  latest = () => {
+    const p = raa()
+    if (!skjulte.size) return p
+    for (const [key, h] of skjulte) {
+      const borte = !(p.exerciseLogs || []).some(l => `${l?.exercise_id}_${l?.set_number}` === key && skjultRaekke(l)) && !(p.pendingSyncKeys || []).includes(key)
+      if ((h.faerdig && borte) || Date.now() - h.t > 15000) skjulte.delete(key)
+    }
+    return skjulte.size ? { ...p, exerciseLogs: (p.exerciseLogs || []).filter(l => !skjultRaekke(l)),
+      pendingSyncKeys: (p.pendingSyncKeys || []).filter(k => !skjulte.has(k)) } : p
+  }
   const findes = saet => (latest().exerciseLogs || []).some(l => l && l.exercise_id === saet.exerciseId && l.set_number === saet.setNumber)
+  const findesRaa = saet => (raa().exerciseLogs || []).some(l => l && l.exercise_id === saet.exerciseId && l.set_number === saet.setNumber && skjultRaekke(l))
+  const kort = (ms = 100) => new Promise(r => globalThis.setTimeout(r, ms))
+  let kaede = Promise.resolve()
   const alle = lavAlleSaetKlaret({ timers, onChange: () => { if (!dead) render() }, findes,
-    async gem(saet) {
-      const s = dead ? null : controller.state(), key = `${saet.exerciseId}_${saet.setNumber}`
+    gem(saet) {
+      const s = dead ? null : controller.state(), key = saetNoegle(saet)
       if (s?.open && !s.summary && s.key === key && ['idle', 'error'].includes(s.phase)) {
-        if (await controller.approve(key, { ...saet.input, weight: saet.input.weight === '' ? '0' : saet.input.weight }, s.selection.stamp)) return true
-        // Et sæt i telefonens kø svarer ikke "gemt"; værten tegner rækken og køen ind lidt efter (React), så vent kort på den.
-        for (let i = 0; i < 20; i++) {
-          if (findes(saet) || (latest().pendingSyncKeys || []).includes(key)) return true
-          await new Promise(r => globalThis.setTimeout(r, 100))
-        }
-        return false
+        const godkendt = controller.approve(key, { ...saet.input, weight: saet.input.weight === '' ? '0' : saet.input.weight }, s.selection.stamp)
+        kaede = godkendt.then(() => {}, () => {})
+        return godkendt.then(async ok => {
+          if (ok) return true
+          // Et sæt i telefonens kø svarer ikke "gemt"; værten tegner køen ind lidt efter (React), så vent kort på den.
+          for (let i = 0; i < 20 && !skjulte.has(key); i++) {
+            if (findes(saet) || (raa().pendingSyncKeys || []).includes(key)) return true
+            await kort()
+          }
+          return false
+        })
       }
-      return latest().onLogSet(saet.ex, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe, saet.input,
-        { preserveMissingRpe: saet.plannedRpe == null, sessionOnly: true })
+      const svar = kaede.then(() => findes(saet) ? true : raa().onLogSet(saet.ex, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe, saet.input,
+        { preserveMissingRpe: saet.plannedRpe == null, sessionOnly: true }))
+      kaede = svar.then(() => {}, () => {})
+      return svar
+    },
+    traek(saet) {
+      const t = Date.now()
+      for (const x of saet) skjulte.set(saetNoegle(x), { t, faerdig: false })
+      // Planens tal og noten "Pas lavet" må ikke blive stående i felterne og følge et sæt, atleten selv logger bagefter.
+      try { raa().setLogInputs?.(prev => { const n = { ...prev }; for (const x of saet) delete n[saetNoegle(x)]; return n }) } catch { /* Felterne falder tilbage til planen. */ }
+      const stamp = controller.state().selection?.stamp
+      const usendte = new Set(stamp ? controller.withdraw(saet.map(saetNoegle), stamp) : [])
+      return saet.filter(x => usendte.has(saetNoegle(x)))
+    },
+    async slet(saet) {
+      const key = saetNoegle(saet), athleteId = raa().athleteId
+      try {
+        for (let i = 0; i < 20 && !findesRaa(saet) && !koePost(athleteId, key); i++) await kort()
+        const p = raa()
+        if (findesRaa(saet) && typeof p.onUnskipSet === 'function') return (await p.onUnskipSet(saet.exerciseId, saet.setNumber)) !== false
+        return koePost(athleteId, key) ? fortrydIKoe(athleteId, key, saet) : true
+      } finally {
+        const h = skjulte.get(key)
+        if (h) h.faerdig = true
+        if (!dead) render()
+      }
     } })
-  // Et ventende tryk gemmes straks, når siden skjules eller lukkes; det må aldrig gå tabt.
-  const flushAlle = () => { void alle.flush() }
-  doc.defaultView?.addEventListener?.('pagehide', flushAlle)
   const rest = createRestTimer(doc, clock)
   let cleanBlocks = [], plateBar = 20
   const clearBlocks = () => { cleanBlocks.forEach(fn => fn()); cleanBlocks = [] }
@@ -306,14 +353,15 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
       }
       body.append(status)
     }
-    // Ordre 4234: hvad "Alle sæt klaret" logger (eller loggede), med Fortryd i de 10 sekunder.
+    // Ordre 4234: hvad "Alle sæt klaret" loggede. Ordre 4391: Fortryd er en lille knap i de 10 sekunder.
     const alleBesked = () => {
       const id = alle.senesteId(), b = id == null ? null : alle.besked(id)
       if (!b) return null
       const box = el('section', null, { class: 'card alle-saet-besked', 'aria-label': 'Alle sæt klaret' })
       box.append(el('p', b.tekst, { role: 'status', 'data-alle-saet-besked': id }))
-      if (b.status === 'venter') {
-        const undo = el('button', 'Fortryd', { type: 'button', class: 'step', 'data-alle-saet-fortryd': id })
+      if (b.fortrydbar && typeof raa().onUnskipSet === 'function') {
+        const undo = el('button', 'Fortryd', { type: 'button', class: 'step alle-saet-fortryd', 'data-alle-saet-fortryd': id,
+          'aria-label': `Fortryd alle sæt klaret: ${b.antal} sæt` })
         undo.addEventListener('click', () => { if (!dead) alle.fortryd(id) })
         box.append(undo)
       }
@@ -401,8 +449,7 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
       // Ordre 4234: "Alle sæt klaret" logger resten af øvelsen med planens tal; beskeden viser, hvad der logges.
       const mangler = p.readOnly === true || typeof p.onLogSet !== 'function' ? []
         : alleSaetForOevelse(ex, p.exerciseLogs, p.parsePlannedRpe)
-      const alleStatus = alle.status(ex.id)
-      if (mangler.length && alleStatus !== 'venter' && alleStatus !== 'gemmer') {
+      if (mangler.length && !alle.fortrydbar(ex.id) && !['gemmer', 'fortrydes'].includes(alle.status(ex.id))) {
         const knap = el('button', 'Alle sæt klaret', { type: 'button', class: 'alle-saet', 'data-alle-saet-klaret': ex.id,
           'aria-label': `Alle sæt klaret: ${ex.name}, ${mangler.length} sæt med planens tal` })
         knap.disabled = s.skip.busy || !['idle', 'error'].includes(s.phase) || !!p.pendingSessionAction || !!p.exerciseLogsLoading || !!p.exerciseLogsError
@@ -528,14 +575,12 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
           }
         }
         form.append(el('h2', 'Dit sæt'), fields, el('p', 'Skriv 0 kg ved en øvelse uden ekstra vægt.', { class: 'hint' }))
-        // Ordre 4244: mens Fortryd-beskeden står efter "Alle sæt klaret", siger den faste knap Fortryd (ikke "Som sidste sæt").
-        const venterId = alle.senesteId(), alleVenter = venterId != null && alle.besked(venterId)?.status === 'venter'
-        const approve = el('button', alleVenter ? 'Fortryd' : s.phase === 'queued' ? 'Venter på net' : busy ? 'Afventer svar' : s.approveLabel, { type: 'submit', class: 'approve', ...(alleVenter ? { 'data-approve-fortryd': venterId } : {}) })
-        approve.disabled = busy && !alleVenter
+        // Ordre 4391: den faste knap godkender altid næste sæt; Fortryd efter "Alle sæt klaret" står for sig (4244 er afløst).
+        const approve = el('button', s.phase === 'queued' ? 'Venter på net' : busy ? 'Afventer svar' : s.approveLabel, { type: 'submit', class: 'approve' })
+        approve.disabled = busy
         form.addEventListener('submit', e => {
           e.preventDefault()
           if (!active()) return false
-          if (alleVenter) { if (!dead) alle.fortryd(venterId); return false }
           return controller.approve(key, { ...s.input, ...Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value])) }, s.selection.stamp)
         })
         form.append(createSetNote(doc, { value: s.note, disabled: busy,
@@ -636,7 +681,6 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
   return { update: () => { if (!dead) controller.refresh() }, controller,
     dispose() {
       if (dead) return
-      flushAlle(); doc.defaultView?.removeEventListener?.('pagehide', flushAlle)
       dead = true; renderVersion++; controller.dispose()
       rest.dispose(); tearDown(); trigger.removeEventListener('click', start); root.replaceChildren(); root.classList.remove('e2-session')
     } }

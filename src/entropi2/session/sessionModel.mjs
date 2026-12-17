@@ -328,6 +328,19 @@ export function createSessionController(latest, changed = () => {}) {
     skipExercise: (expected, stamp) => writeSkip(expected, stamp, 'exercise'),
     unskipSet: (expected, stamp) => writeSkip(expected, stamp, 'undo'),
     skipRest: stamp => writeRest(stamp),
+    // Ordre 4391: Fortryd efter "Alle sæt klaret" trækker sættene ud af passets kø. Et sæt, der ikke er sendt
+    // endnu, sendes aldrig (svaret er dets nøgle); et sendt sæt skrives færdigt og slettes bagefter af værten.
+    withdraw(keys, stamp) {
+      const unsent = []
+      for (const key of keys || []) {
+        const id = `${stamp}:${key}`, write = writes.get(id)
+        if (!write) continue
+        writes.delete(id)
+        if (write.phase === 'saving' && !write.sent) { write.phase = 'cancelled'; unsent.push(key) }
+      }
+      changed()
+      return unsent
+    },
     finish() {
       if (!state().open) return false
       if (!finished) { finished = true; error = ''; changed() }
@@ -403,6 +416,7 @@ export function createSessionController(latest, changed = () => {}) {
           const plannedRpe = current.parsePlannedRpe(n.exercise.intensity)
           // A supplied parser may synchronously invalidate/dispose this view too.
           if (!sendable() || !live()) { cancel(write); return false }
+          write.sent = true
           const result = await current.onLogSet(n.exercise, n.setNumber, n.totalSets,
             Number(input.reps), plannedRpe, input, { preserveMissingRpe: true, sessionOnly: true })
           // The pinned callback resolves undefined on both success and handled error.

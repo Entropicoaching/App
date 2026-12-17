@@ -32,8 +32,9 @@ export const sessionStyle = `
 .e2-session .set-row {display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
 .e2-session .set-row > p {margin:0}
 .e2-session .set-row > .alle-saet {margin-left:auto;min-height:44px;padding:0 12px}
-.e2-session .alle-saet-besked {margin:8px 0;padding:8px 12px}
-.e2-session .alle-saet-besked > p {margin:0 0 4px}
+.e2-session .alle-saet-besked {margin:8px 0;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.e2-session .alle-saet-besked > p {margin:0;flex:1}
+.e2-session .alle-saet-besked > .alle-saet-fortryd {min-height:36px;padding:0 10px;font-size:14px;flex:none;opacity:.85}
 .e2-session .film-set-link {display:inline-block;min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:#c8923a;font:inherit;font-weight:600;text-decoration:underline;vertical-align:middle}
 .e2-session .fields {display:grid;grid-template-columns:1fr;gap:10px}
 .e2-session [data-e2-session-feeling] {min-width:0;max-width:100%;box-sizing:border-box}

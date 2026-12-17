@@ -425,40 +425,64 @@ function ProgramTabFuld({
   // logger øvelsens manglende sæt med planens kg, reps og planlagte RPE, også i et tidligere pas i ugen. Samme regel,
   // tekst og 10 sekunders fortryd som i passet (session/alleSaet/alleSaetKlaret.mjs); her uden ny import (u8d), derfor står
   // noten 'Pas lavet' (PAS_LAVET_NOTE, antaget sæt med planens kg) som tekst; alleSaetKlaret4234.test.mjs holder dem ens.
+  // Ordre 4391 (Marc 17. dec.: "der er en fortryd og det tager lidt tid"): sættene logges i selve trykket (logSet viser
+  // hvert sæt straks, optimistisk). Fortryd står bagefter i 10 sekunder og sletter dem igen med "Fortryd spring over"
+  // (unskipSet), også i telefonens kø; sættene skjules imens, så Program straks står som før.
   const [, setAlleTick] = useState(0)
   const alleSeneste = useRef(null)
-  alleSeneste.current = { logSet, exerciseLogs }
+  alleSeneste.current = { logSet, unskipSet, exerciseLogs }
   const alleRef = useRef(null)
   if (!alleRef.current) {
-    const jobs = new Map()
-    const findes = (id, n) => (alleSeneste.current.exerciseLogs || []).some(l => l && l.exercise_id === id && l.set_number === n)
-    const udfoer = async id => {
-      const job = jobs.get(id)
-      if (!job || job.status !== 'venter') return
-      clearTimeout(job.timer); job.status = 'gemmer'; setAlleTick(n => n + 1)
-      let ok = true
-      for (const saet of job.saet) {
-        await new Promise(r => setTimeout(r, 0))
-        if (findes(saet.exerciseId, saet.setNumber)) continue
-        try { ok = (await alleSeneste.current.logSet(saet.exerciseId, saet.setNumber, saet.totalSets, saet.reps, saet.plannedRpe,
-          { localFallback: true, inputOverride: saet.input, preserveMissingRpe: saet.plannedRpe == null })) !== false && ok } catch { ok = false }
-      }
-      job.status = ok ? 'gemt' : 'fejl'; setAlleTick(n => n + 1)
-      if (![...jobs.values()].some(j => j.status === 'venter')) alleRef.current.lyt(false)
-    }
-    // Et ventende tryk gemmes straks, hvis atleten lukker appen (pagehide); lytteren findes kun, mens et tryk venter.
-    // Skiftes fanen, løber ventetiden videre og gemmer sættene som planlagt.
-    const flush = () => { for (const [id, job] of jobs) if (job.status === 'venter') void udfoer(id) }
-    const lyt = on => globalThis[on ? 'addEventListener' : 'removeEventListener']?.('pagehide', flush)
-    alleRef.current = { jobs, udfoer,
+    const jobs = new Map(), skjulte = new Map()
+    const tik = () => setAlleTick(n => n + 1)
+    const raekke = (id, n) => (alleSeneste.current.exerciseLogs || []).find(l => l && l.exercise_id === id && l.set_number === n)
+    alleRef.current = { jobs, skjulte,
       tryk(ex, saet) {
-        if (jobs.get(ex.id)?.status === 'venter' || jobs.get(ex.id)?.status === 'gemmer' || !saet.length) return
-        jobs.set(ex.id, { navn: ex.name || 'Øvelsen', saet, status: 'venter', timer: setTimeout(() => { void udfoer(ex.id) }, 10000) })
-        lyt(true); setAlleTick(n => n + 1)
+        const gl = jobs.get(ex.id)
+        if (gl?.fortrydbar || gl?.status === 'gemmer' || gl?.status === 'fortrydes' || !saet.length) return
+        const job = { navn: ex.name || 'Øvelsen', saet, status: 'gemmer', fortrydbar: true }
+        jobs.set(ex.id, job)
+        job.svar = saet.map(saet1 => {
+          if (raekke(saet1.exerciseId, saet1.setNumber)) return Promise.resolve('fandtes')
+          try {
+            return Promise.resolve(alleSeneste.current.logSet(saet1.exerciseId, saet1.setNumber, saet1.totalSets, saet1.reps, saet1.plannedRpe,
+              { localFallback: true, inputOverride: saet1.input, preserveMissingRpe: saet1.plannedRpe == null })).then(r => r !== false, () => false)
+          } catch { return Promise.resolve(false) }
+        })
+        job.timer = setTimeout(() => { job.fortrydbar = false; tik() }, 10000)
+        Promise.all(job.svar).then(svar => { if (job.status !== 'gemmer') return; job.status = svar.every(r => r !== false) ? 'gemt' : 'fejl'; tik() })
+        tik()
       },
-      fortryd(id) { const job = jobs.get(id); if (job?.status !== 'venter') return; clearTimeout(job.timer); jobs.delete(id); setAlleTick(n => n + 1) },
-      lyt,
-      flush }
+      fortryd(id) {
+        const job = jobs.get(id)
+        if (!job?.fortrydbar) return
+        clearTimeout(job.timer); job.fortrydbar = false; job.status = 'fortrydes'
+        const t = Date.now()
+        for (const x of job.saet) skjulte.set(`${x.exerciseId}_${x.setNumber}`, { t, faerdig: false })
+        tik()
+        void (async () => {
+          for (let i = 0; i < job.saet.length; i++) {
+            const x = job.saet[i], r = await job.svar[i]
+            try {
+              if (r === true) {
+                for (let k = 0; k < 20 && !raekke(x.exerciseId, x.setNumber); k++) await new Promise(res => setTimeout(res, 100))
+                if (raekke(x.exerciseId, x.setNumber)) await alleSeneste.current.unskipSet(x.exerciseId, x.setNumber)
+              }
+            } catch { /* Rækken står, og Program viser den igen. */ }
+            const h = skjulte.get(`${x.exerciseId}_${x.setNumber}`)
+            if (h) h.faerdig = true
+          }
+          if (jobs.get(id) === job) jobs.delete(id)
+          tik()
+        })()
+      } }
+  }
+  {
+    // Ordre 4391: sæt, der er ved at blive fortrudt, står ikke som logget (også før serverens svar og genhentning).
+    const { skjulte } = alleRef.current
+    const skjult = l => { const h = l && skjulte.get(`${l.exercise_id}_${l.set_number}`); return !!h && (l.logged_at == null || !(Date.parse(l.logged_at) > h.t)) }
+    for (const [key, h] of skjulte) if ((h.faerdig && !(exerciseLogs || []).some(l => `${l?.exercise_id}_${l?.set_number}` === key && skjult(l))) || Date.now() - h.t > 15000) skjulte.delete(key)
+    if (skjulte.size) exerciseLogs = (exerciseLogs || []).filter(l => !skjult(l))
   }
   const alleSaetMangler = ex => {
     const sets = Number.isSafeInteger(Number(ex?.sets)) && Number(ex.sets) > 0 ? Number(ex.sets) : 0
@@ -476,9 +500,8 @@ function ProgramTabFuld({
   const alleSaetBesked = job => {
     const { weight, reps, rpe } = job.saet[0].input
     const linje = `${job.saet.length} sæt: ${weight === '' ? '' : `${komma(weight)} kg × `}${reps}${weight === '' ? ` ${antalOrd(Number(reps), 'gentagelse', 'gentagelser')}` : ''}${rpe === '' ? '' : ` · RPE ${komma(rpe)}`}`
-    return job.status === 'venter' ? `Logger ${job.navn}, ${linje}. Du kan fortryde i 10 sekunder.`
-      : job.status === 'gemmer' ? `Gemmer ${job.navn}, ${linje}.` : job.status === 'gemt' ? `Logget i ${job.navn}, ${linje}.`
-        : `${job.navn}: ikke alle sæt blev gemt. Tryk "Alle sæt klaret" igen.`
+    return job.status === 'gemmer' || job.status === 'gemt' ? `Logget i ${job.navn}, ${linje}.`
+      : job.status === 'fortrydes' ? `Fortryder ${job.navn}.` : `${job.navn}: ikke alle sæt blev gemt. Tryk "Alle sæt klaret" igen.`
   }
           // Følg den aktive uge der blev ankret i fetchProgram (kan være rykket
           // frem til næste uge når den aktuelle er fuldt logget). Fald tilbage til
@@ -1049,7 +1072,7 @@ function ProgramTabFuld({
                                     </div>
                                     {programAppearanceOn && !readOnly && isCurrentWeek && (() => {
                                       const job = alleRef.current.jobs.get(ex.id), mangler = alleSaetMangler(ex)
-                                      const travl = job?.status === 'venter' || job?.status === 'gemmer'
+                                      const travl = job?.fortrydbar || job?.status === 'gemmer' || job?.status === 'fortrydes'
                                       if (!job && !mangler.length) return null
                                       return (
                                         <div data-alle-saet={ex.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', margin: '0.3rem 0' }}>
@@ -1059,7 +1082,7 @@ function ProgramTabFuld({
                                             disabled={!!pendingSessionAction}
                                             onClick={() => alleRef.current.tryk(ex, mangler)}>Alle sæt klaret</button>}
                                           {job && <span role="status" data-alle-saet-besked={ex.id} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.65rem', color: programAppearanceOn ? programColors.text : '#edeae2' }}>{alleSaetBesked(job)}</span>}
-                                          {job?.status === 'venter' && <button data-alle-saet-fortryd={ex.id}
+                                          {job?.fortrydbar && <button data-alle-saet-fortryd={ex.id}
                                             style={{ ...programTapTarget, ...programGhost, fontSize: '0.7rem', padding: '0.3rem 0.7rem' }}
                                             {...a11y({ type: 'button', 'aria-label': `Fortryd alle sæt klaret · ${exerciseContext}` })}
                                             onClick={() => alleRef.current.fortryd(ex.id)}>Fortryd</button>}

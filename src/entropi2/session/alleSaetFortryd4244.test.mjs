@@ -46,8 +46,11 @@ function setup(t, { online = false, values = new Map(), readOnly = false } = {})
     exerciseLogs: p.exerciseLogs, logInputs: p.logInputs, feedbackInputs: {}, setWriteRef: ref,
     setExerciseLogs: set('exerciseLogs'), setLogInputs: p.setLogInputs, setSetConfirm: set('setConfirm'),
     setPendingSyncCount() { p.pendingSyncKeys = Object.keys(loadOfflineSets(p.athleteId, storage)) },
-    setLastLoggedSet: noop, setRestPause: noop, fetchExerciseLogs: noop, setPrToast: noop, setPrToastFading: noop, showFlash: noop })
+    setLastLoggedSet: noop, setRestPause: noop,
+    // Ordre 4391: som værtens genhentning: serverens rækker plus telefonens kø.
+    fetchExerciseLogs() { p.exerciseLogs = overlayQueuedSets([...rows.values()].map(r => ({ ...r })), loadOfflineSets(p.athleteId, storage), p.athleteId) }, setPrToast: noop, setPrToastFading: noop, showFlash: noop })
   p.onLogSet = (...args) => handlers().logDagensPasSet(...args)
+  p.onUnskipSet = (...args) => handlers().unskipSet(...args)
   const timers = fakeTimers()
   const root = dom(), view = mountSession(root, () => p, { clock: { Date, setInterval: () => 1, clearInterval: noop }, timers })
   t.after(() => { view.dispose(); markNetworkSuccess() })
@@ -55,30 +58,33 @@ function setup(t, { online = false, values = new Map(), readOnly = false } = {})
   const q = sel => { view.update(); return root.querySelector(sel) }
   const approve = (weight = '85') => { const s = view.controller.state(); return view.controller.approve(s.key,
     { weight, reps: '5', rpe: '', note: '' }, s.selection.stamp) }
-  // Ventetiden går, og sættene skrives ét ad gangen; vent til beskeden ikke længere siger "Gemmer".
+  // Ordre 4391: ingen ventetid før skrivningen; Fortryd-tiden går, og passets kø skriver sættene færdigt.
   const udloeb = async () => {
     timers.fire()
-    for (let i = 0; i < 200 && /^Gemmer/.test(q('[data-alle-saet-besked]')?.textContent || 'Gemmer'); i++) await vent()
+    for (let i = 0; i < 400 && (view.controller.state().saving.length > 0 || (rows.size === 0 && navigator.onLine)); i++) await vent()
+    await vent(20)
   }
   const goOnline = () => { nav.onLine = true; mode('ok'); markNetworkSuccess() }
   return { root, p, view, storage, handlers, timers, q, approve, udloeb, goOnline }
 }
 const sendt = () => [...rows.values()].sort((a, b) => a.set_number - b.set_number)
 
-test('4244: under Fortryd-tiden siger den faste knap Fortryd og fortryder; bagefter står det næste valg', async t => {
+// Ordre 4391 afløser 4244: Fortryd står som sin egen lille knap, og den faste knap godkender altid næste sæt.
+test('4244/4391: den faste knap siger aldrig Fortryd; den lille Fortryd fortryder, og bagefter står det næste valg', async t => {
   const f = setup(t, { online: true })
   assert.equal(await f.approve('85'), true)
   assert.equal(f.q('.approve').textContent, 'Som sidste sæt', 'før tryk: det almindelige valg')
   f.q('[data-alle-saet-klaret="lift"]').click()
-  assert.equal(f.q('.approve').textContent, 'Fortryd', 'under de 10 sekunder')
-  f.q('form').dispatch('submit')
-  assert.equal(f.q('[data-alle-saet-besked]'), null, 'knappen fortrød')
-  f.timers.fire(); await vent(20)
-  assert.equal(sendt().length, 1, 'intet nyt sæt skrevet')
+  assert.notEqual(f.q('.approve').textContent, 'Fortryd', 'under de 10 sekunder godkender den faste knap næste øvelse')
+  assert.equal(f.q('[data-approve-fortryd]'), null)
+  f.q('[data-alle-saet-fortryd="lift"]').click()
+  assert.equal(f.q('[data-alle-saet-besked]'), null, 'den lille knap fortrød')
+  for (let i = 0; i < 400 && !f.q('[data-alle-saet-klaret="lift"]'); i++) await vent()
+  assert.equal(sendt().length, 1, 'kun det første sæt står tilbage')
   assert.equal(f.q('.approve').textContent, 'Som sidste sæt')
   f.q('[data-alle-saet-klaret="lift"]').click()
   await f.udloeb()
-  assert.notEqual(f.q('.approve')?.textContent, 'Fortryd', 'efter de 10 sekunder er Fortryd væk')
+  assert.equal(f.q('[data-alle-saet-fortryd]'), null, 'efter de 10 sekunder er Fortryd væk')
 })
 
 test('4244: den faste knap dækker ikke sidste række (padding mindst knap plus sikker zone)', async () => {
