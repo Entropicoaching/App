@@ -238,6 +238,23 @@ async function main() {
     if (!tjekket.length) roed.push('Ingen vare fra aftensretten kunne tjekkes på listen')
     await liste.screenshot({ path: join(OUT, 'loefter-390-liste.png') })
 
+    // 5. (4338) Voksen C's uge er slut i går, og coachen rettede én dag i den (ny plan, samme startdag). Dagen efter skal C
+    // se "Ny kostuge er på vej fra Marc" (før: kun 7 planstarter blev læst, dubletten gav 6 dage, og banneret udeblev).
+    const cPlaner = mock.table('kostplan_v1_plans').filter(x => x.athlete_id === C_ID)
+    for (const p of cPlaner) p.valid_from = plus(p.valid_from, -10)
+    for (const v of mock.table('kostplan_v1_versions').filter(x => cPlaner.some(p => p.id === x.plan_id))) v.effective_from = plus(v.effective_from, -10)
+    const rettetFra = plus(today, -6), rettet = { id: uuid(900), athlete_id: C_ID, valid_from: rettetFra, status: 'godkendt' }
+    mock.table('kostplan_v1_plans').push(rettet)
+    mock.table('kostplan_v1_versions').push({ id: uuid(901), plan_id: rettet.id, version_no: 1, effective_from: rettetFra, portion_guidance: null,
+      basis_as_of: plus(today, -7), rationale: 'Syntetisk rettet dag til 4338', ...structuredClone(voksenUge()) })
+    mock.table('kostplan_v1_approvals').push({ version_id: uuid(901), plan_id: rettet.id, athlete_id: C_ID, approved_at: plus(today, -6) + 'T12:00:00.000001Z', approval_kind: 'coach' })
+    await t.tryk('C: åbner appen dagen efter ugens slut', () => s.C.reload())
+    await s.C.locator('[data-ny-kostuge]').first().waitFor({ timeout: 30000 }).catch(() => {})
+    ud.nyKostuge = (await s.C.locator('[data-ny-kostuge]').count()) > 0 ? await tekst(s.C.locator('[data-ny-kostuge]').first()) : 'intet banner'
+    if (ud.nyKostuge !== 'Ny kostuge er på vej fra Marc') roed.push('C ser ikke "Ny kostuge er på vej fra Marc" efter en uge med en rettet dag: ' + ud.nyKostuge)
+    else await s.C.screenshot({ path: join(OUT, 'voksen-390-ny-kostuge.png') })
+    if (await vandret(s.C) > 391) roed.push('Vandret rulning i 390 px hos C: ' + await vandret(s.C))
+
     ud.bredde = await vandret(s.L)
     if (ud.bredde > 391) roed.push('Vandret rulning i 390 px: ' + ud.bredde)
     if (fejl.length) roed.push('Sidefejl: ' + fejl.join('; '))
