@@ -11,7 +11,9 @@ export const NY_KOSTUGE_TEKST = 'Ny kostuge er på vej fra Marc'
 // starter i dag eller senere, og den sidst sendte plan er en hel uge (7 dagsplaner i træk) der er slut. 3819: en enkelt plan
 // (fx manuel aktivering fra i går) er ingen uge og gælder videre (approvedShoppingModel weekEnd), så den giver ikke banneret.
 // Læsefejl, ukendt klient eller manglende tabel giver aldrig teksten (false).
-// 4354: kraevSendtUge kræver, at en hel sendt uge findes; uden nogen sendt plan er der intet hul (atlet med træning uden kost).
+// 4354: kraevSendtUge kræver, at en hel sendt uge findes og sluttede for højst NY_KOSTUGE_DAGE dage siden; uden nogen sendt plan
+// er der intet hul (atlet med træning uden kost).
+const NY_KOSTUGE_DAGE = 14
 export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = false } = {}) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return false
   if (!client || typeof client.from !== 'function') return false
@@ -26,7 +28,10 @@ export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = 
       .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(31)
     if (sendt.error || !Array.isArray(sendt.data)) return false
     if (sendt.data.length === 0) return !kraevSendtUge
-    return weekEnd(sendt.data.map(p => p.valid_from)) !== null
+    const slut = weekEnd(sendt.data.map(p => p.valid_from))
+    if (slut === null) return false
+    // 4354 (KONTROL): en gammel prøveuge giver ikke beskeden for evigt; ugen skal være slut for højst 14 dage siden.
+    return !kraevSendtUge || Date.parse(today + 'T00:00:00Z') - Date.parse(slut + 'T00:00:00Z') <= NY_KOSTUGE_DAGE * 86400000
   } catch {
     return false
   }

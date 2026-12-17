@@ -37,6 +37,13 @@ test('4354: søndag i ugen, ny uge sendt eller ingen sendt uge giver ingen beske
   assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2026-12-21', client: klient({ planer: [...uge('2026-12-14'), ...uge('2026-12-21')] }) }),
     { kostKlient: false, nyUge: false })
   assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2026-12-21', client: klient() }), { kostKlient: false, nyUge: false })
+  // KONTROL: en uge der sluttede for 60 dage siden giver ikke beskeden; 14 dage efter ugens slut gør stadig.
+  assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2027-02-18', client: klient({ planer: uge('2026-12-14') }) }),
+    { kostKlient: false, nyUge: false })
+  assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2027-01-03', client: klient({ planer: uge('2026-12-14') }) }),
+    { kostKlient: false, nyUge: true })
+  assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2027-01-04', client: klient({ planer: uge('2026-12-14') }) }),
+    { kostKlient: false, nyUge: false })
   // En enkelt plan (manuel aktivering) gælder videre og er ingen uge (3819).
   assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2026-12-21', client: klient({ planer: [{ id: 'p', valid_from: '2026-12-19' }] }) }),
     { kostKlient: false, nyUge: false })

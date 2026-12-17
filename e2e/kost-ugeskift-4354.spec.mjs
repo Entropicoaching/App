@@ -139,8 +139,12 @@ async function korsel(navn, nyUge) {
       await page.screenshot({ path: join(SKAERM, 'b-mandag-ny-uge-390.png') })
     } else {
       // Den gamle uge må ikke stå som denne uge, og Indkøb må ikke vise sidste uges dage.
-      tjek(!ugeSynlig || !mDage.some(x => /\b(14|15|16|17|18|19|20)\b/.test(x)), `${navn} mandag: Ugen viser ikke sidste uge 14. til 20. dec. (${mDage.join(' | ')})`)
-      tjek(!mInd.dage.some(x => / (1[4-9]|20)\. dec\./.test(x)), `${navn} mandag: Indkøb viser ikke sidste uges dage (${mInd.dage.join(', ')})`)
+      // Ugen står på kalenderugen 21. til 27. dec. med mandag som i dag; ingen dag fra sidste uge.
+      const datoer = mDage.map(x => Number(/(\d+)\s*$/.exec(x)?.[1]))
+      tjek(ugeSynlig && /\b21\b/.test(mDag) && datoer.join() === '21,22,23,24,25,26,27',
+        `${navn} mandag: Ugen viser kalenderugen 21. til 27. dec. og ikke sidste uge (${mDage.join(' | ')})`)
+      // Indkøb følger ingen sendt uge: ingen dage at købe ind til, og bestemt ikke sidste uges.
+      tjek(mInd.dage.length === 0, `${navn} mandag: Indkøb har ingen dage, før den nye uge er sendt (${mInd.dage.join(', ')})`)
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({ path: join(SKAERM, 'a-mandag-uden-ny-uge-390.png') })
     }
