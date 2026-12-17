@@ -29,6 +29,9 @@ const proteinKcalAf = food => (num(food?.protein100) ?? 0) * KCAL_PR_G_PROTEIN
 
 // 2392: puljens kcal afrundes ét sted, så skillen (lav-uge) og appen viser samme tal.
 export const friKcalAf = (kcal, pct) => Math.round(kcal * friProcent(pct) / 100)
+// 2137/4349: dagens kcal-mål er base + fri pulje (hele dagens kcal); protein og øvrigt som basen.
+// Kost i dag, Ugen og coachens "Spist X af Y kcal" viser derfor samme mål.
+export const dagensMaal = (targets, dagKcal) => targets && dagKcal > 0 ? { ...targets, kcal: dagKcal } : targets
 
 // Dagens kcal (planmåltiderne i dag) deles i base og pulje. Basen beholder dagens protein.
 export function fordelDag({ kcal, protein }, pct) {
