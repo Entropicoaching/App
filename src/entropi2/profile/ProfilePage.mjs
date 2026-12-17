@@ -8,14 +8,8 @@ import { PausetimerValg } from './PausetimerValg.mjs'
 import { EnkelVisningValg } from './EnkelVisningValg.mjs'
 import { isEnkelVisning } from '../../enkelVisning.js'
 
-// Uses the host's existing topbar slot; no changes to the shared account menu.
-export function ProfileMenu({ enabled, onOpen, summaryRef } = {}) {
-  if (enabled !== true) return null
-  return h('button', { type: 'button', ref: summaryRef, 'data-konto-topbar': '', 'data-konto-proxy': 'mig',
-    style: { ...s.button, width: 'auto', minHeight: 44, minWidth: 44,
-      padding: '8px 6px', fontSize: 14, boxSizing: 'border-box', margin: 0, cursor: 'pointer' },
-    onClick: () => onOpen?.() }, 'Mig')
-}
+// 4393: ProfileMenu bor i ProfileMenu.mjs, så topbarens knap ikke trækker hele profilsiden med ved start; genudlagt her.
+export { ProfileMenu } from './ProfileMenu.mjs'
 
 export function ProfilePage(props = {}) {
   if (props.enabled !== true) return null

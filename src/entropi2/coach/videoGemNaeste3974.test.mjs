@@ -39,9 +39,11 @@ test('videosvar for en anden atlet end den åbnede gør intet', () => {
 
 test('modalen kalder efterVideoSvar kun efter bekræftet svar og lægger detaljerne bag én knap', () => {
   const kilde = readFileSync(new URL('../../dashboard/VideoReviewModal.jsx', import.meta.url), 'utf8')
-  assert.match(kilde, /ok && analysis\.athlete_id\) import\('\.\.\/entropi2\/coach\/gemOgNaeste\.mjs'\)\.then\(m => m\.efterVideoSvar\(analysis\.athlete_id\)\)/)
-  assert.match(kilde, /saveNextAvailable && !replyOnly && !traadEfterBesked\) return saveVideoAndNext\(\)/, 'indbakkens egen vej dobbeltkøres ikke')
-  assert.match(kilde, /<CoachFold enabled title=\"Detaljer\">\{measurement\}\{packageReview\}<\/CoachFold>/)
+  // Ordre 4392: kun Gem og næste går videre (efterVideoSvar); Send fører tilbage, hvor videoen blev åbnet fra.
+  assert.match(kilde, /ok && analysis\.athlete_id\) import\('\.\.\/entropi2\/coach\/gemOgNaeste\.mjs'\)\.then\(m => naeste \? m\.efterVideoSvar\(analysis\.athlete_id\) : m\.tilbageEfterVideoSvar\?\.\(analysis\.athlete_id\)\)/)
+  assert.match(kilde, /naeste && saveNextAvailable && !replyOnly && !traadEfterBesked\) return saveVideoAndNext\(\)/, 'indbakkens egen vej dobbeltkøres ikke')
+  // Ordre 4392: målingen står synlig i trin 2; analysepakke og grundlag bag én knap.
+  assert.match(kilde, /<summary[^>]*>Mere om målingen<\/summary>\r?\n\s*\{packageReview\}\{evidence\}/)
   const sendBlocked = kilde.match(/const sendBlocked = ([^\n]+)/)[1]
   assert.match(sendBlocked, /replyOnly \? false/, 'Send er aktiv, så snart der er svartekst')
 })

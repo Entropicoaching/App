@@ -56,7 +56,7 @@ async function main() {
       await opgave.first().click()
       const dialog = page.getByRole('dialog')
       await dialog.waitFor({ state: 'visible', timeout: 10000 })
-      await dialog.getByText('Gennemgå måling').first().waitFor({ state: 'visible', timeout: 10000 })
+      await dialog.locator('[data-video-flow-hoved]').first().waitFor({ state: 'visible', timeout: 10000 }) // 4392: hovedet med navn, løft og dato
       await dialog.getByText(new RegExp(`${row.reps_count} reps?`)).first().waitFor({ state: 'visible', timeout: 10000 })
       assert.equal(await page.getByText('Afventer sporing').count(), 0)
       await page.screenshot({ path: join(out, 'video-analyse-med-video-2756-coach.png') })

@@ -1,5 +1,5 @@
 import { antalOrd } from '../antalOrd.mjs'
-import { noterAabnet } from './gemOgNaeste.mjs'
+import { noterAabnet, noterVideoRetur } from './gemOgNaeste.mjs'
 import { messageText } from '../conversation/conversationModel.mjs'
 import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
@@ -223,6 +223,8 @@ export function openCoachRow(row, callbacks, returnView = 'list') {
   if (row.item) {
     const svar = row.item.kind === 'message' || row.item.kind === 'video'
     if (svar) noterAabnet(row.item)
+    // Ordre 4392: husk hvor coachen åbnede videoen fra, så Send fører tilbage dertil.
+    noterVideoRetur(row.item, returnView, callbacks)
     return callbacks.openCoachPriorityItem(row.item, svar ? 'inbox' : returnView)
   }
   return callbacks.openProfile(row.athlete, row.tab, returnView)

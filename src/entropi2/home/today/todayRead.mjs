@@ -1,7 +1,7 @@
 import { addCalendarDays, calendarDay } from '../../../calendarDate.js'
 import { nutritionContracts } from '../../nutrition/contracts.mjs'
 import { mealsModel } from './todayModel.mjs'
-import { iGaarMedPlannavne } from '../../kostplan/atlet/kostIDagModel.mjs'
+import { iGaarMedPlannavne } from '../../kostplan/atlet/iGaarMedPlannavne.mjs'
 import { navnNoegle } from '../../kostplan/friPulje.mjs'
 
 // U5: samme klient og samme tabeller som appen bruger i dag (meal_logs og exercise_logs).

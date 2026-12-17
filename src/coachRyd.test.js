@@ -85,7 +85,8 @@ test('video conclusion precedes feedback and actions precede measurements, no du
   const tree=Review({...review(),coachRyd:true,reviewVideoAnalysis:(...args)=>calls.push(args)})
   const content=text(tree)
   assert.ok(content.indexOf('Konklusion')<content.indexOf('Det atleten ser'))
-  assert.ok(content.indexOf('Del feedback med atlet')<content.indexOf('Baseline og måling'))
+  // Ordre 4392: video, så kommentar og analyse, til sidst konklusion, feedback og handlinger.
+  assert.ok(content.indexOf('Mit spørgsmål')>=0&&content.indexOf('Mit spørgsmål')<content.indexOf('Det atleten ser')&&content.indexOf('Stangen driver frem')>=0&&content.indexOf('Stangen driver frem')<content.indexOf('Det atleten ser'))
   assert.match(content,/Mit spørgsmål/);assert.match(content,/Stangen driver frem/)
   const share=button(tree,'Del feedback med atlet');assert.equal(share.props.disabled,false); share.props.onClick()
   assert.equal(calls.length,1);assert.equal(calls[0][0].id,'synthetic-video');assert.equal(calls[0][1],'shared')

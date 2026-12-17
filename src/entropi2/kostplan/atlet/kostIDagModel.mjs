@@ -1,6 +1,12 @@
 import { mealKey } from '../../nutrition/controller.mjs'
 import { foodChoices } from '../../nutrition/foodSearch.mjs'
 import { rettensNavn, TYPEORD } from './ugeOverblikModel.mjs'
+// 4393: dagensMaal bor i dagensMaal.mjs (lille fil til Hjem); genudlagt her.
+import { dagensMaal } from './dagensMaal.mjs'
+export { dagensMaal }
+// 4393: iGaarMedPlannavne bor i iGaarMedPlannavne.mjs (lille fil til Hjems kort); genudlagt her.
+import { iGaarMedPlannavne } from './iGaarMedPlannavne.mjs'
+export { iGaarMedPlannavne }
 
 // 1899 (Marc 19. nov.: "rigtig simpelt og overskueligt at indtaste"): ren model
 // for kortet "Kost i dag". Ingen ny tabel eller læsning; kun kostloggens og
@@ -54,13 +60,6 @@ export function kbhNu(now = new Date()) {
 // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
 // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; 4251: så vises coachens mål som målet.
 // 4312: ligger planen længere fra profilen (fx 277 mod 160 g), er planen målet, og status- og mangellinjen bruger samme tal.
-export function dagensMaal(snapshot) {
-  const kcal = positive(snapshot?.targets?.kcal) ?? positive(snapshot?.profileTargets?.kcal)
-  const plan = positive(snapshot?.targets?.protein), profil = positive(snapshot?.profileTargets?.protein)
-  const protein = plan && profil && Math.abs(plan - profil) <= profil * 0.05 ? profil : plan ?? profil
-  return { kcal, protein }
-}
-
 export function statusLinje(snapshot, pending = [], koe = []) {
   if (!snapshot?.loaded) return 'Henter dagens tal…'
   if (!snapshot.totals) return 'Dagens tal kan ikke lægges sammen. Se måltiderne i Ugen.'
@@ -170,17 +169,6 @@ export function laesDetaljer(storage, athleteId) {
 }
 export function gemDetaljer(storage, athleteId, open) {
   try { storage?.setItem(detaljerNoegle(athleteId), open ? '1' : '0') } catch { /* kun denne visning */ }
-}
-
-// 2154: "Alt fra i går" kopierer gårsdagens rækker. Samme navn som et planmåltid i dag beholdes; resten får dagens plannavn
-// på plads i rækkefølgen (omdøbt måltid). Overskydende rækker beholder deres eget navn og tæller ikke som basemåltid.
-export function iGaarMedPlannavne(iGaar, planNavne) {
-  const fri = (planNavne ?? []).map(navn => String(navn ?? '').trim()).filter(Boolean)
-  const tildelt = iGaar.map(meal => {
-    const i = fri.indexOf(String(meal.meal ?? '').trim())
-    return i === -1 ? null : fri.splice(i, 1)[0]
-  })
-  return iGaar.map((meal, i) => tildelt[i] ? meal : fri.length ? { ...meal, meal: fri.shift() } : meal)
 }
 
 // 2359b: "Spist igen" på et historisk måltid, hvis kcal og protein ligger inden for 10 % af et åbent planmåltid, logges under

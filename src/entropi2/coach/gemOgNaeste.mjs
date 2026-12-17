@@ -65,6 +65,25 @@ export const efterSvar = (athleteId, kind = 'message') => {
 // Ordre 4151: efter et videosvar gås videre fra den åbnede række, også når den var en besked.
 export const efterVideoSvar = athleteId => aaben(athleteId) ? efterSvar(athleteId, run.open.kind) : null
 
+// Ordre 4392: efter Send på en video står coachen igen, hvor coachen kom fra (Indbakke eller forsiden med Dine atleter).
+// Forsiden og indbakken melder stedet, når en videorække åbnes; modalen spørger efter et bekræftet svar.
+let retur = null
+export function noterVideoRetur(item, returnView, callbacks) {
+  retur = item?.kind === 'video' && item.athlete?.id && typeof callbacks?.setView === 'function'
+    ? { athleteId: item.athlete.id, view: returnView === 'inbox' ? 'inbox' : 'list', setView: callbacks.setView,
+      setSelectedAthlete: typeof callbacks.setSelectedAthlete === 'function' ? callbacks.setSelectedAthlete : null }
+    : null
+}
+export function tilbageEfterVideoSvar(athleteId) {
+  if (!retur || retur.athleteId !== athleteId) return null
+  const { view, setView, setSelectedAthlete } = retur
+  retur = null
+  if (run.open?.athleteId === athleteId) run.open = null
+  setSelectedAthlete?.(null)
+  setView(view)
+  return view
+}
+
 export function nulstilGemOgNaeste() {
-  run.items = []; run.coachId = null; run.openItem = null; run.open = null; run.completed = new Set()
+  run.items = []; run.coachId = null; run.openItem = null; run.open = null; run.completed = new Set(); retur = null
 }

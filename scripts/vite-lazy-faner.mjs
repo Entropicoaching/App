@@ -17,8 +17,9 @@ const FANER = {
         "import { useEntropi2Dag } from './entropi2/dayClock.mjs'",
         "import { LOCAL_FOODS } from './athlete/lokaleFoedevarer.js'",
         "const Entropi2Kost = lazyDel(() => import('./entropi2/Entropi2Kost.mjs'), 'Kost')",
-        // Samtalen er ikke lazy: coachens Dashboard importerer den statisk, så den ligger allerede i en delt chunk. Lazy her gav coachen 14 ekstra filer og ca. 250 ms senere forside.
-        "import ConversationEntry from './entropi2/conversation/ConversationEntry.mjs'",
+        // Samtalen var ikke lazy (lazy gav coachen 14 ekstra filer). ORDRE 4393: den ses kun på fanen Samtale, så den hentes
+        // 5 s efter load eller ved første tryk; vite.config.js samler dens moduler i én chunk (delt-samtale), som coachen henter statisk.
+        "const ConversationEntry = lazyDel(() => import('./entropi2/conversation/ConversationEntry.mjs'), 'Samtale', { vedTryk: true })",
         "const Entropi2Mobility = lazyDel(() => import('./entropi2/mobility/Mobility.mjs'), 'Mobilitet')",
         "const Entropi2Analysis = lazyDel(() => import('./entropi2/analysis/Analysis.mjs'), 'Analyse')",
       ].join(String.fromCharCode(10)),
@@ -27,6 +28,31 @@ const FANER = {
       // Kun coachens forhåndsvisning kalder mountKost; monteringen venter på chunken og kan nå at blive afmeldt.
       fra: "import { mountKost } from './entropi2/Entropi2Kost.mjs'",
       til: "const mountKost = (host, props, latest, weight) => { let stop = false, cleanup; import('./entropi2/Entropi2Kost.mjs').then(m => { if (!stop) cleanup = m.mountKost(host, props, latest, weight) }); return () => { stop = true; cleanup?.() } }",
+    },
+    // ORDRE 4393: den gamle Hjem-fane (HjemTab med DagensPasCard) vises ikke på Entropi 2-Hjem, men kun på de andre faner.
+    // Den hentes 5 s efter load eller ved første tryk (lazyDel), ikke før atletens Hjem. RO2-vejen kalder HjemTab som
+    // funktion; den får samme indpakning som Enkel-Hjem (factory, der kalder modulet og ordner træet).
+    {
+      fra: "import HjemTab from './athlete/HjemTab.jsx'",
+      til: [
+        "const hjemTabFactory = () => import('./athlete/HjemTab.jsx')",
+        "const HjemTab = lazyDel(hjemTabFactory, 'Hjem', { vedTryk: true })",
+        "const ro2HjemFactory = () => hjemTabFactory().then(module => ({ default: homeProps => homeRo2Order(module.default(homeProps), !homeProps.onHoliday) }))",
+      ].join(String.fromCharCode(10)),
+    },
+    // ORDRE 4393: profilsiden (Mig) og den gamle træningsskærm vises ikke ved start; topbarens Mig-knap hentes fra sin egen lille fil.
+    {
+      fra: "import { ProfileMenu, ProfilePage } from './entropi2/profile/ProfilePage.mjs'",
+      til: [
+        "import { ProfileMenu } from './entropi2/profile/ProfileMenu.mjs'",
+        "const ProfilePage = lazyDel(() => import('./entropi2/profile/ProfilePage.mjs').then(m => ({ default: m.ProfilePage })), 'Profil', { vedTryk: true })",
+      ].join(String.fromCharCode(10)),
+    },
+    { navn: 'Conversation', sti: './entropi2/conversation/Conversation.mjs', label: 'Samtale', vedTryk: true },
+    { navn: 'TrainingFullscreen', sti: './athlete/TrainingFullscreen.mjs', label: 'Træning', vedTryk: true },
+    {
+      fra: '  return homeRo2Order(HjemTab(props), !props.onHoliday)',
+      til: "  return createElement(LazyBoundary, { factory: ro2HjemFactory, label: 'Hjem', componentProps: props })",
     },
   ],
   // ORDRE 2600: coachens tre tungeste faner (Oversigt, Log, Kost & mål) bag deres faner. Dashboard.jsx har låste

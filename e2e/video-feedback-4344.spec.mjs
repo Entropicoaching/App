@@ -56,7 +56,8 @@ async function tilIndbakke(page) {
   await page.waitForTimeout(1500)
 }
 const indbakke = page => page.locator('section[aria-label="Ulæste beskeder og indsendelser"]')
-const videoRaekke = page => indbakke(page).locator('[aria-expanded]').filter({ hasText: /video venter på feedback/i }).filter({ visible: true })
+// Ordre 4392: videorækken er en almindelig knap (ingen udfoldning); den åbner videovisningen.
+const videoRaekke = page => indbakke(page).locator('[data-coach-action^="video-"]').filter({ hasText: /video venter på feedback/i }).filter({ visible: true })
 const ingenSidelaens = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 const lager = await startLager({ VIDEO: memoryBucket(), SUPABASE_URL: mockUrl, SUPABASE_PUBLISHABLE_KEY: 'e2e-offentlig', ALLOWED_ORIGINS: APP_URL.replace(/\/$/, '') })
@@ -96,15 +97,20 @@ try {
       kraev(/Testatlet/.test(tekstFoer) && /video venter på feedback/i.test(tekstFoer), 'coach: Indbakke viser "video venter på feedback" for Testatlet')
       const raekke = videoRaekke(page).first()
       const findes = await raekke.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false)
-      kraev(findes, 'coach: videorækken kan foldes ud til et svar')
+      kraev(findes, 'coach: videorækken står i Indbakke')
       if (findes) {
+        // Ordre 4392: tryk åbner videovisningen (video, kommentar og analyse, svar); Send fører tilbage til Indbakke.
         await raekke.click()
-        const felt = page.getByLabel('Svar på video til Testatlet')
-        await felt.waitFor({ state: 'visible', timeout: 10000 })
+        const dialog = page.locator('[role="dialog"]').last()
+        const felt = dialog.getByLabel('Svar til atleten')
+        await felt.waitFor({ state: 'visible', timeout: 15000 })
         await felt.fill(SVAR)
         await page.screenshot({ path: join(DIR, '1-coach-svarer-paa-video-390.png'), fullPage: false })
-        await page.locator('[data-coach-indbakke-send]').first().click()
+        await dialog.getByRole('button', { name: 'Send til atleten' }).click()
         await vent(() => atletVideo()?.status === 'shared', 15000)
+        await dialog.waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+        await page.waitForTimeout(2000)
+        kraev(await indbakke(page).isVisible().catch(() => false), 'coach: efter Send står coachen i Indbakke igen')
       }
       const r = atletVideo()
       kraev(r?.status === 'shared' && r?.athlete_feedback?.reply?.[0]?.text === SVAR, `coach: svaret er gemt på videoen (status ${r?.status})`)

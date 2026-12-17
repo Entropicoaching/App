@@ -119,7 +119,8 @@ test('actual video DOM gates button and passes action with synthetic data only',
  const props={selectedAthlete:{id:'a',name:'Test'},videoAnalysisReview:analysis,videoAnalysisFeedbackDraft:{works:'',focus:'cue',next_set:''},videoBaselines:[],videoAnalyses:[],saveVideoAndNext:()=>clicked++}
  const button=t=>nodes(t).find(n=>n.type==='button'&&text(n)==='Send til atleten')
  assert.equal(nodes(View(props)).some(n=>n.type==='button'&&text(n)==='Gem og næste'),false)
- const b=button(View({...props,saveNextAvailable:true}));assert.ok(b);b.props.onClick();assert.equal(clicked,1)
+ // Ordre 4392: næste-vejen går gennem Gem og næste; Send deler og fører tilbage.
+ const b=nodes(View({...props,saveNextAvailable:true})).find(n=>n.type==='button'&&text(n)==='Gem og næste');assert.ok(b);b.props.onClick();assert.equal(clicked,1)
  assert.equal(button(View({...props,saveNextAvailable:true,videoAnalysisFeedbackDraft:{}})).props.disabled,true)
 })
 

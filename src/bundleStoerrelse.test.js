@@ -211,8 +211,14 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4388: samlegren-4325 med 4385 oven paa 4386 maalt samlet 1190712 (+1062 over graensen 1189650); samletGzipJs 1133000 -> 1134100 (maalt/1,05 = 1134011 rundet op til naermeste 100), dashboardGzip uaendret.
 // ORDRE 4391: Alle saet klaret logger straks og fortryder bagefter (alleSaetKlaret.mjs, alleSaetKoe.mjs, sessionView, sessionModel.withdraw, ProgramTab); maalt foer 1190712, efter 1191820 (+1108); samletGzipJs 1134100 -> 1135100 (maalt/1,05 rundet op til naermeste 100), dashboardGzip uaendret.
 // ORDRE 4395: "Se dagens kost" under pasknappen paa Hjem (DagensKostKnap i AthleteHome.mjs, readTodayPlan statisk; todayRead laa i grafen via TodayCard) maalt samlet 1190874 (+69 over graensen 1190805); samletGzipJs 1134100 -> 1134200 (maalt/1,05 = 1134166 rundet op til naermeste 100), dashboardGzip uaendret.
-// ORDRE 4399: samlegren-4325 med 4391, 4394 og 4395 flettet maalt samlet 1184204; samletGzipJs 1135200 -> 1128000 (maalt/1,05 = 1127813 rundet op til naermeste 100 giver 1127900; sat til 1128000), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1128000, dashboardGzip: 169500, athleteViewGzip: 99446 }
+// ORDRE 4392: coachens video i tre trin (video oeverst i VideoReviewModal, hentes ved visning; retur efter Send i gemOgNaeste) maalt samlet 1191818 (+1106 over samlegren-4325 1190712); samletGzipJs 1134100 -> 1135100 (maalt/1,05 = 1135065 rundet op til naermeste 100), dashboardGzip uaendret.
+// ORDRE 4393: atletens start (index + AthleteView og deres statiske chunks) maaltes 420824 foer og 303128 efter (lazy gammel Hjem,
+// profil, samtale, gammel traeningsskaerm og kostmotoren ude af Hjem); ny graense atletStartGzip 288700 og athleteViewGzip
+// 99446 -> 45900 (maalt 48152), begge maalt/1,05 rundet op. samletGzipJs maaltes 1199243 (+8531, samme kode deles nu i flere
+// chunks); 1134100 -> 1142200 (maalt/1,05 rundet op). dashboardGzip uaendret (maalt 173428).
+// ORDRE 4397: 4392 og 4393 flettet oven paa samlegren-4325 maalt samlet 1200426; samletGzipJs 1142200 -> 1143300 (maalt/1,05 = 1143263 rundet op til naermeste 100), atletStartGzip 288700 -> 289100 (maalt 303471/1,05 rundet op), de andre tal uaendrede.
+// ORDRE 4399: 4391, 4394 og 4395 oven paa samlegren-4325 med 4397: atletStartGzip maalt 303602 (+47 over graensen 303555), 289100 -> 289200 (maalt/1,05 = 289145 rundet op til naermeste 100); samletGzipJs maalt 1193908, 1143300 -> 1137100 (maalt/1,05 = 1137055 rundet op til naermeste 100), dashboardGzip maalt 174738 og athleteViewGzip maalt 48178 uaendrede.
+const TAL = { samletGzipJs: 1137100, dashboardGzip: 169500, athleteViewGzip: 45900, atletStartGzip: 289200 }
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
@@ -280,10 +286,16 @@ test('samlet gzip-JS og skærmenes chunks er højst 5 % over maalingen fra 2566r
     const coachStart = [...indgang, ...statiskeImports(assets, fil('Dashboard'))]
     assert.deepEqual(atletStart.filter(f => f.startsWith('delt-coach-')), [], `atletens start henter delt-coach: ${atletStart.join(', ')}`)
     assert.deepEqual(coachStart.filter(f => f.startsWith('delt-atlet-')), [], `coachens start henter delt-atlet: ${coachStart.join(', ')}`)
+    // ORDRE 4393: atletens dele, der hentes senere (gammel Hjem, Mig, gammel traeningsskaerm, Samtale), maa heller ikke hente delt-coach.
+    for (const navn of ['HjemTab', 'ProfilePage', 'TrainingFullscreen', 'delt-samtale']) {
+      assert.ok(fil(navn), `${navn}-*.js blev ikke fundet i bygget`)
+      const senere = statiskeImports(assets, fil(navn))
+      assert.deepEqual(senere.filter(f => f.startsWith('delt-coach-')), [], `${navn} henter delt-coach: ${senere.join(', ')}`)
+    }
     const gz = f => gzipSync(readFileSync(join(ud, 'assets', f))).length
     const sum = filer.reduce((a, f) => a + gz(f), 0)
     const af = navn => filer.filter(f => f.startsWith(navn + '-')).reduce((a, f) => a + gz(f), 0)
-    const maal = { samletGzipJs: sum, dashboardGzip: af('Dashboard'), athleteViewGzip: af('AthleteView') }
+    const maal = { samletGzipJs: sum, dashboardGzip: af('Dashboard'), athleteViewGzip: af('AthleteView'), atletStartGzip: [...new Set(atletStart)].reduce((a, f) => a + gz(f), 0) }
     for (const [navn, grænse] of Object.entries(TAL)) {
       assert.ok(maal[navn] > 0, `${navn} blev ikke fundet i bygget`)
       assert.ok(maal[navn] <= Math.round(grænse * MARGEN), `${navn} er ${maal[navn]} bytes, over grænsen ${Math.round(grænse * MARGEN)} (tal ${grænse} + 5 %). Hent tungt kode ind med lazy import, eller hæv tallet med begrundelse.`)

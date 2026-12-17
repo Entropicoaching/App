@@ -42,7 +42,7 @@ async function main() {
     await tap('Opgaven "Video venter på feedback" på forsiden', opgave)
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ state: 'visible', timeout: 10000 })
-    await dialog.getByText('Gennemgå måling').first().waitFor({ state: 'visible' })
+    await dialog.locator('[data-video-flow-hoved]').first().waitFor({ state: 'visible' }) // 4392: hovedet med navn, løft og dato
     await dialog.getByText(/3 reps/).first().waitFor({ state: 'visible' })
     await shot('02-analyse')
     for (const [key, label] of [['works', 'Det fungerer'], ['focus', 'Atletens fokus'], ['next_set', 'Næste gang']]) {
