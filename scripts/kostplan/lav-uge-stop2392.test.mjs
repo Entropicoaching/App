@@ -22,5 +22,6 @@ test('2392 stop 3: puljen i lav-uge er appens fordelDag af hele dagens kcal', ()
 })
 
 test('2392 stop 5: stopbeskeden nævner kcal pr. måltid, der mangler', () => {
-  assert.throws(() => lavUge(ind(3800)), /Måltid der mangler en tættere vare[^]*\(ca\. \d+ kcal\)/)
+  // 4396: med holdAntal beholder lav-uge dagtypens måltider, så stopbeskeden prøves på dem.
+  assert.throws(() => lavUge({ ...ind(3800), holdAntal: true }), /Måltid der mangler en tættere vare[^]*\(ca\. \d+ kcal\)/)
 })

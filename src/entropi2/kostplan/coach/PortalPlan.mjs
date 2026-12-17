@@ -20,6 +20,7 @@ import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { profileCalculation } from './gramPlan.mjs'
 import { vareLofter, holdUnderLoft, loftTekst } from '../portioner.mjs'
 import { planContextView } from './planContextView.mjs'
+import { antalTilGenerer, anbefalTekst } from '../maaltidsRegler.mjs'
 import { activeReportScope, startActiveReport, activeReportView } from './activeReport.mjs'
 
 const h = React.createElement
@@ -293,6 +294,7 @@ function PlanEditor(props) {
   const [notes, setNotes] = React.useState({ preferences: '', allergies: '', budget: '' })
   const snapshot = React.useSyncExternalStore(opened.controller.subscribe, opened.controller.snapshot, opened.controller.snapshot)
   const gramGenerator = snapshot.gramGenerator
+  const kcal = snapshot.suggestion?.kcal, valg = antalTilGenerer(antal, kcal)
   if (props.stateRef) props.stateRef.current = snapshot
   // 4261: coachens min/max kan ikke stå over vareloftet; skifter fødevaren, rettes begge grænser til dens loft.
   const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => {
@@ -304,9 +306,10 @@ function PlanEditor(props) {
   }))
   const start = event => {
     event.preventDefault()
-    const template = forslagSkabelon(rows, antal, gramGenerator)
+    // 4396: uden valg vælger Generér selv antal måltider efter kcal-målet (antalTilGenerer i maaltidsRegler.mjs).
+    const template = forslagSkabelon(rows, gramGenerator ? valg.antal : antal, gramGenerator)
     if (gramGenerator) {
-      setError(''); opened.controller.generate(template, { holdAntal: Boolean(ANTAL_NAVNE[antal]) }); return
+      setError(''); opened.controller.generate(template, { holdAntal: valg.hold }); return
     }
     if (template.some(meal => !meal.items.length || meal.items.some(item => !FOODS.some(food => food.id === item.foodId)
       || !(number(item.grams, 10000) > 0)) || new Set(meal.items.map(item => item.foodId)).size !== meal.items.length)) {
@@ -391,6 +394,11 @@ function PlanEditor(props) {
       gramGenerator && h('label', { style: { display: 'grid', gap: '0.25rem', marginBottom: 8 } }, 'Antal måltider',
         h('select', { name: 'maaltidstal', style: control, value: antal, onChange: e => setAntal(e.currentTarget.value) },
           h('option', { value: '' }, 'Som forslaget'), ...[3, 4, 5, 6].map(n => h('option', { key: n, value: String(n) }, `${n} måltider`)))),
+      gramGenerator && !antal && valg.hold && h('p', { 'data-auto-antal': valg.antal, style: { margin: '0 0 8px' } },
+        `Forslaget får ${valg.antal} måltider ved ${Math.round(kcal).toLocaleString('da-DK')} kcal.`),
+      gramGenerator && valg.anbefal && h('p', { 'data-anbefalet-antal': valg.anbefal, style: { margin: '0 0 8px' } },
+        `${anbefalTekst(valg.anbefal, kcal)}. `,
+        h('button', { type: 'button', style: button, onClick: () => setAntal(String(valg.anbefal)) }, `Skift til ${valg.anbefal}`)),
       h('button', { type: 'submit', style: { ...primaryButton, width: '100%' } }, gramGenerator ? 'Generér forslag' : 'Brug måltider og generér dagsplan')))
 }
 
