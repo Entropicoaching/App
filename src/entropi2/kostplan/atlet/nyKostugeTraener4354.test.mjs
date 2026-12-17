@@ -28,8 +28,12 @@ const TRAENER = { id: 'synthetic-athlete', kostPakke: true }
 test('4354: træningsatlet mandag efter en sendt uge uden ny uge får "ny kostuge er på vej"', async () => {
   assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2026-12-21', client: klient({ planer: uge('2026-12-14') }) }),
     { kostKlient: false, nyUge: true })
+})
+test('4354: uden kostpakke (eller ukendt) læses intet hul for træningsatleten', async () => {
   assert.deepEqual(await laesKostHul({ athlete: { id: 'synthetic-athlete' }, today: '2026-12-21', client: klient({ planer: uge('2026-12-14') }) }),
-    { kostKlient: false, nyUge: true })
+    { kostKlient: false, nyUge: false })
+  assert.deepEqual(await laesKostHul({ athlete: { id: 'synthetic-athlete', kostPakke: false }, today: '2026-12-21', client: klient({ planer: uge('2026-12-14') }) }),
+    { kostKlient: false, nyUge: false })
 })
 test('4354: søndag i ugen, ny uge sendt eller ingen sendt uge giver ingen besked til træningsatleten', async () => {
   assert.deepEqual(await laesKostHul({ athlete: TRAENER, today: '2026-12-20', client: klient({ planer: uge('2026-12-14') }) }),

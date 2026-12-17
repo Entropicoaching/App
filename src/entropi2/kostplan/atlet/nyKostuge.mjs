@@ -54,8 +54,10 @@ export async function laesKostHul({ athlete, today, client } = {}) {
   try {
     const database = client ?? (await import('../../../supabase.js')).supabase
     if (!(await laesSkjulTraening(database, athlete))) {
+      // Kun atleter med kostpakke (godkendt plan inden for 42 dage, laesKostPakke); andre læser intet ekstra (3983's læsetal).
       const id = athlete?.id
-      return { kostKlient: false, nyUge: typeof id === 'string' && id ? await laesNyKostuge(database, id, today, { kraevSendtUge: true }) : false }
+      return { kostKlient: false, nyUge: athlete?.kostPakke === true && typeof id === 'string' && id
+        ? await laesNyKostuge(database, id, today, { kraevSendtUge: true }) : false }
     }
     return { kostKlient: true, nyUge: await laesNyKostuge(database, athlete.id, today) }
   } catch {
