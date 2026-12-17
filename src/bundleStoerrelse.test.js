@@ -209,7 +209,11 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4386: samlegren-4325 med 4383 og 4384 oven paa 4380 maalt samlet 1189644 (+1044 over graensen 1188600); samletGzipJs 1132000 -> 1133000 (maalt/1,05 = 1132995 rundet op til naermeste 100 giver 1133000), dashboardGzip uaendret.
 // ORDRE 4385: lave kcal-maal i Generer naeste uge (proteinPortion.mjs og menuvalg i opskriftUge.mjs; regnemodellen hentes stadig lazy) maalt samlet 1188629 (+1079 over graensen 1187550, +1138 over 4373s maaling); samletGzipJs 1131000 -> 1132100 (maalt/1,05 = 1132028 rundet op til naermeste 100), dashboardGzip uaendret.
 // ORDRE 4388: samlegren-4325 med 4385 oven paa 4386 maalt samlet 1190712 (+1062 over graensen 1189650); samletGzipJs 1133000 -> 1134100 (maalt/1,05 = 1134011 rundet op til naermeste 100), dashboardGzip uaendret.
-const TAL = { samletGzipJs: 1134100, dashboardGzip: 169500, athleteViewGzip: 99446 }
+// ORDRE 4393: atletens start (index + AthleteView og deres statiske chunks) maaltes 420824 foer og 300883 efter (lazy gammel Hjem,
+// profil, samtale, mobilitetsvalg og kostmotoren ude af Hjem); ny graense atletStartGzip 286600 og athleteViewGzip 99446 -> 45900
+// (maalt 48186), begge maalt/1,05 rundet op. samletGzipJs maaltes 1199123 (+8411, samme kode deles nu i flere chunks);
+// 1134100 -> 1142100 (maalt/1,05 rundet op). dashboardGzip uaendret (maalt 173428).
+const TAL = { samletGzipJs: 1142100, dashboardGzip: 169500, athleteViewGzip: 45900, atletStartGzip: 286600 }
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
@@ -280,7 +284,7 @@ test('samlet gzip-JS og skærmenes chunks er højst 5 % over maalingen fra 2566r
     const gz = f => gzipSync(readFileSync(join(ud, 'assets', f))).length
     const sum = filer.reduce((a, f) => a + gz(f), 0)
     const af = navn => filer.filter(f => f.startsWith(navn + '-')).reduce((a, f) => a + gz(f), 0)
-    const maal = { samletGzipJs: sum, dashboardGzip: af('Dashboard'), athleteViewGzip: af('AthleteView') }
+    const maal = { samletGzipJs: sum, dashboardGzip: af('Dashboard'), athleteViewGzip: af('AthleteView'), atletStartGzip: [...new Set(atletStart)].reduce((a, f) => a + gz(f), 0) }
     for (const [navn, grænse] of Object.entries(TAL)) {
       assert.ok(maal[navn] > 0, `${navn} blev ikke fundet i bygget`)
       assert.ok(maal[navn] <= Math.round(grænse * MARGEN), `${navn} er ${maal[navn]} bytes, over grænsen ${Math.round(grænse * MARGEN)} (tal ${grænse} + 5 %). Hent tungt kode ind med lazy import, eller hæv tallet med begrundelse.`)

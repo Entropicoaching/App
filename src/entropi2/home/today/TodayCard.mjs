@@ -2,7 +2,7 @@ import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } fro
 import { harNyKostGem, bestilPlanMaaltid } from '../../kostplan/atlet/kostGemSignal.mjs'
 import { bestilSeUgen } from '../../kostplan/atlet/seUgenSignal.mjs'
 import { kostTalLinje } from './kostTalHjem.mjs'
-import { dagensMaal } from '../../kostplan/atlet/kostIDagModel.mjs'
+import { dagensMaal } from '../../kostplan/atlet/dagensMaal.mjs'
 import * as React from 'react'
 import { homeStyles as s } from '../homeStyles.mjs'
 import { formatKg, stepKg, parseKgText, KG_MIN, KG_MAX, latestWeight, weightDone, readinessDone, readinessSuggestion, todayItems, planTally, firstSetPrefill } from './todayModel.mjs'

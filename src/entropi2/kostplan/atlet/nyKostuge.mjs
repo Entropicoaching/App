@@ -1,6 +1,6 @@
 import { calendarDay } from '../../../calendarDate.js'
 import { laesSkjulTraening } from '../../conversation/kostKlientLaesning.mjs'
-import { weekEnd } from './approvedShoppingModel.mjs'
+import { weekEnd } from './ugeSlut.mjs'
 import { KOST_VARSEL_DAGE, naesteMandag, ugedag } from '../naesteMandag.mjs'
 
 // Ordre 2145 (Marc 24. nov.: "1 ja til alle tre"): dagen efter den sendte kostuges sidste dag, og indtil en ny uge er sendt,
