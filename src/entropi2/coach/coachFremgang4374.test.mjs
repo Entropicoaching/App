@@ -33,10 +33,10 @@ const context = { day: '2026-12-16', athletes: [{ id: 'a1', name: 'Testatlet' }]
 test('4374: knappen "Fremgang" står på atletkortet, kun når den er bedt om, og intet hentes før tryk', () => {
   let hentet = 0
   const med = renderToStaticMarkup(h(AthleteOverview, { context, openProfile: () => {}, fremgang: () => { hentet++; return [] } }))
-  assert.match(med, /data-coach-fremgang-knap="a1"[^>]*aria-expanded="false"[^>]*>Fremgang</)
+  assert.match(med, /data-4374-fremgang-knap="a1"[^>]*aria-expanded="false"[^>]*>Fremgang</)
   assert.match(med, /data-u11-kort="a1"/)
-  assert.doesNotMatch(med, /data-coach-fremgang-panel/)
+  assert.doesNotMatch(med, /data-4374-fremgang-panel/)
   assert.equal(hentet, 0)
   const uden = renderToStaticMarkup(h(AthleteOverview, { context, openProfile: () => {} }))
-  assert.doesNotMatch(uden, /data-coach-fremgang-knap/)
+  assert.doesNotMatch(uden, /data-4374-fremgang-knap/)
 })

@@ -41,15 +41,15 @@ export function CoachFremgangKnap({ athlete, hent = readHovedloeftFremgang, now 
     : !state.lifts.length ? [h('p', { key: 'i', style: { margin: 0, color: '#b9b4a8' } }, 'Ingen tunge sæt i squat, bænkpres eller dødløft endnu.')]
     : state.lifts.map(lift => {
       const linjer = coachFremgangLinjer(lift)
-      return linjer && h('div', { key: lift.key, 'data-coach-fremgang-loeft': lift.key, style: { margin: '0 0 8px' } },
+      return linjer && h('div', { key: lift.key, 'data-4374-fremgang-loeft': lift.key, style: { margin: '0 0 8px' } },
         h('strong', { style: { display: 'block' } }, lift.label),
         h('span', { style: { display: 'block' } }, linjer.seneste),
         h('span', { style: { display: 'block', color: '#b9b4a8', fontSize: 14 } }, linjer.aendring))
     })
   return h('div', null,
-    h('button', { type: 'button', 'data-coach-fremgang-knap': athlete.id, 'aria-expanded': aaben ? 'true' : 'false', 'aria-controls': panelId,
+    h('button', { type: 'button', 'data-4374-fremgang-knap': athlete.id, 'aria-expanded': aaben ? 'true' : 'false', 'aria-controls': panelId,
       'aria-label': `Fremgang for ${athlete.name}`, onClick: tryk, style: knapStil }, 'Fremgang'),
-    aaben && h('section', { id: panelId, 'data-coach-fremgang-panel': athlete.id, 'aria-label': `Fremgang for ${athlete.name}`,
+    aaben && h('section', { id: panelId, 'data-4374-fremgang-panel': athlete.id, 'aria-label': `Fremgang for ${athlete.name}`,
       style: { margin: '0 12px 8px', padding: '8px 12px', textAlign: 'left', border: '1px solid #414139', borderRadius: 8, overflowWrap: 'anywhere' } },
     h('p', { style: { margin: '0 0 6px', color: '#b9b4a8', fontSize: 14 } }, 'Seneste top set og e1RM pr. hovedløft'),
     ...indhold))
