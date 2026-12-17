@@ -620,6 +620,8 @@ export function CoachView(input = {}) {
           model.athletes.length > 0 && h(AthleteOverview, { context: model, openProfile: props.openProfile, details: detailsFor,
             // Ordre 4309: mærket "Video venter" står i atletens række uden ⋯; samme videorækker og samme svarvej som atletkortet (4303).
             video: athlete => videoVenterLinje(model.inbox, athlete.id), onOpenVideo: available ? row => openCoachRow(row, props, 'list') : undefined,
+            // Ordre 4374: "Fremgang" (4366's top set og e1RM) på hvert atletkort, hentet først ved tryk.
+            fremgang: true,
             laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,

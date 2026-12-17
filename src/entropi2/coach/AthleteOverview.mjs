@@ -12,6 +12,7 @@ import { FollowUpControl, sortFollowUps } from '../../dashboard/coachFollowUp.mj
 import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 import { husstandTekst } from '../kostplan/praeferencer/praefKlient.mjs'
+import { CoachFremgangKnap } from './CoachFremgang4374.mjs'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -153,7 +154,7 @@ export function samlHusstande(rows, husstande) {
   return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
 }
 
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -186,14 +187,17 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     // Ordre 4317: mærket er atletkortets videolinje over folden, med samme ord som Kræver dig ("Video venter på feedback · 14. dec").
     const venter = typeof video === 'function' ? video(row.athlete) : null
     const kanVideo = typeof onOpenVideo === 'function'
+    // Ordre 4374: "Fremgang" står som egen knap under rækken; atletkortet får samme kant som med videoknappen.
+    const medFremgang = fremgang != null && fremgang !== false
+    const kort = venter || medFremgang
     const hoejre = more ? (canOpen ? 108 : 52) : (canOpen ? 60 : 12)
     const raekkePadding = `6px ${hoejre}px 6px 12px`
     const raekkeKnap = h('button', {
       type: 'button', disabled: !canOpen, 'data-u11-atlet': row.athlete.id,
       'aria-label': `Åbn programmet for ${row.athlete.name}`,
       onClick: canOpen ? () => openProfile(row.athlete, 'program', 'list') : undefined,
-      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: venter ? 0 : '0 0 4px', padding: raekkePadding,
-        font: 'inherit', color: '#edeae2', background: venter ? 'transparent' : '#1c1c18', border: venter ? 0 : '1px solid #414139', borderRadius: 10,
+      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: kort ? 0 : '0 0 4px', padding: raekkePadding,
+        font: 'inherit', color: '#edeae2', background: kort ? 'transparent' : '#1c1c18', border: kort ? 0 : '1px solid #414139', borderRadius: 10,
         textAlign: 'left', cursor: canOpen ? 'pointer' : 'default' } },
     h('span', { 'data-u11-prik': row.prik, title: PRIK[row.prik].text, 'aria-hidden': true,
       style: { flex: 'none', width: 10, height: 10, borderRadius: 999, background: PRIK[row.prik].color } }),
@@ -211,7 +215,8 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
       'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
       style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', maxWidth: 'calc(100% - 24px)', minHeight: 44, margin: '0 0 8px 12px', padding: '0 14px', font: 'inherit', fontSize: 14,
         border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text)
-    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, venter ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke) : raekkeKnap,
+    const fremgangKnap = medFremgang && h(CoachFremgangKnap, { athlete: row.athlete, ...(typeof fremgang === 'function' ? { hent: fremgang } : {}) })
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, fremgangKnap) : raekkeKnap,
       h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
   return h('div', null,
