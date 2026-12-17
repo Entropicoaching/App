@@ -45,7 +45,9 @@ export function coachTrackingModel(props, context, athlete, reportRow, cardWeigh
       const uge = ugeVaegt(cardWeight.points.map(point => ({ date: point.day, weight: point.kg })), day)
       if (uge.change !== null) {
         const kg = Math.round(uge.change * 10) / 10
-        weight = { deltaKg: kg === 0 ? 0 : kg, text: vaegtTrendTekst(uge) }
+        // 4376: ugens snit står efter ændringen i kortets linje (coachWorkspaceModel), samme tal som Kost & mål.
+        weight = { deltaKg: kg === 0 ? 0 : kg, text: vaegtTrendTekst(uge),
+          snit: uge.average.toLocaleString('da-DK', { maximumFractionDigits: 1 }) }
       }
     }
   }

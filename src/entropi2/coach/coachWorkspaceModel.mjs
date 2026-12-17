@@ -35,7 +35,8 @@ export function coachAthleteWorkspace(props, context, athlete, report = weeklyRe
         isDay(signal?.dataBasis?.to) && signal.dataBasis.to <= day) : [] })) : [])] })
   return {
     key: `${props.readContext?.coachId}:${id}:${day}`, error, signals, report,
-    compact: { signals: [...(derived.weight ? [derived.weight.text] : []),
+    // Ordre 4376: "Vægttrend: 0,2 kg lavere end ugen før, snit 82,2 kg"; ændringens ord er uændret (4285).
+    compact: { signals: [...(derived.weight ? [`${derived.weight.text}, snit ${derived.weight.snit} kg`] : []),
       ...signals.map(signal => signal.reasons[0])].filter((text, index, all) => all.indexOf(text) === index).slice(0, 2),
       // Ordre 4297: ugens kost står lige under vægtlinjen (efter den, hvis den findes, ellers øverst).
       kost: kostUgeTekst(props, athlete, day), kostEfter: derived.weight ? 1 : 0,
