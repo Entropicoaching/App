@@ -1,6 +1,5 @@
 import { readSharedInboxVideos, rensDeltVideo } from '../indbakke2.mjs'
 import { noteFocusVideos, noteSharedVideos } from '../entropi2/home/ulaestBesked.mjs'
-import { readProgramBlockLogs } from './programBlockOverview.mjs'
 import { rpeOrigin } from '../rpeEvidence.mjs'
 import { volumeWeeks, suggestionEvidence, repZone, prescribedRepZone } from '../dataEvidence.mjs'
 import { dataEnoughEnabled, dataAllowed } from '../dataEnough.mjs'
@@ -1020,7 +1019,10 @@ export function lavLaesninger({
     rememberForOffline({ historik: history })
   }
 
-  function fetchProgramBlockLogs(athleteId, weeks) {
+  // ORDRE 4401: blokkens logstatus vises kun på fanen Program (ProgramTab, hentet dovent); modulet hentes ved første
+  // læsning, ikke ved atletens start. Kaldet var allerede asynkront, så svaret er det samme.
+  async function fetchProgramBlockLogs(athleteId, weeks) {
+    const { readProgramBlockLogs } = await import('./programBlockOverview.mjs')
     return readProgramBlockLogs(weeks, (ids, from, to) => runGuardedRead(
       () => supabase.from('exercise_logs').select('exercise_id, set_number, skipped')
         .eq('athlete_id', athleteId).in('exercise_id', ids).order('id', { ascending: true }).range(from, to),

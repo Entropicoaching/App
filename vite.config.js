@@ -73,6 +73,15 @@ function roleGuessPreloadPlugin() {
           return [...seen].map((f) => `/${f}`)
         }
         const chunkDeps = { coach: depHrefs(dashboardChunk), athlete: depHrefs(athleteChunk) }
+        // ORDRE 4401: Entropi 2's tre CSS-filer (src/entropi2/styles.mjs, loadEntropi2Styles) hentes ellers først,
+        // når skærmen kører (efter al JS), så forsiden står et øjeblik uden dem. rel=preload henter dem side om side
+        // med JS uden at anvende dem; styles.mjs lægger stylesheet-linket som før og får filen fra forhåndshentningen.
+        // Findes en af dem ikke i bygget, forhåndshentes ingen (adfærd som før).
+        const tidligCssKilder = ['src/entropi2/nutrition/nutrition.css', 'src/entropi2/entropi2.css', 'src/entropi2/atletRo.css']
+        const cssAssets = Object.values(ctx.bundle).filter((a) => a.type === 'asset' && a.fileName.endsWith('.css'))
+        const tidligCss = tidligCssKilder.map((kilde) => cssAssets.find((a) => (a.originalFileNames || []).some((n) => n.split('\\').join('/').endsWith(kilde))))
+        const cssListe = tidligCss.every(Boolean) ? tidligCss.map((a) => `/${a.fileName}`) : []
+        const chunkCss = { coach: cssListe, athlete: cssListe }
         // Kommentar-linjerne strippes af to grunde: (1) det holder scriptet
         // det er, "lille" og hurtigt at parse FØR hovedbundtet, (2) de er
         // danske (æ/ø/å, multi-byte UTF-8) — dumpet råt ville skubbe
@@ -113,10 +122,21 @@ function roleGuessPreloadPlugin() {
           `      __d.href = __deps[__i];\n` +
           `      document.head.appendChild(__d);\n` +
           `    }\n` +
+          `    var __css = ${JSON.stringify(chunkCss)}[__role] || [];\n` +
+          `    for (var __j = 0; __j < __css.length; __j++) {\n` +
+          `      var __c = document.createElement('link');\n` +
+          `      __c.rel = 'preload';\n` +
+          `      __c.as = 'style';\n` +
+          `      __c.crossOrigin = '';\n` +
+          `      __c.href = __css[__j];\n` +
+          `      document.head.appendChild(__c);\n` +
+          `    }\n` +
           `  }\n` +
           `  startTidligeKald(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
           // ORDRE 4398: for coachen sendes rolleopslaget og mobilitetsvalgene også tidligt (src/tidligStart.js).
           `  startTidligeEkstraKald(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
+          // ORDRE 4401: for atleten sendes rolleopslaget med det samme og program, mobilitetsvalg og kostpakke, så snart det tidlige atletkald har givet atlet-id'et.
+          `  startTidligAtletKaede(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
           `} catch (e) { /* ingen forudindlæsning ved fejl, adfærd som i dag */ }\n` +
           `})();`
 
