@@ -54,12 +54,16 @@ const maal = (kcal, pp, cp = 0.45) => {
 }
 // Coachens egne varer i ét måltid (Generér med valgte varer, grænser 5 til 1.000 g, som editoren spænder ind).
 const VALG = { groed: ['Havregryn', 'Mælk minimælk'], skyrGryn: ['Skyr naturel', 'Havregryn'],
-  groedBanan: ['Havregryn', 'Mælk letmælk', 'Banan'], skyrGrynBanan: ['Skyr naturel', 'Havregryn', 'Banan'], skyr: ['Skyr naturel'] }
+  groedBanan: ['Havregryn', 'Mælk letmælk', 'Banan'], skyrGrynBanan: ['Skyr naturel', 'Havregryn', 'Banan'], skyr: ['Skyr naturel'],
+  // KONTROL 4341: græsk yoghurt 0 % med havregryn og blåbær faldt til 100 g, da morgenmaden fik tilbehør.
+  yoghurtBlaabaer: ['Græsk yoghurt 0%', 'Havregryn', 'Blåbær'], skyrAeble: ['Skyr naturel', 'Havregryn', 'Æble'] }
 // Ugen: [kcal-faktor, proteinandel, måltider, valgt antal, coachens valg, måltidets plads].
 const UGE = [
   [1.00, 0.30, 4, true, null], [1.05, 0.30, 5, true, 'groed', 0], [0.95, 0.25, 3, true, 'skyrGryn', 0],
   [1.00, 0.35, 4, false, null], [1.10, 0.30, 5, false, 'skyrGrynBanan', 0], [0.90, 0.30, 4, true, 'groedBanan', 0],
   [1.00, 0.30, 6, true, 'skyr', 2],
+  // KONTROL 4341: ekstra dage 8 og 9 med coachens yoghurt eller skyr, havregryn og bær eller æble.
+  [0.80, 0.25, 4, true, 'yoghurtBlaabaer', 0], [1.00, 0.25, 4, true, 'skyrAeble', 0],
 ]
 export const PROFILER = [1800, 2800, 3800]
 
@@ -103,7 +107,7 @@ test('4341: grænserne fanger Marcs to eksempler (30 g havregryn med 250 ml mæl
   assert.deepEqual(fund4341(maaltid('Mellemmåltid', ['Hytteost', 135], ['Banan', 210])), ['Mellemmåltid Banan 210 af 345 g'])
 })
 
-test('4341: 21 genererede dage (1.800, 2.800 og 3.800 kcal, 7 dage hver) holder portionsgrænserne og rammer kcal og protein', () => {
+test('4341: 27 genererede dage (1.800, 2.800 og 3.800 kcal, 7 dage hver plus 2 KONTROL-dage) holder portionsgrænserne og rammer kcal og protein', () => {
   const fund = []
   for (const kcal of PROFILER) for (const dag of uge(kcal)) fund.push(...dagFund(dag, kcal))
   assert.deepEqual(fund, [])

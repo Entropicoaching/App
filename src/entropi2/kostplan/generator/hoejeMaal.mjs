@@ -57,6 +57,7 @@ export const BAELG_MAX_GRAM = 250
 const PAALAEG = /^(?:Skinke|Bacon|Leverpostej|Medisterpølse|Pølse|Kalkun|Kylling|Hakket|Bøf|Okse|Svin|Nakkefilet|Lammekød|Kebabkød|Laks|Tun |Torsk|Tilapia|Rødspætte|Hellefisk|Makrel|Sild|Sardiner|Rejer|Blæksprutte)/
 const SOED = /^(?:Honning|Syltetøj|Ahornsirup|Sukker|Nøddecreme|Skyr vanilje|Müsli med sukker)/
 const SKAAL = /^(?:Skyr|Kvark|Græsk yoghurt|Yoghurt|A38)/
+const SKAAL_MIN_GRAM = 150
 const TOPPING = /^(?:Müsli|Cornflakes|Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Kiwi|Fersken|Blommer)/
 const soedtMaaltid = navne => navne.some(n => SOED.test(n)) || navne.some(n => SKAAL.test(n)) && navne.some(n => TOPPING.test(n))
 // 4319 (Marc 15. dec.: "en meget underlig blanding"; KONTROL 4311: laks med banan og hytteost, kylling med banan,
@@ -146,6 +147,9 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
       if (maxGrams < g.minGrams) continue
       rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
       if (baserLoft && basisSlags(name)) rows[rows.length - 1].baseLoft = maxGrams
+      // 4341 (KONTROL: græsk yoghurt 190 g faldt til 100 g, da coachens morgenmad fik mandler og banan): skyr og yoghurt
+      // i coachens måltid står mindst på 150 g, når tilbehøret kommer til, så tilbehøret lægges oven i en rigtig skål.
+      if (!foreslaaet.has(mi)) for (const row of mine) if (SKAAL.test(row.food.name) && row.maxGrams >= SKAAL_MIN_GRAM) row.minGrams = Math.max(row.minGrams, SKAAL_MIN_GRAM)
       return true
     }
     return false

@@ -6,7 +6,8 @@ const SPAEND = {
   'Havregryn': [50, 100],
   'Müsli uden sukker': [40, 120],
   'Skyr naturel': [150, 300],
-  'Græsk yoghurt 0%': [100, 300],
+  // 4341 (tabellen i ordren: skyr og yoghurt 150 til 500 g): græsk yoghurt har samme mindste skål som skyr.
+  'Græsk yoghurt 0%': [150, 300],
   'Mælk minimælk': [100, 300],
   // 4223: alle mælketyper og plantedrikke til grød har samme spænd som minimælk.
   'Mælk letmælk': [100, 300],
