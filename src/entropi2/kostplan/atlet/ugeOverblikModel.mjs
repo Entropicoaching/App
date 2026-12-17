@@ -1,4 +1,5 @@
 import { createPlanAdapter } from '../planAdapter.mjs'
+import { spistPrDag } from '../spistPrDag.mjs'
 import { readAthletePlan } from './dayModel.mjs'
 import { calendarTime } from '../../../athlete/kostNumbers.mjs'
 import { opskriftFor } from './MealRecipe.mjs'
@@ -81,14 +82,7 @@ export function startFane(hour, ids) {
 // som logget i Ugen. Ren: kostrækker ({ date, kcal, protein }) til Map dato -> { kcal, protein } for ugens dage før i dag.
 // Et ukendt tal i en række gør dagens sum ukendt (null), ikke 0.
 export function loggetPrDag(raekker, today) {
-  const dates = new Set(ugeDatoer(today).filter(d => d < today)), ud = new Map()
-  for (const r of Array.isArray(raekker) ? raekker : []) {
-    if (!dates.has(r?.date)) continue
-    const f = ud.get(r.date) ?? { kcal: 0, protein: 0 }
-    const plus = (n, v) => (n === null || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : n + Number(v))
-    ud.set(r.date, { kcal: plus(f.kcal, r.kcal), protein: plus(f.protein, r.protein) })
-  }
-  return ud
+  return spistPrDag(raekker, ugeDatoer(today).filter(d => d < today))
 }
 
 // 4333: atletens egne kostrækker for ugens dage før i dag. Fejl eller et fyldt resultat giver null (intet markeres).
