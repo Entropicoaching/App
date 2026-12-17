@@ -13,6 +13,7 @@ import { coachensEnkelValg } from '../../enkelVisning.js'
 import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coachKonstanter.js'
 import { husstandTekst } from '../kostplan/praeferencer/praefKlient.mjs'
 import { CoachFremgangKnap } from './CoachFremgang4374.mjs'
+import { KostKoblingKontrol } from './KostKobling4394.mjs'
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -154,7 +155,7 @@ export function samlHusstande(rows, husstande) {
   return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
 }
 
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null, kostKobling = null }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -169,11 +170,14 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
   // Mærker, program, seneste pas og atletens øvrige tal: alt det, der før stod på hver række.
   const flere = row => {
     const facts = [row.program, row.lastSession, row.competition].filter(Boolean)
-    const husstandLinje = husstandTekst(husstande?.get?.(row.athlete.id))
+    // 4394: med koblingskontrollen står "Kost koblet med" i kontrollen; husstandslinjen gentages ikke.
+    const husstandLinje = !kostKobling && husstandTekst(husstande?.get?.(row.athlete.id))
     const extra = [husstandLinje && h('p', { key: 'husstand', 'data-u11-husstand': row.athlete.id, style: { margin: '0 0 6px', color: '#b9b4a8' } }, husstandLinje),
       ...(typeof details === 'function' ? details(row.athlete)?.filter(Boolean) ?? [] : [])].filter(Boolean)
-    if (!row.marks.length && !row.badge && !facts.length && !extra.length && !foelgOp) return null
+    if (!row.marks.length && !row.badge && !facts.length && !extra.length && !foelgOp && !kostKobling) return null
     return flereToggle(row.athlete.id, row.athlete.name, [
+      // Ordre 4394: coachen kobler kosten bag scenen (Kobl kost med / Fjern kobling) under ⋯.
+      kostKobling && h(KostKoblingKontrol, { key: 'kost-kobling', athlete: row.athlete, athletes: all.map(r => r.athlete), husstand: husstande?.get?.(row.athlete.id) ?? null, kobling: kostKobling }),
       (row.marks.length > 0 || row.badge) && h('div', { key: 'maerker', style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '0 0 6px' } },
         ...row.marks.map(mark => h('span', { key: mark.text, 'data-u11-status': mark.text, style: { ...tones[mark.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, mark.text)),
         row.badge && h('span', { key: 'badge', 'data-u11-maerke': row.badge.tone, style: { ...tones[row.badge.tone], fontSize: 13, padding: '2px 10px', borderRadius: 999 } }, row.badge.text)),

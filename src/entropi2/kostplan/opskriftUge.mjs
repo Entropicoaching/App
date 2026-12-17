@@ -224,7 +224,9 @@ export function indkoebPris(rows) {
   return rows.reduce((s, r) => s + (r.basis ? r.koebGram / PAKNINGER[r.key].g * PRISER[r.key] : r.antal * PRISER[r.key]), 0)
 }
 
-export function opskriftUge(ind, praefInput, { fri = 0 } = {}) {
+// Ordre 4394: aftensmad = { 'ÅÅÅÅ-MM-DD': opskrift_id } låser aftensmaden de dage (coachens kobling: samme aftensmad
+// som den koblede, egne gram efter egne mål). Brug faelles4394.aftensmadFra(ugeplan) på den førstes uge.
+export function opskriftUge(ind, praefInput, { fri = 0, aftensmad = null } = {}) {
   const { start, carb, fat, kropsvaegt, dagtyper, ...felter } = ind ?? {}
   if (dagtyper) stop('uge-ind til opskrift-uge har ingen dagtyper; retterne vælges ud fra præferencerne.')
   if (!(carb >= 0) || !(fat >= 0)) stop('carb og fat skal være tal i gram.')
@@ -246,6 +248,12 @@ export function opskriftUge(ind, praefInput, { fri = 0 } = {}) {
         if (!(e instanceof ForslagFejl) || !straf && !forsoeg && !afvist) throw e
         continue
       }
+      if (aftensmad) menu = menu.map((d, i) => {
+        const fast = aftensmad[plusDage(start, i)]
+        if (!fast) return d
+        if (!ALLE_OPSKRIFTER.some(r => r.id === fast && r.category === 'aftensmad')) stop(`${plusDage(start, i)}: ${fast} er ikke en aftensret.`)
+        return { ...d, menu: { ...d.menu, aftensmad: fast } }
+      })
       const bygget = menu.map((d, i) => ({ date: plusDage(start, i), ...d, dag: bygDag(d.menu, slots, maal, fedtMin) }))
       const problemer = bygget.flatMap(d => d.dag.problemer.map(p => `${d.date}: ${p}`))
       if (problemer.length) { afvist ??= `Realismeprøven afviser: ${problemer.join(' ')}`; continue }
@@ -345,4 +353,15 @@ export function samletIndkoeb(personer) {
   })
   const rows = bygIndkoeb(dage)
   return { indkoeb: rows, kr: indkoebPris(rows), tekst: indkoebTekstAf(rows, '', `Samlet indkøbsliste for ${personer.length} ${personer.length === 1 ? 'person' : 'personer'} (pakninger i Netto eller Dagli'Brugsen, vejledende priser)`) }
+}
+
+// Ordre 4394: den koblede atlets aftensmad pr. dag fra en færdig ugeplan (opskrift-uge), til opskriftUge(..., { aftensmad }).
+export function aftensmadFra(ugeplan) {
+  const ud = {}
+  for (const d of ugeplan?.days ?? []) {
+    const m = d.meals?.find(x => x.name === SLOT_NAVN.aftensmad)
+    if (m?.opskrift_id) ud[d.date] = m.opskrift_id
+  }
+  if (!Object.keys(ud).length) stop('Den koblede uge har ingen aftensmad med opskrift_id (lav den med opskrift-uge.mjs).')
+  return ud
 }

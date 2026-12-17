@@ -4,6 +4,7 @@ import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingI
 import { lineBought, rowTekst, shoppingLines } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
+import HusstandIndkoeb from './HusstandIndkoeb4394.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
@@ -43,7 +44,8 @@ export default function ApprovedPlanShopping(props) {
 }
 
 // 4165: husstand=true læser husstandens fælles aftensmad; de dage står eget aftensmåltid ikke på listen.
-function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, foldet: efterBehov = false }) {
+// 4394: samlet=true lægger husstandens samlede liste (coachens kobling) bag samme Indkøb-tryk.
+function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, samlet = false, foldet: efterBehov = false }) {
   const [aaben, setAaben] = useState(false)
   const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage, husstand }), [athleteId, today, client, currentDay, storage, husstand])
   const [record, setRecord] = useState(null)
@@ -93,6 +95,7 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     efterBehov && h('button', { type: 'button', style: control, 'aria-expanded': true, onClick: () => setAaben(false) }, 'Luk indkøb'),
     !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
     forrest && varer(),
+    samlet === true && h(HusstandIndkoeb, { key: 'husstand', client, athleteId, today }),
     ...krop(
     // 3170: skærmen forklarer bruttobehov i atletens ord; kopiteksten (grossLabel) er uændret.
     h('p', null, 'Bruttobehov: hele mængden til de valgte dage. Det, du har hjemme, er ikke trukket fra.'),

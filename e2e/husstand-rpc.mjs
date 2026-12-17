@@ -165,5 +165,36 @@ export function husstandRpc(db, ensure, usersById) {
         antal_boern: tab('kost_husstand_profil_v1').filter(p => p.husstand_id === m.husstand_id).length,
       }))
     },
+    // Ordre 4394: coachen kobler og fjerner (supabase/migrations/20261217180000_kost_kobling_coach_4394.sql).
+    kost_husstand_v1_coach_kobl: (args, ctx) => {
+      const { p_athlete: a, p_med: med } = args ?? {}
+      if (!a || !med || a === med) throw fejl('P0001', 'Vælg to forskellige atleter.')
+      const atleter = [a, med].map(id => (db.athletes ?? []).find(x => x.id === id && x.coach_id === ctx.userId))
+      if (atleter.some(x => !x)) throw fejl('42501', 'Begge skal være dine atleter.')
+      const egen = minHusstand(a)
+      let hus = minHusstand(med) ?? egen
+      if (!hus) { hus = randomUUID(); tab('kost_husstand_v1').push({ id: hus, oprettet_af: med, created_at: new Date().toISOString(), budget_kr: null }) }
+      const medlemmer = tab('kost_husstand_medlem_v1')
+      const forlad = (h, id) => medlemmer.filter(m => m.husstand_id === h && (!id || m.athlete_id === id) && m.status === 'accepteret')
+        .forEach(m => Object.assign(m, { status: 'forladt', left_at: new Date().toISOString() }))
+      if (egen && egen !== hus) {
+        forlad(egen, a)
+        if (medlemmer.filter(m => m.husstand_id === egen && m.status === 'accepteret').length < 2) forlad(egen)
+      }
+      for (const x of atleter) if (minHusstand(x.id) !== hus) genindtraed(hus, x)
+      return hus
+    },
+    kost_husstand_v1_coach_fjern: (args, ctx) => {
+      const a = args?.p_athlete
+      if (!(db.athletes ?? []).some(x => x.id === a && x.coach_id === ctx.userId)) throw fejl('42501', 'Kun atletens coach kan fjerne koblingen.')
+      const hus = minHusstand(a)
+      if (!hus) return false
+      const medlemmer = tab('kost_husstand_medlem_v1')
+      const forlad = m => Object.assign(m, { status: 'forladt', left_at: new Date().toISOString() })
+      medlemmer.filter(m => m.husstand_id === hus && m.athlete_id === a && m.status === 'accepteret').forEach(forlad)
+      const tilbage = medlemmer.filter(m => m.husstand_id === hus && m.status === 'accepteret')
+      if (tilbage.length < 2) tilbage.forEach(forlad)
+      return true
+    },
   }
 }
