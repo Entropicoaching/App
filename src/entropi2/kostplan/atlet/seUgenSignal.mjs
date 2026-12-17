@@ -61,3 +61,16 @@ export function saetNaesteIUgen(id) {
 }
 export function lytNaesteIUgen(lyt) { naesteLyttere.add(lyt); return () => { naesteLyttere.delete(lyt) } }
 export const naesteIUgen = () => naesteId
+
+// 4362 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): står dagens måltid åbent i Ugen (ret, tal, Spist), gentager Kost i dag
+// det ikke i sin Næste-knap. Ugen melder det åbne måltid i samme tryk, som åbner det, så siden ikke hopper efter rulningen. Kun i hukommelsen.
+let aabentId = null
+const aabentLyttere = new Set()
+export function saetAabentIUgen(id) {
+  const nyt = id ?? null
+  if (nyt === aabentId) return
+  aabentId = nyt
+  aabentLyttere.forEach(lyt => lyt())
+}
+export function lytAabentIUgen(lyt) { aabentLyttere.add(lyt); return () => { aabentLyttere.delete(lyt) } }
+export const aabentIUgen = () => aabentId

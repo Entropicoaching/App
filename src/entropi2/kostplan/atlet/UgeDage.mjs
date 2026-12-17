@@ -114,7 +114,8 @@ export function OpskriftPlads({ meal }) {
   if (!recipe || !Array.isArray(recipe.steps) || !recipe.steps.length) return null
   return h('section', { 'aria-label': 'Opskrift', 'data-opskrift-plads': recipe.id, style: { marginTop: 16 } },
     h('h4', { style: { margin: '0 0 4px', fontSize: 18 } }, 'Opskrift'),
-    h('p', { style: { ...lille, margin: '0 0 8px' } }, [recipe.name, Number.isFinite(recipe.minutter) ? `${recipe.minutter} min` : null, portionTekst(recipe)].filter(Boolean).join(' · ')),
+    // 4362: rettens navn (rettensNavn = opskriftens navn) står allerede som overskrift i Ugens måltid; her kun tid og portioner.
+    h('p', { style: { ...lille, margin: '0 0 8px' } }, [Number.isFinite(recipe.minutter) ? `${recipe.minutter} min` : null, portionTekst(recipe)].filter(Boolean).join(' · ')),
     Array.isArray(recipe.krydderier) && recipe.krydderier.length > 0 && h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, `Krydderier: ${recipe.krydderier.join(', ')}`),
     h('ol', { style: { paddingInlineStart: '1.25rem', margin: 0 } }, ...recipe.steps.map((step, i) => h('li', { key: i, style: { marginBottom: 6 } }, step))))
 }

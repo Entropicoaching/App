@@ -1,6 +1,6 @@
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../../vaegtGraense.mjs'
 import { markerKostGem, tagPlanBestilling } from './kostGemSignal.mjs'
-import { rulTilUgen, aabnIUgen, saetNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
+import { rulTilUgen, aabnIUgen, saetNaesteIUgen, naesteIUgen, lytAabentIUgen, aabentIUgen } from './seUgenSignal.mjs'
 import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, readRejectedMeals, rememberMealClient, subscribeMealQueue } from '../../nutrition/maaltidKoe.mjs'
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
@@ -368,6 +368,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // 4301: Næste-knappen står i kortet (seUgen); Ugen folder samme måltid til én linje. Uden knap (hentes, skjult, ingen plan) folder Ugen intet.
   const henterNu = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
   const naesteIUgenId = seUgen && !skjult && !ingenPlan && !henterNu && open[0] && naesteKnapTekst(open[0]) ? open[0].id : null
+  // 4362: måltidet, der står åbent i Ugen lige nu (ret, tal, Spist); så gentager Næste-knappen det ikke.
+  const aabentId = useSyncExternalStore(lytAabentIUgen, aabentIUgen, aabentIUgen)
   useEffect(() => {
     saetNaesteIUgen(naesteIUgenId)
     return () => { if (naesteIUgen() === naesteIUgenId) saetNaesteIUgen(null) }
@@ -486,7 +488,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const topMangler = kompakt && kompaktMangler(log, pending, koe)
   const naeste = open[0], naesteTekst = naesteKnapTekst(naeste)
   // 4251: knappen nævner retten på én linje (afkortet med ... ved smal skærm); uden ret skjules den.
-  const naesteBlok = naeste && naesteTekst ? h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
+  const naesteBlok = naeste && naesteTekst ? naeste.id === aabentId ? null : h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
     style: { ...control, width: '100%', marginTop: 8, textAlign: 'left', display: 'grid', gap: 2, minWidth: 0 },
     onClick: () => { if (!aabnIUgen(naeste.id)) setLogAaben(true) } },
   h('span', { style: { fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `${naesteTekst} ›`),
