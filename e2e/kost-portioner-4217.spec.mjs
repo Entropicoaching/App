@@ -44,7 +44,10 @@ try {
   await ugen.evaluate(n => { n.scrollIntoView({ block: 'start' }); window.scrollBy(0, -8) })
   await page.waitForTimeout(300)
   await page.screenshot({ path: join(SKAERM, 'ugen-390.png') })
-  await ugen.locator('[data-maaltid-kort]', { hasText: 'Køleskabshavre' }).first().click()
+  // 4368: siden 4301 står næste måltid som én linje uden ret i Ugen; retten står i kortets aria-label.
+  const havreKort = ugen.locator('[data-maaltid-kort][aria-label*="Køleskabshavre"]')
+  tjek(await havreKort.count() === 1, 'morgenmaden med køleskabshavre står i Ugen i dag')
+  await havreKort.first().click()
   const dybde = ugen.locator('[data-maaltid-dybde]')
   await dybde.waitFor({ timeout: 5000 })
   const plads = dybde.locator('[data-opskrift-plads="koeleskabshavre"]')
