@@ -23,6 +23,10 @@ export const sessionStyle = `
 .e2-session .fremgang h2 {font-size:18px;margin:16px 0 4px}
 .e2-session .fremgang-uger {list-style:none;margin:0;padding:0}
 .e2-session .fremgang-uger li {display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #414139}
+.e2-session .loeft-fremgang-knap {float:right;margin:16px 0 0 12px;padding:8px 14px;border-color:#c8923a;color:#c8923a;font-weight:600}
+.e2-session .loeft-fremgang {clear:both;padding:4px 12px}
+.e2-session .loeft-fremgang .fremgang-uger li {font-size:15px;padding:5px 0}
+.e2-session .loeft-fremgang > button {margin:8px 0;width:100%}
 .e2-session .naeste-saet > button {margin-top:8px;min-height:44px}
 .e2-session .film-set {display:block;width:100%;min-height:48px;margin-top:12px;border-color:#c8923a;font-weight:600}
 .e2-session .set-row {display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
