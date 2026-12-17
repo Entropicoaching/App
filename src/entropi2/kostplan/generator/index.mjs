@@ -19,6 +19,8 @@ export const GENERATOR_POLICY = Object.freeze({
   absoluteTolerance: Object.freeze({ kcal: 50, protein: 5, carb: 10, fat: 3 }),
 })
 
+// 4348: hvor meget fedtet højst må ligge over målet, når kcal og protein går først (valgt antal, målet kan ikke nås).
+const FEDT_OVER_MAX = 1.25
 const toleranceFor = target => Object.fromEntries(KEYS.map(key => [key,
   Math.max(GENERATOR_POLICY.absoluteTolerance[key], target[key] * GENERATOR_POLICY.relativeTolerance)]))
 // 4227: summen af afvigelserne ud over tolerancen, målt i tolerancer (0 = rammer alle fire mål).
@@ -60,6 +62,12 @@ export function generateGramPlan(input) {
   const fejl = plan => plan.status === 'no-plan' ? Infinity
     : KEYS.reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
   const valgt = input?.holdAntal === true
+  // 4348 (4341 KONTROL: 92 af 1.560 planer uden for 7 % kcal og 10 % protein, 76 med 3 måltider og valgt antal): kan
+  // det valgte antal ikke ramme alle fire mål, vælges den plan, der kommer nærmest kcal og protein, og først derefter den,
+  // der rammer kulhydrat og fedt bedst (fedtets tolerance er kun ca. 3 g, så det vejede tungere end hundreder af kcal).
+  const kp = plan => plan.status === 'no-plan' ? Infinity
+    : ['kcal', 'protein'].reduce((sum, key) => sum + Math.max(0, Math.abs(plan.deviation[key].delta) - plan.tolerance[key]) / plan.tolerance[key], 0)
+  const bedre = (a, b) => valgt ? kp(a) < kp(b) - 1e-9 || Math.abs(kp(a) - kp(b)) <= 1e-9 && fejl(a) < fejl(b) - 1e-9 : fejl(a) < fejl(b) - 1e-9
   let bedst = null
   for (const trin of TRIN) {
     if (trin.ekstra && (valgt || input?.ekstraMaaltid === false || !bedst?.parBegraenset)) continue
@@ -77,8 +85,8 @@ export function generateGramPlan(input) {
     const brugTaet = taet && taet.status !== 'no-plan' && !lilleMaaltid(taet) && !noedderOver(taet) && godkendt(taet)
     if (brugTaet && taet.status === 'matched') return taet
     if (plan.status === 'matched') return brugTaet && lilleMaaltid(plan) ? taet : plan
-    if (!bedst || fejl(plan) < fejl(bedst) - 1e-9) bedst = plan
-    if (brugTaet && (noedderOver(bedst) || fejl(taet) < fejl(bedst) - 1e-9)) bedst = taet
+    if (!bedst || bedre(plan, bedst)) bedst = plan
+    if (brugTaet && (noedderOver(bedst) || bedre(taet, bedst))) bedst = taet
   }
   return bedst
 }
@@ -290,10 +298,19 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   const snackMin = () => target.kcal / normalizedMeals.length / 5
   const erForeslaaetSnack = mi => erSnack(navn(mi)) && foreslaaet.has(mi)
   const maaltidMaalFor = mi => erForeslaaetSnack(mi) ? Math.round(snackMin() * 1.1) : Math.round(target.kcal * (HOVEDMAALTID_ANDEL + 0.01))
+  const kpFejl = g => ['kcal', 'protein'].reduce((sum, key) => sum + Math.max(0, Math.abs(rows.reduce((s, row, i) => s + row.macros[KEYS.indexOf(key)] * g[i] / 100, 0) - target[key]) - tolerance[key]) / tolerance[key], 0)
   const loes = (maalMaaltider = []) => {
     const ekstra = rows.map(row => ({ ...row, macros: [...row.macros, ...maalMaaltider.map(mi => row.mealIndex === mi ? row.macros[0] : 0)] }))
-    const solved = solvePortions(ekstra, [...KEYS.map(key => target[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi))],
-      [...KEYS.map(key => tolerance[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi) * GENERATOR_POLICY.relativeTolerance)])
+    const loesMed = vaegt => solvePortions(ekstra, [...KEYS.map(key => target[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi))],
+      [...KEYS.map(key => key === 'carb' || key === 'fat' ? tolerance[key] * vaegt : tolerance[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi) * GENERATOR_POLICY.relativeTolerance)])
+    let solved = loesMed(1)
+    // 4348: holdes det valgte antal, og rammer løsningen ikke kcal og protein, løses der igen med halv vægt på kulhydrat og
+    // fedt. Den bruges kun, når den kommer nærmere kcal og protein, og fedtet højst er en fjerdedel over målet.
+    if (hold && !faerdig(solved)) {
+      const alt = loesMed(2)
+      const fedt = rows.reduce((sum, row, i) => sum + row.macros[3] * alt[i] / 100, 0)
+      if (kpFejl(alt) < kpFejl(solved) - 1e-9 && fedt <= target.fat * FEDT_OVER_MAX) solved = alt
+    }
     // Ordre 1176: kun portioner flyttes (aldrig varer), inden for coachens min/max, så kcal og protein ender inden for 5 %.
     const poster = rows.map((row, i) => ({ grams: solved[i], kcal100: row.macros[0], protein100: row.macros[1],
       min: row.minGrams, max: row.maxGrams }))
