@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { addCalendarDays } from '../calendarDate.js'
-import { createPlanAdapter } from './kostplan/planAdapter.mjs'
+// ORDRE 4398: planadapteren (kostmotoren med næringsdata) hentes først, når planen læses, ikke i coachens første chunk.
+const createPlanAdapter = async options => (await import('./kostplan/planAdapter.mjs')).createPlanAdapter(options)
 import { planWindow } from './analysis/kostDageModPlan.mjs'
 
 // CoachScreen and Kost & mål share this read through Dashboard's existing client.
@@ -115,7 +116,7 @@ export async function readCoachPlanBasis(client, context, current = () => true) 
     try {
       const days = []
       for (const date of ends) {
-        const refs = await createPlanAdapter({ enabled: true, client, athleteId, date })
+        const refs = await (await createPlanAdapter({ enabled: true, client, athleteId, date }))
           .loadDailyReferences({ coachId: context.coachId, isCurrent: current })
         if (!current()) return null
         if (refs?.state !== 'ready' || !Array.isArray(refs.days)) { days.length = 0; break }

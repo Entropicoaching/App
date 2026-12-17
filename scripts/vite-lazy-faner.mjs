@@ -69,7 +69,8 @@ const FANER = {
         "import { entropi2Enabled } from './entropi2/flag.mjs'",
         "import { loadEntropi2Styles } from './entropi2/styles.mjs'",
         "import CoachScreen from './entropi2/coach/CoachScreen.mjs'",
-        "import ConversationEntry from './entropi2/conversation/ConversationEntry.mjs'",
+        // ORDRE 4398: samtalen ses kun i atletens profil (Beskeder); den hentes ved første tryk eller 5 s efter load.
+        "const ConversationEntry = lazyDel(() => import('./entropi2/conversation/ConversationEntry.mjs'), 'Samtale', { reserve: 'Indlæser…', vedTryk: true })",
         "import { useEntropi2ReadContext, entropi2CalendarRead, entropi2ReadGate } from './entropi2/coachReadContext.mjs'",
         "import { entropi2MessageSummary, entropi2VideoQueueError } from './entropi2/coachMessageSummary.mjs'",
         "import { useEntropi2CoachNutrition } from './entropi2/coachNutritionRead.mjs'",
@@ -79,6 +80,25 @@ const FANER = {
         "const CoachKostMaal = lazyDel(() => import('./entropi2/kostMaalKobling.mjs'), 'Kost & mål', { reserve: 'Indlæser…', vedTryk: true })",
       ].join(String.fromCharCode(10)),
     },
+    // ORDRE 4398 (Marc 17. dec.: "appen er nogle gange lang tid om at loade"): coachens forside (Entropi 2) viser kun
+    // CoachScreen, menuen og overlays. Atletens profil (hoved og faner), kalender, bibliotek, den gamle forside, video-
+    // gennemgangen, kostgeneratoren (KostTab) og programbyggerens dialoger hentes først ved første tryk eller 5 s efter load.
+    { navn: 'ProfilHoved', sti: './dashboard/ProfilHoved.jsx', label: 'Profil', vedTryk: true },
+    { navn: 'HubTab', sti: './dashboard/HubTab.jsx', label: 'Hjem', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'OpvarmningTab', sti: './dashboard/OpvarmningTab.jsx', label: 'Opvarmning', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'KostTab', sti: './dashboard/KostTab.jsx', label: 'Kost', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'StaevneTab', sti: './dashboard/StaevneTab.jsx', label: 'Stævne', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'NoterTab', sti: './dashboard/NoterTab.jsx', label: 'Noter', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'BeskederTab', sti: './dashboard/BeskederTab.jsx', label: 'Beskeder', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'CoachFourWeeks', sti: './dashboard/CoachFourWeeks.jsx', label: 'Fire uger', vedTryk: true },
+    { navn: 'KalenderView', sti: './dashboard/KalenderView.jsx', label: 'Kalender', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'BibliotekView', sti: './dashboard/BibliotekView.jsx', label: 'Bibliotek', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'ProgramOverblik', sti: './dashboard/ProgramOverblikView.mjs', label: 'Programoverblik', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'ForsideView', sti: './dashboard/ForsideView.jsx', label: 'Forside', reserve: 'Indlæser…', vedTryk: true },
+    { navn: 'VideoReviewModal', sti: './dashboard/VideoReviewModal.jsx', label: 'Video', vedTryk: true },
+    { navn: 'StaevneResultatModal', sti: './dashboard/StaevneResultatModal.jsx', label: 'Stævneresultat', vedTryk: true },
+    { navn: 'NyAtletModal', sti: './dashboard/NyAtletModal.jsx', label: 'Ny atlet', vedTryk: true },
+    { navn: 'ExFormRow', sti: './dashboard/ExFormRow.jsx', label: 'Øvelse', vedTryk: true },
   ],
 }
 
