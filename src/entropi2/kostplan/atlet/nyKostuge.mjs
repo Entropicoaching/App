@@ -11,7 +11,8 @@ export const NY_KOSTUGE_TEKST = 'Ny kostuge er på vej fra Marc'
 // starter i dag eller senere, og den sidst sendte plan er en hel uge (7 dagsplaner i træk) der er slut. 3819: en enkelt plan
 // (fx manuel aktivering fra i går) er ingen uge og gælder videre (approvedShoppingModel weekEnd), så den giver ikke banneret.
 // Læsefejl, ukendt klient eller manglende tabel giver aldrig teksten (false).
-export async function laesNyKostuge(client, athleteId, today) {
+// 4354: kraevSendtUge kræver, at en hel sendt uge findes; uden nogen sendt plan er der intet hul (atlet med træning uden kost).
+export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = false } = {}) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return false
   if (!client || typeof client.from !== 'function') return false
   try {
@@ -24,7 +25,8 @@ export async function laesNyKostuge(client, athleteId, today) {
     const sendt = await client.from('kostplan_v1_plans').select('valid_from')
       .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(31)
     if (sendt.error || !Array.isArray(sendt.data)) return false
-    return sendt.data.length === 0 || weekEnd(sendt.data.map(p => p.valid_from)) !== null
+    if (sendt.data.length === 0) return !kraevSendtUge
+    return weekEnd(sendt.data.map(p => p.valid_from)) !== null
   } catch {
     return false
   }
@@ -41,10 +43,15 @@ export async function laesNyKostugeSikkert({ athleteId, today, client } = {}) {
 
 // Atleten er kostklient uden træning (laesSkjulTraening) og har hul efter sidste sendte dag. Kost bruger den; Hjem kender
 // allerede kostklienten og bruger laesNyKostugeSikkert.
+// 4354: mandag efter en sendt uge uden ny uge kørte søndagens plan videre i Kost uden besked for atleter med træning. De får nu
+// samme besked, men kun når en hel sendt uge er slut (kraevSendtUge), så en atlet uden kost aldrig ser den.
 export async function laesKostHul({ athlete, today, client } = {}) {
   try {
     const database = client ?? (await import('../../../supabase.js')).supabase
-    if (!(await laesSkjulTraening(database, athlete))) return { kostKlient: false, nyUge: false }
+    if (!(await laesSkjulTraening(database, athlete))) {
+      const id = athlete?.id
+      return { kostKlient: false, nyUge: typeof id === 'string' && id ? await laesNyKostuge(database, id, today, { kraevSendtUge: true }) : false }
+    }
     return { kostKlient: true, nyUge: await laesNyKostuge(database, athlete.id, today) }
   } catch {
     return { kostKlient: false, nyUge: false }
