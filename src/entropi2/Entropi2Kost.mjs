@@ -6,7 +6,6 @@ import { mountExistingTracker } from './kostplan/atlet/trackerAdapter.mjs'
 import { createKostDaySession } from './kostplan/atlet/daySession.mjs'
 import KostDayFrame from './kostplan/atlet/KostDayFrame.mjs'
 import ApprovedPlanShopping from './kostplan/atlet/ApprovedPlanShopping.mjs'
-import KostFaelles from './kostplan/faelles/KostFaelles.mjs'
 import { iHusstand } from './kostplan/faelles/faellesKlient.mjs'
 import KostPraeferencer from './kostplan/praeferencer/KostPraeferencer.mjs'
 import { markSentWeekSeen, markOncePerVersion } from './kostplan/atlet/markSeen.mjs'
@@ -71,15 +70,15 @@ export function FaellesOeverst({ client, athleteId, dele, faelles }) {
 
 // Independent read-only shopping state; the normal tracker remains mounted.
 // 4233: indkøb står som én knap "Indkøb (N varer)" under Ugen (KostLag), uden for laget; listen tegnes ved tryk.
+// 4394 (Marc 17. dec.: "der skal ikke være så meget på atletens skærm"): ingen Fælles-sektion under Kost. Coachen kobler
+// atleter bag scenen; den delte aftensmad står i hver atlets egen kostuge, og husstandens samlede liste ligger bag Indkøb.
 function KostShoppingFrame(props) {
-  return createElement(FaellesOeverst, { client: props.client, athleteId: props.athleteId, dele: [
+  return createElement('div', null,
     createElement(KostDayFrame, { key: 'dag', ...props, shopping: createElement(ApprovedPlanShopping, { key: 'shopping', enabled: true, athleteId: props.athleteId,
-      today: props.date, client: props.client, currentDay: props.currentDay, husstand: true, foldet: true }) }),
+      today: props.date, client: props.client, currentDay: props.currentDay, samlet: true, foldet: true }) }),
     // 4191: de seks kostønsker (som skillen entropi-kost). Vises kun, når tabellen findes.
     // 4233: skemaet ligger bag én lukket knap, så det ikke fylder Kost (1032 px åbent ved 390 px).
-    createElement(KostPraeferencer, { key: 'praef', client: props.client, athleteId: props.athleteId, hvem: 'du', foldet: true })],
-    // 4099: Fælles (husstand). Vises kun, når husstandens tabeller findes.
-    faelles: createElement(KostFaelles, { key: 'faelles', enabled: true, athleteId: props.athleteId, today: props.date, client: props.client }) })
+    createElement(KostPraeferencer, { key: 'praef', client: props.client, athleteId: props.athleteId, hvem: 'du', foldet: true }))
 }
 
 // 3677: et nyt foods-array med samme indhold må ikke genmontere trackeren (en halvskrevet registrering tabes).

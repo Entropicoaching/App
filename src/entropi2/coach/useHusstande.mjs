@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { laesCoachHusstande, husstandOpslag } from '../kostplan/praeferencer/praefKlient.mjs'
 
-export function useHusstande({ client, athleteIds }) {
+// 4394: version læser igen, når coachen har koblet eller fjernet en kobling.
+export function useHusstande({ client, athleteIds, version = 0 }) {
   const [result, setResult] = useState(null)
   const ids = Array.isArray(athleteIds) ? [...athleteIds].sort() : []
   const key = client && ids.length ? JSON.stringify(ids) : null
@@ -13,6 +14,6 @@ export function useHusstande({ client, athleteIds }) {
     let active = true
     laesCoachHusstande(client).then(rows => { if (active) setResult({ key, map: husstandOpslag(rows) }) }, () => {})
     return () => { active = false }
-  }, [key, client])
+  }, [key, client, version])
   return result?.key === key ? result.map : null
 }

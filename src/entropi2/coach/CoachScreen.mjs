@@ -184,7 +184,11 @@ function ClockedCoach(props) {
   const kostDay = activityDay(props.today ?? now)
   const kostKlienter = useKostKlienter({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 4191: husstande (familier koblet på hinanden i Kost, Fælles) vises samlet på forsiden.
-  const husstande = useHusstande({ client: props.notesClient, athleteIds: props.readContext?.athleteIds })
+  // Ordre 4394: coachen kobler kost bag scenen under ⋯; efter et tryk læses husstandene igen.
+  const [koblingVersion, setKoblingVersion] = useState(0)
+  const husstande = useHusstande({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, version: koblingVersion })
+  // Klienten røres først ved tryk (en syntetisk klient må ikke læses under tegning).
+  const kostKobling = props.notesClient ? { client: props.notesClient, efter: () => setKoblingVersion(n => n + 1) } : null
   // Ordre 4230: kostatleter (sendt kostuge) uden kost eller vægt i 4 dage. Kun forsiden læser; intet uden kostatleter.
   const kostIds = kostKlienter instanceof Map && props.tab !== 'inbox'
     ? (props.readContext?.athleteIds ?? []).filter(id => kostKlienter.get(id)?.sendtTil) : []
@@ -207,7 +211,7 @@ function ClockedCoach(props) {
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
   const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
+  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.kostKobling === undefined && kostKobling ? { kostKobling } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(props.kostVaegtStille === undefined && kostVaegtStille ? { kostVaegtStille } : {}),
     ...(!('coachAnalysis' in props) && coachVaegt ? { coachAnalysis: coachVaegt } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
@@ -622,7 +626,7 @@ export function CoachView(input = {}) {
             video: athlete => videoVenterLinje(model.inbox, athlete.id), onOpenVideo: available ? row => openCoachRow(row, props, 'list') : undefined,
             // Ordre 4374: "Fremgang" (4366's top set og e1RM) på hvert atletkort, hentet først ved tryk.
             fremgang: true,
-            laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+            laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, kostKobling: props.kostKobling ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
             style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),
