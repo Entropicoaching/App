@@ -3,15 +3,19 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../entropi2/home/pasFeedback4328.mjs'
+// Ordre 4335: atletens svar på feedbacken står under den ved passet.
+import { feedbackSvarTilPas } from '../entropi2/home/feedbackSvar4335.mjs'
 
 // Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
 const hentninger = new Map()
 function hentFeedback(athleteId, frisk = false) {
   const gammel = hentninger.get(athleteId)
   if (frisk || !gammel || Date.now() - gammel.at > 2000) {
-    hentninger.set(athleteId, { at: Date.now(), promise: Promise.resolve(supabase.from('messages').select('id,athlete_id,sender_role,content,read_at,created_at')
-      .eq('athlete_id', athleteId).eq('sender_role', 'coach').like('content', 'Feedback på passet %'))
-      .then(({ data, error }) => { if (error) throw error; return pasFeedbackListe(data || [], athleteId) })
+    const hent = (rolle, start) => Promise.resolve(supabase.from('messages').select('id,athlete_id,sender_role,content,read_at,created_at')
+      .eq('athlete_id', athleteId).eq('sender_role', rolle).like('content', `${start} %`))
+      .then(({ data, error }) => { if (error) throw error; return data || [] })
+    hentninger.set(athleteId, { at: Date.now(), promise: Promise.all([hent('coach', 'Feedback på passet'), hent('athlete', 'Svar på feedback til passet').catch(() => [])])
+      .then(([feedback, svar]) => ({ feedback: pasFeedbackListe(feedback, athleteId), svar }))
       .catch(() => { hentninger.delete(athleteId); return null }) })
   }
   return hentninger.get(athleteId).promise
@@ -29,7 +33,8 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
     hentFeedback(athleteId).then(rows => { if (levende) setListe(rows) })
     return () => { levende = false }
   }, [athleteId])
-  const mine = (liste || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
+  const mine = (liste?.feedback || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
+  const svar = mine.length ? feedbackSvarTilPas(liste?.svar, athleteId, dato, titel) : []
   async function send() {
     const content = pasFeedbackIndhold({ dato, titel, tekst })
     if (!content) return
@@ -48,6 +53,11 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
           <span data-coach-pas-feedback-laest={f.read_at ? 'ja' : 'nej'} style={{ ...mono, marginLeft: '0.5rem', color: f.read_at ? '#6cba6c' : '#7a7770' }}>
             {f.read_at ? 'Læst' : 'Ikke læst endnu'}
           </span>
+        </div>
+      ))}
+      {svar.map(r => (
+        <div key={r.id} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
+          <span style={{ ...mono, color: '#6cba6c' }}>Atletens svar · </span>{r.tekst}
         </div>
       ))}
       {!aaben && (
