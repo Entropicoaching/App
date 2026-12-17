@@ -40,6 +40,7 @@ import HeavyWeekLine from '../u6/HeavyWeekLine.mjs'
 import { u7Enabled } from '../u7/flag.mjs'
 import { beskedRaekker, gemFjernet, indlaesFjernet, medFjernet, udenFjernede, udenFjernedeGrunde } from './coachFjern.mjs'
 import { FORTRYD_MS, fortrydDb, gendanFjernet, huskFoer, markerBeskederLaestMedId } from './fortrydFjern4104.mjs'
+import { gemVideoKryds, videoerI } from './videoKryds4359.mjs'
 import { dayNumbersLine } from '../u7/coachData.mjs'
 import { WeekTargetLine, useTargetSync, TargetSyncNotice } from '../u7/CoachWeekTarget.mjs'
 import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
@@ -148,6 +149,9 @@ function ClockedCoach(props) {
     const batch = startBatch()
     for (const [key, value] of Object.entries(huskFoer(fjernet, liste))) if (!(key in batch.foer)) batch.foer[key] = value
     setFjernet(old => { const next = medFjernet(old, liste); gemFjernet(coachId, next); return next })
+    // Ordre 4359: videoens × gemmes også i databasen, så den er væk på coachens andre enheder.
+    const videoer = videoerI(liste)
+    if (videoer.length) { batch.videoer = [...(batch.videoer ?? []), ...videoer]; gemVideoKryds(props.notesClient, videoer) }
     const laest = beskedRaekker(liste).map(row => markerBeskederLaestMedId(props.notesClient, row.athlete.id, row.item.track))
     batch.beskeder.push(...laest)
     if (laest.length) Promise.all(laest).then(hentIgen, hentIgen)

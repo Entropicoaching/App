@@ -6,6 +6,7 @@ import { COACH_NOTE_SIGNAL_ENABLED } from '../coachNoteSignal.js'
 import { dataAllowed } from '../dataEnough.mjs'
 import { rpeSignalEvidence, rpeSignalDescription, erAntagetSaet } from '../dataEvidence.mjs'
 import { readMorningSource } from './coachMorningSource.mjs'
+import { hentVideoKoe } from '../entropi2/coach/videoKryds4359.mjs'
 import { attachVideoReferences } from '../videoEvidence.mjs'
 import { dataEnoughEnabled } from '../dataEnough.mjs'
 import { addWeekRpe, readWeekData, plannedSetCount, isThisCoachWeek } from './coachWeekOverview.mjs'
@@ -522,11 +523,12 @@ export function lavLaesninger({
   // måling i atletlisten uden en ekstra Supabase-forespørgsel.
   async function fetchVideoReviewQueue() {
     setVideoReviewQueueError(null)
-    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => supabase.from('video_analyses')
-      .select('id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path')
+    // Ordre 4359: videoer, coachen har fjernet med ×, er ude af køen på alle enheder (coach_dismissed_at).
+    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => hentVideoKoe(felter => supabase.from('video_analyses')
+      .select(felter)
       .eq('status', 'draft')
       .order('created_at', { ascending: true })
-      .limit(50), morningStartDay)
+      .limit(50), 'id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path'), morningStartDay)
     if (error) {
       setVideoReviewQueueError(error.message || 'VideoCoach-køen kunne ikke hentes')
       return false
