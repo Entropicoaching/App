@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { typerI, readUge, readLoggetEnGang, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
-import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
+import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen, saetAabentIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
@@ -40,7 +40,10 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const [dagValg, setDagValg] = useState(null)
-  const [aaben, setAaben] = useState(null)
+  const [aaben, saetAaben] = useState(null)
+  // 4362: atletens Ugen melder dagens åbne måltid i samme tryk, så Kost i dag ikke gentager det i sin Næste-knap.
+  const setAaben = v => { saetAaben(v); if (dage) saetAabentIUgen(v && v.date === today ? v.id : null) }
+  useEffect(() => dage ? () => saetAabentIUgen(null) : undefined, [dage])
   const sektion = useRef(null)
   const harRaekker = !!(raekker && raekker.length)
   useEffect(() => { if (harRaekker && sektion.current && tagSeUgen()) rulTilUgenSnart(rul) }, [harRaekker, rul])

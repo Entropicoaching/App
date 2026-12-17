@@ -25,6 +25,7 @@
     "e2e:kost-testuge-4333": "node e2e/kost-testuge-4333.spec.mjs",
     "e2e:vejning-uge-4273": "node e2e/vejning-uge-4273.spec.mjs",
     "e2e:kost-et-sted-4283": "node e2e/kost-et-sted-4283.spec.mjs",
+    "e2e:kost-et-sted-4362": "node e2e/kost-et-sted-4362.spec.mjs",
     "e2e:kostdag-4249": "node e2e/kostdag-4249.spec.mjs",
     "e2e:indkoeb-scroll-4293": "node e2e/indkoeb-scroll-4293.spec.mjs",
     "e2e:indkoeb-generer-4327": "node e2e/indkoeb-generer-4327.spec.mjs",

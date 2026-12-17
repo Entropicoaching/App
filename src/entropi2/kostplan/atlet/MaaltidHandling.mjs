@@ -35,7 +35,8 @@ export default function MaaltidHandling({ styring, mealId }) {
         h('p', { role: 'alert' }, 'Registreringen er uafklaret eller ændret i kostloggen. Kontrollér måltidet under Kostlog, vægt og vand før du prøver igen.'),
         s.canRelease && button('Måltidet står ikke i kostloggen – lås op', () => c.confirmNotLogged?.(meal.id), s.pending,
           { 'aria-label': `${meal.name}: Måltidet står ikke i kostloggen – lås op` })),
-      h('p', null, macros(meal.values)),
+      // 4362 (Marc 15. dec.: "når den samme ting opstår 2 gnge"): måltidets tal står i Ugens måltid lige over;
+      // linjen med tallene for de valgte gram står kun under Ret gram, hvor den ændrer sig med grammene.
       button(s.pending ? 'Gemmer…' : meal.adjusted ? 'Spist med rettede gram' : 'Spist som planlagt', () => c.markEaten?.(meal.id), !meal.canSave,
         { 'aria-label': `${meal.name}: ${meal.adjusted ? 'Spist med rettede gram' : 'Spist som planlagt'}` }),
       h('details', { open: meal.editing, style: { marginTop: 8 },
@@ -47,5 +48,6 @@ export default function MaaltidHandling({ styring, mealId }) {
           disabled: s.pending || s.phase === 'uncertain' || meal.blocked,
           'aria-label': `${meal.name}: ${food.name} (g)`, style: { ...control, width: '100%', boxSizing: 'border-box' },
           onChange: event => c.setGrams?.(meal.id, food.id, event.currentTarget.value) }))),
+      h('p', null, macros(meal.values)),
       !meal.values && h('p', { role: 'alert' }, 'Angiv gyldige gram og kendte næringsdata før du markerer måltidet som spist.'))))
 }
