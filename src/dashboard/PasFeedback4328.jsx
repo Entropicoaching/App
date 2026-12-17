@@ -1,10 +1,12 @@
 // Ordre 4328: coachen skriver feedback på et pas i Log og ser, om atleten har læst den (messages.read_at).
 // Kun Entropi 2 (LogTab får athleteId med coachTabCleanup); samme insert som Indbakkens svar (indbakkeSvar4254).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../entropi2/home/pasFeedback4328.mjs'
 // Ordre 4335: atletens svar på feedbacken står under den ved passet.
-import { feedbackSvarTilPas } from '../entropi2/home/feedbackSvar4335.mjs'
+import { feedbackSvarForspand, feedbackSvarTilPas } from '../entropi2/home/feedbackSvar4335.mjs'
+// Ordre 4342: Indbakkens "Se ved passet" lander her, ved passet med atletens svar.
+import { tagPasMaal } from '../entropi2/coach/svarTilPas4342.mjs'
 
 // Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
 const hentninger = new Map()
@@ -35,6 +37,10 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
   }, [athleteId])
   const mine = (liste?.feedback || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
   const svar = mine.length ? feedbackSvarTilPas(liste?.svar, athleteId, dato, titel) : []
+  const svarRef = useRef(null)
+  useEffect(() => {
+    if (svar.length && svarRef.current && tagPasMaal(athleteId, feedbackSvarForspand(dato, titel))) svarRef.current.scrollIntoView?.({ block: 'center' })
+  }, [svar.length, athleteId, dato, titel])
   async function send() {
     const content = pasFeedbackIndhold({ dato, titel, tekst })
     if (!content) return
@@ -55,8 +61,8 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
           </span>
         </div>
       ))}
-      {svar.map(r => (
-        <div key={r.id} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
+      {svar.map((r, i) => (
+        <div key={r.id} ref={i === svar.length - 1 ? svarRef : undefined} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
           <span style={{ ...mono, color: '#6cba6c' }}>Atletens svar · </span>{r.tekst}
         </div>
       ))}

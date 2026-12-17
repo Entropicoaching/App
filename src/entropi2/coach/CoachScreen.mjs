@@ -46,6 +46,7 @@ import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 import { IndbakkeTalUdgiver, nulstilIndbakkeTal } from './indbakkeTal.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
 import { IndbakkeSvar, kanSvares, svarNoegle } from './indbakkeSvar4254.mjs'
+import { erFeedbackSvar, saetPasMaal } from './svarTilPas4342.mjs'
 import { useCoachVaegt } from './coachVaegt4291.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
@@ -395,6 +396,8 @@ export function CoachView(input = {}) {
     // Ordre 4254: svarfeltet folder ud i rækken; Åbn atlet fører til samtalen eller Analyse-fanen som før.
     svarbar(row, kompakt) && props.svarAaben === row.key && h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
       onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
+      // Ordre 4342: atletens svar på feedback fører til passet i Log, hvor "Atletens svar" står.
+      onTilPas: available && erFeedbackSvar(row) ? () => { saetPasMaal(row.athlete.id, row.item.detail); props.openProfile(row.athlete, 'log', 'inbox') } : undefined,
       onSendt: sendt => props.onSvarSendt?.(sendt, naesteUlaeste(sendt)) }),
     // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
     fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,
