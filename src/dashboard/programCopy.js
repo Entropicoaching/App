@@ -42,14 +42,14 @@ export function skippedProgressions(weeks, progression) {
 }
 
 // Kun planfelter kopieres. Id'er, logs og gennemført træning følger aldrig med.
-export async function copyProgramWeeks({ client, athleteId, existingWeeks, sourceWeeks, progression = 'none', blockName }) {
+export async function copyProgramWeeks({ client, athleteId, existingWeeks, sourceWeeks, progression = 'none', blockName, startDate: start }) {
   if (!['none', 'weight', 'reps'].includes(progression)) throw new Error('Vælg en progression.')
   if (!athleteId || !sourceWeeks.length) throw new Error('Vælg en uge eller blok.')
   if ([...existingWeeks, ...sourceWeeks].some(w => w.athlete_id != null && w.athlete_id !== athleteId)) {
     throw new Error('Programmet tilhører en anden atlet. Genindlæs før kopiering.')
   }
   const firstNumber = Math.max(0, ...existingWeeks.map(w => Number(w.week_number))) + 1
-  const startDate = nextWeekStartDate(existingWeeks)
+  const startDate = start || nextWeekStartDate(existingWeeks)
   const created = []
   try {
     for (const [index, week] of sourceWeeks.entries()) {

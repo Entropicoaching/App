@@ -27,6 +27,7 @@ import CoachAtletUgeStatus from '../entropi2/coach/CoachAtletUgeStatus2626.mjs'
 import * as Entropi2 from '../entropi2/flag.mjs'
 import { vaelgAutoAabning, danskUgedag } from './programAutoAabning3005.mjs'
 import { findKopieretUge } from './programKopiFokus3069.mjs'
+import { naesteTraeningsugeValg } from './naesteTraeningsuge.js'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -209,11 +210,22 @@ export default function ProgramTab({
   const logsReady = coachTabState(athleteLogs, selectedAthlete?.id, coachTabCleanup) === 'ready'
   // Ordre 2921: sidste log fra de logs, fanen allerede har hentet; intet vises, før læsningen er klar.
   const sidsteLogLinje = sidsteLogTekst(athleteLogs, logsReady)
+  const naesteUge = selectedAthlete?.id && weeks.every(w => !w.athlete_id || w.athlete_id === selectedAthlete.id)
+    ? naesteTraeningsugeValg(weeks, new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())) : null
   if (coachTabState(allWeeks, selectedAthlete?.id, coachTabCleanup) !== 'ready') return <CoachReadStatus value={allWeeks} athleteId={selectedAthlete?.id} enabled={coachTabCleanup} label="Program" />
   return (
               <div>
                 {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
                 <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
+                {/* Ordre 4384: næste træningsuge fra mandagen efter i dag med ét tryk; samme kopi som Kopiér seneste uge, den nye uge åbnes. */}
+                {naesteUge && <section aria-label="Næste træningsuge" data-naeste-traeningsuge={naesteUge.start} style={{ border: '1px solid rgba(200,146,58,0.35)', padding: '0.75rem 1rem', margin: '0 0 1rem' }}>
+                  <div role="heading" aria-level={3} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#c8923a' }}>Næste træningsuge</div>
+                  <p style={{ margin: '0.4rem 0 0.6rem', color: '#edeae2', fontSize: '0.9rem' }}>{naesteUge.tekst} Alt kan rettes bagefter, og uge {naesteUge.kilde.week_number} ændres ikke.</p>
+                  <button type="button" style={{ ...s.btnPrimary, minHeight: 44, opacity: copyDisabled ? 0.5 : 1 }} disabled={!!copyDisabled} aria-busy={!!copyingWeek} onClick={async () => {
+                    kopiFokus.current = { foerIds: new Set(allWeeks.map(w => w.id)), athleteId: selectedAthlete?.id }
+                    if ((await copyWeek(naesteUge.kilde.id, 'none', { startDate: naesteUge.start })) === false) kopiFokus.current = null
+                  }}>{copyingWeek ? 'Laver ugen …' : naesteUge.knap}</button>
+                </section>}
                 {sidsteLogLinje && <div data-sidste-log={sidsteLogLinje.dag || 'ingen'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#b8b4a8', margin: '-0.5rem 0 1rem' }}>{sidsteLogLinje.tekst}</div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
                   <div role="heading" aria-level={2} aria-label={weeks.length ? `Program: ${weeks.length} uger` : 'Program: ingen uger endnu'} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7a7770' }}>
