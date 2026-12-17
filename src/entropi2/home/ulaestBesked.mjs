@@ -106,9 +106,14 @@ export function videoFeedbackText(row) {
   // Ordre 3364: en markørs fokus (nyeste vinder) går forud for det skriftlige, samme tekst som pas-kortet.
   const markoerFokus = nyesteMarkoerFokus(fb)
   if (markoerFokus) return markoerFokus
-  for (const key of ['focus', 'next_set', 'works', 'reply']) {
-    const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim()) : null
-    if (item) return item.text.trim()
+  // Ordre 4344: videocoachens egne tekster (evidence_refs uden coach_review) står i samme felter, når atleten sender.
+  // Coachens skrevne ord vinder over dem; analysens tekst er kun udvej, når coachen intet har skrevet.
+  const auto = i => Array.isArray(i?.evidence_refs) && i.evidence_refs.length > 0 && !i.evidence_refs.includes('coach_review')
+  for (const medAuto of [false, true]) {
+    for (const key of ['focus', 'next_set', 'works', 'reply']) {
+      const item = Array.isArray(fb[key]) ? fb[key].find(i => typeof i?.text === 'string' && i.text.trim() && (medAuto || !auto(i))) : null
+      if (item) return item.text.trim()
+    }
   }
   // Ordre 2802: coachens korte video og talesvar skriver kun deres egen markør; så kendes teksten fra coachFokus,
   // og uden fokus siger linjen, hvad coachen har sendt.
