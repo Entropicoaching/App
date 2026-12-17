@@ -306,7 +306,7 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
     let solved = loesMed(1)
     // 4348: holdes det valgte antal, og rammer løsningen ikke kcal og protein, løses der igen med halv vægt på kulhydrat og
     // fedt. Den bruges kun, når den kommer nærmere kcal og protein, og fedtet højst er en fjerdedel over målet.
-    if (hold && !faerdig(solved)) {
+    if (valgt && !faerdig(solved)) {
       const alt = loesMed(2)
       const fedt = rows.reduce((sum, row, i) => sum + row.macros[3] * alt[i] / 100, 0)
       if (kpFejl(alt) < kpFejl(solved) - 1e-9 && fedt <= target.fat * FEDT_OVER_MAX) solved = alt
