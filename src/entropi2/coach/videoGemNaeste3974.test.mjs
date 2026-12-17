@@ -43,7 +43,7 @@ test('modalen kalder efterVideoSvar kun efter bekræftet svar og lægger detalje
   assert.match(kilde, /ok && analysis\.athlete_id\) import\('\.\.\/entropi2\/coach\/gemOgNaeste\.mjs'\)\.then\(m => naeste \? m\.efterVideoSvar\(analysis\.athlete_id\) : m\.tilbageEfterVideoSvar\?\.\(analysis\.athlete_id\)\)/)
   assert.match(kilde, /naeste && saveNextAvailable && !replyOnly && !traadEfterBesked\) return saveVideoAndNext\(\)/, 'indbakkens egen vej dobbeltkøres ikke')
   // Ordre 4392: målingen står synlig i trin 2; analysepakke og grundlag bag én knap.
-  assert.match(kilde, /<summary[^>]*>Mere om målingen<\/summary>\n\s*\{packageReview\}\{evidence\}/)
+  assert.match(kilde, /<summary[^>]*>Mere om målingen<\/summary>\r?\n\s*\{packageReview\}\{evidence\}/)
   const sendBlocked = kilde.match(/const sendBlocked = ([^\n]+)/)[1]
   assert.match(sendBlocked, /replyOnly \? false/, 'Send er aktiv, så snart der er svartekst')
 })
