@@ -67,6 +67,33 @@ export function startTidligeKald(win, hent, supabaseUrl, supabaseNoegle, rolle, 
 }
 
 // Kaldes af supabase.js før et GET-kald: giver løftet om det tidlige svar (eller null).
+// ORDRE 4398 (Marc 17. dec.: "appen er nogle gange lang tid om at loade"): App.jsx slår rollen op (profiles.role), før
+// skærmen vises, og coachens atletlæsning henter coachens mobilitetsvalg (coachMobility.mjs), før kalender og
+// atletrækker læses. Begge kald lå efter hovedbundtet og kostede hver en rundtur på langsomt net. De sendes nu også fra
+// index.html med samme token og samme adresse, og skærmen overtager svaret én gang via tagTidligtSvar (samme regler som ovenfor).
+// Kun for coachen: for atleten optog et ekstra tidligt kald en af browserens forbindelser, og Hjem blev målt ca. 0,1 s
+// langsommere. Listen ovenfor (tidligeKaldForRolle) er uændret.
+export function tidligeEkstraAdresser(rolle, brugerId) {
+  if (!brugerId || rolle !== 'coach') return []
+  return ['/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(brugerId), '/rest/v1/coach_mobility_choices_v1?select=athlete_id%2Cchoices']
+}
+
+export function startTidligeEkstraKald(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
+  if (!supabaseUrl || !supabaseNoegle) return
+  const session = laesSessionFraLager(win.localStorage, nu / 1000)
+  if (!session) return
+  const adresser = tidligeEkstraAdresser(rolle, session.brugerId)
+  const lager = win.__tidlig || (win.__tidlig = {})
+  const autorisation = 'Bearer ' + session.token
+  for (let i = 0; i < adresser.length; i++) {
+    const url = supabaseUrl + adresser[i]
+    const svar = hent(url, {
+      headers: { apikey: supabaseNoegle, Authorization: autorisation, 'Accept-Profile': 'public' },
+    }).then((r) => (r.ok ? r : null), () => null)
+    lager[tidligNoegle(url, autorisation)] = { start: nu, svar }
+  }
+}
+
 export function tagTidligtSvar(win, url, autorisation, nu) {
   const lager = win && win.__tidlig
   if (!lager) return null

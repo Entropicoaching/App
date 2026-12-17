@@ -115,6 +115,8 @@ function roleGuessPreloadPlugin() {
           `    }\n` +
           `  }\n` +
           `  startTidligeKald(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
+          // ORDRE 4398: for coachen sendes rolleopslaget og mobilitetsvalgene også tidligt (src/tidligStart.js).
+          `  startTidligeEkstraKald(window, window.fetch.bind(window), ${JSON.stringify(supabaseEnv.url)}, ${JSON.stringify(supabaseEnv.key)}, __role, Date.now());\n` +
           `} catch (e) { /* ingen forudindlæsning ved fejl, adfærd som i dag */ }\n` +
           `})();`
 
@@ -177,13 +179,21 @@ function smaaDeltGrupper() {
     // trækker delt-coach dem med som afhængigheder (rolldown tager afhængigheder med i gruppen).
     const senere = new Set(['src/athlete/HjemTab.jsx', 'src/entropi2/profile/ProfilePage.mjs', 'src/athlete/TrainingFullscreen.mjs']
       .flatMap((f) => [...statiskeModuler(join(__dirname, f))].map(norm)))
+    // ORDRE 4398: coachens læsninger henter coachMobility.mjs med import() ved start. Efter at coachens Noter-fane er lazy,
+    // bruger kun atletens start den statisk; uden dette lå den i delt-atlet, og coachens forside hentede hele delt-atlet.
+    const mobilitet = new Set([...statiskeModuler(join(__dirname, 'src/athlete/coachMobility.mjs'))].map(norm))
     const skaerme = (id) => /\/src\/(Dashboard|AthleteView)\.jsx$/.test(id)
     const rent = (id) => norm(id).split('?')[0]
     return [
       // React og react-dom i egen chunk som før; ellers trækkes de ind i en skærmgruppe (og den anden skærm henter så den).
       { name: 'react', priority: 5, test: /node_modules\/(react|react-dom|scheduler)\// },
-      { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && (start.has(i) || (coach.has(i) && atlet.has(i))) } },
+      // ORDRE 4398: coachMobility.mjs (atletens start statisk, coachens læsninger med import() ved start) bliver i delt-start, som før.
+      { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && (start.has(i) || (coach.has(i) && atlet.has(i)) || (mobilitet.has(i) && atlet.has(i))) } },
       { name: 'delt-senere', priority: 2.5, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && !atlet.has(i) && !samtale.has(i) && coach.has(i) && senere.has(i) } },
+      // ORDRE 4398: coachens samtale er nu også lazy (vite-lazy-faner.mjs). De få samtalemoduler, coachens forside selv bruger
+      // (fx gemOgNaeste, ulaesteTal, coachSaveNext), ligger i en lille chunk for sig; ellers hentede coachens start hele delt-samtale
+      // og gennem den delt-atlet. Prioritet 2.6: før delt-coach og delt-senere.
+      { name: 'samtale-coach', priority: 2.6, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && !atlet.has(i) && samtale.has(i) && coach.has(i) } },
       { name: 'delt-samtale', priority: 1, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && !atlet.has(i) && samtale.has(i) } },
       { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && coach.has(i) && !atlet.has(i) && !samtale.has(i) && !senere.has(i) } },
       { name: 'delt-atlet', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && atlet.has(i) && !coach.has(i) } },

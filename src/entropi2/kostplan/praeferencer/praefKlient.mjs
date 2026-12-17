@@ -2,7 +2,7 @@
 // lide, allergier, budget pr. uge, tid pr. dag, 4 eller 5 måltider), gemt pr. atlet i kost_praeferencer_v1
 // (supabase/migrations/20261214120000_kost_praeferencer_4191.sql). Atleten og atletens coach læser og skriver rækken.
 // Her er kun læsning, skrivning og de rene omregninger til regnemodellen (opskriftUge.mjs). Ingen navne.
-import { ALLERGI_NOEGLER, ALLERGI_NAVN, norm } from '../faelles/praeferencer.mjs'
+import { ALLERGI_NOEGLER, ALLERGI_NAVN, norm } from '../faelles/allergier.mjs'
 
 export const PRAEF_TABEL = 'kost_praeferencer_v1'
 export const PRAEF_FELTER = 'athlete_id,kan_lide,ikke_lide,allergier,allergi_ord,budget_uge,tid_pr_dag,maaltider,opdateret'
