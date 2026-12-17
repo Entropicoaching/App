@@ -12,7 +12,7 @@ import { DANSKE_DAGLIGVARER, MAKRO_TOLERANCE } from '../../src/entropi2/kostplan
 import { portionSpaend, retForhold } from '../../src/entropi2/kostplan/portioner.mjs'
 import { FOODS } from '../../src/entropi2/kostplan/foedevarer/index.mjs'
 import { hovedretRolle } from '../../src/entropi2/kostplan/portionSpaend.mjs'
-import { maaltidsLoft, erHovedmaaltid, hovedretVarer, fordelLoft, snackMaxGram } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
+import { maaltidsLoft, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
 
@@ -98,11 +98,32 @@ function skalerDag(day, fri) {
   return { meals: skaleret, dag: { kcal: sum(meals, 'kcal100'), protein: sum(meals, 'protein100') }, base: { kcal: sum(skaleret, 'kcal100'), protein: sum(skaleret, 'protein100') } }
 }
 
+// Ordre 4396 (Marc 17. dec.: "ja til flere måltider ved store kcal-mål"): har en dagtype færre måltider end anbefalet
+// ved dagens kcal (anbefaletAntal: 4 under 2.800, 5 til 3.400, 6 over), lægges mellemmåltider til: det første efter
+// aftensmaden med dagens eget mellemmåltids varer, det næste efter morgenmaden. holdAntal: true i uge-ind.json slår det fra.
+const EKSTRA_SNACK = ['Hytteost', 'Knækbrød', 'Æble']
+export function medAnbefaletAntal(type, kcal) {
+  const antal = anbefaletAntal(kcal), ud = [...type], navne = new Set(type.map(m => m.name))
+  const snack = type.find(m => erSnack(m.name))?.items ?? EKSTRA_SNACK
+  for (let n = 2; ud.length < antal; n++) {
+    const name = `Mellemmåltid ${n}`
+    if (navne.has(name)) continue
+    const nr = ud.length - type.length
+    const m = { name, items: nr % 2 === 0 ? snack : EKSTRA_SNACK }
+    if (nr % 2 === 0) ud.push(m)
+    else ud.splice(Math.min(1, ud.length), 0, m)
+    navne.add(name)
+  }
+  return ud
+}
+
 export function lavUge(ind, { fri = 0 } = {}) {
-  const { dagtyper, start, carb, fat, ...felter } = ind ?? {}
-  if (!Array.isArray(dagtyper) || !dagtyper.length || dagtyper.some(d => !Array.isArray(d))) stop('dagtyper skal være en liste af dage med måltider.')
+  const { dagtyper: givne, start, carb, fat, holdAntal, ...felter } = ind ?? {}
+  if (!Array.isArray(givne) || !givne.length || givne.some(d => !Array.isArray(d))) stop('dagtyper skal være en liste af dage med måltider.')
   if (!(carb >= 0) || !(fat >= 0)) stop('carb og fat skal være tal i gram.')
   const maal = { kcal: felter.targets?.kcal, protein: felter.targets?.protein, carb, fat }
+  const dagtyper = holdAntal === true || !(maal.kcal > 0) ? givne : givne.map(type => medAnbefaletAntal(type, maal.kcal))
+  const lagtTil = dagtyper.some((type, i) => type.length > givne[i].length)
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = plusDage(start, i)
     const type = dagtyper[i % dagtyper.length]
@@ -133,6 +154,7 @@ export function lavUge(ind, { fri = 0 } = {}) {
     return [`${d.date}: basen ${s.base.kcal} kcal, ${s.base.protein} g protein; hele dagen ${s.dag.kcal} kcal, ${s.dag.protein} g protein (fri pulje ${pct} %, ${fordelDag({ kcal: s.dag.kcal, protein: s.dag.protein }, pct).friKcal} kcal)`,
       ...s.meals.map((m, j) => `  ${m.name}: ${m.foods.map((f, k) => `${f.name} ${days[i].meals[j].portions[k].grams} g, atleten får ${f.grams} g`).join('; ')}`)].join('\n')
   }).join('\n')
+  if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(anbefaletAntal(maal.kcal), maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}` }
   return { ugeplan, tekst }
 }
 

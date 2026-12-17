@@ -44,6 +44,20 @@ export function maaltidsLoft(navn, kcal, antal = 5) {
   return Math.min(LOFT_TOP[type], Math.max(MAX_MAALTID_GRAM, Math.floor(effektiv * LOFT_PR_KCAL[type] / 5) * 5))
 }
 
+// Ordre 4396 (Marc 17. dec.: "ja til flere måltider ved store kcal-mål"; 4319 og 4348: 3.300 til 3.800 kcal på 4
+// måltider lå op til 12 % under målet): antal måltider efter dagens kcal, så hvert måltid kan holde sig under loftet.
+export const anbefaletAntal = kcal => kcal < 2800 ? 4 : kcal <= 3400 ? 5 : 6
+// Generér: coachens valg ('3' til '6') vinder, og er det lavere end anbefalet, gives anbefalingen med (anbefal). Uden
+// valg vælges det anbefalede antal fra 2.800 kcal; under det er Generér som før (generatoren lægger selv til).
+export function antalTilGenerer(valgt, kcal) {
+  const anbefalet = Number(kcal) > 0 ? anbefaletAntal(Number(kcal)) : null
+  if (['3', '4', '5', '6'].includes(String(valgt))) {
+    return { antal: String(valgt), hold: true, anbefal: anbefalet && Number(valgt) < anbefalet ? anbefalet : null }
+  }
+  return anbefalet >= 5 ? { antal: String(anbefalet), hold: true, anbefal: null } : { antal: '', hold: false, anbefal: null }
+}
+export const anbefalTekst = (antal, kcal) => `${antal} måltider anbefales ved ${Math.round(kcal).toLocaleString('da-DK')} kcal`
+
 // Med flere mellemmåltider deles det, hovedmåltiderne ikke skal have (mindst 22 % hver), mellem dem, dog aldrig under
 // 15 % af dagen: tre hovedmåltider og tre mellemmåltider giver 15 % hver (450 kcal ved 3.000 kcal).
 export const mellemmaaltidLoft = (dagKcal, antalHoved = 0, antalSnacks = 1) => Math.min(MELLEMMAALTID_LOFT_KCAL,
