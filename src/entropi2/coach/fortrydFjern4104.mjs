@@ -4,6 +4,7 @@
 // den vises igen). Ingen ny tabel eller kolonne: messages.read_by_coach og coach_signal_actions findes i dag.
 import { gemFjernet, grundeAf, medAndre, markerBeskederLaest } from './coachFjern.mjs'
 import { CHECKIN_DETECTOR } from './checkinSignal.mjs'
+import { gemVideoKryds } from './videoKryds4359.mjs'
 
 export const FORTRYD_MS = 8000
 export const fortrydAaben = (batch, nu = Date.now()) => Boolean(batch) && nu - batch.start < FORTRYD_MS
@@ -62,6 +63,8 @@ export async function fortrydDb({ batch, coachId, client }) {
   const beskederOk = await genaabnBeskeder(client, ids)
   let checkinOk = true
   for (const [athleteId, signal] of Object.entries(batch.checkins ?? {})) checkinOk = (await gendanCheckin(client, coachId, athleteId, signal)) && checkinOk
+  // Ordre 4359: videoer, × gemte i databasen, åbnes igen.
+  if (batch.videoer?.length) await gemVideoKryds(client, batch.videoer, null)
   return beskederOk && checkinOk
 }
 // Hele fortrydelsen: den gendannede husk gemmes i browseren og databasen rettes. Giver den gendannede husk.

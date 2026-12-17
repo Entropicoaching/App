@@ -97,6 +97,20 @@ async function medResten(build, first, side = 1000, loft = 20000) {
   return { ...first, data: rows }
 }
 
+// Ordre 4359: coachens × på en video står i video_analyses.coach_dismissed_at. Køen hentes uden de fjernede, så indbakken,
+// menuens tal og appikonet er ens på alle coachens enheder. Findes kolonnen ikke endnu (migrationen venter), svarer PostgREST
+// 42703/PGRST204; så hentes køen som før, og localStorage er reserven. Ligger her uden import, så testernes laesere virker.
+let videoKrydsMangler = false
+const manglerVideoKryds = error => Boolean(error) && (['42703', 'PGRST204'].includes(error.code) || /coach_dismissed_at/.test(String(error.message ?? '')))
+async function hentVideoKoe(byg, felter) {
+  if (!videoKrydsMangler) {
+    const svar = await byg(`${felter},coach_dismissed_at`)
+    if (!manglerVideoKryds(svar?.error)) return svar?.error || !Array.isArray(svar?.data) ? svar : { ...svar, data: svar.data.filter(v => !v?.coach_dismissed_at) }
+    videoKrydsMangler = true
+  }
+  return byg(felter)
+}
+
 export function lavLaesninger({
   coachTabCleanup = false, blokFremgang = false,
   coachMeetSoon = false, setCoachMeetData = () => {},
@@ -522,11 +536,12 @@ export function lavLaesninger({
   // måling i atletlisten uden en ekstra Supabase-forespørgsel.
   async function fetchVideoReviewQueue() {
     setVideoReviewQueueError(null)
-    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => supabase.from('video_analyses')
-      .select('id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path')
+    // Ordre 4359: videoer, coachen har fjernet med ×, er ude af køen på alle enheder (coach_dismissed_at).
+    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => hentVideoKoe(felter => (felter.includes('coach_dismissed_at')
+      ? supabase.from('video_analyses').select(felter).is('coach_dismissed_at', null) : supabase.from('video_analyses').select(felter))
       .eq('status', 'draft')
       .order('created_at', { ascending: true })
-      .limit(50), morningStartDay)
+      .limit(50), 'id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path'), morningStartDay)
     if (error) {
       setVideoReviewQueueError(error.message || 'VideoCoach-køen kunne ikke hentes')
       return false
