@@ -1,6 +1,17 @@
-import { DEFAULT_VIDEOCOACH_FORENKL4 } from '../vcForenkl4.mjs'
+// u8d: lukkede prøve-loadere tillader ingen ny import; samme regel som danskTal.mjs.
+const komma = value => String(value ?? '').replace(/(\d)\.(\d)/, '$1,$2')
+// Ordre 2578: kendte quality_flags fra videocoachen som dansk tekst; ukendte vises ikke.
+// Ordre 2947: tracker_lost (videocoachen mistede stangen) vises også, så et forkert reptal ikke ser sikkert ud.
+const KVALITETSFLAG = { tracking_coverage_low: 'Sporingen dækker ikke hele løftet', tracking_confidence_low: 'Usikker sporing', tracker_lost: 'Sporingen mistede stangen, tjek reptallet' }
+import VideoMarkerTemplates from './VideoMarkerTemplates.mjs'
+import { videoFeedbackPlaybackEnabled } from '../athlete/videoFeedbackPlayback.mjs'
+import { markerRepliesEnabled } from '../videoMarkerReplies.mjs'
+import VideoMarkerReplyReview from './VideoMarkerReplyReview.jsx'
+import VideoReviewTemplates, { DEFAULT_VIDEO_REVIEW_TEMPLATES } from './VideoReviewTemplates.mjs'
+import { ReviewConclusion } from '../coachRyd.mjs'
+import * as React from 'react'
 import { createElement, Fragment } from 'react'
-import { readVideoReviewFlag, renderVideoReviewLayout, videoReviewConclusion } from './videoReviewLayout.mjs'
+import { konklusionSektion, readVideoReviewFlag, renderVideoFlow, videoReviewConclusion, videoReviewSkalLukke } from './videoReviewLayout.mjs'
 // ORDRE 377: flyttet uændret fra src/Dashboard.jsx (se docs/DASHBOARD-KORT.md).
 // "Gennemgå måling" (video-review-modalen).
 // Samme navne som props som i Dashboard; kun kroppen er flyttet.
@@ -13,12 +24,72 @@ import { videoCoachBaselineReviewImpact } from '../videoCoachBaselineProgress.js
 import { VIDEOCOACH_LIFT_LABELS as VIDEOCOACH_LIFTS, videoCoachVariationLabel } from '../videoCoachLabels.js'
 import AnalysePakkeReview from './AnalysePakkeReview.jsx'
 
-export default function VideoReviewModal({
-  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+// Ordre 2924: efter vellykket deling lukkes dialogen med den eksisterende Luk (Dashboard fører coachen tilbage).
+// Hooks hentes fra navnerummet, fordi de hermetiske prøvestubs af 'react' ikke alle kender useEffect.
+const useLukEfterDeling = React.useEffect && React.useRef ? (review, luk) => {
+  const foer = React.useRef(null)
+  React.useEffect(() => {
+    const skalLukke = videoReviewSkalLukke(foer.current, review)
+    foer.current = review
+    if (skalLukke) luk()
+  }, [review]) // eslint-disable-line react-hooks/exhaustive-deps -- luk må ikke genstarte effekten
+} : () => {}
+
+// Ordre 3991: null = ikke åbnet fra tråden (knappen skjules), ellers om der findes et næste klip.
+// Uden hooks (de pinnede prøvetræer forbyder dem): modulet hentes første gang og er klar ved næste gengivelse, fx når coachen skriver svaret.
+let gemOgNaesteModul = null
+const harNaesteKlip = athleteId => {
+  if (!gemOgNaesteModul) { import('../entropi2/coach/gemOgNaeste.mjs').then(m => { gemOgNaesteModul = m }).catch(() => {}); return null }
+  // De hermetiske prøveharnesser kan svare med en stub uden disse navne.
+  if (typeof gemOgNaesteModul.gemOgNaesteVideoKlar !== 'function' || typeof gemOgNaesteModul.harNaesteVideo !== 'function') return null
+  return gemOgNaesteModul.gemOgNaesteVideoKlar(athleteId) ? gemOgNaesteModul.harNaesteVideo(athleteId) : null
+}
+
+// Ordre 4392: atletens video står øverst, klar til afspilning. Hentes som i Analyse-fanen (videolageret først, ellers kortlivet signeret URL).
+// Supabase og lageret hentes først ved visning (u8d: ingen nye importer). Uden hooks (prøvestubs forbyder dem): videoens ref henter adressen.
+async function hentAtletensVideo(videoPath) {
+  const [{ supabase }, { VIDEOCOACH_UPLOAD_BUCKET }] = await Promise.all([import('../supabase.js'), import('../videoCoachUpload.js')])
+  const lagerKlient = import.meta.env?.VITE_VIDEOLAGER_URL ? await import('../videolager/klient.js') : null
+  const lager = lagerKlient ? lagerKlient.videolagerUrl() : ''
+  const url = lager ? await lagerKlient.hentFraVideolager({ base: lager, videoPath,
+    token: (await supabase.auth.getSession()).data?.session?.access_token }).catch(() => null) : null
+  if (url) return url
+  const { data, error } = await supabase.storage.from(VIDEOCOACH_UPLOAD_BUCKET).createSignedUrl(videoPath, 600)
+  if (error || !data?.signedUrl) throw error || new Error('Videoen kunne ikke åbnes')
+  return data.signedUrl
+}
+function AtletensVideo({ videoPath }) {
+  const ramme = { width: '100%', minHeight: 200, background: '#000', color: '#9f9b91', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', textAlign: 'center', boxSizing: 'border-box' }
+  if (!videoPath) return <div data-video-flow-video="" style={{ ...ramme, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>Atleten sendte målingen uden video.</div>
+  const hent = el => {
+    if (!el || el.dataset.hentet === videoPath) return
+    el.dataset.hentet = videoPath
+    const besked = el.nextSibling
+    hentAtletensVideo(videoPath).then(url => {
+      if (el.dataset.hentet !== videoPath) return
+      el.src = url
+      if (besked) besked.hidden = true
+    }, () => {
+      if (!besked) return
+      besked.textContent = 'Videoen kunne ikke åbnes. Luk og prøv igen.'
+      besked.setAttribute('role', 'alert')
+    })
+  }
+  return <div data-video-flow-video="" style={{ position: 'relative' }}>
+    <video ref={hent} controls playsInline preload="metadata" style={{ ...ramme, maxHeight: '60vh', display: 'block' }} />
+    <div style={{ position: 'absolute', left: 0, right: 0, top: '45%', color: '#9f9b91', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.6rem', textAlign: 'center', pointerEvents: 'none' }}>Henter videoen</div>
+  </div>
+}
+const datoFmt = new Intl.DateTimeFormat('da-DK', { timeZone: 'Europe/Copenhagen', day: 'numeric', month: 'short' })
+
+export default function VideoReviewModal({ coachRyd = false, coachId, videoReviewTemplates = DEFAULT_VIDEO_REVIEW_TEMPLATES,
+  closeVideoAnalysisReview, discardVideoAnalysisFeedback, isMobile, saveApproveShareVideoAnalysis, sendVideoReply, openTalesvar, openCoachVideo, reviewVideoAnalysis, saveVideoAnalysisFeedback, selectedAthlete,
+  saveNextAvailable = false, saveNextBusy = false, saveNextError, saveVideoAndNext,
   setVideoAnalysisBaselineFindingId, setVideoAnalysisCloseWarning, setVideoAnalysisFeedbackDirty, setVideoAnalysisFeedbackDraft, videoAnalyses, videoAnalysisBaselineFindingId,
   videoAnalysisCloseWarning, videoAnalysisFeedbackDirty, videoAnalysisFeedbackDraft, videoAnalysisReview, videoAnalysisUpdatingId, videoBaselines,
 }) {
         const analysis = videoAnalysisReview
+        useLukEfterDeling(videoAnalysisReview, closeVideoAnalysisReview)
         const status = VIDEOCOACH_STATUS[analysis.status] || VIDEOCOACH_STATUS.draft
         const pathPreview = videoCoachPathPreview(analysis.bar_path)
         const findings = Array.isArray(analysis.findings)
@@ -43,6 +114,7 @@ export default function VideoReviewModal({
         const sharedPersonalBaseline = videoCoachPersonalBaselineForAnalysis(
           athleteFeedback, analysis, selectedAthlete?.id)
         const athleteFeedbackSections = [
+          ['Svar til atleten', athleteFeedback.reply, '#67dff5'],
           ['Det fungerer', athleteFeedback.works, '#8caf88'],
           ['Atletens fokus', athleteFeedback.focus, '#d79a83'],
           ['Næste gang', athleteFeedback.next_set, '#c9b47f'],
@@ -62,6 +134,15 @@ export default function VideoReviewModal({
         const feedbackQualityColor = ({ strong: '#6cba6c', review: '#c8923a', blocked: '#cf6b4e' })[feedbackQuality.level]
         const baselineImpact = videoCoachBaselineReviewImpact(videoBaselines, videoAnalyses, analysis)
         const updating = videoAnalysisUpdatingId === analysis.id
+        // Ordre 3991: Gem og næste er slået fra, når tråden ikke har et næste klip (gemOgNaeste.mjs hentes først her, jf. u8d).
+        const harNaeste = harNaesteKlip(analysis.athlete_id)
+        // Ordre 4151 (H rettelse 1): åbnet fra tråden efter en beskedrække har indbakkens Gem og næste (saveVideoAndNext) beskedens scope og gør intet
+        // for videoen. Så deles svaret her, og gemOgNaeste åbner næste atlet. Knappen følger da trådens kø, ikke indbakkens.
+        const traadEfterBesked = Boolean(gemOgNaesteModul && typeof gemOgNaesteModul.aabenRaekkeArt === 'function' && gemOgNaesteModul.aabenRaekkeArt(analysis.athlete_id) === 'message')
+        const naesteFindes = traadEfterBesked ? Boolean(harNaeste) : Boolean(saveNextAvailable || harNaeste)
+        const gemOgNaesteSynlig = saveNextAvailable || harNaeste !== null
+        const kvalitetsflag = Array.isArray(analysis.quality_flags)
+          ? [...new Set(analysis.quality_flags.filter(flag => typeof flag === 'string' && Object.hasOwn(KVALITETSFLAG, flag)))] : []
         const measurement = (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(220px,0.8fr) minmax(0,1.2fr)', gap: '0.9rem' }}>
                 <div style={{ border: '1px solid rgba(237,234,226,0.09)', background: '#141410', minHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.8rem' }}>
@@ -80,8 +161,10 @@ export default function VideoReviewModal({
                 <div>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem' }}>
                     <span style={{ color: status.color, border: `1px solid ${status.color}55`, padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase' }}>{status.label}</span>
+                    {analysis.status === 'shared' && analysis.athlete_seen_at && <span style={{ color: '#7a9f78', border: '1px solid rgba(122,159,120,0.35)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', textTransform: 'uppercase' }}>Læst</span>}
                     <span style={{ color: Number(analysis.low_conf_pct) > 15 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Lav tracking-confidence {Number(analysis.low_conf_pct || 0).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>
                     {analysis.position_quality_pct != null && <span style={{ color: Number(analysis.position_quality_pct) > 25 ? '#cf6b4e' : '#7a9f78', border: '1px solid rgba(237,234,226,0.1)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem' }}>Positionsafvigelse {Number(analysis.position_quality_pct).toLocaleString('da-DK', { maximumFractionDigits: 1 })}%</span>}
+                    {kvalitetsflag.map(flag => <span key={flag} style={{ color: '#c8923a', border: '1px solid rgba(200,146,58,0.4)', padding: '0.22rem 0.45rem', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', overflowWrap: 'anywhere' }}>{KVALITETSFLAG[flag]}</span>)}
                   </div>
 
                   {baselineImpact && (() => {
@@ -148,22 +231,79 @@ export default function VideoReviewModal({
                 </div>
               )
         )
+        // Ordre 3922: ét tryk pr. video. Felter (fokus, cue) deles samlet i én opdatering; et rent skriftligt svar sendes som svar. Fejler kaldet, er intet delt, og teksten er bevaret.
         const draftFields = ['works', 'focus', 'next_set'].some(key => String(videoAnalysisFeedbackDraft?.[key] || '').trim())
-        const sendBlocked = updating || !draftFields || !feedbackQuality.canShare
-        const sendToAthlete = () => saveApproveShareVideoAnalysis(analysis)
+        const replyText = String(videoAnalysisFeedbackDraft?.reply || '').trim()
+        const replyOnly = !draftFields && replyText && typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id
+        const sendBlocked = updating || saveNextBusy || (replyOnly ? false : !draftFields || !feedbackQuality.canShare)
+        // Ordre 3974: åbnet fra tråden uden indbakke-scope går Send videre til næste atlet, når svaret er bekræftet delt.
+        // Ordre 4392: Send fører coachen tilbage, hvor videoen blev åbnet fra; kun Gem og næste går videre til næste klip.
+        const sendToAthlete = async (naeste = false) => {
+          if (naeste && saveNextAvailable && !replyOnly && !traadEfterBesked) return saveVideoAndNext()
+          const ok = await (replyOnly ? sendVideoReply(analysis, replyText) : saveApproveShareVideoAnalysis(analysis))
+          // Hentes først ved tryk: de hermetiske prøveharnesser godkender ikke nye importer, og fejler hentningen, er svaret stadig sendt.
+          if (ok && analysis.athlete_id) import('../entropi2/coach/gemOgNaeste.mjs').then(m => naeste ? m.efterVideoSvar(analysis.athlete_id) : m.tilbageEfterVideoSvar?.(analysis.athlete_id)).catch(() => {})
+          return ok
+        }
+        const svarRaekke = (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
+                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
+                        {saveNextAvailable && saveNextError && <p role="alert">{saveNextError}</p>}
+                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
+                        {gemOgNaesteSynlig && <button type="button" disabled={sendBlocked || !naesteFindes} onClick={() => sendToAthlete(true)} title={naesteFindes ? undefined : 'Der er ikke flere klip at gå videre til'} style={{ ...s.btnGhost, minHeight: 44, opacity: sendBlocked || !naesteFindes ? 0.5 : 1 }}>Gem og næste</button>}
+                        <button type="button" disabled={sendBlocked} onClick={() => sendToAthlete(false)} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating || saveNextBusy ? 'Sender…' : 'Send til atleten'}</button>
+                      </span>
+                    </div>
+        )
         const feedback = (
               <div style={{ marginTop: '0.9rem', border: '1px solid rgba(103,223,245,0.18)', background: 'rgba(103,223,245,0.035)', padding: '0.75rem 0.8rem' }}>
                 <div style={{ ...s.fieldLabel, color: '#67dff5' }}>Det atleten ser, når du deler</div>
                 {feedbackEditable ? (
                   <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.55rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem' }}>Højst 2 observationer · præcis ét cue til næste sæt</span>
-                      <span style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => discardVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Fortryd ændringer</button>}
-                        {videoAnalysisFeedbackDirty && <button disabled={updating} onClick={() => saveVideoAnalysisFeedback(analysis)} style={{ ...s.btnGhost, padding: '0.36rem 0.65rem', fontSize: '0.5rem', opacity: updating ? 0.5 : 1 }}>Gem som kladde</button>}
-                        <button type="button" disabled={sendBlocked} onClick={sendToAthlete} style={{ ...s.btnPrimary, minHeight: 44, opacity: sendBlocked ? 0.5 : 1 }}>{updating ? 'Sender…' : 'Send til atleten'}</button>
-                      </span>
-                    </div>
+                    {typeof sendVideoReply === 'function' && analysis.athlete_id === selectedAthlete?.id && (() => {
+                      // Ordre 2757: skriftligt svar er grundformen. Teksten lever i kladden (reply), gemmes og deles i eet tryk.
+                      const reply = String(videoAnalysisFeedbackDraft.reply || '')
+                      return (
+                        <div style={{ display: 'grid', gap: '0.4rem', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                          <label style={{ display: 'grid', gap: '0.3rem' }}>
+                            <span style={{ ...s.fieldLabel, color: '#67dff5' }}>Svar til atleten</span>
+                            <textarea rows="3" maxLength="600" value={reply} disabled={updating}
+                              placeholder="Skriv kort, hvad atleten skal vide om det her sæt."
+                              onChange={event => setVideoAnalysisFeedbackDraft(current => ({ ...current, reply: event.target.value }))}
+                              style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', minHeight: '76px', border: '1px solid rgba(237,234,226,0.12)', background: '#141410', color: '#edeae2', padding: '0.55rem 0.6rem', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '0.78rem', lineHeight: 1.45 }} />
+                          </label>
+                        </div>
+                      )
+                    })()}
+                    {svarRaekke}
+                    {typeof openTalesvar === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2764: valg nummer to efter skrift. Coachen spiller, fryser, tegner og taler oven på atletens egen video.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
+                        <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
+                    {typeof openCoachVideo === 'function' && analysis.athlete_id === selectedAthlete?.id && (
+                      // Ordre 2784: valg nummer tre. Kort video af coachen selv, højst 60 s, lille fil.
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.coachvideo?.id ? 'Kort videosvar er sendt' : 'Eller send en kort video af dig selv (højst 60 s)'}</span>
+                        <button type="button" disabled={updating} onClick={() => openCoachVideo(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Kort video</button>
+                      </div>
+                    )}
+                    {(videoReviewTemplates === true || videoReviewTemplates === 'hurtig') && coachId && selectedAthlete?.id === analysis.athlete_id && <VideoReviewTemplates
+                      key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
+                      coachId={coachId} athleteName={selectedAthlete.name} updating={updating} quick={videoReviewTemplates === 'hurtig'}
+                      focus={videoAnalysisFeedbackDraft.focus}
+                      onApply={text => {
+                        setVideoAnalysisFeedbackDraft(current => ({ ...current, focus: text }))
+                        setVideoAnalysisFeedbackDirty(true)
+                        setVideoAnalysisCloseWarning(false)
+                      }} />}
+                    {coachId && selectedAthlete?.id === analysis.athlete_id && videoFeedbackPlaybackEnabled() && <VideoMarkerTemplates
+                      key={JSON.stringify([coachId, selectedAthlete.id, analysis.id])}
+                      coachId={coachId} athleteId={selectedAthlete.id} analysisId={analysis.id} updating={updating} />}
                     {feedbackEditorFields.map(([key, label]) => (
                       <label key={key} style={{ display: 'grid', gap: '0.3rem' }}>
                         <span style={s.fieldLabel}>{label}</span>
@@ -227,12 +367,28 @@ export default function VideoReviewModal({
                 ) : (
                   <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45, marginTop: '0.35rem' }}>Der er ingen tekstfeedback. Atleten ser kun stangbanen, når du deler.</div>
                 )}
+                {/* Ordre 2792: tale og kort video kan komme oven på et skriftligt svar, også når svaret er delt (samme rækker som i kladden). */}
+                {analysis.status === 'shared' && analysis.athlete_id === selectedAthlete?.id && (typeof openTalesvar === 'function' || typeof openCoachVideo === 'function') && (
+                  <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.8rem' }}>
+                    {typeof openTalesvar === 'function' && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.talesvar?.id ? 'Gennemgang med tale er sendt' : 'Eller tal og tegn over videoen'}</span>
+                        <button type="button" disabled={updating} onClick={() => openTalesvar(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Tal og tegn</button>
+                      </div>
+                    )}
+                    {typeof openCoachVideo === 'function' && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', borderLeft: '2px solid #67dff5', paddingLeft: '0.7rem' }}>
+                        <span style={{ color: '#7a7770', fontSize: '0.7rem', lineHeight: 1.4 }}>{analysis.athlete_feedback?.coachvideo?.id ? 'Kort videosvar er sendt' : 'Eller send en kort video af dig selv (højst 60 s)'}</span>
+                        <button type="button" disabled={updating} onClick={() => openCoachVideo(analysis)} style={{ ...s.btnGhost, minHeight: 44 }}>Kort video</button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
         )
         const actions = (
               <div style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(237,234,226,0.08)' }}>
-                <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.48rem', lineHeight: 1.45, marginBottom: '0.7rem' }}>Reviewet viser den gemte måling. Originalvideoen lagres ikke i appen endnu.</div>
                 <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {analysis.status === 'draft' && <><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Udelad måling'}</button><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'coach_approved')} style={{ ...s.btnPrimary, background: '#4f7d50', opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Godkend til baseline'}</button></>}
                   {analysis.status === 'coach_approved' && <><button disabled={updating} onClick={() => reviewVideoAnalysis(analysis, 'invalid')} style={{ ...s.btnGhost, opacity: updating ? 0.55 : 1 }}>{updating ? 'Gemmer…' : 'Fjern fra baseline'}</button><button disabled={updating || videoAnalysisFeedbackDirty || !feedbackQuality.canShare} onClick={() => reviewVideoAnalysis(analysis, 'shared')} style={{ ...s.btnPrimary, background: '#3f7c87', opacity: updating || videoAnalysisFeedbackDirty || !feedbackQuality.canShare ? 0.5 : 1 }}>{updating ? 'Deler…' : videoAnalysisFeedbackDirty ? 'Gem feedback først' : !feedbackQuality.canShare ? 'Ret feedback først' : 'Del feedback med atlet'}</button></>}
@@ -241,35 +397,44 @@ export default function VideoReviewModal({
                 </div>
               </div>
         )
-        return (
-          <div role="dialog" aria-modal="true" style={{ ...s.overlay, padding: isMobile ? 0 : '1.5rem', alignItems: isMobile ? 'stretch' : 'center', overflow: 'hidden', zIndex: 10020 }} onClick={e => { if (e.target === e.currentTarget) closeVideoAnalysisReview() }}>
-            <div style={{ ...s.modal, width: '100%', maxWidth: isMobile ? 'none' : '760px', height: isMobile ? '100dvh' : undefined, maxHeight: isMobile ? '100dvh' : '90vh', boxSizing: 'border-box', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', border: isMobile ? 'none' : s.modal.border, padding: isMobile ? '1rem' : '1.4rem' }} onClick={e => e.stopPropagation()}>
-              {isMobile && (
-                <div style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', margin: '-1rem -1rem 1rem', padding: '0.55rem 1rem', position: 'sticky', top: 0, zIndex: 2, background: '#1c1c18', borderBottom: '1px solid rgba(237,234,226,0.08)', boxSizing: 'border-box' }}>
-                  <div style={s.cardLabel}>Gennemgå måling</div>
-                  <button onClick={closeVideoAnalysisReview} style={{ ...s.btnGhost, minHeight: 42, padding: '0.35rem 0.65rem', flexShrink: 0 }}>Luk</button>
+        // Ordre 4392: hovedet over videoen har kun atletens navn, løft og dato; Luk står i samme række.
+        const navn = (selectedAthlete?.id === analysis.athlete_id && selectedAthlete?.name) || analysis.athlete_name || 'Atleten'
+        const tid = new Date(analysis.created_at || analysis.analyzed_at)
+        const hoved = (
+              <div data-video-flow-hoved="" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem', minHeight: 56, margin: isMobile ? '-1rem -1rem 0' : '0 0 0.8rem', padding: isMobile ? '0.5rem 1rem' : 0, position: isMobile ? 'sticky' : undefined, top: isMobile ? '-1rem' : 0, zIndex: 2, background: '#1c1c18', borderBottom: isMobile ? '1px solid rgba(237,234,226,0.08)' : 'none', boxSizing: 'border-box' }}>
+                <div style={{ minWidth: 0, color: '#edeae2', fontFamily: "'Playfair Display', serif", fontSize: isMobile ? '1.05rem' : '1.3rem', overflowWrap: 'anywhere' }}>
+                  {navn} · {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift}{Number.isFinite(tid.getTime()) ? ` · ${datoFmt.format(tid)}` : ''}
                 </div>
-              )}
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem' }}>
-                <div>
-                  {!isMobile && <div style={s.cardLabel}>Gennemgå måling</div>}
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? '1.15rem' : '1.4rem', color: '#edeae2', marginTop: isMobile ? 0 : '0.25rem' }}>
-                    {VIDEOCOACH_LIFTS[analysis.lift] || analysis.lift} · {videoCoachVariationLabel(analysis.lift, analysis.variation)}
-                  </div>
-                  <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', marginTop: '0.3rem' }}>
-                    {new Date(analysis.analyzed_at).toLocaleDateString('da-DK')} · {analysis.load_kg != null ? `${analysis.load_kg} kg` : 'kg ikke angivet'} · {analysis.reps_count || 0} reps{analysis.rpe != null ? ` · RPE ${analysis.rpe}` : ''}
-                  </div>
-                  {analysis.source_mode === 'athlete_submission' && <div style={{ color: '#67dff5', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.45rem', marginTop: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>Sendt af atleten</div>}
-                </div>
-                {!isMobile && <button onClick={closeVideoAnalysisReview} style={{ ...s.btnGhost, padding: '0.28rem 0.55rem', flexShrink: 0 }}>Luk</button>}
+                <button onClick={closeVideoAnalysisReview} style={{ ...s.btnGhost, minHeight: 44, padding: '0.35rem 0.65rem', flexShrink: 0 }}>Luk</button>
               </div>
-
-              {renderVideoReviewLayout(createElement, Fragment, {
-                measurement, packageReview, athleteNote: athleteNoteSection, evidence, feedback, actions,
-                conclusion: videoReviewConclusion({ status: analysis.status, dirty: videoAnalysisFeedbackDirty, quality: feedbackQuality, updating,
-                  focus: feedbackEditable ? videoAnalysisFeedbackDraft.focus : athleteFeedbackSections.find(section => section.label === 'Atletens fokus')?.items.map(item => item.text).join('\n'),
-                }),
-              }, readVideoReviewFlag())}
+        )
+        const meta = (
+              <div style={{ color: '#7a7770', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.5rem', margin: '0.6rem 0 0.8rem', overflowWrap: 'anywhere' }}>
+                {videoCoachVariationLabel(analysis.lift, analysis.variation)} · {analysis.load_kg != null ? `${komma(analysis.load_kg)} kg` : 'kg ikke angivet'} · {analysis.reps_count || 0} reps{analysis.rpe != null ? ` · RPE ${komma(analysis.rpe)}` : ''}{analysis.source_mode === 'athlete_submission' ? ' · Sendt af atleten' : ''}
+              </div>
+        )
+        const ingenNote = <div style={{ color: '#7a7770', fontSize: '0.66rem', lineHeight: 1.45 }}>Atleten skrev ingen kommentar.</div>
+        const mere = (
+              <details style={{ marginTop: '0.6rem' }}>
+                <summary style={{ minHeight: 44, cursor: 'pointer', color: '#edeae2', display: 'list-item', padding: '0.65rem', boxSizing: 'border-box' }}>Mere om målingen</summary>
+                {packageReview}{evidence}
+              </details>
+        )
+        const conclusion = coachRyd
+          ? <ReviewConclusion analysis={analysis} draft={videoAnalysisFeedbackDraft} editable={feedbackEditable} quality={feedbackQuality} dirty={videoAnalysisFeedbackDirty} />
+          : readVideoReviewFlag() ? konklusionSektion(createElement, videoReviewConclusion({ status: analysis.status, dirty: videoAnalysisFeedbackDirty, quality: feedbackQuality, updating,
+            focus: feedbackEditable ? videoAnalysisFeedbackDraft.focus : athleteFeedbackSections.find(section => section.label === 'Atletens fokus')?.items.map(item => item.text).join('\n'),
+          })) : null
+        return (
+          <div role="dialog" aria-modal="true" aria-label={`Video fra ${navn}`} style={{ ...s.overlay, padding: isMobile ? 0 : '1.5rem', alignItems: isMobile ? 'stretch' : 'center', overflow: 'hidden', zIndex: 10020 }} onClick={e => { if (e.target === e.currentTarget) closeVideoAnalysisReview() }}>
+            <div data-video-flow-indhold="" style={{ ...s.modal, width: '100%', maxWidth: isMobile ? 'none' : '760px', height: isMobile ? '100dvh' : undefined, maxHeight: isMobile ? '100dvh' : '90vh', boxSizing: 'border-box', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', border: isMobile ? 'none' : s.modal.border, padding: isMobile ? '1rem' : '1.4rem' }} onClick={e => e.stopPropagation()}>
+              {renderVideoFlow(createElement, Fragment, {
+                hoved,
+                video: <AtletensVideo key={analysis.id} videoPath={analysis.video_path} />,
+                athleteNote: athleteNoteSection || ingenNote, meta,
+                markers: markerRepliesEnabled() && <VideoMarkerReplyReview key={`${selectedAthlete?.id}:${analysis.id}`} athleteId={selectedAthlete?.id} analysisId={analysis.id} />,
+                measurement, mere, conclusion, feedback, actions,
+              })}
             </div>
           </div>
         )

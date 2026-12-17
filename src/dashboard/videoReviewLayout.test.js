@@ -91,9 +91,10 @@ test('Konklusion for alle statusser, dirty, kvalitet og ventetid', () => {
 test('Modalens binding bruger layoutmodulet og de bevarede handlerudtryk', () => {
   const source = readFileSync(new URL('./VideoReviewModal.jsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   assert.ok(source.includes("from './videoReviewLayout.mjs'"))
-  assert.ok(source.includes('renderVideoReviewLayout(createElement, Fragment, {'))
-  assert.ok(source.includes('}, readVideoReviewFlag())'))
-  assert.ok(source.includes('athleteNote: athleteNoteSection'))
+  // Ordre 4392: modalen bruger renderVideoFlow (video, kommentar og analyse, feedback); flaget styrer kun Konklusion.
+  assert.ok(source.includes('renderVideoFlow(createElement, Fragment, {'))
+  assert.ok(source.includes('readVideoReviewFlag() ? konklusionSektion(createElement, videoReviewConclusion('))
+  assert.ok(source.includes('athleteNote: athleteNoteSection || ingenNote'))
   assert.ok(source.includes("reviewVideoAnalysis(analysis, 'coach_approved')"))
   assert.ok(source.includes('onClick={() => saveVideoAnalysisFeedback(analysis)}'))
   assert.ok(source.includes('disabled={updating || videoAnalysisFeedbackDirty || !feedbackQuality.canShare}'))

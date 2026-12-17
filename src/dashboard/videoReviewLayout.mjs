@@ -33,13 +33,28 @@ export function renderVideoReviewLayout(h, Fragment, parts, enabled = DEFAULT_VI
   const { measurement, packageReview, athleteNote, evidence, feedback, actions, conclusion } = parts
   // Ordre 3991: svarfeltet og Send staar oeverst; maaling, analysepakke og grundlag foldes bag én knap.
   if (enabled !== true) return h(Fragment, null, athleteNote, feedback, actions, analyseFold(h, measurement, packageReview, evidence))
-  return h(Fragment, null,
-    h('section', { 'aria-label': 'Konklusion', style: { borderLeft: '2px solid #67dff5', padding: '0.7rem 0.8rem', color: '#edeae2', overflowWrap: 'anywhere' } },
-      h('h2', { style: { fontSize: '1rem', margin: '0 0 0.4rem' } }, 'Konklusion'),
-      h('p', null, conclusion.title),
-      h('p', { style: { whiteSpace: 'pre-wrap' } }, h('strong', null, 'Atletens fokus: '), conclusion.focus),
-      h('p', null, h('strong', null, 'Næste handling: '), conclusion.next)),
+  return h(Fragment, null, konklusionSektion(h, conclusion),
     athleteNote, feedback, actions, analyseFold(h, measurement, packageReview, evidence))
+}
+
+export function konklusionSektion(h, conclusion) {
+  return h('section', { 'aria-label': 'Konklusion', style: { borderLeft: '2px solid #67dff5', padding: '0.7rem 0.8rem', color: '#edeae2', overflowWrap: 'anywhere' } },
+    h('h2', { style: { fontSize: '1rem', margin: '0 0 0.4rem' } }, 'Konklusion'),
+    h('p', null, conclusion.title),
+    h('p', { style: { whiteSpace: 'pre-wrap' } }, h('strong', null, 'Atletens fokus: '), conclusion.focus),
+    h('p', null, h('strong', null, 'Næste handling: '), conclusion.next))
+}
+
+// Ordre 4392 (Marc 17. dec.: "se video, derefter se kommentarer+analyse, og så til sidst selv give feedback"):
+// tre trin oppefra i samme dialog, uanset om coachen kom fra Kræver dig, Indbakke eller Dine atleter.
+// Over videoen står kun hovedet (navn, løft, dato). Konklusionen (flag eller coachRyd) hører til coachens eget trin.
+export function renderVideoFlow(h, Fragment, parts) {
+  const { hoved, video, athleteNote, meta, markers, measurement, mere, conclusion, feedback, actions } = parts
+  const trin = (label, ...indhold) => h('section', { 'aria-label': label, 'data-video-flow-trin': label, style: { marginTop: '0.9rem' } }, ...indhold)
+  return h(Fragment, null, hoved,
+    h('section', { 'aria-label': 'Video', 'data-video-flow-trin': 'Video' }, video),
+    trin('Kommentar og analyse', athleteNote, meta, markers, measurement, mere),
+    trin('Din feedback', conclusion, feedback, actions))
 }
 
 function analyseFold(h, measurement, packageReview, evidence) {

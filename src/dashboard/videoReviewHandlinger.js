@@ -224,8 +224,9 @@ export function lavVideoReviewHandlinger({
     setVideoAnalysisReviewLoadingId(analysis.id)
     setVideoAnalysisReviewError(null)
     try {
+      // Ordre 4392: video_path og created_at med, så videoen står øverst i gennemgangen med dato.
       const { data, error } = await supabase.from('video_analyses')
-        .select('id,client_analysis_id,athlete_id,source_mode,lift,variation,load_kg,rpe,reps_count,status,analyzed_at,low_conf_pct,position_quality_pct,quality_flags,metrics,findings,athlete_feedback,bar_path,session_context,engine_version,tracker_version,skeleton_version,feedback_version')
+        .select('id,client_analysis_id,athlete_id,source_mode,lift,variation,load_kg,rpe,reps_count,status,analyzed_at,created_at,video_path,low_conf_pct,position_quality_pct,quality_flags,metrics,findings,athlete_feedback,bar_path,session_context,engine_version,tracker_version,skeleton_version,feedback_version')
         .eq('id', analysis.id)
         .eq('athlete_id', selectedAthlete.id)
         .single()

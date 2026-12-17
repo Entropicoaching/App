@@ -60,8 +60,10 @@ test('3922: rent skriftligt svar sendes som svar; uden indhold er knappen låst'
   const tom = await modal({ videoAnalysisFeedbackDraft: {}, saveApproveShareVideoAnalysis: noop, sendVideoReply: noop })
   assert.equal(knap(tom, 'Send til atleten').props.disabled, true)
 })
-test('3922: med Gem og næste tændt går Send via næste-vejen', async () => {
-  let n = 0
-  const tree = await modal({ saveNextAvailable: true, saveVideoAndNext: () => n++, saveApproveShareVideoAnalysis: () => assert.fail('forkert vej') })
-  knap(tree, 'Send til atleten').props.onClick(); assert.equal(n, 1)
+// Ordre 4392: Send deler og fører coachen tilbage; kun Gem og næste går via næste-vejen.
+test('3922/4392: med Gem og næste tændt går Gem og næste via næste-vejen, Send deler', async () => {
+  let n = 0, delt = 0
+  const tree = await modal({ saveNextAvailable: true, saveVideoAndNext: () => n++, saveApproveShareVideoAnalysis: () => { delt++; return false } })
+  knap(tree, 'Gem og næste').props.onClick(); assert.equal(n, 1)
+  await knap(tree, 'Send til atleten').props.onClick(); assert.equal(n, 1); assert.equal(delt, 1)
 })

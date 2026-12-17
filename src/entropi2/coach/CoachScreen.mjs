@@ -372,7 +372,8 @@ export function CoachView(input = {}) {
   }
   // Ordre 3977: forsiden bruger samme check-in-tekst som Indbakken ("Check-in uge 50 · smerte 6/10").
   const checkinTekstFor = id => checkinFor(id)?.tekst ?? null
-  const svarbar = (row, kompakt) => inbox && !kompakt && typeof props.onSvarAaben === 'function' && kanSvares(row)
+  // Ordre 4392: en video åbner videovisningen (video, kommentar og analyse, svar), ikke et svarfelt i listen.
+  const svarbar = (row, kompakt) => inbox && !kompakt && typeof props.onSvarAaben === 'function' && kanSvares(row) && row.item?.kind !== 'video'
   // Ordre 4254: efter Send åbner næste ulæste række (efter den besvarede, ellers den første tilbage).
   const naesteUlaeste = sendt => {
     const tilbage = svarRaekker.filter(r => r.key !== sendt.key), efter = svarRaekker.findIndex(r => r.key === sendt.key)

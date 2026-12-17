@@ -55,11 +55,11 @@ test('counterexample: valid evidence remains folded and approval remains outside
  const evidence={priority:{title:'Syntetisk fokus',why:'Fordi',evidence:'Syntetisk grundlag'}}
  for(const isMobile of [false,true]) {
   const calls=[],tree=Review({...video('draft',isMobile,evidence),coachRyd:true,reviewVideoAnalysis:(...x)=>calls.push(x)})
-  assert.match(text(fold(tree,'Målegrundlag for feedback')),/Syntetisk grundlag/)
+  // Ordre 4392: grundlaget står i trin 2 under Mere om målingen; målingen selv er ikke foldet.
+  assert.match(text(fold(tree,'Mere om målingen')),/Syntetisk grundlag/)
   const approve=button(tree,'Godkend til baseline');assert.ok(approve)
   assert.equal(nodes(tree).filter(n=>n.type==='details').some(n=>nodes(n).includes(approve)),false)
   approve.props.onClick();assert.equal(calls[0][0].id,'synthetic-video');assert.equal(calls[0][1],'coach_approved')
-  assert.equal(fold(tree,'Baseline og måling').props.open,true)
  }
 })
 

@@ -69,7 +69,7 @@ async function main() {
     await opgave.first().click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ state: 'visible', timeout: 10000 })
-    await dialog.getByText('Gennemgå måling').first().waitFor({ state: 'visible', timeout: 10000 })
+    await dialog.locator('[data-video-flow-hoved]').first().waitFor({ state: 'visible', timeout: 10000 }) // 4392: hovedet med navn, løft og dato
     await dialog.getByText(/3 reps/).first().waitFor({ state: 'visible', timeout: 10000 })
     await dialog.getByText('2,4 cm').first().waitFor({ state: 'visible', timeout: 10000 })
     await shot(page, '03-review-aabnet')
