@@ -84,7 +84,8 @@ export function MaaltidKort({ meal, spist = false, blokeret = false, tal: v = va
   if (naesteOver && !spist && !blokeret) return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'data-naeste-over': '', 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, næste måltid, åbn måltidet`,
     style: { ...knap, display: 'flex', width: '100%', alignItems: 'baseline', textAlign: 'left', padding: '8px 12px', marginTop: 8, background: '#2e2e27' },
     onClick: onAabn },
-  h('span', { style: lille }, typeEtiket(meal) || meal.name, h('span', { style: { color: '#f2c14e', fontWeight: 700 } }, ' · Næste')),
+  // 4372: "Næste" står kun ét sted på første skærm (Kost i dags knap); kortet nævner kun måltidet.
+  h('span', { style: lille }, typeEtiket(meal) || meal.name),
   h('span', { 'aria-hidden': true, style: { marginLeft: 'auto', fontSize: 22, opacity: 0.6 } }, '›'))
   return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, åbn måltidet`,
     style: { ...knap, display: 'block', width: '100%', textAlign: 'left', padding: 12, marginTop: 8, background: '#2e2e27', overflowWrap: 'anywhere' },
