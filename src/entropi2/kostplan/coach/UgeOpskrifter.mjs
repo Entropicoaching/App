@@ -58,7 +58,8 @@ export function ugeOpskrifterModel({ week, versions, athlete }) {
     })
     evidence.push({ date: d.date, versionId: row.id, versionNumber: row.version_no, effectiveFrom: row.effective_from,
       meals: snapshot.meals.map((meal, mi) => ({ name: meal.name, portions: portions[mi] })) })
-    return { date: d.date, label: d.label, meals }
+    // 4345: dagens mål som planens tal (samme som atletens Ugen), til Kostlog mod planens spist af mål.
+    return { date: d.date, label: d.label, meals, maal: { kcal: d.kcal ?? null, protein: d.protein ?? null } }
   })
   let shopping = null
   if (shoppingOk && evidence.length === 7) {

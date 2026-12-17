@@ -4,7 +4,7 @@ import { mealValues } from './dayModel.mjs'
 import { opskriftFor } from './MealRecipe.mjs'
 import MealFoodData from './MealFoodData.mjs'
 import MaaltidHandling from './MaaltidHandling.mjs'
-import { heleKcal } from '../kcalVisning.mjs'
+import { kcalTekst, gramTekst } from '../kcalVisning.mjs'
 
 // 4205 (Marc 14. dec.): "lige nu er det lidt or meget tekstvæg ... nemt kan overskue ugens måltider og dykke ned i det enkelte måltid".
 // Ugen som 7 dagknapper, dagens måltider som kort med store tal, og ét tryk åbner måltidet i dybden.
@@ -13,8 +13,6 @@ const h = React.createElement
 const { useEffect, useRef } = React
 const knap = { minHeight: 44, minWidth: 44, fontFamily: 'inherit', fontSize: 'inherit', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, cursor: 'pointer', boxSizing: 'border-box' }
 const tal = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 }).format(value)
-const kcalTekst = value => Number.isFinite(value) ? heleKcal(value) : '?'
-const gramTekst = value => Number.isFinite(value) ? tal(Math.round(value)) : '?'
 const stort = { fontSize: 26, fontWeight: 700, lineHeight: 1.1 }
 const lille = { fontSize: 13, opacity: 0.8 }
 

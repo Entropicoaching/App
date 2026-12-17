@@ -81,7 +81,12 @@ export function startFane(hour, ids) {
 // som logget i Ugen. Ren: kostrækker ({ date, kcal, protein }) til Map dato -> { kcal, protein } for ugens dage før i dag.
 // Et ukendt tal i en række gør dagens sum ukendt (null), ikke 0.
 export function loggetPrDag(raekker, today) {
-  const dates = new Set(ugeDatoer(today).filter(d => d < today)), ud = new Map()
+  return spistPrDag(raekker, ugeDatoer(today).filter(d => d < today))
+}
+
+// 4345 (Marc 15. dec. 21:10: hver oplysning ét sted): summen pr. dato af kostrækker; coachens Kostlog mod planen bruger samme sum.
+export function spistPrDag(raekker, datoer) {
+  const dates = new Set(datoer), ud = new Map()
   for (const r of Array.isArray(raekker) ? raekker : []) {
     if (!dates.has(r?.date)) continue
     const f = ud.get(r.date) ?? { kcal: 0, protein: 0 }
