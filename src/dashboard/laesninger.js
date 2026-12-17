@@ -524,8 +524,8 @@ export function lavLaesninger({
   async function fetchVideoReviewQueue() {
     setVideoReviewQueueError(null)
     // Ordre 4359: videoer, coachen har fjernet med ×, er ude af køen på alle enheder (coach_dismissed_at).
-    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => hentVideoKoe(felter => supabase.from('video_analyses')
-      .select(felter)
+    const { data, error } = await readMorningSource(coachMorning, 'videos', null, setCoachMorningData, () => hentVideoKoe(felter => (felter.includes('coach_dismissed_at')
+      ? supabase.from('video_analyses').select(felter).is('coach_dismissed_at', null) : supabase.from('video_analyses').select(felter))
       .eq('status', 'draft')
       .order('created_at', { ascending: true })
       .limit(50), 'id,client_analysis_id,athlete_id,lift,variation,load_kg,reps_count,rep_details,metrics,bar_path,analyzed_at,created_at,source_mode,status,session_context,analysis_state,video_path'), morningStartDay)

@@ -74,7 +74,8 @@ test('× skriver coach_dismissed_at for videoerne i rækken, Fortryd rydder det'
 
 test('koblingen: køen i laesninger.js og × i CoachScreen bruger databasefeltet', () => {
   const laes = readFileSync(new URL('../../dashboard/laesninger.js', import.meta.url), 'utf8')
-  assert.match(laes, /hentVideoKoe\(felter => supabase\.from\('video_analyses'\)/)
+  assert.match(laes, /hentVideoKoe\(felter =>/)
+  assert.match(laes, /\.is\('coach_dismissed_at', null\)/, 'de fjernede tages fra før limit\(50\)')
   const skaerm = readFileSync(new URL('./CoachScreen.mjs', import.meta.url), 'utf8')
   assert.match(skaerm, /gemVideoKryds\(props\.notesClient, videoer\)/)
 })
