@@ -1,6 +1,7 @@
 import { nutritionContracts } from '../../nutrition/contracts.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { createTrackedAthleteDay } from './trackerAdapter.mjs'
+import { dagensMaal } from '../friPulje.mjs'
 
 // One athlete/day owner. Every load confirms availability as well as plan data;
 // an unavailable read must never become a confirmed empty day.
@@ -74,7 +75,7 @@ export function createKostDaySession(options = {}) {
     const s = controller.snapshot()
     if (s.mode === 'plan') approved = { planId: s.planId, revision: s.planRevision,
       // 2137: dagens mål for kcal er base + fri pulje; protein og øvrigt som basen.
-      targets: Object.freeze({ ...s.targets, ...(s.dagKcal ? { kcal: s.dagKcal } : {}) }),
+      targets: Object.freeze({ ...dagensMaal(s.targets, s.dagKcal) }),
       ...(s.friPct ? { friPct: s.friPct, friKcal: s.friKcal } : {}) }
     else if (!['loading', 'load-error'].includes(s.phase)) approved = null
     // Retain the last confirmed target reference while refreshing;

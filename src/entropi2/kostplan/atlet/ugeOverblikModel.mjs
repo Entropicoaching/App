@@ -1,6 +1,7 @@
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { spistPrDag } from '../spistPrDag.mjs'
 import { readAthletePlan } from './dayModel.mjs'
+import { dagensMaal } from '../friPulje.mjs'
 import { calendarTime } from '../../../athlete/kostNumbers.mjs'
 import { opskriftFor } from './MealRecipe.mjs'
 
@@ -108,6 +109,9 @@ export function readLoggetEnGang({ client, athleteId, today }) {
   return husk.get(noegle)
 }
 
+// 4349: Ugens dag har samme kcal-mål som Kost i dag og coachen (base + fri pulje), ikke kun basen.
+export const ugeDagFraPlan = (plan, date) => ({ date, meals: plan?.meals ?? [], targets: dagensMaal(plan?.targets, plan?.dagKcal) ?? null })
+
 // Læser ugens dage. En dag uden plan eller med læsefejl er tom; fejler alle dage, er hele ugen tom.
 export async function readUge({ client, athleteId, today, isCurrent = () => true }) {
   const dates = ugeDatoer(today)
@@ -116,7 +120,7 @@ export async function readUge({ client, athleteId, today, isCurrent = () => true
   const dage = await Promise.all(dates.map(async date => {
     try {
       const plan = readAthletePlan(await createPlanAdapter({ enabled: true, athleteId, date, client }).loadActive(), athleteId, date)
-      return { date, meals: plan?.meals ?? [], targets: plan?.targets ?? null }
+      return ugeDagFraPlan(plan, date)
     } catch { failed++; return { date, meals: [] } }
   }))
   if (!isCurrent() || failed === dates.length) return null

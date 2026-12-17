@@ -3,6 +3,8 @@
 // Atleten logger tre dage med falsk dato: mandag fuld (tre måltider), tirsdag halv (kun Morgenmad), onsdag rettet (Morgenmad med
 // rettede gram og Frokost). Hver dag vejer atleten sig og noterer Kost i dags "spist af mål". Torsdag noterer atleten Ugens tal for
 // de tre dage. Coachen åbner så atletens Kost & mål og skal se samme spist af mål pr. dag (kcal og protein) og samme vægt.
+// 4349: tirsdag har fri procent 10 (calculation_basis.fri_pct). Dagens kcal-mål er base + pulje (ordre 2137), altså hele
+// dagens kcal, i Kost i dag, i Ugen og hos coachen; før viste Ugen kun basen.
 // Kør: E2E_VITE_PORT=5345 E2E_MOCK_PORT=8345 VITE_SUPABASE_URL=http://127.0.0.1:8345 node e2e/coach-kost-tal-4345.spec.mjs [billedmappe]
 process.env.E2E_VITE_PORT ||= '5345'; process.env.E2E_MOCK_PORT ||= '8345'
 process.env.VITE_SUPABASE_URL ||= `http://127.0.0.1:${process.env.E2E_MOCK_PORT}`
@@ -16,7 +18,7 @@ const { seed, plus } = await import('./kost-testuge-4229.seed.mjs')
 const MANDAG = '2026-12-14', TORSDAG = plus(MANDAG, 3)
 const DAGE = [
   { navn: 'mandag', maaltider: ['Morgenmad', 'Frokost', 'Mellemmåltid'] },
-  { navn: 'tirsdag', maaltider: ['Morgenmad'] },
+  { navn: 'tirsdag', maaltider: ['Morgenmad'], friPct: 10 },
   { navn: 'onsdag', maaltider: ['Morgenmad', 'Frokost'], rettet: 'Morgenmad' },
 ]
 const SKAERM = process.argv[2] || join(OUT_DIR, '4345')
@@ -24,6 +26,11 @@ mkdirSync(SKAERM, { recursive: true })
 
 const s = seed(MANDAG, new Date(plus(MANDAG, -1) + 'T18:00:00Z'))
 for (const a of s.tables.athletes) if (a.id === ATHLETE_ID) Object.assign(a, { kcal_target: 990, protein_target: 72 })
+for (const [d, { friPct }] of DAGE.entries()) if (friPct) {
+  const plan = s.tables.kostplan_v1_plans.find(p => p.valid_from === plus(MANDAG, d))
+  const v = s.tables.kostplan_v1_versions.find(x => x.plan_id === plan.id)
+  v.calculation_basis = { ...v.calculation_basis, fri_pct: friPct }
+}
 const mock = createMockSupabase({ users: s.users, tables: structuredClone(s.tables) })
 await mock.listen(MOCK_PORT)
 const vite = await startVite(), browser = await launchBrowser(), fejl = [], log = []
@@ -37,7 +44,7 @@ const spistAf = t => {
   return k && p ? { kcal: tal(k[1]), kcalMaal: tal(k[2]), protein: tal(p[1]), proteinMaal: tal(p[2]) } : null
 }
 const kg = d => (82.4 - d * 0.1).toFixed(1), kgDansk = d => Number(kg(d)).toLocaleString('da-DK', { maximumFractionDigits: 1 })
-const atletensTal = new Map(), atletensUge = new Map()
+const atletensTal = new Map(), atletensUge = new Map(), coachTal = new Map()
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
@@ -151,6 +158,13 @@ try {
     noter(`coach ${DAGE[d].navn}: ${tekst.replace(/\n/g, ' | ')}`)
     tjek(JSON.stringify(t) === JSON.stringify(atletensUge.get(dag)),
       `${DAGE[d].navn}: coachen ser spist af mål ${JSON.stringify(t)} som atleten ${JSON.stringify(atletensUge.get(dag))}`)
+    coachTal.set(dag, t)
+  }
+  // 4349: dagen med fri procent har hele dagens kcal som mål (samme plan som mandag), hos coach og i atletens Ugen.
+  for (const [d, { navn, friPct }] of DAGE.entries()) if (friPct) {
+    const hel = coachTal.get(MANDAG)?.kcalMaal, fri = coachTal.get(plus(MANDAG, d))?.kcalMaal
+    tjek(Number.isFinite(hel) && fri === hel && atletensUge.get(plus(MANDAG, d))?.kcalMaal === hel,
+      `${navn}: kcal-mål med ${friPct} % fri er ${fri} hos coach og ${atletensUge.get(plus(MANDAG, d))?.kcalMaal} i atletens Ugen (hel dag ${hel})`)
   }
   const kostMaal = await c.locator('[data-entropi2-kost-maal]').first().innerText().catch(() => '')
   const vejning = /Seneste vejning\s*([\d,]+) kg · (\d{4}-\d\d-\d\d)/.exec(kostMaal)
