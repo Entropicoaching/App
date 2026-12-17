@@ -135,6 +135,21 @@ export function maelkForhold(items) {
   return g >= lav && g <= hoej ? null : { maelk, lav, hoej }
 }
 
+// 4350 (KONTROL 4341: banan 210 af 260 g og æble 115 af 165 g i et mellemmåltid med lille hovedret): frugt fylder højst
+// 60 % af måltidets gram, når måltidet har en hovedret (hovedretsvare eller fyldig base som skyr, kvark, hytteost og æg).
+// Frugt alene eller med nødder er stadig et mellemmåltid. items: [{ name, grams }]. Giver { frugt, rest, hoej } (frugtens
+// plads, resten af måltidet og frugtens højeste gram) eller null.
+export const FRUGT_ANDEL_MAX = 0.6
+const FRUGT = /^(?:Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Vandmelon|Melon|Kiwi|Fersken|Blommer)/
+export function frugtAndel(items) {
+  if (!items.some(i => i.grams > 0 && (hovedretRolle(i.name) || basisSlags(i.name)))) return null
+  const total = items.reduce((s, i) => s + i.grams, 0)
+  const frugt = items.findIndex(i => FRUGT.test(i.name) && i.grams > FRUGT_ANDEL_MAX * total + 1e-9)
+  if (frugt < 0) return null
+  const rest = total - items[frugt].grams
+  return { frugt, rest, hoej: Math.floor(rest * FRUGT_ANDEL_MAX / (1 - FRUGT_ANDEL_MAX) / 5 + 1e-9) * 5 }
+}
+
 // 4223: i frokost og aftensmad får første protein og første kulhydrat hovedretsspændet (portionSpaend.mjs); frokost er
 // ofte rugbrød med pålæg, så proteinet må ned til 90 g. Giver én post pr. navn: { rolle, spaend } eller null.
 export function hovedretVarer(maaltidsnavn, navne) {

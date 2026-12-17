@@ -6,7 +6,7 @@ import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider, NOEDDER, NOEDDER_MAX_GRAM, BAELG, BAELG_MAX_GRAM } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 import { maaltidsLoft, maaltidsType, erSnack, erHovedmaaltid, mellemmaaltidLoft, hovedmaaltidMin, maksGramIMaaltid,
-  hovedretVarer, fordelLoft, HOVEDMAALTID_ANDEL, parGraenser, maelkForhold } from '../maaltidsRegler.mjs'
+  hovedretVarer, fordelLoft, HOVEDMAALTID_ANDEL, parGraenser, maelkForhold, frugtAndel, FRUGT_ANDEL_MAX, basisSlags } from '../maaltidsRegler.mjs'
 
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
 const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
@@ -359,6 +359,31 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
     const nyt = loes()
     if (fejlSum(rows, nyt, target, tolerance) > fejlSum(foerRows, grams, target, tolerance) + 1e-9) { rows.splice(0, rows.length, ...foerRows); break }
     normalizedMeals.pop(); grams = nyt
+  }
+  // 4350: frugt i et måltid med hovedret fylder højst 60 % af måltidets gram. Bryder løsningen det, holdes måltidets andre
+  // varer på mindst deres gram, frugten får højst 1,5 gange resten, og dagen løses igen, så andre måltider tager energien.
+  // Kan frugten ikke komme så langt ned (dens egen mindste portion), hæves måltidets fyldige base i stedet inden for sit
+  // spænd. Grænserne bliver stående, så mælketrinnet nedenfor ikke bryder dem igen.
+  for (let runde = 0; runde < 3; runde++) {
+    let brudt = false
+    for (const mi of normalizedMeals.keys()) {
+      const mine = rows.map((row, i) => ({ row, i })).filter(({ row }) => row.mealIndex === mi)
+      const brud = frugtAndel(mine.map(({ row, i }) => ({ name: row.food.name, grams: grams[i] })))
+      if (!brud) continue
+      brudt = true
+      const frugt = mine[brud.frugt].row
+      for (const { row, i } of mine) if (row !== frugt) row.minGrams = Math.max(row.minGrams, Math.min(row.maxGrams, grams[i]))
+      frugt.maxGrams = Math.max(frugt.minGrams, Math.min(frugt.maxGrams, brud.hoej))
+      let mangler = Math.ceil(frugt.maxGrams * (1 - FRUGT_ANDEL_MAX) / FRUGT_ANDEL_MAX / 5 - 1e-9) * 5 - brud.rest
+      for (const { row } of mine.filter(({ row }) => row !== frugt && basisSlags(row.food.name))
+        .sort((a, b) => (b.row.maxGrams - b.row.minGrams) - (a.row.maxGrams - a.row.minGrams))) {
+        if (mangler <= 0) break
+        const op = Math.min(mangler, row.maxGrams - row.minGrams)
+        row.minGrams += op; mangler -= op
+      }
+    }
+    if (!brudt) break
+    grams = loes()
   }
   // 4245: mælk til grød står 2 til 3 gange grynene i den færdige plan. Bryder løsningen forholdet, låses grynene på
   // deres gram, mælken får forholdets spænd (inden for sine egne grænser), og dagen løses igen.
