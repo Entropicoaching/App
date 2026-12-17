@@ -47,10 +47,12 @@ try {
   if (await lag.count()) await lag.click()
   await page.getByLabel('Vægt i kg').fill('82.3')
   await kost.getByRole('button', { name: 'Gem vægt' }).click()
-  await kost.getByText('Vægt gemt: 82,3 kg.').waitFor({ timeout: 10000 }).catch(() => {})
+  // 4336 (Marc 15. dec. 21:10, hver oplysning ét sted): tallet står i toppen; beskeden siger kun "Vægt gemt.".
+  await kost.getByText('Vægt gemt.', { exact: true }).waitFor({ timeout: 10000 }).catch(() => {})
   const vaegt = await kost.locator('[data-kost-i-dag-vaegt]').innerText().catch(() => '')
+  const vaegtTop = await kost.locator('[data-kost-vaegt-top]').innerText().catch(() => '')
   const vejninger = mock.table('weight_logs').filter(r => r.athlete_id === ATHLETE_ID && String(r.logged_at).startsWith(DAG))
-  trin('1 vej dig', vaegt.includes('Vægt gemt: 82,3 kg.') && vejninger.length === 1, vaegt.split('\n')[0] + `; rækker ${vejninger.length}`)
+  trin('1 vej dig', vaegtTop === '82,3 kg i dag' && vaegt.includes('Vægt gemt.') && vejninger.length === 1, `${vaegtTop} | ${vaegt.split('\n').join(' ')}; rækker ${vejninger.length}`)
   if (await page.getByRole('button', { name: 'Luk log for i dag' }).count()) await page.getByRole('button', { name: 'Luk log for i dag' }).click()
 
   // 2. Se dagens kcal.

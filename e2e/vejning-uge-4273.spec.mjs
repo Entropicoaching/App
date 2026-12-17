@@ -67,7 +67,8 @@ async function main() {
       await aabnKost(k.page)
       await k.page.getByLabel('Vægt i kg').fill(kg)
       await k.page.getByRole('button', { name: /^Gem vægt/ }).click()
-      await k.page.getByText(/^Vægt gemt: /).waitFor({ timeout: 15000 })
+      // 4336: står tallet i toppen, siger beskeden kun "Vægt gemt.".
+      await k.page.getByText(/^Vægt gemt[.:]/).waitFor({ timeout: 15000 })
       krav(!k.fejl.length, `${dag}: browserfejl ${k.fejl.join(' | ')}`)
       await k.ctx.close()
     }

@@ -414,8 +414,14 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const vaegtTop = !kanVeje || vaegtLaesning === 'loading' || vaegtLaesning === 'error' ? null
     : vejetIDag ? h('span', { 'data-kost-vaegt-top': '', style: { whiteSpace: 'nowrap', opacity: 0.9 } }, `${displayNumber(vejetIDag.weight)} kg i dag`)
       : h('button', { type: 'button', 'data-kost-vej-dig': '', style: { ...control, minHeight: 36, padding: '2px 12px' }, onClick: vejDig }, 'Vej dig')
+  // 4336 (Marc 15. dec. 21:10, hver oplysning ét sted): står dagens vægt i toppen af det kompakte kort, gentager den åbne log den ikke; feltet og snittet bliver.
+  const vaegtIToppen = seUgen && !ingenPlan && !!vaegtTop && !!vejetIDag
+  const vaegtLinjeIBlok = vaegtIToppen ? '' : vaegtLinje
+  // Samme for beskeden efter Gem vægt: står det gemte tal allerede i toppen, siger den kun "Vægt gemt.".
+  const vaegtBesked = vaegt?.phase === 'saved' && vaegtIToppen && displayNumber(vejetIDag.weight) === kgTekst(vaegt.value) ? 'Vægt gemt.' : vaegtTekst
   const vaegtBlok = kanVeje && h('div', { 'data-kost-i-dag-vaegt': '', style: { marginTop: 8 } },
-    h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinje, vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, ` · ${vaegtSnit}`)),
+    (vaegtLinjeIBlok || vaegtSnit) && h('p', { style: { margin: 0, fontWeight: 600 } }, vaegtLinjeIBlok,
+      vaegtSnit && h('span', { style: { fontWeight: 400, opacity: 0.85 } }, vaegtLinjeIBlok ? ` · ${vaegtSnit}` : vaegtSnit)),
     vaegtLaesning === 'error' && typeof weight.retryWeight === 'function'
       && h('button', { type: 'button', style: { ...control, marginTop: 8 }, onClick: () => weight.retryWeight() }, 'Hent vægt igen'),
     h('form', { onSubmit: saveWeight, style: { ...row, alignItems: 'center', marginTop: 12 } },
@@ -424,7 +430,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         'aria-label': 'Vægt i kg', disabled: savingWeight === true, style: { ...control, cursor: 'text', width: '6rem' },
         onChange: event => { onWeightInput(event.currentTarget.value); if (vaegt && vaegt.phase !== 'saving' && vaegt.phase !== 'checking') setVaegt(null) } }),
       h('button', { type: 'submit', style: control, disabled: savingWeight === true }, vaegt?.phase === 'spoerg' ? VAEGT_SPOERG_TEKST : 'Gem vægt'),
-      vaegtTekst && h('span', { role: ['error', 'invalid', 'tjek', 'spoerg'].includes(vaegt?.phase) ? 'alert' : 'status' }, vaegtTekst)))
+      vaegtBesked && h('span', { role: ['error', 'invalid', 'tjek', 'spoerg'].includes(vaegt?.phase) ? 'alert' : 'status' }, vaegtBesked)))
 
   // 3783: fejler første læsning (ingen tidligere log for dagen), siges det her; fejlen i "Uge og indkøb" ligger i et lukket lag.
   if (!log.loaded && nu.phase === 'load-error') return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-fejl': '', style: card },
