@@ -7,11 +7,11 @@
 // uge-ind: { athleteId, goal, intensity, rationale, basisAsOf, targets: { kcal, protein, as_of }, carb, fat, start, kropsvaegt? }
 import { FOODS } from './foedevarer/index.mjs'
 import { ALLE_OPSKRIFTER } from './husstand/opskrifter.mjs'
-import { portion } from './husstand/plan.mjs'
+import { portionMedProtein } from './proteinPortion.mjs'
 import { bygIndkoeb, PAKNINGER } from './husstand/indkoeb.mjs'
 import { skalerMaaltider, fordelDag } from './friPulje.mjs'
 import { PRISER } from './husstand/priser.mjs'
-import { ForslagFejl, friProcent, tjekUgeplan } from '../../../scripts/kostplan/forslag.mjs'
+import { ForslagFejl, friProcent, tjekUgeplan, MAKS_AFVIGELSE_PROCENT } from '../../../scripts/kostplan/forslag.mjs'
 export { ForslagFejl, friProcent }
 
 const stop = message => { throw new ForslagFejl(message) }
@@ -65,6 +65,8 @@ const FORDELING = {
   4: { morgenmad: [0.25, 0.25], frokost: [0.28, 0.27], aftensmad: [0.32, 0.28], aftensnack: [0.15, 0.20] },
 }
 export const MAKS_GANGE = 2
+// Ordre 4385: strafstyrker for store portioner ved lave mål, stærkest først; 0 er den gamle menu.
+const STRAF = [100, 60, 30, 20, 10, 5, 0]
 const REST_MINUTTER = 3
 
 // Vejledende priser: ét sted for scriptet og appen (ordre 4165). Genudsendes her, så eksisterende import virker.
@@ -121,8 +123,21 @@ export function kandidater(praef, slots) {
 
 // Vælg en ret pr. måltid pr. dag. Aftensmad laves gerne til to dage (rester), så tiden holder.
 // prisVaegt skubber mod billigere retter, når budgettet ikke holder.
-export function vaelgMenu(praef, slots, { prisVaegt = 0, genbrug = 0 } = {}) {
+// Ordre 4385: med maal ({ kcal, protein }) trækkes der point fra retter, der selv ved de mindste normale portioner
+// ligger mere end 5 % over måltidets andel af energien (fx skyr 150 g og to frugter til en 1.400 kcal-dag), så lave
+// mål får retter, der kan blive små nok. Høje mål rammes ikke: der kan portionerne altid vokse.
+export function vaelgMenu(praef, slots, { prisVaegt = 0, genbrug = 0, maal = null, straf = 100 } = {}) {
   const kand = kandidater(praef, slots)
+  const overskud = new Map()
+  const forStor = (slot, recipe) => {
+    if (!maal) return 0
+    const key = slot + '|' + recipe.id
+    if (!overskud.has(key)) {
+      const [k, p] = FORDELING[slots.length][slot], kcal = maal.kcal * k
+      overskud.set(key, Math.max(0, portionMedProtein(recipe, { kcal, protein: maal.protein * p }).totals.kcal / kcal - 1.05))
+    }
+    return overskud.get(key)
+  }
   const brugt = new Map()
   const dage = []
   const minutter = (slot, recipe, d) => dage[d - 1]?.[slot] === recipe.id && recipe.holdbarDage >= 1 ? REST_MINUTTER : recipe.minutter
@@ -138,7 +153,7 @@ export function vaelgMenu(praef, slots, { prisVaegt = 0, genbrug = 0 } = {}) {
         const gange = brugt.get(c.recipe.id) ?? 0
         const rester = slot === 'aftensmad' && dage[d - 1]?.[slot] === c.recipe.id && gange === 1 && c.recipe.holdbarDage >= 1
         const igaar = dage[d - 1]?.[slot] === c.recipe.id && !rester
-        return c.lide * 10 + (rester ? 8 : 0) - gange * 6 + (gange === 1 ? genbrug : 0) - (igaar ? 20 : 0) - prisVaegt * c.kr / 10 - minutter(slot, c.recipe, d) / 30
+        return c.lide * 10 + (rester ? 8 : 0) - gange * 6 + (gange === 1 ? genbrug : 0) - (igaar ? 20 : 0) - prisVaegt * c.kr / 10 - minutter(slot, c.recipe, d) / 30 - straf * forStor(slot, c.recipe)
       }
       const valgt = [...mulige].sort((a, b) => score(b) - score(a) || a.recipe.id.localeCompare(b.recipe.id))[0]
       menu[slot] = valgt.recipe.id
@@ -157,7 +172,9 @@ export function bygDag(menu, slots, maal, fedtMin = 0) {
   const opskrift = id => ALLE_OPSKRIFTER.find(r => r.id === id)
   let maaltider, total
   let bedst = null
-  for (const fedtFaktor of [1, 1.5, 2, 2.5, 3, 3.5, 4]) {
+  // Ordre 4385: først uden, så med magert protein ud over energien (proteinPortion.mjs); bedste dag vinder.
+  for (const magerVinder of [false, true]) for (const fedtFaktor of [1, 1.5, 2, 2.5, 3, 3.5, 4]) {
+    if (bedst && bedst.total.fat >= fedtMin && bedst.afv <= 0.02) break
     const kcalMaal = Object.fromEntries(slots.map(s => [s, maal.kcal * fordeling[s][0]]))
     const proteinMaal = Object.fromEntries(slots.map(s => [s, maal.protein * fordeling[s][1]]))
     const flyt = (targets, gap, laast) => {
@@ -171,7 +188,7 @@ export function bygDag(menu, slots, maal, fedtMin = 0) {
       maaltider = {}
       total = { kcal: 0, protein: 0, carb: 0, fat: 0 }
       for (const s of slots) {
-        maaltider[s] = portion(opskrift(menu[s]), { kcal: kcalMaal[s], protein: proteinMaal[s], fedtFaktor })
+        maaltider[s] = portionMedProtein(opskrift(menu[s]), { kcal: kcalMaal[s], protein: proteinMaal[s], fedtFaktor, magerVinder })
         for (const k of Object.keys(total)) total[k] += maaltider[s].totals[k]
       }
       const gap = maal.kcal - total.kcal, pgap = maal.protein - total.protein
@@ -184,7 +201,6 @@ export function bygDag(menu, slots, maal, fedtMin = 0) {
     // Ligger fedtet under gulvet, eller er proteinet for højt i forhold til energien, øges fedtvaren.
     const afv = Math.max(Math.abs(total.kcal - maal.kcal) / maal.kcal, Math.abs(total.protein - maal.protein) / maal.protein)
     if (!bedst || (total.fat >= fedtMin) > (bedst.total.fat >= fedtMin) || ((total.fat >= fedtMin) === (bedst.total.fat >= fedtMin) && afv < bedst.afv)) bedst = { maaltider, total, afv }
-    if (total.fat >= fedtMin && afv <= 0.02) break
   }
   ;({ maaltider, total } = bedst)
   const problemer = slots.flatMap(s => maaltider[s].problemer.map(p => `${SLOT_NAVN[s]} (${menu[s]}): ${p}`))
@@ -217,19 +233,32 @@ export function opskriftUge(ind, praefInput, { fri = 0 } = {}) {
   const maal = { kcal: felter.targets?.kcal, protein: felter.targets?.protein }
   if (!(maal.kcal > 0) || !(maal.protein > 0)) stop('targets skal have kcal og protein fra athletes.')
   const fedtMin = kropsvaegt > 0 ? 0.5 * kropsvaegt : 0
-  let forsoeg
+  let forsoeg, afvist = null
   // Holder budgettet ikke, vælges billigere retter, og retter bruges to gange (færre pakninger).
-  for (const vaegt of [{}, { prisVaegt: 1, genbrug: 8 }, { prisVaegt: 3, genbrug: 14 }, { prisVaegt: 10, genbrug: 14 }, { prisVaegt: 30, genbrug: 20 }]) {
-    const menu = vaelgMenu(praef, slots, vaegt)
-    const bygget = menu.map((d, i) => ({ date: plusDage(start, i), ...d, dag: bygDag(d.menu, slots, maal, fedtMin) }))
-    const problemer = bygget.flatMap(d => d.dag.problemer.map(p => `${d.date}: ${p}`))
-    if (problemer.length) stop(`Realismeprøven afviser: ${problemer.join(' ')}`)
-    const indkoeb = bygIndkoeb(bygget.map(d => ({ personer: { p: { maaltider: Object.fromEntries(SLOTS.map(s =>
-      [s, d.dag.maaltider[s] ?? { recipeId: '', items: [] }])) } } })))
-    const dette = { bygget, indkoeb, kr: indkoebPris(indkoeb) }
-    if (!forsoeg || forsoeg.kr > praef.budgetUge || dette.kr <= praef.budgetUge) forsoeg = !forsoeg || dette.kr <= praef.budgetUge || dette.kr < forsoeg.kr ? dette : forsoeg
-    if (forsoeg.kr <= praef.budgetUge) break
+  // Ordre 4385: hvert budgetforsøg bygges med strafpoint for store portioner i flere styrker (0 er den gamle menu).
+  // En uge inden for budgettet vinder over en uden for; inden for budgettet vinder færrest dage uden for ugetjekkets
+  // grænse (kcal og protein inden for 5 %), uden for budgettet den billigste som før. Første uge inden for
+  // budgettet uden brud tages straks. En menu, der løber tør for retter, springes over, når en anden findes.
+  soeg: for (const vaegt of [{}, { prisVaegt: 1, genbrug: 8 }, { prisVaegt: 3, genbrug: 14 }, { prisVaegt: 10, genbrug: 14 }, { prisVaegt: 30, genbrug: 20 }]) {
+    for (const straf of STRAF) {
+      let menu
+      try { menu = vaelgMenu(praef, slots, { ...vaegt, maal, straf }) } catch (e) {
+        if (!(e instanceof ForslagFejl) || !straf && !forsoeg && !afvist) throw e
+        continue
+      }
+      const bygget = menu.map((d, i) => ({ date: plusDage(start, i), ...d, dag: bygDag(d.menu, slots, maal, fedtMin) }))
+      const problemer = bygget.flatMap(d => d.dag.problemer.map(p => `${d.date}: ${p}`))
+      if (problemer.length) { afvist ??= `Realismeprøven afviser: ${problemer.join(' ')}`; continue }
+      const brud = bygget.filter(({ dag: { total } }) => ['kcal', 'protein'].some(k => Math.abs(total[k] - maal[k]) > MAKS_AFVIGELSE_PROCENT / 100 * maal[k])).length
+      const indkoeb = bygIndkoeb(bygget.map(d => ({ personer: { p: { maaltider: Object.fromEntries(SLOTS.map(s =>
+        [s, d.dag.maaltider[s] ?? { recipeId: '', items: [] }])) } } })))
+      const dette = { bygget, indkoeb, kr: indkoebPris(indkoeb), brud }
+      const inde = x => x.kr <= praef.budgetUge
+      if (!forsoeg || inde(dette) !== inde(forsoeg) ? !forsoeg || inde(dette) : inde(dette) ? brud < forsoeg.brud : dette.kr < forsoeg.kr) forsoeg = dette
+      if (inde(forsoeg) && !forsoeg.brud) break soeg
+    }
   }
+  if (!forsoeg) stop(afvist)
   const { bygget, indkoeb, kr } = forsoeg
   if (kr > praef.budgetUge) stop(`Budgettet holder ikke: billigste uge med præferencerne koster ca. ${Math.round(kr)} kr mod ${praef.budgetUge} kr. Spørg Marc om budgettet eller om billigere retter må med.`)
   const days = bygget.map(d => ({ date: d.date, meals: slots.map(s => ({ name: SLOT_NAVN[s], opskrift_id: d.menu[s],
