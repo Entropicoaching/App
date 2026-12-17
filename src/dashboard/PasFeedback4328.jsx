@@ -1,6 +1,6 @@
 // Ordre 4328: coachen skriver feedback på et pas i Log og ser, om atleten har læst den (messages.read_at).
 // Kun Entropi 2 (LogTab får athleteId med coachTabCleanup); samme insert som Indbakkens svar (indbakkeSvar4254).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../entropi2/home/pasFeedback4328.mjs'
 // Ordre 4335: atletens svar på feedbacken står under den ved passet.
@@ -37,10 +37,8 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
   }, [athleteId])
   const mine = (liste?.feedback || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
   const svar = mine.length ? feedbackSvarTilPas(liste?.svar, athleteId, dato, titel) : []
-  const svarRef = useRef(null)
-  useEffect(() => {
-    if (svar.length && svarRef.current && tagPasMaal(athleteId, feedbackSvarForspand(dato, titel))) svarRef.current.scrollIntoView?.({ block: 'center' })
-  }, [svar.length, athleteId, dato, titel])
+  // Ordre 4342: målet bruges én gang, når svaret står på skærmen.
+  const tilSvar = el => { if (el && tagPasMaal(athleteId, feedbackSvarForspand(dato, titel))) el.scrollIntoView({ block: 'center' }) }
   async function send() {
     const content = pasFeedbackIndhold({ dato, titel, tekst })
     if (!content) return
@@ -62,7 +60,7 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
         </div>
       ))}
       {svar.map((r, i) => (
-        <div key={r.id} ref={i === svar.length - 1 ? svarRef : undefined} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
+        <div key={r.id} ref={i === svar.length - 1 ? tilSvar : undefined} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
           <span style={{ ...mono, color: '#6cba6c' }}>Atletens svar · </span>{r.tekst}
         </div>
       ))}

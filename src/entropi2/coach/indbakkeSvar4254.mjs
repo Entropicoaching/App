@@ -78,8 +78,7 @@ export function IndbakkeSvar({ row, client, onSendt, onAabn, onTilPas, send = se
       h('button', { type: 'button', 'data-coach-indbakke-send': row.key, disabled: !klar, onClick: sendNu,
         style: { ...knap, borderColor: '#c8923a' } }, sender ? 'Sender' : 'Send'),
       // Ordre 4342: et svar på feedback åbner atletens Log ved passet med "Atletens svar".
-      typeof onTilPas === 'function' && h('button', { type: 'button', 'data-coach-svar-til-pas': row.key, onClick: onTilPas,
-        'aria-label': `Se svaret fra ${navn} ved passet`, style: knap }, 'Se ved passet'),
+      onTilPas && h('button', { type: 'button', 'data-coach-svar-til-pas': row.key, onClick: onTilPas, style: knap }, 'Se ved passet'),
       typeof onAabn === 'function' && h('button', { type: 'button', 'data-coach-indbakke-aabn': row.key, onClick: onAabn,
         'aria-label': `Åbn atlet ${navn}`, style: knap }, 'Åbn atlet')))
 }
