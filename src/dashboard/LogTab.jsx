@@ -15,7 +15,7 @@ import { danskDag, danskDatoTekst } from '../danskDato.js'
 // 2918: tekstmarkering af saet med RPE over maal.
 import { rpeOverMaal, RPE_OVER_MAAL_TEKST } from './rpeOverMaal.mjs'
 // 4328: feedback på passet og læst-status.
-import PasFeedback4328 from './PasFeedback4328.jsx'
+import PasFeedback4328, { PasMaal4347 } from './PasFeedback4328.jsx'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -262,6 +262,9 @@ export default function LogTab({
                     <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#c8923a', marginBottom: '1.25rem' }}>
                       Træningslog
                     </div>
+                    {/* Ordre 4347: Indbakkens "Se ved passet" finder altid passet eller siger, at det ikke findes. */}
+                    {coachTabCleanup && athleteId && <PasMaal4347 athleteId={athleteId} sessions={logSessions} ugeAf={sess => sess.weekNum != null ? sess.weekNum : '—'}
+                      aabne={filterName ? null : openSet} aabnUge={setOpenLogWeeks && (key => setOpenLogWeeks(prev => new Set([...(prev ?? (latestKey != null ? [latestKey] : [])), key])))} />}
                     {logSessions.length === 0 ? (
                       <div style={{ color: '#4a4844', fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                         Ingen loggede træninger endnu

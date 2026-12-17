@@ -94,6 +94,7 @@ try {
       await page.locator('[data-pas-feedback-svar-send]').click()
       await ventPaa(page, async () => svar().length > 0)
       kraev(svar().length === 1, `atlet: svaret er gemt som én atletbesked (${svar().length})`)
+      kraev(svar()[0]?.read_by_coach === false, `atlet: svaret er ulæst for coachen som i databasen (${svar()[0]?.read_by_coach})`)
       kraev(sidefejl.length === 0, `atlet: ingen sidefejl ${sidefejl.join('; ')}`)
     } finally { await ctx.close() }
   }
@@ -146,8 +147,8 @@ try {
       if (harKryds) await kryds.click()
       await page.waitForTimeout(2500)
       kraev(await indbakke(page).locator('li').filter({ hasText: SVAR }).count() === 0, 'coach: notifikationen er væk efter ×')
-      // read_by_coach prøves ikke her: × skriver .eq('read_by_coach', false) som siden 3914, og mocken giver en indsat række
-      // undefined i stedet for databasens false. At rækken er væk efter genindlæsning, prøves nedenfor.
+      // Ordre 4347: mocken giver en indsat besked read_by_coach false som databasen, så × prøves på selve rækken.
+      kraev(svar().length === 1 && svar()[0].read_by_coach === true, `coach: × har sat read_by_coach på svaret (${svar().map(m => m.read_by_coach).join(',')})`)
 
       await page.reload({ timeout: 90000 })
       await tilIndbakke(page)

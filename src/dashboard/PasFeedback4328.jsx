@@ -6,7 +6,7 @@ import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../
 // Ordre 4335: atletens svar på feedbacken står under den ved passet.
 import { feedbackSvarForspand, feedbackSvarTilPas } from '../entropi2/home/feedbackSvar4335.mjs'
 // Ordre 4342: Indbakkens "Se ved passet" lander her, ved passet med atletens svar.
-import { tagPasMaal } from '../entropi2/coach/svarTilPas4342.mjs'
+import { tagPasMaal, pasMaalILog, glemPasMaal } from '../entropi2/coach/svarTilPas4342.mjs'
 
 // Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
 const hentninger = new Map()
@@ -32,13 +32,18 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
   const [status, setStatus] = useState('')
   useEffect(() => {
     let levende = true
-    hentFeedback(athleteId).then(rows => { if (levende) setListe(rows) })
+    hentFeedback(athleteId).then(rows => { if (levende) setListe(rows || { feedback: [], svar: [] }) })
     return () => { levende = false }
   }, [athleteId])
   const mine = (liste?.feedback || []).filter(f => f.dato === dato && f.titel === String(titel || 'Pas').trim())
   const svar = mine.length ? feedbackSvarTilPas(liste?.svar, athleteId, dato, titel) : []
-  // Ordre 4342: målet bruges én gang, når svaret står på skærmen.
-  const tilSvar = el => { if (el && tagPasMaal(athleteId, feedbackSvarForspand(dato, titel))) el.scrollIntoView({ block: 'center' }) }
+  // Ordre 4342: målet bruges én gang, når svaret står på skærmen. 4347: når listen er hentet, bruges målet også
+  // uden svar (fx slettet), og Log lander ved passet; så står målet aldrig til næste klik.
+  const tilPas = el => {
+    if (!el || !liste || !tagPasMaal(athleteId, feedbackSvarForspand(dato, titel))) return
+    const svarEl = el.querySelectorAll('[data-coach-pas-feedback-svar]')
+    ;(svarEl[svarEl.length - 1] || el).scrollIntoView({ block: 'center' })
+  }
   async function send() {
     const content = pasFeedbackIndhold({ dato, titel, tekst })
     if (!content) return
@@ -50,7 +55,7 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
     setListe(await hentFeedback(athleteId, true))
   }
   return (
-    <div data-coach-pas-feedback={dato} style={{ margin: '0 0 1rem' }}>
+    <div ref={tilPas} data-coach-pas-feedback={dato} style={{ margin: '0 0 1rem' }}>
       {mine.map(f => (
         <div key={f.id} data-coach-pas-feedback-raekke={f.id} style={{ fontSize: '0.8rem', color: '#edeae2', marginBottom: '0.4rem' }}>
           <span style={{ ...mono, color: '#c8923a' }}>Din feedback · </span>{f.tekst}
@@ -59,8 +64,8 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
           </span>
         </div>
       ))}
-      {svar.map((r, i) => (
-        <div key={r.id} ref={i === svar.length - 1 ? tilSvar : undefined} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
+      {svar.map(r => (
+        <div key={r.id} data-coach-pas-feedback-svar={r.id} style={{ fontSize: '0.8rem', color: '#edeae2', margin: '0 0 0.4rem 0.8rem', paddingLeft: '0.5rem', borderLeft: '2px solid #6cba6c' }}>
           <span style={{ ...mono, color: '#6cba6c' }}>Atletens svar · </span>{r.tekst}
         </div>
       ))}
@@ -82,6 +87,24 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
           {status === 'fejl' && <div role="alert" style={{ ...mono, color: '#e0a555', marginTop: '0.4rem' }}>Feedbacken blev ikke sendt. Prøv igen.</div>}
         </div>
       )}
+    </div>
+  )
+}
+
+// Ordre 4347: Log afgør "Se ved passet" ud fra de hentede pas. Ligger passet i en lukket uge, åbnes ugen; findes det
+// ikke (ældre end de hentede logs), glemmes målet, og en kort tekst siger det. Skjuler øvelsesfiltret passet, glemmes målet.
+export function PasMaal4347({ athleteId, sessions, ugeAf, aabne, aabnUge }) {
+  const [mangler, setMangler] = useState(false)
+  const fund = pasMaalILog(athleteId, sessions)
+  const uge = fund?.pas ? ugeAf(fund.pas) : null
+  useEffect(() => {
+    if (!fund) return
+    if (fund.mangler) { glemPasMaal(); setMangler(true) } else if (!aabne || !aabnUge) glemPasMaal(); else if (!aabne.has(uge)) aabnUge(uge)
+  })
+  if (!mangler && !fund?.mangler) return null
+  return (
+    <div role="status" data-coach-pas-maal-mangler="" style={{ ...mono, color: '#e0a555', margin: '0 0 1rem' }}>
+      Passet findes ikke længere
     </div>
   )
 }
