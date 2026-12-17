@@ -378,6 +378,7 @@ export function CoachView(input = {}) {
     const tilbage = svarRaekker.filter(r => r.key !== sendt.key), efter = svarRaekker.findIndex(r => r.key === sendt.key)
     return (svarRaekker.slice(efter + 1).find(r => r.key !== sendt.key) ?? tilbage[0])?.key ?? null
   }
+  const svarUnder = (row, kompakt) => svarbar(row, kompakt) && erFeedbackSvar(row)
   const svarFelt = row => h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
     onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
     // Ordre 4342: atletens svar på feedback fører til passet i Log, hvor "Atletens svar" står.
@@ -427,11 +428,11 @@ export function CoachView(input = {}) {
     inbox && row.andre && h('div', { 'data-coach-inbox-andre': row.athlete.id, style: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 0 8px', paddingInline: 4 } },
       ...row.andre.map(a => h('button', { key: a.key, type: 'button', disabled: !available, 'data-coach-action': a.key,
         'aria-label': `${inboxOpenLabel(a)} fra ${row.athlete.name}`, style: { ...button, minHeight: 44, paddingBlock: 8 },
-        // Ordre 4365: står videoen øverst, folder atletens svar ud her som rækken selv (med Se ved passet), ikke i samtalen.
-        ...(svarbar(a, kompakt) ? { 'aria-expanded': props.svarAaben === a.key } : {}),
-        onClick: svarbar(a, kompakt) ? () => props.onSvarAaben(props.svarAaben === a.key ? null : a.key)
+        // Ordre 4365: står videoen øverst, folder atletens besked ud her som rækken selv (med Se ved passet), ikke i samtalen. Videoer åbner som før.
+        ...(svarUnder(a, kompakt) ? { 'aria-expanded': props.svarAaben === a.key } : {}),
+        onClick: svarUnder(a, kompakt) ? () => props.onSvarAaben(props.svarAaben === a.key ? null : a.key)
           : available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))),
-    inbox && row.andre && (a => a && svarFelt(a))(row.andre.find(a => svarbar(a, kompakt) && props.svarAaben === a.key)))
+    inbox && row.andre && (a => a && svarFelt(a))(row.andre.find(a => svarUnder(a, kompakt) && props.svarAaben === a.key)))
   }
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   // Ordre 3949: beskedrækkernes tal følger samme regel som tråden; en besked med coachsvar efter sig tæller ikke, og rækken forsvinder, når intet er ubesvaret.
