@@ -24,6 +24,33 @@ export function naesteKnapTekst(meal) {
   return ret && !TYPEORD.test(String(ret).trim()) ? `Næste: ${ret}` : null
 }
 
+// 4383 (fund i 4379: "kl. 21 viser Kost i dag stadig Næste: Morgenmad, når kun et senere måltid er spist"):
+// næste måltid følger planens rækkefølge og tiden, ikke kun første uspiste.
+// Seneste klokkeslæt (minutter efter midnat, dansk tid), hvor måltidstypen stadig er "næste"; ukendte typer har intet slut.
+const SLUT = [[/eftermiddag/, 18 * 60], [/formiddag/, 12 * 60], [/morgen/, 12 * 60], [/frokost/, 15 * 60], [/aftensmad|^middag|^aften$/, 23 * 60]]
+export function maaltidSlut(meal) {
+  const navn = String(meal?.name ?? '').trim().toLowerCase()
+  return SLUT.find(([re]) => re.test(navn))?.[1] ?? Infinity
+}
+// meals: planens måltider i rækkefølge. aaben(meal): måltidet er hverken spist, logget eller spærret.
+// minut: minutter efter midnat i dag (dansk tid), eller null for en anden dag (så gælder kun rækkefølgen).
+// Kun måltider efter dagens senest spiste kan være næste; af dem det første, hvis tid ikke er gået,
+// ellers det sidste (dagens resterende måltid, selv om tiden er gået).
+export function naesteMaaltid(meals, aaben, minut = null) {
+  const liste = Array.isArray(meals) ? meals : []
+  const sidsteSpist = liste.reduce((n, meal, i) => !aaben(meal) && !meal?.blocked ? i : n, -1)
+  const kandidater = liste.slice(sidsteSpist + 1).filter(meal => aaben(meal))
+  if (kandidater.length === 0) return null
+  if (typeof minut !== 'number') return kandidater[0]
+  return kandidater.find(meal => maaltidSlut(meal) > minut) ?? kandidater.at(-1)
+}
+// Dansk dato og minut efter midnat for et tidspunkt.
+const kbhFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+export function kbhNu(now = new Date()) {
+  const p = Object.fromEntries(kbhFmt.formatToParts(now).map(x => [x.type, x.value]))
+  return { date: `${p.year}-${p.month}-${p.day}`, minut: Number(p.hour) * 60 + Number(p.minute) }
+}
+
 // 2739: målet er den aktive godkendte plan for i dag (snapshot.targets); profilens tal kun, når ingen plan gælder (targets er så selv profilen).
 // 3854 valg A: planens protein kan ligge op til 5 % fra coachens mål; 4251: så vises coachens mål som målet.
 // 4312: ligger planen længere fra profilen (fx 277 mod 160 g), er planen målet, og status- og mangellinjen bruger samme tal.

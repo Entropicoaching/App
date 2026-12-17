@@ -5,7 +5,7 @@ import { clearRejectedMeals, flushMealQueue, mealQueueCount, readMealQueue, read
 import * as React from 'react'
 import { NY_KOSTUGE_TEKST } from './nyKostuge.mjs'
 import { foodPortion, unitsForFood } from '../../nutrition/controller.mjs'
-import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, naesteKnapTekst, maalLinje, manglerLinje, kompaktMangler, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
+import { koeTael, statusLinje, statusBidder, hurtigeMaaltider, forslag, iGaarMedPlannavne, spistIgenMedPlannavn, laesDetaljer, gemDetaljer, planVarerLinje, naesteKnapTekst, naesteMaaltid, kbhNu, maalLinje, manglerLinje, kompaktMangler, andreRetterEndPlan, andenMaengdeAfPlan, kanRetteNogen, iGaarAndreRetter, udenSpisteIDag } from './kostIDagModel.mjs'
 import { weightSummary, displayNumber } from '../../nutrition/startModel.mjs'
 import { andenMaengde } from './andenMaengdeModel.mjs'
 import { loggetIDag, nyMaengde } from './retMaengdeModel.mjs'
@@ -367,7 +367,10 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   }, [vaegt, weightInput, savingWeight])
   // 4301: Næste-knappen står i kortet (seUgen); Ugen folder samme måltid til én linje. Uden knap (hentes, skjult, ingen plan) folder Ugen intet.
   const henterNu = !log.loaded || planHenter || (!!controller && (s?.phase === 'idle' || s?.phase === 'loading'))
-  const naesteIUgenId = seUgen && !skjult && !ingenPlan && !henterNu && open[0] && naesteKnapTekst(open[0]) ? open[0].id : null
+  // 4383: næste måltid efter planens rækkefølge og (for i dag) dansk tid; ikke kun første uspiste.
+  const kbh = kbhNu()
+  const naeste = naesteMaaltid(planMeals, meal => open.includes(meal), kbh.date === date ? kbh.minut : null)
+  const naesteIUgenId = seUgen && !skjult && !ingenPlan && !henterNu && naeste && naesteKnapTekst(naeste) ? naeste.id : null
   // 4362: måltidet, der står åbent i Ugen lige nu (ret, tal, Spist); så gentager Næste-knappen det ikke.
   const aabentId = useSyncExternalStore(lytAabentIUgen, aabentIUgen, aabentIUgen)
   useEffect(() => {
@@ -486,14 +489,17 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           if (alive.current) setNote(ok === true ? { text: `${navn} er fortrudt.` } : { error: true, text: `${navn} blev ikke fortrudt. Det er stadig gemt.` })
         } }, 'Fortryd'))
   const topMangler = kompakt && kompaktMangler(log, pending, koe)
-  const naeste = open[0], naesteTekst = naesteKnapTekst(naeste)
+  const naesteTekst = naesteKnapTekst(naeste)
   // 4251: knappen nævner retten på én linje (afkortet med ... ved smal skærm); uden ret skjules den.
   const naesteBlok = naeste && naesteTekst ? naeste.id === aabentId ? null : h('button', { type: 'button', 'data-kost-naeste': naeste.id, 'aria-label': `Åbn ${naesteTekst.replace(/^Næste: /, 'næste måltid: ')}`,
     style: { ...control, width: '100%', marginTop: 8, textAlign: 'left', display: 'grid', gap: 2, minWidth: 0 },
     onClick: () => { if (!aabnIUgen(naeste.id)) setLogAaben(true) } },
   h('span', { style: { fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `${naesteTekst} ›`),
   (kcalProteinLinje(naeste) || planVarerLinje(naeste)) && h('small', { style: { opacity: 0.8, fontSize: 13 } }, kcalProteinLinje(naeste) || planVarerLinje(naeste)))
-    : !naeste && planMeals.length > 0 && blocked.length === 0 && h('p', { 'data-kost-alt-spist': '', style: { margin: '8px 0 0' } }, 'Alle dagens måltider fra planen er spist.')
+    : !naeste && planMeals.length > 0 && blocked.length === 0 && (open.length === 0
+      ? h('p', { 'data-kost-alt-spist': '', style: { margin: '8px 0 0' } }, 'Alle dagens måltider fra planen er spist.')
+      // 4383: dagens sidste måltid er spist; tidligere måltider står stadig i Ugen, men foreslås ikke som næste.
+      : h('p', { 'data-kost-sidste-spist': '', style: { margin: '8px 0 0' } }, 'Dagens sidste måltid fra planen er spist.'))
   return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
