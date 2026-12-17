@@ -46,7 +46,7 @@ import { CoachPushRyd, useCoachPush } from './coachPushVaert.mjs'
 import { IndbakkeTalUdgiver, nulstilIndbakkeTal } from './indbakkeTal.mjs'
 import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOverblik4230.mjs'
 import { IndbakkeSvar, kanSvares, svarNoegle } from './indbakkeSvar4254.mjs'
-import { erFeedbackSvar, saetPasMaal } from './svarTilPas4342.mjs'
+import { erFeedbackSvar, seVedPasset } from './svarTilPas4342.mjs'
 import { useCoachVaegt } from './coachVaegt4291.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
@@ -219,7 +219,10 @@ function ClockedCoach(props) {
     inboxLimit: props.inboxLimit ?? inboxLimit,
     onShowMoreInbox: props.onShowMoreInbox ?? (() => setInboxLimit(limit => limit + 10)),
     ...(props.tab === 'inbox' && props.notesClient && props.onSvarAaben === undefined ? { svarAaben, onSvarAaben: setSvarAaben, besvaret,
-      onSvarSendt: (row, naeste) => { setBesvaret(b => ({ ...b, [svarNoegle(row)]: true })); setSvarAaben(naeste ?? null); hentIgen() } } : {}) })
+      onSvarSendt: (row, naeste) => { setBesvaret(b => ({ ...b, [svarNoegle(row)]: true })); setSvarAaben(naeste ?? null); hentIgen() },
+      // Ordre 4355: "Se ved passet" læser svaret; tallet falder med 1 med det samme og igen efter genindlæsning.
+      onSeVedPas: row => seVedPasset({ row, openProfile, onLaest: r => { setBesvaret(b => ({ ...b, [svarNoegle(r)]: true })); setSvarAaben(null) },
+        markerLaest: (athleteId, track) => markerBeskederLaestMedId(props.notesClient, athleteId, track) }).then(hentIgen, hentIgen) } : {}) })
   if (props.kunTal === true) return view
   return h(Fragment, null, h(CheckinFejl, { vis: checkinFejl }), targetSync.failed ? h(TargetSyncNotice, { sync: targetSync }) : null, view)
 }
@@ -397,7 +400,7 @@ export function CoachView(input = {}) {
     svarbar(row, kompakt) && props.svarAaben === row.key && h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
       onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
       // Ordre 4342: atletens svar på feedback fører til passet i Log, hvor "Atletens svar" står.
-      onTilPas: available && erFeedbackSvar(row) ? () => { saetPasMaal(row.athlete.id, row.item.detail); props.openProfile(row.athlete, 'log', 'inbox') } : undefined,
+      onTilPas: available && erFeedbackSvar(row) ? () => { if (typeof props.onSeVedPas === 'function') props.onSeVedPas(row); else seVedPasset({ row, openProfile: props.openProfile }) } : undefined,
       onSendt: sendt => props.onSvarSendt?.(sendt, naesteUlaeste(sendt)) }),
     // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
     fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,
