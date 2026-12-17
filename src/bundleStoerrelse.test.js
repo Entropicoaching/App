@@ -188,7 +188,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4340: samlegren med 4333, 4335, 4336, 4338 og 4339 maaltes samlet 1182364; samletGzipJs 1126900 -> 1128000 (maalt plus 2000 = 1184364, /1,05 rundet op).
 // ORDRE 4342: "Se ved passet" paa atletens svar i Indbakke (svarTilPas4342.mjs, CoachScreen, PasFeedback4328) maaltes dashboardGzip 176426 (+26 over 176400); 168000 -> 168100 (maalt/1,05 = 168025 rundet op til naermeste 100).
 // ORDRE 4351: samlegren med 4343, 4347 og 4349 maaltes dashboardGzip 176546 (+41 over 176505); 168100 -> 168200 (maalt/1,05 = 168139 rundet op til naermeste 100).
-const TAL = { samletGzipJs: 1128000, dashboardGzip: 168200, athleteViewGzip: 99446 }
+// ORDRE 4355: "Se ved passet" laeser svaret (seVedPasset i CoachScreen); dashboardGzip maaltes 176612 (+2 over 176610); 168200 -> 168300 (maalt/1,05 = 168202 rundet op til naermeste 100).
+const TAL = { samletGzipJs: 1128000, dashboardGzip: 168300, athleteViewGzip: 99446 }
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
 // ORDRE 4298: valget Antal maaltider ved Generer (PortalPlan.mjs) og holdAntal i generatoren (index.mjs, hoejeMaal.mjs); maalt samlet 1166922 (+267 over graensen); samletGzipJs 1111100 -> 1111400 (maalt/1,05 rundet op), dashboardGzip uaendret.
