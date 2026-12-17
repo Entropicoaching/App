@@ -30,8 +30,9 @@ const gange = (tekst, n) => tal(tekst).filter(t => t === n).length
 const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const tekstGange = (tekst, del) => (tekst.match(new RegExp(esc(del), 'g')) ?? []).length
 
+// 4390: udeluk afgrænser bort et område (ingredienslisten), så måltidets egne tal ikke tælles sammen med ingrediensernes.
 // Al synlig tekst på Kost: fra Kost i dag til og med Ugen (hovedmenu, sidehoved og afsnittene under Ugen tælles ikke).
-const kostTekst = page => page.evaluate(() => {
+const kostTekst = (page, udeluk = null) => page.evaluate(udeluk => {
   const fra = document.querySelector('[data-kost-i-dag]'), til = document.querySelector('section[data-uge-overblik]')
   if (!fra || !til) return null
   const dele = []
@@ -40,12 +41,12 @@ const kostTekst = page => page.evaluate(() => {
     if (!(fra.contains(n) || (fra.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))) continue
     if (!til.contains(n) && (til.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) break
     const el = n.parentElement
-    if (!el || !n.textContent.trim() || el.closest('script,style,[aria-hidden="true"]')) continue
+    if (!el || !n.textContent.trim() || el.closest('script,style,[aria-hidden="true"]') || (udeluk && el.closest(udeluk))) continue
     if (!el.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true })) continue
     dele.push(n.textContent.trim())
   }
   return dele.join(' ').replace(/\s+/g, ' ')
-})
+}, udeluk)
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
@@ -97,14 +98,15 @@ try {
   const b = await kostTekst(page)
   noter(`B tekst: "${b}"`)
   faelles('B', b, mA)
+  const bTal = await kostTekst(page, '[data-ingredienser]')
   const dybdeTal = (await dybde.locator('[data-dybde-tal]').innerText()).replace(/\s+/g, ' ')
   const [kcal, protein, kulh, fedt] = tal(dybdeTal)
   noter(`måltidets tal: ${dybdeTal}`)
   tjek(tekstGange(b, ret) === 1, `B: rettens navn står én gang (${tekstGange(b, ret)})`)
-  tjek(gange(b, kcal) === 1, `B: måltidets kcal ${kcal} står én gang (${gange(b, kcal)})`)
-  tjek(tekstGange(b, `${kulh} g kulh`) === 1, `B: måltidets kulhydrat ${kulh} g står én gang (${tekstGange(b, `${kulh} g kulh`)})`)
-  tjek(tekstGange(b, `${protein} g protein`) === 1, `B: måltidets protein ${protein} g står én gang (${tekstGange(b, `${protein} g protein`)})`)
-  tjek(tekstGange(b, `${fedt} g fedt`) === 1, `B: måltidets fedt ${fedt} g står én gang (${tekstGange(b, `${fedt} g fedt`)})`)
+  tjek(gange(bTal, kcal) === 1, `B: måltidets kcal ${kcal} står én gang (${gange(bTal, kcal)})`)
+  tjek(tekstGange(bTal, `${kulh} g kulh`) === 1, `B: måltidets kulhydrat ${kulh} g står én gang (${tekstGange(bTal, `${kulh} g kulh`)})`)
+  tjek(tekstGange(bTal, `${protein} g protein`) === 1, `B: måltidets protein ${protein} g står én gang (${tekstGange(bTal, `${protein} g protein`)})`)
+  tjek(tekstGange(bTal, `${fedt} g fedt`) === 1, `B: måltidets fedt ${fedt} g står én gang (${tekstGange(bTal, `${fedt} g fedt`)})`)
   const dybdeBoks = await dybde.boundingBox()
   tjek(dybdeBoks && dybdeBoks.y >= 0 && dybdeBoks.y < 844 / 2, `B: måltidet står øverst på skærmen efter trykket (y ${dybdeBoks && Math.round(dybdeBoks.y)})`)
   await page.screenshot({ path: join(SKAERM, `${FASE}-b-maaltid-aabent-390.png`) })
@@ -144,6 +146,7 @@ try {
   await ctx.close()
 } catch (e) { ok = false; noter('FEJL: ' + (e?.message ?? e).split(String.fromCharCode(10))[0]) } finally {
   noter(ok ? 'RESULTAT: PASS' : 'RESULTAT: FAIL')
+  process.exitCode = ok ? 0 : 1
   writeFileSync(join(SKAERM, `gennemgang-${FASE}.txt`), log.join('\n'))
   await browser.close(); await vite.stop(); await mock.close?.()
 }
