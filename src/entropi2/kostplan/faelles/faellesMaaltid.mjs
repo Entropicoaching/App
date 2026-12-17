@@ -92,6 +92,9 @@ export function ugeMandag(dato) {
   return d.toISOString().slice(0, 10)
 }
 export const plusDage = (dato, n) => new Date(Date.parse(dato + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+// 4364: afkrydsningens uge. Søndag handler familien til den nye uge, så søndagens kryds hører til mandagen efter
+// og står der stadig mandag (før: mandag fik en ny uge, og søndagens kryds forsvandt).
+export const listeUge = today => ugeMandag(plusDage(today, 1))
 const UGEDAG = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag']
 export const dagTekst = (dato, today) => {
   const d = new Date(dato + 'T00:00:00Z')

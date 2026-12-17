@@ -7,11 +7,11 @@ import { createRoot } from 'react-dom/client'
 import KostFaelles from './KostFaelles.mjs'
 import { shoppingFixture, snapshot, today, dates, athleteId, tableNames, uuid } from '../atlet/approvedShopping.fixture.mjs'
 import { all, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
-import { ugeMandag } from './faellesMaaltid.mjs'
+import { listeUge } from './faellesMaaltid.mjs'
 
 const partner = 'synthetic-shopping-partner'
 const hus = '41500000-0000-4000-8000-000000000999'
-const uge = ugeMandag(today)
+const uge = listeUge(today)
 
 function toUger() {
   const f = shoppingFixture()
