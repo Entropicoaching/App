@@ -6,7 +6,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { faellesFindes, familieFindes, laesFaelles, laesFamilie, laesFaellesIndkoeb, inviter, accepter, afvis, forlad, saetMedlem, saetBudget, kryds as gemKryds } from './faellesKlient.mjs'
 import { afdelingsgrupper, periode, budgetStatus, krTekst } from './faellesIndkoeb.mjs'
-import { personer, ugeMandag, plusDage, faellesIndkoebsPost, opskrift, dagTekst } from './faellesMaaltid.mjs'
+import { personer, listeUge, plusDage, faellesIndkoebsPost, opskrift, dagTekst } from './faellesMaaltid.mjs'
 import { MineOplysninger, Boern, FaellesAftensmad, control, felt, heading, raekke } from './KostFamilie.mjs'
 import { laesPraef } from '../praeferencer/praefKlient.mjs'
 
@@ -90,7 +90,7 @@ export default function KostFaelles({ enabled = false, athleteId, today, client,
   const synket = useRef(false)
   const [praefSvaret, setPraefSvaret] = useState(false)
   const ventende = useRef(0)
-  const uge = today ? ugeMandag(today) : null
+  const uge = today ? listeUge(today) : null
   const dates = today ? Array.from({ length: 7 }, (_, i) => plusDage(today, i)) : []
   useEffect(() => {
     if (enabled !== true || !athleteId || !client) return undefined

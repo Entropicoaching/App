@@ -1,7 +1,7 @@
 // Ordre 4150: fælles ret med egen portion, børneprofiler, fælles allergier og "kan ikke lide", budget. Kun syntetiske personer.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { personPortion, faellesPortioner, kandidater, fravalg, personer, opskrift, ugeMandag, dagTekst, faellesIndkoebsPost, ordListe, FORDELING } from './faellesMaaltid.mjs'
+import { personPortion, faellesPortioner, kandidater, fravalg, personer, opskrift, ugeMandag, listeUge, dagTekst, faellesIndkoebsPost, ordListe, FORDELING } from './faellesMaaltid.mjs'
 import { portion } from '../husstand/plan.mjs'
 import { budgetStatus, afdelingsgrupper, samletIndkoeb } from './faellesIndkoeb.mjs'
 import { ALLERGENER, PRISER, raekkePris } from './praeferencer.mjs'
@@ -103,6 +103,10 @@ test('4150: ugens mandag og dagtekster', () => {
   assert.equal(ugeMandag('2026-12-14'), '2026-12-14')
   assert.equal(ugeMandag('2026-12-20'), '2026-12-14')
   assert.throws(() => ugeMandag('x'), TypeError)
+  // 4364: søndag 20. dec. krydser til ugen fra mandag 21. dec., så krydset står der stadig mandag.
+  assert.equal(listeUge('2026-12-20'), '2026-12-21')
+  assert.equal(listeUge('2026-12-21'), '2026-12-21')
+  assert.equal(listeUge('2026-12-19'), '2026-12-14')
   assert.equal(dagTekst('2026-12-13', '2026-12-13'), 'i dag 13.12.')
   assert.equal(dagTekst('2026-12-14', '2026-12-13'), 'i morgen 14.12.')
   assert.equal(dagTekst('2026-12-16', '2026-12-13'), 'onsdag 16.12.')
