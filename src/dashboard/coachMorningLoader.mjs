@@ -16,7 +16,7 @@ export function install() {
         const source = readFileSync(new URL(context.parentURL), 'utf8')
         const clause = [...source.matchAll(/import\s+([^\n]+?)\s+from\s+['"]([^'"]+)['"]/g)].filter(m => m[2] === specifier).map(m => m[1]).join(',') || ''
         const names = [...clause.matchAll(/\{([^}]+)\}/g)].flatMap(m => m[1].split(',').map(n => n.trim()).filter(Boolean))
-        const values = { s: '{}', dataEnoughEnabled: '() => false', coachActionsEnabled: '() => false', summarizeCoachMessages: '() => ({unreadCounts:{},unreadByTrack:{},latestByTrack:{}})', filterDraftVideoReviews: 'rows => (rows || []).filter(v => v.status === "draft")', danskDag: 'v => v?.slice(0,10)', currentWeekNo: '() => null', beregnUgensAfvigelse: '() => ({})', ugensStemme: '() => ({})', coachInboxLine: '() => "status"', hentVideoKoe: '(byg, felter) => byg(felter)' }
+        const values = { s: '{}', dataEnoughEnabled: '() => false', coachActionsEnabled: '() => false', summarizeCoachMessages: '() => ({unreadCounts:{},unreadByTrack:{},latestByTrack:{}})', filterDraftVideoReviews: 'rows => (rows || []).filter(v => v.status === "draft")', danskDag: 'v => v?.slice(0,10)', currentWeekNo: '() => null', beregnUgensAfvigelse: '() => ({})', ugensStemme: '() => ({})', coachInboxLine: '() => "status"' }
         const code = 'export default function Stub(){return null}\n' + names.map(n => `export const ${n} = ${values[n] || '() => null'};`).join('\n')
         return { url: `data:text/javascript,${encodeURIComponent(code)}`, shortCircuit: true }
       }

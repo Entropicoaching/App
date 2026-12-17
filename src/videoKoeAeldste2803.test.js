@@ -29,7 +29,8 @@ async function hent(antal) {
   globalThis[Symbol.for('VIDEO-KOE-2803.database')] = {
     from() {
       const query = {}
-      for (const op of ['select', 'eq']) query[op] = () => query
+      // is: ordre 4359 henter køen uden coachens fjernede videoer (coach_dismissed_at).
+      for (const op of ['select', 'eq', 'is']) query[op] = () => query
       query.order = (kolonne, valg) => { order = [kolonne, valg.ascending]; return query }
       query.limit = n => { limit = n; return query }
       query.then = (resolve, reject) => {

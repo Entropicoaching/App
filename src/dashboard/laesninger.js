@@ -6,7 +6,6 @@ import { COACH_NOTE_SIGNAL_ENABLED } from '../coachNoteSignal.js'
 import { dataAllowed } from '../dataEnough.mjs'
 import { rpeSignalEvidence, rpeSignalDescription, erAntagetSaet } from '../dataEvidence.mjs'
 import { readMorningSource } from './coachMorningSource.mjs'
-import { hentVideoKoe } from '../entropi2/coach/videoKryds4359.mjs'
 import { attachVideoReferences } from '../videoEvidence.mjs'
 import { dataEnoughEnabled } from '../dataEnough.mjs'
 import { addWeekRpe, readWeekData, plannedSetCount, isThisCoachWeek } from './coachWeekOverview.mjs'
@@ -96,6 +95,20 @@ async function medResten(build, first, side = 1000, loft = 20000) {
     if (page.data.length < side) return { ...first, data: rows, komplet: true }
   }
   return { ...first, data: rows }
+}
+
+// Ordre 4359: coachens × på en video står i video_analyses.coach_dismissed_at. Køen hentes uden de fjernede, så indbakken,
+// menuens tal og appikonet er ens på alle coachens enheder. Findes kolonnen ikke endnu (migrationen venter), svarer PostgREST
+// 42703/PGRST204; så hentes køen som før, og localStorage er reserven. Ligger her uden import, så testernes laesere virker.
+let videoKrydsMangler = false
+const manglerVideoKryds = error => Boolean(error) && (['42703', 'PGRST204'].includes(error.code) || /coach_dismissed_at/.test(String(error.message ?? '')))
+async function hentVideoKoe(byg, felter) {
+  if (!videoKrydsMangler) {
+    const svar = await byg(`${felter},coach_dismissed_at`)
+    if (!manglerVideoKryds(svar?.error)) return svar?.error || !Array.isArray(svar?.data) ? svar : { ...svar, data: svar.data.filter(v => !v?.coach_dismissed_at) }
+    videoKrydsMangler = true
+  }
+  return byg(felter)
 }
 
 export function lavLaesninger({
