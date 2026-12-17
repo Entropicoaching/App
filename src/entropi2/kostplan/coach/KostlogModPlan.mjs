@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
 import { navnNoegle, erFriRaekke } from '../friPulje.mjs'
-import { spistPrDag } from '../atlet/ugeOverblikModel.mjs'
+import { spistPrDag } from '../spistPrDag.mjs'
 import { kcalTekst, gramTekst } from '../kcalVisning.mjs'
 
 // 3957: coachen ser pr. dag og måltid planen (navn, kcal) mod det atleten loggede i meal_logs.
