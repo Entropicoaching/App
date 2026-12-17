@@ -33,8 +33,8 @@ test('over 1000 planrækker: atleter efter række 1000 mangler ikke', async () =
   const { client } = falskKlient(raekker())
   const set = await laesKostKlienter(client, ['a0', 'a1', 'a2'], '2026-11-24')
   assert.deepEqual([...set.keys()].sort(), ['a0', 'a1', 'a2'])
-  assert.deepEqual(set.get('a1'), { sendtTil: '2026-11-20', kladde: false })
-  assert.deepEqual(set.get('a2'), { sendtTil: null, kladde: true })
+  assert.deepEqual(set.get('a1'), { sendtTil: '2026-11-20', kladde: false, godkendte: ['2026-11-20'] })
+  assert.deepEqual(set.get('a2'), { sendtTil: null, kladde: true, godkendte: [] })
 })
 
 test('1001 rækker: den sidste række tæller (grænsen er ikke 1000)', async () => {

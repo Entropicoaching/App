@@ -9,6 +9,7 @@ import { u3DataEnabled } from '../u3/flag.mjs'
 import { attentionCandidates } from './coachAttention.mjs'
 import { attentionFor } from './coachAttentionRead.mjs'
 import { erKostKlient, kostMangler } from './kostKlienter.mjs'
+import { kostugeHul } from '../kostplan/atlet/nyKostuge.mjs'
 import { inactiveTraining } from '../../dashboard/coachInactive.mjs'
 import { VIDEO_VENTER } from './videoVenter4303.mjs'
 import { idagCandidates, idagRow, idagOrder } from './coachIDag.mjs'
@@ -19,7 +20,7 @@ export const DEFAULT_ENTROPI2_COACH = false
 const kostFelter = (kost, id) => {
   const info = kost instanceof Map ? kost.get(id) : null
   if (!info) return {}
-  return { ...(info.sendtTil ? { kostPakke: true, kostSendtTil: info.sendtTil } : {}), ...(info.kladde ? { kostKladde: true } : {}) }
+  return { ...(info.sendtTil ? { kostPakke: true, kostSendtTil: info.sendtTil, ...(Array.isArray(info.godkendte) ? { kostGodkendte: info.godkendte } : {}) } : {}), ...(info.kladde ? { kostKladde: true } : {}) }
 }
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k)
 const ordinal = day => Date.parse(day + 'T00:00:00Z') / 86400000
@@ -202,7 +203,8 @@ function samleForside(idag, uge) {
   const flyttet = new Map()
   const nyUge = uge.nyUge.filter(row => {
     if (!synlige.has(row.athlete.id)) return true
-    flyttet.set(row.athlete.id, row.reason)
+    // 4357: kost og program kan mangle på samme tid; begge grunde følger med.
+    flyttet.set(row.athlete.id, flyttet.has(row.athlete.id) ? `${flyttet.get(row.athlete.id)} · ${row.reason}` : row.reason)
     return false
   })
   if (!flyttet.size) return { idag, uge }
@@ -315,6 +317,9 @@ export function coachWeekModel(data = {}) {
       continue
     }
     if (erKostKlient(athlete, weeks)) continue
+    // Ordre 4357: en atlet med program og kostpakke mangler også en kostuge, når atleten ser "Ny kostuge er på vej" (4354, samme regel).
+    if (kostugeHul(athlete.kostGodkendte, day, { kraevSendtUge: true }))
+      nyUge.push({ key: `kostuge-${athlete.id}`, athlete, rank: 1, tab: 'kost', reason: 'Mangler ny kostuge', reasons: ['Mangler ny kostuge'], daysLeft: -1 })
     const entry = entries.get(athlete.id)
     // En ny atlet oprettes med status onboarding (entropi-checkin og entropi); uden program mangler første uge.
     // Ordre 2087: appen opretter med status active, så en atlet uden program, oprettet de seneste 14 dage, er også ny.

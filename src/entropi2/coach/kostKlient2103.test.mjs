@@ -33,7 +33,7 @@ test('coachens opslag: ét kald, kun godkendte planer de sidste 42 dage; fejl gi
     return kaede
   } }
   const set = await laesKostKlienter(client, ['a1', 'a2'], '2026-11-24')
-  assert.deepEqual([...set], [['a1', { sendtTil: '2026-11-23', kladde: false }], ['a3', { sendtTil: null, kladde: true }]])
+  assert.deepEqual([...set], [['a1', { sendtTil: '2026-11-23', kladde: false, godkendte: ['2026-11-20', '2026-11-23'] }], ['a3', { sendtTil: null, kladde: true, godkendte: [] }]])
   assert.equal(kald.length, 1)
   assert.equal(kald[0].tabel, 'kostplan_v1_plans')
   assert.deepEqual(kald[0].filters, [['in', 'athlete_id', ['a1', 'a2']], ['in', 'status', ['forslag', 'godkendt']], ['gte', 'valid_from', '2026-10-13']])

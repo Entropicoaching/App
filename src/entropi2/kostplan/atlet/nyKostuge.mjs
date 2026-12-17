@@ -14,6 +14,15 @@ export const NY_KOSTUGE_TEKST = 'Ny kostuge er på vej fra Marc'
 // 4354: kraevSendtUge kræver, at en hel sendt uge findes og sluttede for højst NY_KOSTUGE_DAGE dage siden; uden nogen sendt plan
 // er der intet hul (atlet med træning uden kost).
 const NY_KOSTUGE_DAGE = 14
+// 4357: selve reglen uden læsning, så coachens forside bruger samme dom. godkendte er valid_from for godkendte planer.
+export function kostugeHul(godkendte, today, { kraevSendtUge = false } = {}) {
+  if (!Array.isArray(godkendte) || godkendte.some(d => d >= today)) return false
+  if (godkendte.length === 0) return !kraevSendtUge
+  const slut = weekEnd(godkendte)
+  if (slut === null) return false
+  // 4354 (KONTROL): en gammel prøveuge giver ikke beskeden for evigt; ugen skal være slut for højst 14 dage siden.
+  return !kraevSendtUge || Date.parse(today + 'T00:00:00Z') - Date.parse(slut + 'T00:00:00Z') <= NY_KOSTUGE_DAGE * 86400000
+}
 export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = false } = {}) {
   if (typeof athleteId !== 'string' || !athleteId || calendarDay(today) !== today) return false
   if (!client || typeof client.from !== 'function') return false
@@ -27,11 +36,7 @@ export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = 
     const sendt = await client.from('kostplan_v1_plans').select('valid_from')
       .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(31)
     if (sendt.error || !Array.isArray(sendt.data)) return false
-    if (sendt.data.length === 0) return !kraevSendtUge
-    const slut = weekEnd(sendt.data.map(p => p.valid_from))
-    if (slut === null) return false
-    // 4354 (KONTROL): en gammel prøveuge giver ikke beskeden for evigt; ugen skal være slut for højst 14 dage siden.
-    return !kraevSendtUge || Date.parse(today + 'T00:00:00Z') - Date.parse(slut + 'T00:00:00Z') <= NY_KOSTUGE_DAGE * 86400000
+    return kostugeHul(sendt.data.map(p => p.valid_from), today, { kraevSendtUge })
   } catch {
     return false
   }
