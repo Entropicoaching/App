@@ -8,6 +8,8 @@ const forspand = (dato, titel) => {
   const datoTekst = pasFeedbackDatoTekst(dato)
   return datoTekst ? `Svar på feedback til passet ${datoTekst} (${String(titel || 'Pas').trim()}): ` : ''
 }
+// Ordre 4342: Log bruger forspandet til at finde passet, som Indbakkens "Se ved passet" peger på.
+export const feedbackSvarForspand = forspand
 
 export function feedbackSvarIndhold({ dato, titel, tekst }) {
   const start = forspand(dato, titel), ren = String(tekst ?? '').trim()
