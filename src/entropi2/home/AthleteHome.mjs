@@ -33,6 +33,8 @@ import { laesNyKostugeSikkert, NY_KOSTUGE_TEKST } from '../kostplan/atlet/nyKost
 import { exerciseViewGroups, planLinjeForGruppe } from '../../exerciseSetView.js'
 // Ordre 4328: coachens feedback på et pas; trykkede kort skjules, til beskederne er hentet igen med read_at.
 import { pasFeedbackPaaHjem, pasFeedbackUge } from './pasFeedback4328.mjs'
+// Ordre 4335: atleten svarer kort på feedbacken fra kortet.
+import FeedbackSvar4335 from './feedbackSvar4335.mjs'
 const PAS_FEEDBACK_SET = new Set()
 
 const clock = () => new Date()
@@ -305,6 +307,7 @@ export default function AthleteHome(props) {
       h('strong', null, `Coachens feedback på dit pas ${pasFeedback.datoTekst}`), h('br'),
       h('span', null, `${pasFeedback.titel}: ${pasFeedback.tekst}`), h('br'),
       h('span', { style: { fontSize: '0.8rem' } }, 'Se passet')),
+    pasFeedback && h(FeedbackSvar4335, { key: `svar:${pasFeedback.id}`, feedback: pasFeedback, athleteId: athlete?.id, client: props.u5Client, styles: s }),
     unreadLabel && !props.nyBeskedOeverst && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
