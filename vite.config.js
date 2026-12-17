@@ -172,14 +172,20 @@ function smaaDeltGrupper() {
     // ORDRE 4393: atletens Samtale er lazy (vite-lazy-faner.mjs); dens moduler samles i én chunk, som coachen henter statisk
     // og atleten først ved Samtale. Ellers lå de i delt-coach, og atletens Samtale hentede hele coachens chunk.
     const samtale = new Set([...statiskeModuler(join(__dirname, 'src/entropi2/conversation/ConversationEntry.mjs'))].map(norm))
+    // ORDRE 4393: det samme for atletens andre dele, der nu hentes senere (gammel Hjem-fane, Mig, gammel træningsskærm):
+    // deres moduler, som coachen også bruger, samles i delt-senere i stedet for delt-coach. Prioritet 2.5: før delt-coach, ellers
+    // trækker delt-coach dem med som afhængigheder (rolldown tager afhængigheder med i gruppen).
+    const senere = new Set(['src/athlete/HjemTab.jsx', 'src/entropi2/profile/ProfilePage.mjs', 'src/athlete/TrainingFullscreen.mjs']
+      .flatMap((f) => [...statiskeModuler(join(__dirname, f))].map(norm)))
     const skaerme = (id) => /\/src\/(Dashboard|AthleteView)\.jsx$/.test(id)
     const rent = (id) => norm(id).split('?')[0]
     return [
       // React og react-dom i egen chunk som før; ellers trækkes de ind i en skærmgruppe (og den anden skærm henter så den).
       { name: 'react', priority: 5, test: /node_modules\/(react|react-dom|scheduler)\// },
       { name: 'delt-start', minShareCount: 2, priority: 3, test: (id) => { const i = rent(id); return !skaerme(i) && (start.has(i) || (coach.has(i) && atlet.has(i))) } },
+      { name: 'delt-senere', priority: 2.5, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && !atlet.has(i) && !samtale.has(i) && coach.has(i) && senere.has(i) } },
       { name: 'delt-samtale', priority: 1, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && !atlet.has(i) && samtale.has(i) } },
-      { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && coach.has(i) && !atlet.has(i) && !samtale.has(i) } },
+      { name: 'delt-coach', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && coach.has(i) && !atlet.has(i) && !samtale.has(i) && !senere.has(i) } },
       { name: 'delt-atlet', minShareCount: 2, priority: 2, test: (id) => { const i = rent(id); return !skaerme(i) && !start.has(i) && atlet.has(i) && !coach.has(i) } },
     ]
   } catch {

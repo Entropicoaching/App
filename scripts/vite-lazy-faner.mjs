@@ -49,11 +49,6 @@ const FANER = {
       ].join(String.fromCharCode(10)),
     },
     { navn: 'Conversation', sti: './entropi2/conversation/Conversation.mjs', label: 'Samtale', vedTryk: true },
-    // ORDRE 4393: coachens mobilitetsvalg står kun i mobilitetsgenvejen (slået fra som standard, rel1030 eller fredagstest).
-    {
-      fra: "import { CoachMobilitySummary } from './athlete/CoachMobility.jsx'",
-      til: "const CoachMobilitySummary = lazyDel(() => import('./athlete/CoachMobility.jsx').then(m => ({ default: m.CoachMobilitySummary })), 'Mobilitet')",
-    },
     { navn: 'TrainingFullscreen', sti: './athlete/TrainingFullscreen.mjs', label: 'Træning', vedTryk: true },
     {
       fra: '  return homeRo2Order(HjemTab(props), !props.onHoliday)',
