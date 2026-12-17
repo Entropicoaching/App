@@ -15,8 +15,6 @@
 // eksisterende sessioner og RLS-kald uændrede.
 import { GoTrueClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
-import { StorageClient } from '@supabase/storage-js'
-import { FunctionsClient } from '@supabase/functions-js'
 import { signOutHardCore, isSupabaseAuthTokenKey } from './authSignOut'
 import { clearOfflineSnapshots } from './athlete/offlineSnapshot'
 import { markNetworkFailure, markNetworkSuccess } from './offlineSession'
@@ -108,15 +106,32 @@ function withAuthHeaders(fetchImpl) {
 
 const authedFetch = withAuthHeaders(fetchWithTimeout)
 const rest = new PostgrestClient(`${SUPABASE_URL}/rest/v1`, { schema: 'public', fetch: authedFetch })
-const storageClient = new StorageClient(`${SUPABASE_URL}/storage/v1`, {}, authedFetch)
+
+// ORDRE 4401 (Marc 17. dec.: "appen er nogle gange lang tid om at loade"): storage-js (med iceberg-js, ca. 10 kB gzip)
+// og functions-js bruges kun til video, lyd, push-nøglen og coachens udkast, aldrig til atletens eller coachens første
+// visning. De hentes derfor med import() ved første kald. Alle kald i appen er asynkrone (storage.from(spand).upload,
+// createSignedUrl m.fl. og functions.invoke), så svarformen er den samme; getPublicUrl (synkron) bruges ingen steder.
+const LAGER_METODER = ['upload', 'update', 'download', 'createSignedUrl', 'createSignedUrls', 'createSignedUploadUrl',
+  'uploadToSignedUrl', 'list', 'remove', 'move', 'copy', 'info', 'exists']
+let storageModul = null
+const hentStorageClient = () => (storageModul ??= import('@supabase/storage-js').then((m) => m.StorageClient))
+function dovenStorage(fetchImpl) {
+  let klient = null
+  const faa = () => hentStorageClient().then((StorageClient) => (klient ??= new StorageClient(`${SUPABASE_URL}/storage/v1`, {}, fetchImpl)))
+  return {
+    from: (spand) => Object.fromEntries(LAGER_METODER.map((metode) => [metode, (...args) => faa().then((k) => k.from(spand)[metode](...args))])),
+  }
+}
+const storageClient = dovenStorage(authedFetch)
 
 export const supabase = {
   auth: authClient,
   from: (relation) => rest.from(relation),
   rpc: (fn, args, options) => rest.rpc(fn, args, options),
   storage: storageClient,
-  get functions() {
-    return new FunctionsClient(`${SUPABASE_URL}/functions/v1`, { customFetch: authedFetch })
+  functions: {
+    invoke: (navn, valg) => import('@supabase/functions-js')
+      .then(({ FunctionsClient }) => new FunctionsClient(`${SUPABASE_URL}/functions/v1`, { customFetch: authedFetch }).invoke(navn, valg)),
   },
 }
 
@@ -142,7 +157,7 @@ export function createAbortableUploadClient(signal) {
     }
     return fetch(input, { ...init, headers, signal })
   }
-  return { storage: new StorageClient(`${SUPABASE_URL}/storage/v1`, {}, uploadFetch) }
+  return { storage: dovenStorage(uploadFetch) }
 }
 
 // Sand hvis siden netop blev åbnet fra et "glemt adgangskode"-link (Supabase

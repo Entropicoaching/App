@@ -48,7 +48,19 @@ const FANER = {
         "const ProfilePage = lazyDel(() => import('./entropi2/profile/ProfilePage.mjs').then(m => ({ default: m.ProfilePage })), 'Profil', { vedTryk: true })",
       ].join(String.fromCharCode(10)),
     },
-    { navn: 'Conversation', sti: './entropi2/conversation/Conversation.mjs', label: 'Samtale', vedTryk: true },
+    // ORDRE 4401: samtalens controller (createConversation) bruges kun af coachPreviewConversation, som kaldes af den
+    // dovne Conversation. Den hentes sammen med Conversation og er sat, før Conversation tegnes første gang.
+    {
+      fra: "import { createConversation } from './entropi2/conversation/conversationController.mjs'",
+      til: [
+        "let createConversation = () => { throw Error('Samtalen er ikke hentet endnu.') }",
+        "const samtaleControllerKlar = () => import('./entropi2/conversation/conversationController.mjs').then(m => { createConversation = m.createConversation })",
+      ].join(String.fromCharCode(10)),
+    },
+    {
+      fra: "import Conversation from './entropi2/conversation/Conversation.mjs'",
+      til: "const Conversation = lazyDel(() => samtaleControllerKlar().then(() => import('./entropi2/conversation/Conversation.mjs')), 'Samtale', { vedTryk: true })",
+    },
     { navn: 'TrainingFullscreen', sti: './athlete/TrainingFullscreen.mjs', label: 'Træning', vedTryk: true },
     {
       fra: '  return homeRo2Order(HjemTab(props), !props.onHoliday)',

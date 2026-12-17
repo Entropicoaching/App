@@ -94,6 +94,46 @@ export function startTidligeEkstraKald(win, hent, supabaseUrl, supabaseNoegle, r
   }
 }
 
+// ORDRE 4401 (Marc 17. dec.: "appen er nogle gange lang tid om at loade"): atletens Hjem vises først, når App.jsx har
+// slået rollen op (profiles.role) og athlete/laesninger.js har læst coachens mobilitetsvalg og kostpakken
+// (kostplan_v1_plans) for atlet-id'et; programmet (weeks med pas og øvelser) skal også være læst. Alle fire lå efter
+// hovedbundtet og kostede to rundture på langsomt net. Rolleopslaget sendes nu med det samme, og så snart det tidlige
+// atletkald har svaret, sendes de tre andre med atlet-id'et. Samme token og samme adresser; skærmen overtager hvert
+// svar én gang via tagTidligtSvar. Kun præcis én atletrække giver kald.
+export const TIDLIG_KOSTPAKKE_DAGE = 42
+export function tidligeAtletAdresser(atletId, nu) {
+  const id = encodeURIComponent(atletId)
+  const kostFra = new Date(nu - TIDLIG_KOSTPAKKE_DAGE * 86400000).toISOString().slice(0, 10)
+  return [
+    '/rest/v1/weeks?select=*%2Csessions%28*%2Cexercises%28*%29%29&athlete_id=eq.' + id + '&order=week_number.asc',
+    '/rest/v1/coach_mobility_choices_v1?select=athlete_id%2Cchoices&athlete_id=eq.' + id,
+    '/rest/v1/kostplan_v1_plans?select=id&athlete_id=eq.' + id + '&status=eq.godkendt&valid_from=gte.' + kostFra + '&limit=1',
+  ]
+}
+
+export function startTidligAtletKaede(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
+  if (rolle !== 'athlete' || !supabaseUrl || !supabaseNoegle) return
+  const session = laesSessionFraLager(win.localStorage, nu / 1000)
+  const lager = win.__tidlig
+  if (!session || !lager) return
+  const autorisation = 'Bearer ' + session.token
+  const atletPost = lager[tidligNoegle(supabaseUrl + tidligeKaldForRolle('athlete', session.brugerId)[0], autorisation)]
+  if (!atletPost) return
+  const send = (adresse) => {
+    const url = supabaseUrl + adresse
+    const svar = hent(url, {
+      headers: { apikey: supabaseNoegle, Authorization: autorisation, 'Accept-Profile': 'public' },
+    }).then((r) => (r.ok ? r : null), () => null)
+    lager[tidligNoegle(url, autorisation)] = { start: nu, svar }
+  }
+  send('/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(session.brugerId))
+  atletPost.svar.then((r) => (r ? r.clone().json() : null)).then((raekker) => {
+    if (!Array.isArray(raekker) || raekker.length !== 1 || !raekker[0] || !raekker[0].id) return
+    const adresser = tidligeAtletAdresser(raekker[0].id, nu)
+    for (let i = 0; i < adresser.length; i++) send(adresser[i])
+  }).catch(() => {})
+}
+
 export function tagTidligtSvar(win, url, autorisation, nu) {
   const lager = win && win.__tidlig
   if (!lager) return null
