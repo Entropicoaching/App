@@ -32,7 +32,8 @@ export function naesteMandag(today) {
 export const maalTilGoal = goal => (goal === 'cut' ? 'cut' : goal === 'bulk' ? 'bulk' : 'vedligehold')
 
 // Input til regnemodellen. personer: hvor mange budgettet deles på (fra husstanden; 1 uden).
-export function foersteUgeInput({ athlete, praefRow, personer = 1, today, start = null }) {
+// begrundelse: første ord i ugens begrundelse (4382: "Næste uge ud fra kostønskerne").
+export function foersteUgeInput({ athlete, praefRow, personer = 1, today, start = null, begrundelse = FOERSTE_UGE }) {
   if (!uuid(athlete?.id)) throw Error('Atleten mangler.')
   const kcal = Number(athlete.kcal_target), protein = Number(athlete.protein_target)
   if (!(kcal > 0) || !(protein > 0)) throw Error('Atleten mangler et kostmål (kcal og protein). Sæt det under Kost & mål først.')
@@ -46,15 +47,15 @@ export function foersteUgeInput({ athlete, praefRow, personer = 1, today, start 
   const first = start ?? naesteMandag(today)
   if (!dato(first) || first < today) throw Error('Startdagen skal være i dag eller senere.')
   const ind = { athleteId: athlete.id, goal: maalTilGoal(athlete.goal), intensity: 0.5,
-    rationale: `${FOERSTE_UGE} (${praefTekst(praefRow)}).`,
+    rationale: `${begrundelse} (${praefTekst(praefRow)}).`,
     basisAsOf: today, targets: { kcal, protein, as_of: today }, carb, fat, start: first, ...(kg ? { kropsvaegt: kg } : {}) }
   return { ind, praef, noter, start: first, dates: Array.from({ length: 7 }, (_, i) => plusDage(first, i)) }
 }
 
 // Bygger ugen og skriver den som udkast. opskriftUge hentes først ved brug (egen chunk; den fulde opskriftbog).
-export async function lavFoersteUge({ client, athlete, today, praefRow, personer = 1, start = null, fri = 0, laesModel = () => import('../opskriftUge.mjs') }) {
+export async function lavFoersteUge({ client, athlete, today, praefRow, personer = 1, start = null, fri = 0, begrundelse, laesModel = () => import('../opskriftUge.mjs') }) {
   if (typeof client?.from !== 'function') throw Error('Ugen kunne ikke laves.')
-  const { ind, praef, noter, dates } = foersteUgeInput({ athlete, praefRow, personer, today, start })
+  const { ind, praef, noter, dates } = foersteUgeInput({ athlete, praefRow, personer, today, start, begrundelse })
   const eksisterende = await client.from(PLANS).select('id,valid_from,status').eq('athlete_id', athlete.id).in('valid_from', dates).limit(50)
   if (eksisterende?.error || !Array.isArray(eksisterende.data)) throw Error('Ugen kunne ikke læses. Prøv igen.')
   const optaget = eksisterende.data.filter(p => p.status !== 'arkiveret').map(p => p.valid_from).sort()

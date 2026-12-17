@@ -8,6 +8,8 @@ import { usaedvanligPortion, vareLofter, holdUnderLoft, loftTekst } from '../por
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 import FoersteUge from './FoersteUge.mjs'
 import { begrundelseTekst } from './foersteUgeModel.mjs'
+import NaesteUge from './NaesteUge.mjs'
+import { naesteUgeValg } from './naesteUgeModel.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -220,5 +222,9 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
       setState(s => ({ ...s, sending: false, error: error?.message || 'Ugen kunne ikke sendes. Prøv igen.' }))
     }
   } })
-  return state.week.state === 'empty' ? h(React.Fragment, null, view, foerste) : view
+  if (state.week.state === 'empty') return h(React.Fragment, null, view, foerste)
+  // 4382: er ugen sendt, og intet ligger fra næste mandag, står "Generér næste uge" øverst; Start fra sidste uge står under ugen.
+  const valg = naesteUgeValg(state.week, today)
+  return valg ? h(React.Fragment, null, h(NaesteUge, { key: `naeste-${valg.start}`, client, athlete, today, valg,
+    onUge: week => { setRet(null); setState({ week, error: '', sending: false, kopiSpoerg: false }) } }), view) : view
 }
