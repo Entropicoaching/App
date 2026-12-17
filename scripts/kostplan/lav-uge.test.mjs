@@ -43,7 +43,8 @@ test('2362 stop 7: intet måltid over sit loft, ingen vare over 300 g, højst 15
 })
 
 test('kan dagen ikke nå målet med lofterne, stopper lav-uge på dansk og nævner måltiderne', () => {
-  assert.throws(() => lavUge(ind(3800)), /dagen når kun .* med lofterne.*Måltid der mangler en tættere vare/s)
+  // 4396: med holdAntal beholder lav-uge dagtypens 5 måltider; uden lægger den et sjette til (generer4396).
+  assert.throws(() => lavUge(ind(3800, { holdAntal: true })), /dagen når kun .* med lofterne.*Måltid der mangler en tættere vare/s)
 })
 
 test('et måltid med for mange varer til loftet stopper med besked', () => {
