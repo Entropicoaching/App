@@ -57,6 +57,7 @@ export const BAELG_MAX_GRAM = 250
 const PAALAEG = /^(?:Skinke|Bacon|Leverpostej|Medisterpølse|Pølse|Kalkun|Kylling|Hakket|Bøf|Okse|Svin|Nakkefilet|Lammekød|Kebabkød|Laks|Tun |Torsk|Tilapia|Rødspætte|Hellefisk|Makrel|Sild|Sardiner|Rejer|Blæksprutte)/
 const SOED = /^(?:Honning|Syltetøj|Ahornsirup|Sukker|Nøddecreme|Skyr vanilje|Müsli med sukker)/
 const SKAAL = /^(?:Skyr|Kvark|Græsk yoghurt|Yoghurt|A38)/
+const SKAAL_MIN_GRAM = 150
 const TOPPING = /^(?:Müsli|Cornflakes|Banan|Æble|Pære|Appelsin|Drue|Jordbær|Blåbær|Hindbær|Kirsebær|Mango|Ananas|Kiwi|Fersken|Blommer)/
 const soedtMaaltid = navne => navne.some(n => SOED.test(n)) || navne.some(n => SKAAL.test(n)) && navne.some(n => TOPPING.test(n))
 // 4319 (Marc 15. dec.: "en meget underlig blanding"; KONTROL 4311: laks med banan og hytteost, kylling med banan,
@@ -106,10 +107,10 @@ export function holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLof
 // forslag til og giver dets indeks, eller null når der ikke er plads. navn(mealIndex) giver måltidets navn.
 // 4227: regler() lægger måltidsreglerne (maaltidsRegler.mjs) på igen, før det måles, om dagen kan nås.
 export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, nytMaaltid, maxItems, navn = () => '', regler = () => {}, gramLoft = () => Infinity,
-  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true, hold = false, antal = 0, taet = false }) {
+  snackLoft = () => mellemmaaltidLoft(target.kcal), parBegraenset = () => false, baserLoft = true, hold = false, antal = 0, taet = false, parMaaltider = () => [] }) {
   // 4245: en dag med kun coachens egne måltider får et ekstra måltid, når parringen (fx skyr og havregryn højst 1,5
   // portion) har skåret en vare ned og dagen derfor ikke kan nås; coachens måltider og varer ændres ikke.
-  if (!foreslaaet.size && !parBegraenset()) return
+  if (!foreslaaet.size && !parBegraenset() && !(hold && parMaaltider().length)) return
   const byName = new Map(foods.map(food => [food.name, food]))
   // 4298: holdes det valgte antal måltider (hold), kommer der ingen ekstra måltider; så dæmpes grundvarerne ikke, og et
   // hovedmåltid må nå en fjerdedel over dagens gennemsnit pr. måltid. Vareloftet (4261) og gramloftet gælder stadig.
@@ -121,8 +122,13 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   holdMellemmaaltidLoft({ rows, foreslaaet, target, navn, snackLoft })
   // 4304: tætte varer og frigjort plads bruges kun, når index.mjs beder om det (antallet holdes, og planen ramte ikke).
   const taetVej = hold && taet
+  // 4341 (Marc 15. dec.: "250g skyr go 200g havgryn hvilket er meget svært at få end uden noget"): holdes det valgte
+  // antal, og har parringen skåret coachens eget måltid ned (skyr og havregryn højst 1,5 portion), må det måltid også få
+  // tilbehør (frugt, nødder, whey), så mængden fordeles på flere varer i stedet for at dagen ligger under målet.
+  // Coachens egne varer og grænser ændres ikke.
+  const udvidbare = () => [...foreslaaet, ...(hold ? parMaaltider().filter(mi => !foreslaaet.has(mi)) : [])]
   const tilfoej = (key, taet = taetVej) => {
-    const maaltider = [...foreslaaet].map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
+    const maaltider = udvidbare().map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
       .filter(({ mine }) => mine.length < (taet ? MAKS_VARER_HOLD : MAKS_VARER)).sort((a, b) => loft(a.mine) - loft(b.mine))
     for (const { mi, mine } of maaltider) for (const name of taet ? TILBEHOER_HOLD[key] : TILBEHOER[key]) {
       const food = byName.get(name)
@@ -141,6 +147,9 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
       if (maxGrams < g.minGrams) continue
       rows.push(lavRaekke({ foodId: food.id, minGrams: g.minGrams, maxGrams }, mi))
       if (baserLoft && basisSlags(name)) rows[rows.length - 1].baseLoft = maxGrams
+      // 4341 (KONTROL: græsk yoghurt 190 g faldt til 100 g, da coachens morgenmad fik mandler og banan): skyr og yoghurt
+      // i coachens måltid står mindst på 150 g, når tilbehøret kommer til, så tilbehøret lægges oven i en rigtig skål.
+      if (!foreslaaet.has(mi)) for (const row of mine) if (SKAAL.test(row.food.name) && row.maxGrams >= SKAAL_MIN_GRAM) row.minGrams = Math.max(row.minGrams, SKAAL_MIN_GRAM)
       return true
     }
     return false

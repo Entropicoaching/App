@@ -217,6 +217,8 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
   udvidVedHoejeMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, maxItems: GENERATOR_POLICY.maxItems,
     navn, lavRaekke: tilfoejRaekke, regler: holdRegler, snackLoft, parBegraenset: () => trin.ekstra === true && rows.some(row => row.parBegraenset), baserLoft, hold: valgt, antal: meals.length, taet,
+    // 4341: coachens måltider, som parringen har skåret ned, kan få tilbehør, når antallet er valgt (hoejeMaal.mjs).
+    parMaaltider: () => [...new Set(rows.filter(row => row.parBegraenset).map(row => row.mealIndex))],
     gramLoft: mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity,
     nytMaaltid: () => {
       // 4289: det valgte antal måltider holdes (hold), og dagen ligger hellere lidt under målet end med et ekstra
