@@ -63,11 +63,13 @@ try {
     let t0 = tryk
     await skriv(page.getByLabel('Vægt i kg'), kg)
     await tryk1(kost.getByRole('button', { name: 'Gem vægt' }))
-    await kost.getByText(`Vægt gemt: ${kg} kg.`).waitFor({ timeout: 10000 }).catch(() => {})
-    const vaegtTekst = await kost.locator('[data-kost-i-dag-vaegt]').innerText().catch(() => '')
-    noter(`vejning (${tryk - t0} tryk): ` + vaegtTekst.replace(/\n/g, ' '))
     const kgDansk = Number(kg).toLocaleString('da-DK', { maximumFractionDigits: 1 })
-    tjek(vaegtTekst.includes(`Vægt gemt: ${kgDansk} kg.`), `${DAGE[d]}: "Vægt gemt: ${kgDansk} kg." med komma`)
+    // 4336 (Marc 15. dec. 21:10, hver oplysning ét sted): tallet står i toppen ("82,3 kg i dag"); beskeden siger kun "Vægt gemt.".
+    await kost.getByText('Vægt gemt.', { exact: true }).waitFor({ timeout: 10000 }).catch(() => {})
+    const vaegtTekst = await kost.locator('[data-kost-i-dag-vaegt]').innerText().catch(() => '')
+    const topTekst = await kost.locator('[data-kost-vaegt-top]').innerText().catch(() => '')
+    noter(`vejning (${tryk - t0} tryk): ` + topTekst + ' | ' + vaegtTekst.replace(/\n/g, ' '))
+    tjek(topTekst === `${kgDansk} kg i dag` && vaegtTekst.includes('Vægt gemt.') && !vaegtTekst.includes(`${kgDansk} kg.`) && !vaegtTekst.includes('Vægt: '),`${DAGE[d]}: "${kgDansk} kg i dag" med komma i toppen, "Vægt gemt." uden tallet igen`)
     tjek(!vaegtTekst.includes(kg), `${DAGE[d]}: intet punktum-tal ${kg} på Kost`)
     const raekker = mock.table('weight_logs').filter(r => r.athlete_id === ATHLETE_ID && String(r.logged_at).startsWith(dag))
     tjek(raekker.length === 1 && Number(raekker[0].weight) === Number(kg), `${DAGE[d]}: én vejning i weight_logs med dagens dato (${JSON.stringify(raekker)})`)
