@@ -50,8 +50,9 @@ try {
   // Den gamle dagsliste er væk fra siden, også bag laget.
   tjek(await page.locator('section[aria-label="Dagens kostplan"]').count() === 0, 'ingen "Dagens kostplan" i siden (heller ikke skjult)')
   tjek(await page.locator('details[aria-label="Dagens plan"]').count() === 0, 'ingen "Vis dagens plan"-fold')
-  // Kost i dag er uændret.
-  tjek(await kost.getByRole('button', { name: /: spist som planlagt$/ }).count() > 0, 'Kost i dag har stadig spist som planlagt')
+  // 4368: siden 4241 står dagens måltider kun i Ugen; Kost i dag har Næste-knappen og Alt som planlagt bag Log-laget.
+  tjek(await kost.getByRole('button', { name: /: spist som planlagt$/ }).count() === 0, 'Kost i dag gentager ikke måltidernes egne knapper (4241)')
+  tjek(await kost.locator('[data-kost-naeste]').count() === 1, 'Kost i dag har Næste-knappen til Ugens måltid')
 
   // Ugens måltid for i dag: Ret gram og Spist.
   const kort = ugen.locator('[data-maaltid-kort]').first()
@@ -79,6 +80,9 @@ try {
   await dybde.locator('[data-tilbage]').click()
   await ugen.locator(`[data-maaltid-kort="${mealId}"] [data-spist]`).waitFor({ timeout: 10000 })
   tjek(true, 'Ugen viser ✓ Spist på kortet')
+  // 4368: Kost i dag logger stadig resten af dagen som planlagt, bag ét tryk (4241).
+  await kost.getByRole('button', { name: 'Log mad eller vægt i dag', exact: true }).click()
+  tjek(await kost.getByRole('button', { name: /^Alt som planlagt \(\d+\)$/ }).isVisible(), 'Kost i dag har Alt som planlagt i Log-laget')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: join(SKAERM, `${FASE}-kost-efter-spist-hel-390.png`), fullPage: true })
   noter('scrollWidth: ' + await page.evaluate(() => document.documentElement.scrollWidth))
@@ -91,3 +95,4 @@ try {
   writeFileSync(join(SKAERM, `gennemgang-${FASE}.txt`), log.join('\n'))
   await browser.close(); await vite.stop(); await mock.close?.()
 }
+process.exit(ok ? 0 : 1)
