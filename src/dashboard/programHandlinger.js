@@ -692,21 +692,22 @@ export function lavProgramHandlinger({
     fetchWeeks(selectedAthlete.id)
   }
 
-  async function copyWeekLegacy(weekId) {
+  // Ordre 4384: startDate (valgfri) giver næste træningsuge fra mandagen efter i dag; ellers som før.
+  async function copyWeekLegacy(weekId, startDate) {
     if (kopiererUge) return
     const week = weeks.find(w => w.id === weekId)
     if (!week) return
     kopiererUge = true
     setCopyingWeek?.(true)
     try {
-      await kopierUge(week)
+      await kopierUge(week, startDate)
     } finally {
       kopiererUge = false
       setCopyingWeek?.(false)
     }
   }
 
-  async function kopierUge(week) {
+  async function kopierUge(week, startDate) {
     const nextNum = Math.max(...weeks.map(w => w.week_number)) + 1
     const { data: newWeek, error: ugeFejl } = await supabase.from('weeks').insert({
       athlete_id: selectedAthlete.id,
@@ -714,7 +715,7 @@ export function lavProgramHandlinger({
       block_name: week.block_name,
       coach_note: week.coach_note,
       block_description: week.block_description,
-      start_date: nextWeekStartDate(weeks),
+      start_date: startDate || nextWeekStartDate(weeks),
     }).select().single()
     if (ugeFejl) { visSkrivefejl('Ugen', ugeFejl); return }
     if (!newWeek) return
@@ -754,11 +755,11 @@ export function lavProgramHandlinger({
     if (coachTabCleanup) showFlash('Uge kopieret. Du kan rette alt.', 'success')
   }
 
-  async function copyWeek(weekId, progression = 'none') {
-    if (programCopyEnabled !== true) return copyWeekLegacy(weekId)
+  async function copyWeek(weekId, progression = 'none', { startDate } = {}) {
+    if (programCopyEnabled !== true) return copyWeekLegacy(weekId, startDate)
     const week = weeks.find(w => w.id === weekId)
     if (!week) return false
-    return copyWeeks([week], progression)
+    return copyWeeks([week], progression, undefined, startDate)
   }
 
   async function copyBlock(firstWeekId, progression = 'none') {
@@ -769,7 +770,7 @@ export function lavProgramHandlinger({
     return copyWeeks(phase.weeks, progression, copyBlockName(phase.name, weeks))
   }
 
-  async function copyWeeks(sourceWeeks, progression, blockName) {
+  async function copyWeeks(sourceWeeks, progression, blockName, startDate) {
     if (kopiererUge || !selectedAthlete?.id) return false
     if (weekDeletionQueue?.hasPending()) {
       showFlash('Vent på sletning eller fortryd først.', 'error')
@@ -781,7 +782,7 @@ export function lavProgramHandlinger({
     const isCurrent = () => !currentProgramAthleteRef || currentProgramAthleteRef.current === athleteId
     try {
       const created = await copyProgramWeeks({
-        client: supabase, athleteId, existingWeeks: weeks, sourceWeeks, progression, blockName,
+        client: supabase, athleteId, existingWeeks: weeks, sourceWeeks, progression, blockName, startDate,
       })
       if (isCurrent()) {
         await fetchWeeks(athleteId)
