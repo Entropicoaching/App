@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { typerI, readUge, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
+import { typerI, readUge, readLoggetEnGang, harMaaltider, startFane, ugedagKort } from './ugeOverblikModel.mjs'
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
@@ -35,7 +35,8 @@ const rulFrem = () => rulTilUgen()
 // Uden dage (coachens portal) er visningen uændret.
 // 4238: styring ({ snapshot, controller } fra dagsmodellen) giver dagens måltider Spist, Ret gram og kontrol i Ugens måltid.
 // 4241: iDagOverUgen (Kost i dag står over Ugen med dagens spist af mål) skjuler Ugens egen Spist-række for i dag, så tallet står ét sted.
-export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null, styring = null, iDagOverUgen = false }) {
+// 4333: logget (Map dato -> { kcal, protein } fra kostloggen) viser ugens tidligere dage som Spist med det loggede.
+export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul = rulFrem, koen, dage = false, spist = null, styring = null, iDagOverUgen = false, logget = null }) {
   const [fane, setFane] = useState(() => startFane(hour))
   const [valgt, setValgt] = useState(null)
   const [dagValg, setDagValg] = useState(null)
@@ -94,9 +95,11 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const spisteFoods = maaltid && iDagSpist?.has(maaltid.id) && dagensMaaltid(iDagStyring, maaltid.id)?.eaten ? dagensMaaltid(iDagStyring, maaltid.id).foods : null
   if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), tal: maaltidsTal(maaltid, iDagSpist), spisteFoods, koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
+  const sum = dagSum(dagNu, iDagSpist)
+  if (dagNu.date < today && logget?.has(dagNu.date)) sum.spist = logget.get(dagNu.date)
   return ramme(
-    !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum: dagSum(dagNu, iDagSpist) }),
-    h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
+    !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum }),
+    h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, logget, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
     // 4301: i dag foldes kortet for næste måltid til én linje, når Kost i dags Næste-knap allerede viser ret, kcal og protein.
     meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       naesteOver: iDagOverUgen && dagNu.date === today && naesteOver != null && meal.id === naesteOver,
@@ -129,7 +132,16 @@ export default function UgeOverblik({ athleteId, date, client, koen, dage = fals
     }, () => { if (live) setRes(null) })
     return () => { live = false }
   }, [athleteId, date, client, laes])
+  // 4333: kun atletens dagvisning (dage) læser ugens tidligere dages log; en fejl markerer intet.
+  const [log, setLog] = useState(null)
+  useEffect(() => {
+    if (!dage) return undefined
+    let live = true
+    readLoggetEnGang({ client, athleteId, today: date }).then(m => { if (live) setLog({ athleteId, date, client, m }) }, () => {})
+    return () => { live = false }
+  }, [dage, athleteId, date, client])
   const nu = res && res.athleteId === athleteId && res.date === date && res.client === client ? res.raekker : null
+  const logget = log && log.athleteId === athleteId && log.date === date && log.client === client ? log.m : null
   if (!nu || !harMaaltider(nu)) return null
-  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring, iDagOverUgen })
+  return h(UgeOverblikView, { raekker: nu, today: date, bred, hour: new Date().getHours(), koen, dage, spist, styring, iDagOverUgen, logget })
 }

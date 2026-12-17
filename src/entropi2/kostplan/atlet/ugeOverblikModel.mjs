@@ -77,6 +77,43 @@ export function startFane(hour, ids) {
   return raekkefoelge.slice(0, raekkefoelge.indexOf(fane) + 1).reverse().find(id => ids.includes(id)) ?? ids[0]
 }
 
+// 4333 (overdragelsen 14. til 15. dec.: "vejning, kcal, Ugen, indkøb skal virke hver dag"): ugens tidligere dage med log står
+// som logget i Ugen. Ren: kostrækker ({ date, kcal, protein }) til Map dato -> { kcal, protein } for ugens dage før i dag.
+// Et ukendt tal i en række gør dagens sum ukendt (null), ikke 0.
+export function loggetPrDag(raekker, today) {
+  const dates = new Set(ugeDatoer(today).filter(d => d < today)), ud = new Map()
+  for (const r of Array.isArray(raekker) ? raekker : []) {
+    if (!dates.has(r?.date)) continue
+    const f = ud.get(r.date) ?? { kcal: 0, protein: 0 }
+    const plus = (n, v) => (n === null || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : n + Number(v))
+    ud.set(r.date, { kcal: plus(f.kcal, r.kcal), protein: plus(f.protein, r.protein) })
+  }
+  return ud
+}
+
+// 4333: atletens egne kostrækker for ugens dage før i dag. Fejl eller et fyldt resultat giver null (intet markeres).
+export async function readLogget({ client, athleteId, today, isCurrent = () => true }) {
+  const dates = ugeDatoer(today).filter(d => d < today)
+  if (typeof client?.from !== 'function' || !athleteId || !dates.length) return null
+  const result = await client.from('meal_logs').select('date, kcal, protein').eq('athlete_id', athleteId)
+    .gte('date', dates[0]).lte('date', dates[dates.length - 1]).limit(1000)
+  if (!isCurrent() || !result || result.error || !Array.isArray(result.data) || result.data.length >= 1000) return null
+  return loggetPrDag(result.data, today)
+}
+
+// 4333: ugens tidligere dage ændrer sig ikke, mens Kost er åben; at bladre i plandatoer og tilbage (Ugen monteres igen)
+// må ikke læse kostloggen igen. Ét svar pr. klient, atlet og dag, også en fejl (så markeres intet til næste dag eller genindlæsning).
+const loggetHuskes = new WeakMap()
+export function readLoggetEnGang({ client, athleteId, today }) {
+  if (!client || typeof client !== 'object') return readLogget({ client, athleteId, today })
+  const husk = loggetHuskes.get(client) ?? new Map(), noegle = `${athleteId}|${today}`
+  loggetHuskes.set(client, husk)
+  if (!husk.has(noegle)) {
+    husk.set(noegle, readLogget({ client, athleteId, today }).catch(() => null))
+  }
+  return husk.get(noegle)
+}
+
 // Læser ugens dage. En dag uden plan eller med læsefejl er tom; fejler alle dage, er hele ugen tom.
 export async function readUge({ client, athleteId, today, isCurrent = () => true }) {
   const dates = ugeDatoer(today)
