@@ -127,12 +127,18 @@ export function udvidVedHoejeMaal({ rows, foreslaaet, target, foods, lavRaekke, 
   // tilbehør (frugt, nødder, whey), så mængden fordeles på flere varer i stedet for at dagen ligger under målet.
   // Coachens egne varer og grænser ændres ikke.
   const udvidbare = () => [...foreslaaet, ...(hold ? parMaaltider().filter(mi => !foreslaaet.has(mi)) : [])]
+  // 4348 (4341 KONTROL: 3 måltider ved 1.800 til 3.800 kcal lå op til 24 % under i protein): på den tætte vej fik alle
+  // tre måltider mindst 10 g mandler og 5 g olie som kcal-tilbehør, også når fedtet allerede kunne nås; så måtte løseren
+  // holde kcal og protein nede for at ramme fedtet. Fede varer (mindst 20 g fedt pr. 100 g) lægges kun til, når fedtet
+  // mangler, så pladsen i gramloftet går til protein og kulhydrat.
+  const fedtNok = () => rows.reduce((sum, row) => sum + row.macros[3] * row.maxGrams / 100, 0) * LUFT >= target.fat
   const tilfoej = (key, taet = taetVej) => {
     const maaltider = udvidbare().map(mi => ({ mi, mine: rows.filter(row => row.mealIndex === mi) }))
       .filter(({ mine }) => mine.length < (taet ? MAKS_VARER_HOLD : MAKS_VARER)).sort((a, b) => loft(a.mine) - loft(b.mine))
     for (const { mi, mine } of maaltider) for (const name of taet ? TILBEHOER_HOLD[key] : TILBEHOER[key]) {
       const food = byName.get(name)
       if (!food || mine.some(row => row.foodId === food.id)) continue
+      if (taet && key !== 'fat' && food.nutrientsPer100g.fatG >= 20 && fedtNok()) continue
       if (underligBlanding(name, mine.map(row => row.food.name), hold)) continue
       if ((taet || hold && name === 'Olivenolie') && PASSER[name] && !PASSER[name].test(navn(mi))) continue
       if (taet && BROED.test(name) && mine.some(row => BROED.test(row.food.name))) continue
