@@ -7,6 +7,8 @@ import { pasFeedbackIndhold, pasFeedbackListe, PAS_FEEDBACK_KATEGORI } from '../
 import { feedbackSvarForspand, feedbackSvarTilPas } from '../entropi2/home/feedbackSvar4335.mjs'
 // Ordre 4342: Indbakkens "Se ved passet" lander her, ved passet med atletens svar.
 import { tagPasMaal, pasMaalILog, glemPasMaal } from '../entropi2/coach/svarTilPas4342.mjs'
+// Ordre 4365: atletens video fra samme dag står ved passet.
+import PasVideo4365 from './PasVideo4365.jsx'
 
 // Kun samtidige hentninger deles (alle pas i Log på én gang); næste visning af Log henter read_at frisk.
 const hentninger = new Map()
@@ -69,6 +71,7 @@ export default function PasFeedback4328({ athleteId, dato, titel }) {
           <span style={{ ...mono, color: '#6cba6c' }}>Atletens svar · </span>{r.tekst}
         </div>
       ))}
+      <PasVideo4365 athleteId={athleteId} dato={dato} />
       {!aaben && (
         <button type="button" data-coach-pas-feedback-aabn="" onClick={() => setAaben(true)}
           style={{ ...mono, minHeight: '44px', background: 'none', border: '1px solid #4a4844', color: '#edeae2', padding: '0 0.9rem', cursor: 'pointer' }}>

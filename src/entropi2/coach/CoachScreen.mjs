@@ -378,6 +378,11 @@ export function CoachView(input = {}) {
     const tilbage = svarRaekker.filter(r => r.key !== sendt.key), efter = svarRaekker.findIndex(r => r.key === sendt.key)
     return (svarRaekker.slice(efter + 1).find(r => r.key !== sendt.key) ?? tilbage[0])?.key ?? null
   }
+  const svarFelt = row => h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
+    onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
+    // Ordre 4342: atletens svar på feedback fører til passet i Log, hvor "Atletens svar" står.
+    onTilPas: available && erFeedbackSvar(row) ? () => { if (typeof props.onSeVedPas === 'function') props.onSeVedPas(row); else seVedPasset({ row, openProfile: props.openProfile }) } : undefined,
+    onSendt: sendt => props.onSvarSendt?.(sendt, naesteUlaeste(sendt)) })
   const rowButton = (row, index, plain = false, kompakt = false) => {
     const fjernbar = kanFjerne && (inbox || kompakt)
     const prikker = kompakt && Boolean(rowDetailParts(row, false, true)), notePas = kompakt && noteRaekkeTekst(row.item)
@@ -401,11 +406,7 @@ export function CoachView(input = {}) {
         h('span', { 'data-coach-besked-uddrag': row.athlete.id, style: { ...twoLines, color: '#b9b4a8', overflowWrap: 'anywhere' } }, row.item.detail.trim()))),
     !inbox && !plain && !kompakt && rowDetails(row),
     // Ordre 4254: svarfeltet folder ud i rækken; Åbn atlet fører til samtalen eller Analyse-fanen som før.
-    svarbar(row, kompakt) && props.svarAaben === row.key && h(IndbakkeSvar, { key: `svar:${row.key}`, row, client: props.notesClient,
-      onAabn: available ? () => openCoachRow(row, props, 'inbox') : undefined,
-      // Ordre 4342: atletens svar på feedback fører til passet i Log, hvor "Atletens svar" står.
-      onTilPas: available && erFeedbackSvar(row) ? () => { if (typeof props.onSeVedPas === 'function') props.onSeVedPas(row); else seVedPasset({ row, openProfile: props.openProfile }) } : undefined,
-      onSendt: sendt => props.onSvarSendt?.(sendt, naesteUlaeste(sendt)) }),
+    svarbar(row, kompakt) && props.svarAaben === row.key && svarFelt(row),
     // Ordre 3914: krydset står yderst i linjen, til venstre for Kvittér og ⋯. I indbakken fjerner det hele rækken med check-in-linjen.
     fjernbar && fjernKnap(row.key, `Fjern ${row.reason} fra ${row.athlete.name}`,
       () => { props.onFjern(row); if (inbox) fjernCheckin(row.athlete.id) },
@@ -426,7 +427,11 @@ export function CoachView(input = {}) {
     inbox && row.andre && h('div', { 'data-coach-inbox-andre': row.athlete.id, style: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 0 8px', paddingInline: 4 } },
       ...row.andre.map(a => h('button', { key: a.key, type: 'button', disabled: !available, 'data-coach-action': a.key,
         'aria-label': `${inboxOpenLabel(a)} fra ${row.athlete.name}`, style: { ...button, minHeight: 44, paddingBlock: 8 },
-        onClick: available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))))
+        // Ordre 4365: står videoen øverst, folder atletens svar ud her som rækken selv (med Se ved passet), ikke i samtalen.
+        ...(svarbar(a, kompakt) ? { 'aria-expanded': props.svarAaben === a.key } : {}),
+        onClick: svarbar(a, kompakt) ? () => props.onSvarAaben(props.svarAaben === a.key ? null : a.key)
+          : available ? () => openCoachRow(a, props, 'inbox') : undefined }, inboxOpenLabel(a)))),
+    inbox && row.andre && (a => a && svarFelt(a))(row.andre.find(a => svarbar(a, kompakt) && props.svarAaben === a.key)))
   }
   // Ordre 2005a: Kræver dit blik på forsiden er nu kun det, der venter på svar (beskeder og videoer), én række pr. atlet.
   // Ordre 3949: beskedrækkernes tal følger samme regel som tråden; en besked med coachsvar efter sig tæller ikke, og rækken forsvinder, når intet er ubesvaret.
