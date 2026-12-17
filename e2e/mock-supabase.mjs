@@ -43,7 +43,9 @@ const UNIQUE_KEYS = {
   readiness_logs: { name: 'readiness_logs_en_pr_dag', cols: ['athlete_id', 'logged_date'] },
   meet_results: { name: 'meet_results_en_pr_dag', cols: ['athlete_id', 'meet_date', 'entered_by'] },
 }
-const INSERT_DEFAULTS = { meet_results: { entered_by: 'coach' } }
+// 4347: messages.read_by_coach er false ved insert som i databasen (coach-briefing-v1.sql læser null som false);
+// så prøver × (update read_by_coach true ... eq read_by_coach false) rækken, som i produktionen.
+const INSERT_DEFAULTS = { meet_results: { entered_by: 'coach' }, messages: { read_by_coach: false } }
 // nutrition_targets_v1_ingen_gentagelse: samme mål som det, der gælder nu (atlet og dato), gemmes ikke; insert giver intet.
 const TARGET_FIELDS = ['set_by', 'kcal', 'protein_g', 'water_ml']
 const sameTarget = (rows, item) => {
