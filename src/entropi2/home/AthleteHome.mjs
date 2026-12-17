@@ -37,6 +37,23 @@ import { pasFeedbackPaaHjem, pasFeedbackUge } from './pasFeedback4328.mjs'
 import FeedbackSvar4335 from './feedbackSvar4335.mjs'
 const PAS_FEEDBACK_SET = new Set()
 
+// Ordre 4395 (Marc 17. dec.: "en knap under se dagens pas, hvor man hurtigt kan klikke ind på kost fanen"):
+// kun når en godkendt kostplan dækker i dag (samme læser som Mad-rækken og Kost). Ingen plan, fejl eller
+// læsning i gang giver ingen knap. Dynamisk import holder Hjems lukkede importlister uændrede.
+const laesDagensKost = args => import('./today/todayRead.mjs').then(m => m.readTodayPlan(args))
+function DagensKostKnap({ athleteId, today, client, read = laesDagensKost, style, onOpen }) {
+  const [plan, setPlan] = useState(null)
+  useEffect(() => {
+    let active = true
+    setPlan(null)
+    Promise.resolve().then(() => read({ athleteId, today, client })).then(
+      data => { if (active) setPlan(data ? { athleteId, today } : null) }, () => { if (active) setPlan(null) })
+    return () => { active = false }
+  }, [athleteId, today, client, read])
+  if (!plan || plan.athleteId !== athleteId || plan.today !== today) return null
+  return h('button', { type: 'button', style, 'data-hjem-kost-knap': '', onClick: onOpen }, 'Se dagens kost')
+}
+
 const clock = () => new Date()
 const firstName = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 const MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
@@ -339,6 +356,10 @@ export default function AthleteHome(props) {
         kommende?.foersteUge && h('p', { style: s.text, 'data-foerste-uge': '' }, kommende.foersteUge),
         !props.sessionReadOnly && h('button', { type: 'button', style: meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary, 'data-pas-start': '', disabled: !canStart || staleWeek || props.sessionLoading === true || model.logs === 'loading' || model.logs === 'error', onClick: start },
           model.kind === 'today' ? 'Start dagens pas' : 'Start næste pas'),
+        // Ordre 4395: "Se dagens kost" lige under pasknappen, samme stil og størrelse, kun med kostplan i dag.
+        !props.sessionReadOnly && visKost && athlete?.id && model.today && typeof setTab === 'function' && h(DagensKostKnap, {
+          key: `kost:${athlete.id}:${model.today}`, athleteId: athlete.id, today: model.today, client: props.u5Client, read: props.laesDagensKost,
+          style: { ...(meetEntry ? { ...s.secondary, marginTop: 16 } : s.primary), marginTop: 8 }, onOpen: go('kost') }),
         !props.sessionReadOnly && (staleWeek ? h('p', { role: 'status', style: s.text, ...(futureWeek ? { 'data-uge-ikke-begyndt': '' } : {}) }, futureWeek
           ? `Passet hører til næste uge. Du kan registrere det fra ${danishDate(target.week.start_date.slice(0, 10))}.`
           : retryWeek
