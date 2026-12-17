@@ -17,7 +17,7 @@ async function laesSider(build) {
   }
 }
 
-// Svaret er et Map: atlet-id til { sendtTil, kladde }. sendtTil er sidste dag i en sendt (godkendt) kostuge, kladde er sand,
+// Svaret er et Map: atlet-id til { sendtTil, kladde, godkendte }. godkendte er alle sendte dage (4357: coachens kostugehul). sendtTil er sidste dag i en sendt (godkendt) kostuge, kladde er sand,
 // når der ligger en plan, coachen ikke har sendt (forslag). Hvem er solgt kost uden en sendt uge, kan kun ses på kladden.
 export async function laesKostKlienter(client, athleteIds, day) {
   if (!client || typeof client.from !== 'function' || !civil(day) || !Array.isArray(athleteIds) || !athleteIds.length) return new Map()
@@ -29,7 +29,8 @@ export async function laesKostKlienter(client, athleteIds, day) {
     const ud = new Map()
     for (const row of data) {
       if (typeof row?.athlete_id !== 'string') continue
-      const nu = ud.get(row.athlete_id) || { sendtTil: null, kladde: false }
+      const nu = ud.get(row.athlete_id) || { sendtTil: null, kladde: false, godkendte: [] }
+      if (row.status === 'godkendt' && civil(row.valid_from) && !nu.godkendte.includes(row.valid_from)) nu.godkendte.push(row.valid_from)
       if (row.status === 'godkendt' && civil(row.valid_from) && (nu.sendtTil == null || row.valid_from > nu.sendtTil)) nu.sendtTil = row.valid_from
       else if (row.status === 'forslag') nu.kladde = true
       ud.set(row.athlete_id, nu)
