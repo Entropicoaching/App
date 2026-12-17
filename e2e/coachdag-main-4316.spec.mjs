@@ -144,7 +144,8 @@ async function main() {
     const raekke = id => page.locator(`section[aria-label="Dine atleter"] li:has([data-u11-atlet="${id}"])`)
     const maerke = raekke(ATHLETE_ID).locator('[data-coach-dine-atleter-video]')
     const mTekst = (await maerke.count()) ? flad(await maerke.first().innerText()) : ''
-    tjek('2 Dine atleter: Testatlet har ét mærke "Video venter · 14. dec"', (await maerke.count()) === 1 && /^Video venter · 14\. dec$/.test(mTekst), mTekst || 'intet mærke')
+    // 4381: 4317 og 4330 gav mærket Kræver dig's ord (VIDEO_VENTER), så teksten er "Video venter på feedback · 14. dec".
+    tjek('2 Dine atleter: Testatlet har ét mærke "Video venter på feedback · 14. dec"', (await maerke.count()) === 1 && /^Video venter på feedback · 14\. dec$/.test(mTekst), mTekst || 'intet mærke')
     tjek('2 Dine atleter: Atlet Note har intet videomærke', (await raekke(NOTE_ID).locator('[data-coach-dine-atleter-video]').count()) === 0)
 
     // 3 Atletkortet: kostdage, vægt, fremgang og video hver præcis én gang.
@@ -157,7 +158,9 @@ async function main() {
     const antal = {
       kostdage: await taelSynlige(fold, '\\d ?(af|/) ?7 (dage|kostdage)|kostdage'),
       vaegt: await taelSynlige(fold, 'kg lavere end ugen før|Vægttrend'),
-      video: await taelSynlige(fold, 'Video venter på (svar|feedback)'),
+      // 4381: siden 4317 og 4330 står videolinjen i rækken over folden og gentages ikke i folden; én gang for hele atletens kort.
+      video: await taelSynlige(raekke(ATHLETE_ID), 'Video venter på (svar|feedback)'),
+      videoIkkeIFold: 1 - await taelSynlige(fold, 'Video venter på (svar|feedback)'),
       squat: foldTekst.split('Squat: Sidst').length - 1, baenk: foldTekst.split('Bænkpres: Sidst').length - 1, doed: foldTekst.split('Dødløft: Sidst').length - 1,
     }
     tjek('3 Atletkort: kostdage, vægt, fremgang og video står hver én gang', Object.values(antal).every(n => n === 1) && foldTekst.includes(KOSTLINJE) &&
