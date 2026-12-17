@@ -1,6 +1,7 @@
 import { calendarDay } from '../../../calendarDate.js'
 import { laesSkjulTraening } from '../../conversation/kostKlientLaesning.mjs'
 import { weekEnd } from './approvedShoppingModel.mjs'
+import { KOST_VARSEL_DAGE, naesteMandag, ugedag } from '../naesteMandag.mjs'
 
 // Ordre 2145 (Marc 24. nov.: "1 ja til alle tre"): dagen efter den sendte kostuges sidste dag, og indtil en ny uge er sendt,
 // ser kostklienten "Ny kostuge er på vej fra Marc" i stedet for en tom Kost. Kost forsvinder ikke i hullet: kostPakke gælder
@@ -25,15 +26,11 @@ export function kostugeHul(godkendte, today, { kraevSendtUge = false } = {}) {
 }
 // 4370: coachen skal nå at sende næste uge, før atleten står uden. Fra torsdag til søndag mangler kostugen også hos coachen,
 // når der ellers er hul næste mandag (samme dom som kostugeHul, bare taget på næste mandag). Atletens besked er uændret.
-const KOST_VARSEL_DAGE = [4, 5, 6, 0]
-export const naesteMandag = today => {
-  const t = Date.parse(today + 'T00:00:00Z'), dow = new Date(t).getUTCDay()
-  return new Date(t + ((8 - dow) % 7 || 7) * 86400000).toISOString().slice(0, 10)
-}
+export { naesteMandag }
 export function kostugeManglerCoach(godkendte, today) {
   if (kostugeHul(godkendte, today, { kraevSendtUge: true })) return true
   if (!Array.isArray(godkendte) || !/^\d{4}-\d{2}-\d{2}$/.test(String(today))) return false
-  if (!KOST_VARSEL_DAGE.includes(new Date(Date.parse(today + 'T00:00:00Z')).getUTCDay())) return false
+  if (!KOST_VARSEL_DAGE.includes(ugedag(today))) return false
   return kostugeHul(godkendte, naesteMandag(today), { kraevSendtUge: true })
 }
 export async function laesNyKostuge(client, athleteId, today, { kraevSendtUge = false } = {}) {

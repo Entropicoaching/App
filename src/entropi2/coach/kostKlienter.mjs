@@ -1,11 +1,9 @@
 // Ordre 2103 (Marc 24. nov.: "kost kan købes alene"): en kostklient har en sendt kostuge og intet program.
 // Samme regel som atletens egen læsning (laesninger.js, 42 dage); intet nyt felt, ingen migration.
 // En læsefejl eller manglende tabel giver ingen kostklienter, så coachens forside er som før.
-import { naesteMandag } from '../kostplan/atlet/nyKostuge.mjs'
+import { KOST_VARSEL_DAGE as VARSEL, naesteMandag, ugedag } from '../kostplan/naesteMandag.mjs'
 
 export const KOST_KLIENT_DAGE = 42
-const VARSEL = [4, 5, 6, 0]
-const ugedag = day => new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay()
 export const civil = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
 
 // Ordre 3481: serveren giver højst 1000 rækker pr. kald, så planer læses i sider (sorteret på id) til en side er kortere end sidestørrelsen.
