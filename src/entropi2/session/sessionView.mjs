@@ -1,5 +1,5 @@
 import { planKg } from '../../planKg.mjs'
-import { erAntagetSaet } from '../../exerciseProgress.js'
+import { erAntagetSaet, hovedloeftFamilie, HOVEDLOEFT_FAMILIER } from '../../exerciseProgress.js'
 import { antalOrd } from '../antalOrd.mjs'
 import { plannedWeight } from '../u6/planWeight.mjs'
 import { nextSetInSession } from '../../nextSet.js'
@@ -34,7 +34,7 @@ import { createSessionOverview } from './sessionOverview.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { createSessionRating } from './afslut/sessionRatingDom.mjs'
 import { hovedloeftUger, topSetAendring } from './fremgang/topSetFremgang.mjs'
-import { createFremgangFold } from './fremgang/fremgangDom.mjs'
+import { createFremgangFold, createLoeftFremgang } from './fremgang/fremgangDom.mjs'
 import { alleSaetForOevelse, lavAlleSaetKlaret } from './alleSaet/alleSaetKlaret.mjs'
 
 const present = v => v == null || v === '' ? 'Ikke angivet' : String(v)
@@ -99,6 +99,8 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
       if (!dead) render()
     })
   }
+  // Ordre 4366: hvilket løfts fremgang står åben ved øvelsen (familiens nøgle), ellers null.
+  let loeftVist = null
   // Ordre 2980: vurderingen af passet huskes pr. atlet og pas, så den overlever gentegning og lukning af dialogen.
   const ratings = new Map()
   function ratingFor(p, s) {
@@ -183,6 +185,7 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
       frame.append(handle, close, rest.node, announcement, body, errorStatus); dialog.append(frame); root.append(dialog)
       unbind = bindDialog({ dialog, handle, close, trigger, document: doc, dismiss: () => { if (!dead) controller.close() },
         dismissLayer: () => {
+          if (loeftVist) { loeftVist = null; render(); body.querySelector('[data-loeft-fremgang-knap]')?.focus(); return true }
           const help = body.querySelector('[data-exercise-help]')
           if (help?.open && help.contains(doc.activeElement)) return closeExerciseHelp(body)
           return closeExerciseHistory(body, doc.activeElement) || closeExerciseHelp(body)
@@ -249,7 +252,27 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
         coachSteps: coachWarmupSteps(p.coachWarmupTemplates, s.next.exercise.name) }))
       body.append(warm)
     }
+    // Ordre 4366: ved et hovedløft står "Fremgang" i overskriftens linje (flyder til højre, så sættet og
+    // Godkend ikke rykker ned); ét tryk viser løftets top set og e1RM pr. uge lige under overskriften.
+    const loeft = !summary && s.next && typeof p.readHovedloeftFremgang === 'function' && p.athleteId
+      ? HOVEDLOEFT_FAMILIER.find(f => f.key === hovedloeftFamilie(s.next.exercise.name)) : null
+    if (loeftVist && loeftVist !== loeft?.key) loeftVist = null
+    if (loeft) {
+      // Åben står "Tilbage" samme sted, så frem og tilbage er ét tryk på samme plet.
+      const aaben = loeftVist === loeft.key
+      const knap = el('button', aaben ? 'Tilbage' : 'Fremgang', { type: 'button', class: 'loeft-fremgang-knap', 'data-loeft-fremgang-knap': loeft.key,
+        'aria-expanded': String(aaben), 'aria-label': aaben ? `Tilbage til sættet fra fremgang i ${loeft.label}` : `Fremgang i ${loeft.label}: top set og e1RM pr. uge` })
+      knap.addEventListener('click', action(() => {
+        loeftVist = loeftVist === loeft.key ? null : loeft.key
+        if (loeftVist && fremgangFor(p).status === 'idle') loadFremgang(p)
+        else render()
+        body.querySelector(loeftVist ? '[data-loeft-fremgang] h2' : '[data-loeft-fremgang-knap]')?.focus()
+      }))
+      body.append(knap)
+    }
     body.append(el('h1', summary ? 'Opsummering af passet' : s.next?.exercise.name || s.session.title || 'Dagens pas', { tabindex: '-1', 'data-heading': '' }))
+    if (loeft && loeftVist === loeft.key) body.append(createLoeftFremgang(doc, { state: fremgangFor(p), key: loeft.key, label: loeft.label,
+      onBack: action(() => { loeftVist = null; render(); body.querySelector('[data-loeft-fremgang-knap]')?.focus() }) }))
     const videoFocus = !summary && s.next && typeof p.videoFocusFor === 'function' ? p.videoFocusFor(s.next.exercise.name, clock.Date.now()) : null
     if (videoFocus) body.append(el('p', `Coachens fokus: ${videoFocus}`, { class: 'muted', 'data-video-fokus': '' }))
     if (!summary) body.append(createSessionOverview(doc, { p, s, now: clock.Date.now(),
