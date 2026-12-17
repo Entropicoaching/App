@@ -45,7 +45,8 @@ test('4297: kostlinjen står lige under vægtlinjen', () => {
 })
 
 test('4297: én logget dag giver dage uden snit; uden logs eller uden læsning vises intet', () => {
-  assert.match(render(medKost([meal(0, 900)])), /Kost: 1 af 7 dage logget</)
+  // 4376: under 3 loggede dage står "for få dage" efter dagene i stedet for tal.
+  assert.match(render(medKost([meal(0, 900)])), /Kost: 1 af 7 dage logget, for få dage</)
   assert.doesNotMatch(render(medKost([meal(0, 900)])), /logget, snit/)
   assert.doesNotMatch(render(medKost([])), /Kost: \d/)
   assert.doesNotMatch(render(medKost([kvittering])), /Kost: \d/)
