@@ -19,8 +19,10 @@ export async function laesNyKostuge(client, athleteId, today) {
       .eq('athlete_id', athleteId).eq('status', 'godkendt').gte('valid_from', today).limit(1)
     if (kommende.error || !Array.isArray(kommende.data)) return false
     if (kommende.data.length > 0) return false
+    // 4338: en rettet dag (Ret denne dag, Aktivér) er en ny plan med samme startdag. Med kun 7 rækker gav dubletten 6 forskellige
+    // dage, ugen blev ikke genkendt, og banneret udeblev efter ugens slut. weekEnd fjerner selv dubletter (som indkøb i 4329).
     const sendt = await client.from('kostplan_v1_plans').select('valid_from')
-      .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(7)
+      .eq('athlete_id', athleteId).eq('status', 'godkendt').lte('valid_from', today).order('valid_from', { ascending: false }).limit(31)
     if (sendt.error || !Array.isArray(sendt.data)) return false
     return sendt.data.length === 0 || weekEnd(sendt.data.map(p => p.valid_from)) !== null
   } catch {
