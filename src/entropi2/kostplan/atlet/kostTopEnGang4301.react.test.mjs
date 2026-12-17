@@ -30,7 +30,8 @@ test('4301: Ugens kort for Kost i dags næste måltid står som én linje uden r
   await act(async () => { saetNaesteIUgen(today + 'f'); await tick() })
   const [morgen, frokost] = r.kort()
   assert.equal(frokost.getAttribute('data-naeste-over'), '')
-  assert.match(frokost.textContent.replace(/\s+/g, ' ').trim(), /^Frokost · Næste ?›$/)
+  // 4372: "Næste" står kun i Kost i dags knap; kortet nævner kun måltidet.
+  assert.match(frokost.textContent.replace(/\s+/g, ' ').trim(), /^Frokost ?›$/)
   assert.ok(!/Rugbrød|kcal|protein/.test(frokost.textContent), frokost.textContent)
   assert.match(frokost.getAttribute('aria-label'), /^Frokost: .*næste måltid, åbn måltidet$/)
   assert.match(morgen.textContent, /Skyr|✓ Spist/, 'det spiste kort er uændret')
