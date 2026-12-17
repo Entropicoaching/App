@@ -33,3 +33,16 @@ export function tagPasMaal(athleteId, forspand) {
   maal = null
   return true
 }
+
+// Ordre 4355 (Marc 15. dec.: "det irritere mig når jeg kan se tallet i appen"): "Se ved passet" er at læse svaret.
+// Svaret markeres læst af coachen i sit spor (som når samtalen åbnes), så tallet falder med 1 og står sådan efter genindlæsning.
+// onLaest(row) får kaldet med det samme (rækken skjules lokalt); markerLaest skriver read_by_coach. Log åbnes ved passet som før.
+export function seVedPasset({ row, openProfile, onLaest, markerLaest } = {}) {
+  if (!erFeedbackSvar(row)) return Promise.resolve(false)
+  saetPasMaal(row.athlete.id, row.item.detail)
+  if (typeof onLaest === 'function') onLaest(row)
+  if (typeof openProfile === 'function') openProfile(row.athlete, 'log', 'inbox')
+  return typeof markerLaest === 'function'
+    ? Promise.resolve().then(() => markerLaest(row.athlete.id, row.item.track)).then(() => true, () => false)
+    : Promise.resolve(false)
+}
