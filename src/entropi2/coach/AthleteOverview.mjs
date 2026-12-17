@@ -187,13 +187,13 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     const venter = typeof video === 'function' ? video(row.athlete) : null
     const kanVideo = typeof onOpenVideo === 'function'
     const hoejre = more ? (canOpen ? 108 : 52) : (canOpen ? 60 : 12)
-    const raekkePadding = `6px ${hoejre}px ${venter ? 56 : 6}px 12px`
+    const raekkePadding = `6px ${hoejre}px 6px 12px`
     const raekkeKnap = h('button', {
       type: 'button', disabled: !canOpen, 'data-u11-atlet': row.athlete.id,
       'aria-label': `Åbn programmet for ${row.athlete.name}`,
       onClick: canOpen ? () => openProfile(row.athlete, 'program', 'list') : undefined,
-      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: '0 0 4px', padding: raekkePadding,
-        font: 'inherit', color: '#edeae2', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10,
+      style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 48, margin: venter ? 0 : '0 0 4px', padding: raekkePadding,
+        font: 'inherit', color: '#edeae2', background: venter ? 'transparent' : '#1c1c18', border: venter ? 0 : '1px solid #414139', borderRadius: 10,
         textAlign: 'left', cursor: canOpen ? 'pointer' : 'default' } },
     h('span', { 'data-u11-prik': row.prik, title: PRIK[row.prik].text, 'aria-hidden': true,
       style: { flex: 'none', width: 10, height: 10, borderRadius: 999, background: PRIK[row.prik].color } }),
@@ -209,9 +209,9 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     // Ordre 4330: 4315 og 4317 tegnede samme mærke; ét mærke med 4317s ord og data-coach-atletkort-video, på 4315s plads i rækken.
     const videoMaerke = venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, 'data-coach-atletkort-video': row.athlete.id, disabled: !kanVideo,
       'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
-      style: { ...tones.warn, position: 'absolute', left: 12, bottom: 8, display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, margin: 0, padding: '0 14px', font: 'inherit', fontSize: 14,
+      style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', maxWidth: 'calc(100% - 24px)', minHeight: 44, margin: '0 0 8px 12px', padding: '0 14px', font: 'inherit', fontSize: 14,
         border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text)
-    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, venter ? h('div', { style: { position: 'relative' } }, raekkeKnap, videoMaerke) : raekkeKnap,
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, venter ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke) : raekkeKnap,
       h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
   return h('div', null,
