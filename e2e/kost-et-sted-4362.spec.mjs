@@ -149,4 +149,5 @@ try {
   process.exitCode = ok ? 0 : 1
   writeFileSync(join(SKAERM, `gennemgang-${FASE}.txt`), log.join('\n'))
   await browser.close(); await vite.stop(); await mock.close?.()
+  process.exit(ok ? 0 : 1)
 }

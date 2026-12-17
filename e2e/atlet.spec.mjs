@@ -82,7 +82,7 @@ export async function runAtletJourney(page, { appUrl, mockUrl, outDir }) {
   // Knæ-strækkere som PRIMÆR gruppe (muskelkort.js), så de tre lige
   // gennemførte sæt skal give "3/3" (direkte/ialt) for den gruppe.
   // Volumen ligger i bundmenuens fold "Mere" (ordre 2069).
-  await page.locator('[data-entropi2-bundnav] summary').click()
+  await page.locator('[data-entropi2-bundnav] summary').first().click()
   await page.getByRole('button', { name: 'Volumen', exact: true }).click()
   await page.getByText('Knæ-strækkere').waitFor({ state: 'visible', timeout: 10000 })
   await shot('04b-volumen-denne-uge')
