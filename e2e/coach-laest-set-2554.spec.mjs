@@ -1,10 +1,12 @@
-// ORDRE 2554: coachen ser "Læst" paa sin nyeste besked og "Set" paa sit nyeste delte videosvar (mock, syntetisk atlet, 390x844, lys og moerk).
+// ORDRE 2554 (rettet i 4353): coachen ser "Læst" paa de beskeder og delte videosvar, atleten har laest (ordre 3917/3934: ét ord, "Set" findes ikke mere).
+// Tiden er last: E2E_NU (ISO, standard 2026-12-10T23:30:00+01:00) bruges baade til testdata og som browserens Date. Koer ogsaa med E2E_NU=2026-12-11T00:30:00+01:00.
 // Koersel: E2E_VITE_PORT=5554 E2E_MOCK_PORT=8954 VITE_SUPABASE_URL=http://127.0.0.1:8954 node e2e/coach-laest-set-2554.spec.mjs
 import assert from 'node:assert/strict'
 import { buildSeed, COACH_USER, ATHLETE_ID } from './fixtures.mjs'
 import { createMockSupabase } from './mock-supabase.mjs'
 import { startVite, launchBrowser, APP_URL, MOCK_PORT } from './harness.mjs'
-const ago = min => new Date(Date.now() - min * 60000).toISOString()
+const NU = Date.parse(process.env.E2E_NU || '2026-12-10T23:30:00+01:00')
+const ago = min => new Date(NU - min * 60000).toISOString()
 const data = buildSeed()
 const coachMsg = (n, min, readAt) => ({ id: `c5540000-0000-4000-8000-00000000000${n}`, athlete_id: ATHLETE_ID, sender_role: 'coach',
   content: `Syntetisk coachbesked ${n}`, category: 'besked', created_at: ago(min), read_at: readAt, read_by_coach: true })
@@ -17,6 +19,9 @@ const vite = await startVite(), browser = await launchBrowser()
 try {
   for (const tema of ['lys', 'moerk']) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: tema === 'lys' ? 'light' : 'dark' }); const page = await ctx.newPage()
+    await page.addInitScript(nu => { const Real = Date, skift = nu - Real.now()
+      class FastDato extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + skift) } static now() { return Real.now() + skift } }
+      globalThis.Date = FastDato }, NU)
     await page.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch {} })
     await page.goto(APP_URL); await page.evaluate(() => { try { localStorage.clear() } catch {} }); await page.goto(APP_URL)
     await page.locator('#athlete-auth-email').fill(COACH_USER.email); await page.locator('#athlete-auth-password').fill(COACH_USER.password)
@@ -27,10 +32,11 @@ try {
     await page.waitForTimeout(1000)
     const etiketter = await page.locator('ol > li > button').allInnerTexts()
     const count = ord => etiketter.filter(t => t.split(' · ').includes(ord)).length
-    assert.equal(count('Læst'), 1, `${tema}: Læst præcis én gang: ${JSON.stringify(etiketter)}`)
-    assert.equal(count('Set'), 1, `${tema}: Set præcis én gang: ${JSON.stringify(etiketter)}`)
-    const nyesteBesked = etiketter.filter(t => t.startsWith('Coach')).at(-1), nyesteVideo = etiketter.filter(t => t.startsWith('Video')).at(-1)
-    assert.ok(nyesteBesked.includes('Læst') && nyesteVideo.includes('Set'), `${tema}: markeringerne står på de nyeste`)
+    const maerker = etiketter.filter(t => /^(Coach|Video)/.test(t))
+    assert.equal(maerker.length, 4, `${tema}: fire punkter i traaden: ${JSON.stringify(etiketter)}`)
+    assert.equal(count('Læst'), 4, `${tema}: Læst paa alle fire laeste punkter: ${JSON.stringify(etiketter)}`)
+    assert.equal(count('Set'), 0, `${tema}: ordet Set bruges ikke: ${JSON.stringify(etiketter)}`)
+    assert.equal(count('Ikke læst endnu'), 0, `${tema}: intet er ulaest: ${JSON.stringify(etiketter)}`)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${tema}: ingen vandret overloeb`)
     console.log(tema, JSON.stringify(etiketter)); await ctx.close(); console.log(`${tema}: OK`)
   }
