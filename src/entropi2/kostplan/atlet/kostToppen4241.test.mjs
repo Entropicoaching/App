@@ -31,7 +31,7 @@ async function mount(t) {
   return { dom, card, synlige }
 }
 
-test('4241: Kost i dag er ét kompakt kort: dagens tal én gang, næste måltid og én knap til loggen', async t => {
+test('4241/4418: Kost i dag er ét kompakt kort: dagens tal én gang, dagens måltider og én knap til loggen', async t => {
   const r = await mount(t)
   assert.ok(r.card(), 'Kost i dag findes')
   const tekster = r.synlige('p, small, button, h2, h3, input, summary').map(n => n.textContent.trim())
@@ -42,16 +42,17 @@ test('4241: Kost i dag er ét kompakt kort: dagens tal én gang, næste måltid 
   assert.equal(r.synlige('[data-kost-se-ugen]').length, 0, 'knappen Ugens måltider')
   assert.ok(!tekster.some(x => / som planlagt$/.test(x)), 'planmåltiderne står kun i Ugen: ' + tekster.join(' | '))
   assert.ok(!tekster.some(x => /ovenfor/i.test(x)))
-  // Næste måltid med ét tryk ind, og knappen siger, hvad den gør.
-  const naeste = r.synlige('[data-kost-naeste]')
-  assert.equal(naeste.length, 1, 'næste måltid')
-  assert.match(naeste[0].getAttribute('aria-label'), /^Åbn næste måltid: /)
+  // 4418: Næste-knappen er afløst af dagens måltider selv (ét tryk = spist); se kostSkaerm4418.
+  assert.equal(r.synlige('[data-kost-naeste]').length, 0, 'ingen Næste-knap')
+  const maaltider = r.synlige('[data-i-dag-maaltid]')
+  assert.ok(maaltider.length > 0, 'dagens måltider')
   // Loggen (vægt, nyt måltid) er bag ét tryk, monteret men skjult.
   assert.equal(r.synlige('input').length, 0, 'ingen felter over Ugen før tryk')
   const log = r.synlige('[data-kost-log-knap]')
   assert.equal(log.length, 1)
   assert.equal(log[0].textContent, 'Log mad eller vægt i dag')
-  assert.ok(r.synlige('button, input').length <= 3, 'højst tre knapper og felter i kortet: ' + r.synlige('button, input').map(n => n.textContent).join(' | '))
+  // 4418: ud over måltiderne kun Indkøb, Ugen og loggen.
+  assert.ok(r.synlige('button, input').length <= maaltider.length + 3, 'højst måltiderne og tre knapper i kortet: ' + r.synlige('button, input').map(n => n.textContent).join(' | '))
   await act(async () => { propsOf(log[0]).onClick(); await tick() })
   assert.ok(r.synlige('input').some(n => n.getAttribute('aria-label') === 'Nyt måltid'), 'Nyt måltid efter ét tryk')
   assert.equal(r.synlige('[data-kost-log-knap]')[0].textContent, 'Luk log for i dag')

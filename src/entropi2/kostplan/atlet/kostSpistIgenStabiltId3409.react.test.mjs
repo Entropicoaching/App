@@ -58,7 +58,7 @@ test('3409: første insert svarer efter 30 s, Prøv igen sendes, den sene række
   assert.equal(ids.length, 2); assert.equal(ids[0], ids[1], 'samme id i begge forsøg')
   assert.match(r.card().textContent, /Havregrød med skyr gemt\./)
   // 4176: hovedlinjen er bidder (spans); prøve-DOM'en sætter mellemrum mellem børn, browserens tekst er uændret.
-  assert.match(r.card().textContent, /I dag 520 af .* kcal\s+·\s+35 af .* g protein/)
+  assert.match(r.card().textContent, /(?:^|\s)520 af .* kcal\s+·\s+35 af .* g protein/)
 })
 
 test('3409: første insert lander, men svaret når aldrig frem; Prøv igen godtager rækken og laver ingen ny', async t => {
@@ -76,14 +76,14 @@ test('3409: første insert lander, men svaret når aldrig frem; Prøv igen godta
   await act(async () => { propsOf(button(r.card(), 'Prøv igen')).onClick(); await r.settle(16) })
   assert.equal(r.today().length, 1, 'ingen ekstra række')
   assert.match(r.card().textContent, /Rugbrød med æg gemt\./)
-  assert.match(r.card().textContent, /I dag 610 af .* kcal\s+·\s+34 af .* g protein/)
+  assert.match(r.card().textContent, /(?:^|\s)610 af .* kcal\s+·\s+34 af .* g protein/)
 })
 
 // 3377 fund 6: mens tallet står som ventende, og kostloggen allerede har rækken, må dagens tal ikke tælle den to gange.
 test('3409: dagens tal tæller aldrig et gemt måltid to gange, mens det står som ventende', async t => {
   const r = await mount(t, {})
   const seen = []
-  const read = () => { const m = /I dag ([\d.]+) af/.exec(r.card()?.textContent ?? ''); if (m) seen.push(Number(m[1].replace(/\./g, ''))) }
+  const read = () => { const m = /(?:^|\s)([\d.]+) af [\d.]+ kcal/.exec(r.card()?.textContent ?? ''); if (m) seen.push(Number(m[1].replace(/\./g, ''))) }
   // Hver tik i sin egen act, så hver mellemtegning kan aflæses.
   await act(async () => { propsOf(r.labelled('Spist igen: Havregrød med skyr')).onClick() })
   for (let i = 0; i < 30; i++) { read(); await act(async () => { await tick() }) }
