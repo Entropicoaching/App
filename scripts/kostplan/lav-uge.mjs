@@ -17,7 +17,7 @@ import { hovedretRolle } from '../../src/entropi2/kostplan/portionSpaend.mjs'
 import { maaltidsLoft, maaltidsType, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
-import { lavAlternativer, holdDagen, udenVilIkke, tjekOensker } from '../../src/entropi2/kostplan/valg4423.mjs'
+import { lavAlternativer, holdDagen, udenVilIkke, tjekOensker, RESERVE } from '../../src/entropi2/kostplan/valg4423.mjs'
 
 const stop = message => { throw new ForslagFejl(message) }
 const plusDage = (value, n) => new Date(Date.parse(value + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
@@ -167,12 +167,12 @@ export function lavUge(ind, { fri = 0 } = {}) {
         const sum = key => dag.meals.reduce((s, m) => s + m.portions.reduce((t, p) => t + p.grams * (foodBy.get(p.foodId)?.nutrientsPer100g?.[key] ?? 0) / 100, 0), 0)
         const skala = { kcal: maal.kcal / sum('energyKcal'), protein: maal.protein / sum('proteinG') }
         return holdDagen(dag.meals.map(m => lavAlternativer({ name: m.name, items: m.portions.map(p => ({ foodId: p.foodId, grams: p.grams })) },
-          { antal: antalValg, reserve: 3, oensker, skala, goal: felter.goal, intensity: felter.intensity })), maal, antalValg)
+          { antal: antalValg, reserve: RESERVE, oensker, skala, goal: felter.goal, intensity: felter.intensity })), maal, antalValg)
       } catch (e) { stop(`${dag.date}: ${e.message}`) }
     })
     days.forEach((d, i) => { d.meals = alternativer[dagtypeFor[i]].map(alts => ({ name: alts[0].name,
       portions: alts[0].items.map(item => ({ foodId: item.foodId, grams: item.grams })) })) })
-    valg = { antal: antalValg, dagtypeFor, alternativer: alternativer.map(type => type && type.map(alts => alts.map(a => ({ name: a.name, kilde: a.kilde,
+    valg = { antal: antalValg, dagtypeFor, alternativer: alternativer.map(type => type && type.map(alts => alts.map(a => ({ name: a.name, kilde: a.kilde, ...(a.faerre ? { faerre: true, grund: a.grund } : {}),
       portions: a.items.map(item => ({ foodId: item.foodId, grams: item.grams })), kcal: Math.round(a.totals.kcal), protein: Math.round(a.totals.protein) })))) }
   }
   const ugeplan = { ...felter, days }
@@ -187,7 +187,7 @@ export function lavUge(ind, { fri = 0 } = {}) {
       ...s.meals.map((m, j) => `  ${m.name}: ${m.foods.map((f, k) => `${f.name} ${days[i].meals[j].portions[k].grams} g, atleten får ${f.grams} g`).join('; ')}`)].join('\n')
   }).join('\n')
   const valgTekst = valg ? '\n\nValg pr. måltid (første er standard):\n' + valg.alternativer.map((type, t) => type && `Dagtype ${t + 1}:\n` + type.map(alts =>
-    `  ${alts[0].name}: ${alts.map((a, k) => `${k + 1}) ${a.portions.map(p => `${navnPaa(p.foodId)} ${p.grams} g`).join(', ')} (${a.kcal} kcal, ${a.protein} g protein)`).join('  ')}`).join('\n')).filter(Boolean).join('\n') : ''
+    `  ${alts[0].name}: ${alts.map((a, k) => `${k + 1}) ${a.portions.map(p => `${navnPaa(p.foodId)} ${p.grams} g`).join(', ')} (${a.kcal} kcal, ${a.protein} g protein)`).join('  ')}${alts[0].grund ? `\n    ${alts[0].grund}` : ''}`).join('\n')).filter(Boolean).join('\n') : ''
   const ekstra = valg ? { valg } : {}
   if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(anbefaletAntal(maal.kcal), maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}${valgTekst}`, ...ekstra }
   return { ugeplan, tekst: tekst + valgTekst, ...ekstra }
