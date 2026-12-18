@@ -10,6 +10,7 @@ import { addCalendarDays } from '../../calendarDate.js'
 import { planKg } from '../../planKg.mjs'
 import { hovedloeftFamilie } from '../../exerciseProgress.js'
 import { gemUgeReviewSet, MANGLER } from './ugeReview.mjs'
+import { lavNaesteUgeValg } from './ugeReviewLaver4411.mjs'
 
 export const FORSLAG_TRIN = 2.5
 export const TIL_ATLETER = 'entropi2:ugereview-til-atleter'
@@ -96,6 +97,24 @@ export const naesteKontekst = athleteId => kontekst && athleteId && kontekst.r.a
 export function rydNaesteKontekst() { kontekst = null; fortsaet = null; skift() }
 export function tagFortsaet() { const f = fortsaet; fortsaet = null; return f }
 
+// Ordre 4411: mangler næste uge, laves den én gang pr. review med den eksisterende copyWeek (samme kald som knappen
+// Næste træningsuge), som selv henter ugerne og åbner den nye uge. Svar: 'laver', 'fejl' eller null (intet at lave).
+// Fejler kopien, prøves den ikke igen af sig selv; knappen Næste træningsuge står stadig herunder.
+export async function lavNaesteUge(k, weeks, copyWeek) {
+  if (!k?.r || typeof copyWeek !== 'function' || k.lavet) return null
+  if (naesteUgeFor(weeks, k.r)) return null
+  const valg = lavNaesteUgeValg(weeks, k.r)
+  if (!valg) return null
+  k.lavet = valg.start
+  try {
+    const svar = await copyWeek(valg.kilde.id, 'none', { startDate: valg.start })
+    if (svar === false) return 'fejl'
+    return 'laver'
+  } catch {
+    return 'fejl'
+  }
+}
+
 // Markér reviewet som set; lykkes det, går profilen tilbage til forsiden, som åbner næste atlet.
 export async function afslutNaesteUge(k) {
   if (!k?.r) return false
@@ -137,13 +156,27 @@ export function UgeReviewForslag4406({ ex, week, athleteId, saveRecommendedWeigh
 }
 
 // Øverst i Program-fanen: reviewet som lille opsummering, forslagene og vejen videre. Åbner næste uge én gang.
-export function UgeReviewNaesteOpsummering({ athleteId, weeks, openWeekId, setOpenWeekId }) {
+export function UgeReviewNaesteOpsummering({ athleteId, weeks, openWeekId, setOpenWeekId, copyWeek, copyingWeek }) {
   useNaesteVersion()
   const k = naesteKontekst(athleteId)
   const week = k ? naesteUgeFor(weeks, k.r) : null
   const aabnet = useRef(null)
   const [gemmer, setGemmer] = useState(false)
   const [fejl, setFejl] = useState(null)
+  const [laver, setLaver] = useState(false)
+  // Ordre 4411: findes næste uge ikke, laves den straks, og forslagene står ved hovedløftene, når den er åbnet.
+  const monteret = useRef(true)
+  useEffect(() => { monteret.current = true; return () => { monteret.current = false } }, [])
+  useEffect(() => {
+    if (!k || week || copyingWeek || k.lavet || typeof copyWeek !== 'function' || !lavNaesteUgeValg(weeks, k.r)) return
+    setLaver(true)
+    lavNaesteUge(k, weeks, copyWeek).then(svar => {
+      // Ved 'laver' står beskeden, til den nye uge er hentet og åbnet.
+      if (!monteret.current || svar === 'laver') return
+      setLaver(false)
+      if (svar === 'fejl') setFejl('Næste uge blev ikke lavet. Prøv igen med Næste træningsuge herunder.')
+    })
+  }, [k, week?.id, weeks, copyingWeek])
   useEffect(() => {
     if (!week || aabnet.current === week.id || typeof setOpenWeekId !== 'function') return
     if (openWeekId === week.id) { aabnet.current = week.id; return }
@@ -173,8 +206,11 @@ export function UgeReviewNaesteOpsummering({ athleteId, weeks, openWeekId, setOp
       `Forslag: ${forslag.map(f => `${f.label} ${planKg(f.kg)} kg (${tegn(f.delta)})`).join(' · ')}. Intet ændres, før du trykker Brug ved øvelsen.`),
     week
       ? h('p', { style: { margin: '0.4rem 0', color: '#b9b4a8', fontSize: '0.85rem' } }, `Uge ${week.week_number ?? ''} fra ${dato(week.start_date)} er åbnet herunder og ligger hos atleten. Rettelser gemmes med det samme.`)
-      : h('p', { 'data-ugereview-naeste-mangler': true, style: { margin: '0.4rem 0', color: '#b9b4a8', fontSize: '0.85rem' } },
-        `Næste uge fra ${dato(naesteMandag(k.r))} findes ikke endnu. Send den med Næste træningsuge eller Generér næste uge herunder.`),
+      : laver || copyingWeek
+        ? h('p', { 'data-ugereview-naeste-laver': true, role: 'status', style: { margin: '0.4rem 0', color: '#b9b4a8', fontSize: '0.85rem' } },
+          `Laver uge fra ${dato(naesteMandag(k.r))} som kopi af den seneste uge …`)
+        : h('p', { 'data-ugereview-naeste-mangler': true, style: { margin: '0.4rem 0', color: '#b9b4a8', fontSize: '0.85rem' } },
+          `Næste uge fra ${dato(naesteMandag(k.r))} findes ikke endnu. Send den med Næste træningsuge eller Generér næste uge herunder.`),
     fejl && h('p', { role: 'alert', style: { color: '#e8a0a0', margin: '0.3rem 0' } }, fejl),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' } },
       week && h('button', { type: 'button', 'data-ugereview-naeste-faerdig': true, disabled: gemmer,
