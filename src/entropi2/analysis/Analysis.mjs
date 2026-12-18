@@ -92,8 +92,9 @@ export default function Analysis(props = {}) {
       width: '100%', boxSizing: 'border-box', overflowWrap: 'anywhere', fontFamily: "'IBM Plex Sans', Arial, sans-serif" } },
   // Ordre 2035f: samme overskriftsstørrelse som Hjem (designretning A).
   h('h1', { style: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, lineHeight: '32px', margin: '8px 0 20px' } }, 'Din analyse'),
-  // Ordre 4408: coachens sendte månedsrapporter, nyeste åben; kun atleten selv (ikke coachens forhåndsvisning).
-  ...(props.readOnly !== true && props.u3Client && props.athlete?.id ? [h(AtletRapporter, { client: props.u3Client, athleteId: props.athlete.id,
+  // Ordre 4408: coachens sendte månedsrapporter, nyeste åben; kun atleten selv (ikke coachens forhåndsvisning). Under U3-flaget
+  // som Stævner og ugekortet, så slukket flag giver uændret Analysis og ingen læsning.
+  ...(u3 && props.readOnly !== true ? [h(AtletRapporter, { client: props.u3Client, athleteId: props.athlete.id,
     ...(props.rapportLaes ? { laes: props.rapportLaes } : {}) })] : []),
   ...(u3 ? [h(AthleteWeekCard, { client: props.u3Client, athlete: props.athlete, now, weightLogs: props.weightLogs, allWeeks: props.allWeeks, historicalMealLogs: props.historicalMealLogs })] : []),
   // Ordre 2867: stævneresultater staar oeverst, saa atleten ser dem uden at rulle forbi diagrammerne.

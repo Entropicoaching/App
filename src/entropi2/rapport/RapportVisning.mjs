@@ -1,10 +1,13 @@
 // Ordre 4408: fremgangsrapporten på skærmen. Coachen ser den før afsendelse (atletkortet, "Månedsrapport"); atleten
 // åbner den fra Hjem ("Din rapport for november er klar") og under Fremgang. Højdepunkter øverst, så løft, vægt,
 // logning og coachens kommentar; "Gem som billede" laver en PNG lokalt. Ingen push.
-import { createElement as h, useEffect, useState } from 'react'
+// Navnerumsimport som AthleteWeekCard: Analysis' prøver stubber 'react' med kun createElement.
+import * as React from 'react'
 import { rapportAfsnit, gemRapportBillede } from './rapportBillede.mjs'
 import { forrigeMaaned, lavRapport, sendRapport, KOMMENTAR_MAX, rensKommentar } from './fremgangsRapport.mjs'
 import { laesSendteRapporter } from './rapportLaes.mjs'
+
+const h = React.createElement
 
 const C = { tekst: '#edeae2', svag: '#b9b4a8', streg: '#414139', accent: '#e8c46a' }
 const knapStil = { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, padding: '0 16px',
@@ -13,7 +16,7 @@ const fyldtKnap = { ...knapStil, color: '#171714', background: C.tekst, border: 
 
 // row: { label, data (maanedsRapport), kommentar }. Kladde=true viser rapporten uden at være sendt (coachens forhåndsvisning).
 export function RapportVisning({ row, kanGemme = true, gem = gemRapportBillede }) {
-  const [gemt, setGemt] = useState(null)
+  const [gemt, setGemt] = React.useState(null)
   if (!row?.data) return null
   const afsnit = rapportAfsnit(row)
   const mangler = Array.isArray(row.data.mangler) ? row.data.mangler : []
@@ -39,10 +42,10 @@ export function RapportVisning({ row, kanGemme = true, gem = gemRapportBillede }
 
 // Coachens knap på atletkortet. Henter først ved tryk; rapporten for sidste hele måned.
 export function CoachMaanedsRapport({ athlete, client, today, hent = lavRapport, send = sendRapport }) {
-  const [aaben, setAaben] = useState(false)
-  const [state, setState] = useState({ status: 'idle', rapport: null })
-  const [kommentar, setKommentar] = useState('')
-  const [sendt, setSendt] = useState('idle')
+  const [aaben, setAaben] = React.useState(false)
+  const [state, setState] = React.useState({ status: 'idle', rapport: null })
+  const [kommentar, setKommentar] = React.useState('')
+  const [sendt, setSendt] = React.useState('idle')
   if (!athlete?.id) return null
   const maaned = forrigeMaaned(today ?? new Date())
   const tryk = () => {
@@ -87,8 +90,8 @@ export function CoachMaanedsRapport({ athlete, client, today, hent = lavRapport,
 }
 
 function useSendteRapporter(client, athleteId, laes) {
-  const [rows, setRows] = useState(null)
-  useEffect(() => {
+  const [rows, setRows] = React.useState(null)
+  React.useEffect(() => {
     let aktiv = true
     if (!athleteId) { setRows(null); return undefined }
     Promise.resolve(laes({ client, athleteId })).then(r => { if (aktiv) setRows(r) }, () => { if (aktiv) setRows(null) })

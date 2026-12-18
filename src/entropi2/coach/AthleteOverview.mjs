@@ -1,4 +1,4 @@
-import { createElement as h, lazy, Suspense } from 'react'
+import { createElement as h, useEffect, useState } from 'react'
 import { antalOrd } from '../antalOrd.mjs'
 import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
@@ -16,7 +16,16 @@ import { CoachFremgangKnap } from './CoachFremgang4374.mjs'
 import { KostKoblingKontrol } from './KostKobling4394.mjs'
 
 // Ordre 4408: rapporten (læser, visning, billede) hentes som egen fil, så coachens start ikke vokser.
-const CoachMaanedsRapport = lazy(() => import('../rapport/RapportVisning.mjs').then(m => ({ default: m.CoachMaanedsRapport })))
+// Egen lille indlæser (ikke React.lazy), fordi prøveharnesserne stubber 'react' uden lazy og Suspense.
+function CoachMaanedsRapport(props) {
+  const [Rapport, setRapport] = useState(null)
+  useEffect(() => {
+    let aktiv = true
+    import('../rapport/RapportVisning.mjs').then(m => { if (aktiv) setRapport(() => m.CoachMaanedsRapport) }, () => {})
+    return () => { aktiv = false }
+  }, [])
+  return Rapport ? h(Rapport, props) : null
+}
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -225,7 +234,7 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
       style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', maxWidth: 'calc(100% - 24px)', minHeight: 44, margin: '0 0 8px 12px', padding: '0 14px', font: 'inherit', fontSize: 14,
         border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text)
     const fremgangKnap = medFremgang && h(CoachFremgangKnap, { athlete: row.athlete, ...(typeof fremgang === 'function' ? { hent: fremgang } : {}) })
-    const rapportKnap = medRapport && h(Suspense, { fallback: null }, h(CoachMaanedsRapport, { athlete: row.athlete, client: rapport.client, today: rapport.today, ...(rapport.hent ? { hent: rapport.hent } : {}), ...(rapport.send ? { send: rapport.send } : {}) }))
+    const rapportKnap = medRapport && h(CoachMaanedsRapport, { athlete: row.athlete, client: rapport.client, today: rapport.today, ...(rapport.hent ? { hent: rapport.hent } : {}), ...(rapport.send ? { send: rapport.send } : {}) })
     return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, fremgangKnap, rapportKnap) : raekkeKnap,
       h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
