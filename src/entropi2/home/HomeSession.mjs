@@ -29,7 +29,7 @@ import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mj
 import { maaLaeseProgram } from './programLive.mjs'
 import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
 import { atletIkontal } from '../conversation/lukSvarNotifikationer.mjs'
-import { AtletRapportLinje } from '../rapport/RapportVisning.mjs'
+import { AtletRapportLinje } from '../rapport/RapportHjem.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 

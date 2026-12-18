@@ -3,8 +3,8 @@
 // logning og coachens kommentar; "Gem som billede" laver en PNG lokalt. Ingen push.
 import { createElement as h, useEffect, useState } from 'react'
 import { rapportAfsnit, gemRapportBillede } from './rapportBillede.mjs'
-import { forrigeMaaned, lavRapport, sendRapport, laesSendteRapporter, rapportSet, markerRapportSet, hjemLinjeTekst,
-  KOMMENTAR_MAX, rensKommentar } from './fremgangsRapport.mjs'
+import { forrigeMaaned, lavRapport, sendRapport, KOMMENTAR_MAX, rensKommentar } from './fremgangsRapport.mjs'
+import { laesSendteRapporter } from './rapportLaes.mjs'
 
 const C = { tekst: '#edeae2', svag: '#b9b4a8', streg: '#414139', accent: '#e8c46a' }
 const knapStil = { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, padding: '0 16px',
@@ -95,22 +95,6 @@ function useSendteRapporter(client, athleteId, laes) {
     return () => { aktiv = false }
   }, [client, athleteId, laes])
   return rows
-}
-
-// Linjen på Hjem: kun når der er en sendt rapport, atleten ikke har åbnet. Ét tryk åbner den her.
-export function AtletRapportLinje({ client, athleteId, laes = laesSendteRapporter, storage }) {
-  const rows = useSendteRapporter(client, athleteId, laes)
-  const [aaben, setAaben] = useState(false)
-  const [skjult, setSkjult] = useState(false)
-  const seneste = rows?.[0]
-  if (!seneste || skjult || (!aaben && rapportSet(seneste.id, storage))) return null
-  const aabn = () => { setAaben(true); markerRapportSet(seneste.id, storage) }
-  return h('section', { 'data-4408-hjem-rapport': seneste.id, style: { display: 'grid', gap: 10, margin: '0 0 12px' } },
-    !aaben ? h('button', { type: 'button', 'data-4408-hjem-linje': '', onClick: aabn,
-      style: { ...knapStil, justifyContent: 'flex-start', width: '100%', borderRadius: 10, borderColor: C.accent, textAlign: 'left' } },
-    hjemLinjeTekst(seneste))
-      : [h(RapportVisning, { key: 'v', row: seneste }),
-        h('button', { key: 'l', type: 'button', onClick: () => setSkjult(true), style: { ...knapStil, width: 'fit-content' } }, 'Luk rapporten')])
 }
 
 // Under Fremgang: alle sendte rapporter, nyeste åben.
