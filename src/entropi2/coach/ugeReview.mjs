@@ -62,7 +62,7 @@ function topSetsFor(logs, mandag) {
   const rows = liste(logs).filter(r => { const d = calendarDay(r?.logged_at); return civil(d) && d >= forrige && d <= slut })
   const nu = ugenoegle(mandag), foer = ugenoegle(forrige)
   return hovedloeftUger(rows, { uger: 2 }).map(loeft => {
-    const pick = key => { const u = loeft.uger.find(x => x.uge === key); return u ? { kg: u.weight, reps: u.reps, rpe: u.rpe ?? null, e1rm: u.e1rm } : null }
+    const pick = key => { const u = loeft.uger.find(x => x.uge === key); return u ? { kg: u.weight, reps: u.reps, rpe: u.rpe ?? null, e1rm: u.e1rm, ...(u.rpePlan != null ? { rpePlan: u.rpePlan } : {}) } : null }
     const denne = pick(nu), sidste = pick(foer)
     return { key: loeft.key, label: loeft.label, denne: denne ?? MANGLER, sidste: sidste ?? MANGLER,
       aendringKg: denne && sidste ? runde(denne.kg - sidste.kg) : null, aendringE1rm: denne && sidste ? denne.e1rm - sidste.e1rm : null }
@@ -151,7 +151,7 @@ export async function laesUgeReview(client, { coachId, athleteIds, uge } = {}) {
       .in('athlete_id', ids).gte('week_start', forrige).lte('week_start', mandag)),
     rows(client.from('weeks').select('id,athlete_id,start_date,sessions(id)').in('athlete_id', ids)
       .gte('start_date', addCalendarDays(forrige, -6)).lte('start_date', til)),
-    rows(client.from('exercise_logs').select('athlete_id,exercise_id,set_number,weight,reps_completed,rpe_actual,skipped,note,logged_at,exercises(name,sessions(id))')
+    rows(client.from('exercise_logs').select('athlete_id,exercise_id,set_number,weight,reps_completed,rpe_actual,rpe_planned,skipped,note,logged_at,exercises(name,sessions(id))')
       .in('athlete_id', ids).gte('logged_at', `${addCalendarDays(fra, -1)}T00:00:00Z`).lte('logged_at', `${addCalendarDays(til, 1)}T23:59:59Z`)),
     rows(client.from('weight_logs').select('athlete_id,weight,logged_at,created_at').in('athlete_id', ids).gte('logged_at', fra).lte('logged_at', til)),
     rows(client.from('meal_logs').select('athlete_id,date,meal,kcal,protein').in('athlete_id', ids).gte('date', forrige).lte('date', til)),

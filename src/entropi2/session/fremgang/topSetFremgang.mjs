@@ -20,9 +20,10 @@ export const kopenhavnDag = at => dagFormat.format(at)
 // Et gyldigt tungt sæt af et hovedløft, ellers null.
 function tungtSaet(row, navn) {
   if (!row || row.skipped || row._optimistic || row.antaget === true || erAntagetSaet(row)) return null
-  const weight = tal(row.weight), reps = tal(row.reps_completed), at = tid(row.logged_at), rpe = tal(row.rpe_actual)
+  const weight = tal(row.weight), reps = tal(row.reps_completed), at = tid(row.logged_at), rpe = tal(row.rpe_actual), rpePlan = tal(row.rpe_planned)
   if (!(weight > 0) || !Number.isSafeInteger(reps) || !Number.isFinite(at) || !erTungtSaet(navn, reps)) return null
-  return { weight, reps, at, e1rm: estimatedOneRepMax(weight, reps), rpe: rpe > 0 && rpe <= 10 ? rpe : null }
+  // Ordre 4406: planens RPE for sættet (exercise_logs.rpe_planned) følger med, når den findes.
+  return { weight, reps, at, e1rm: estimatedOneRepMax(weight, reps), rpe: rpe > 0 && rpe <= 10 ? rpe : null, rpePlan: rpePlan > 0 && rpePlan <= 10 ? rpePlan : null }
 }
 const tungere = (a, b) => !b || a.weight > b.weight || (a.weight === b.weight && a.reps > b.reps)
 
@@ -45,7 +46,7 @@ export function hovedloeftUger(rows, { now, uger = 8 } = {}) {
   }
   return HOVEDLOEFT_FAMILIER.filter(f => pr.has(f.key)).map(f => ({ key: f.key, label: f.label,
     uger: [...pr.get(f.key).values()].sort((a, b) => b.uge.localeCompare(a.uge)).slice(0, uger)
-      .map(u => ({ uge: u.uge, weight: u.top.weight, reps: u.top.reps, ...(u.top.rpe != null ? { rpe: u.top.rpe } : {}), e1rm: Math.round(u.e1rm) })) }))
+      .map(u => ({ uge: u.uge, weight: u.top.weight, reps: u.top.reps, ...(u.top.rpe != null ? { rpe: u.top.rpe } : {}), ...(u.top.rpePlan != null ? { rpePlan: u.top.rpePlan } : {}), e1rm: Math.round(u.e1rm) })) }))
 }
 
 export const ugeTekst = uge => `Uge ${Number(uge.slice(6))}`

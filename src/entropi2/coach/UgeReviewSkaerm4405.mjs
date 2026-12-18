@@ -4,12 +4,13 @@
 // først), træning, vægt og kost (kun når der er kost). Hver sektion har højst 4 linjer, resten bag "Detaljer", og
 // ingen oplysning står to gange (Marc 15. dec.). Nederst "Markér som set" og "Næste atlet" (knap eller swipe), så
 // alle atleter kan tages i træk. Data og set kommer fra 4404's læser (laesUgeReview, coach_signal_actions).
-import { createElement as h, useRef, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { addCalendarDays } from '../../calendarDate.js'
 import { planKg } from '../../planKg.mjs'
 import { gemUgeReviewSet, ugeMandag, MANGLER } from './ugeReview.mjs'
 import { useUgeReview } from './UgeReview4404.mjs'
 import { SMERTE_GRAENSE } from './checkinSignal.mjs'
+import { saetNaesteKontekst, tagFortsaet, useNaesteVersion } from './ugeReviewNaeste4406.mjs'
 
 export const SEKTION_LINJER = 4
 export const SEKTIONER = Object.freeze(['checkin', 'traening', 'vaegt', 'kost'])
@@ -124,7 +125,7 @@ export function reviewHandling(t, handling, klar) {
 const sektionStil = { borderTop: '1px solid #414139', paddingBlock: 10 }
 const linjeStil = { margin: '4px 0', overflowWrap: 'anywhere' }
 
-export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, button, onSet, onNaeste, onTilbage, gemmer }) {
+export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, button, onSet, onNaeste, onTilbage, onJuster, gemmer }) {
   const sektioner = skaermSektioner(r, weightClass)
   const start = useRef(null)
   const swipe = {
@@ -149,15 +150,24 @@ export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, but
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12, borderTop: '1px solid #414139', paddingTop: 12 } },
       h('button', { type: 'button', 'data-ugereview-set': reviewNoegle(r), disabled: gemmer, style: { ...knap, flex: '1 1 140px' },
         'aria-label': `Markér ${ugeTekst} som set for ${navn}`, onClick: onSet }, 'Markér som set'),
-      ialt > 1 && h('button', { type: 'button', 'data-ugereview-naeste': true, style: { ...knap, flex: '1 1 140px' }, onClick: onNaeste }, 'Næste atlet →')))
+      ialt > 1 && h('button', { type: 'button', 'data-ugereview-naeste': true, style: { ...knap, flex: '1 1 140px' }, onClick: onNaeste }, 'Næste atlet →')),
+    // Ordre 4406: nederst åbner "Justér næste uge" atletens næste uge i Program-fanen med reviewet øverst.
+    typeof onJuster === 'function' && h('button', { type: 'button', 'data-ugereview-juster': reviewNoegle(r), style: { ...knap, width: '100%', marginTop: 8, fontWeight: 600 },
+      'aria-label': `Justér næste uge for ${navn}`, onClick: onJuster }, 'Justér næste uge →'))
 }
 
-export function UgeReviewForside({ client, coachId, athletes, today, button }) {
+export function UgeReviewForside({ client, coachId, athletes, today, button, openProfile }) {
   const ids = Array.isArray(athletes) ? athletes.map(a => a?.id).filter(Boolean) : []
   const { klar, set, igen } = useUgeReview({ enabled: true, client, coachId, athleteIds: ids, today })
   const [t, setT] = useState({ aaben: false, aktuel: null, skjult: [] })
   const [gemmer, setGemmer] = useState(false)
   const [fejl, setFejl] = useState(null)
+  // Ordre 4406: efter send fra Program-fanen er reviewet set, og forsiden fortsætter ved næste atlet.
+  const version = useNaesteVersion()
+  useEffect(() => {
+    const f = tagFortsaet()
+    if (f) { setT(f); igen() }
+  }, [version])
   const liste = synlige(klar, t.skjult)
   if (!Array.isArray(klar) || (!liste.length && !t.aaben)) return null
   const atlet = id => athletes.find(a => a?.id === id)
@@ -182,6 +192,11 @@ export function UgeReviewForside({ client, coachId, athletes, today, button }) {
     t.aaben && (aktuel
       ? h(UgeReviewEnAtlet, { r: aktuel, navn: navn(aktuel.athleteId), ugeTekst: ugeTekst(aktuel), nr: liste.indexOf(aktuel) + 1, ialt: liste.length,
         weightClass: atlet(aktuel.athleteId)?.weight_class ?? null, button, gemmer,
+        onJuster: typeof openProfile === 'function' && atlet(aktuel.athleteId) ? () => {
+          const k = reviewNoegle(aktuel)
+          saetNaesteKontekst({ client, coachId, r: aktuel, tidligere: set[aktuel.athleteId] ?? [], skjult: t.skjult, naeste: naesteNoegle(klar, k, [...t.skjult, k]) })
+          openProfile(atlet(aktuel.athleteId), 'program', 'list')
+        } : undefined,
         onSet: () => markér(aktuel), onNaeste: () => gaa({ type: 'naeste' }), onTilbage: () => gaa({ type: 'tilbage' }) })
       : liste.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: '8px 0 0' } }, ...liste.map(r => {
         const tegn = vigtigsteTegn(r, atlet(r.athleteId)?.weight_class ?? null)
