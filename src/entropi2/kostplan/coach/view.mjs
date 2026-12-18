@@ -139,7 +139,7 @@ export function coachPlanView(h, snapshot, actions) {
       style: { minWidth: 0, margin: '1rem 0', padding: '0.75rem' } },
     h('legend', null, meal.name),
     // 4417: måltidets tidsrum (maaltidsTider), så coachen ser, at aftenen bærer mest.
-    tidsrumTekst(s.meals, mi) && h('small', { 'data-tidsrum': '', style: { display: 'block' } }, tidsrumTekst(s.meals, mi).replace(/^ · /, '')),
+    tidsrumTekst(s.meals, mi) && h('span', { 'data-tidsrum': '', style: { display: 'block', fontSize: '0.85em' } }, tidsrumTekst(s.meals, mi).replace(/^ · /, '')),
     s.proteinDistribution && h('small', {
       'aria-label': `Proteinfordeling i ${meal.name}: ${s.proteinDistribution.meals[mi].belowThreshold === null ? 'ukendt' : s.proteinDistribution.meals[mi].belowThreshold ? 'under pejlemærke' : 'pejlemærke nået'}. Pejlemærke ${format(s.proteinDistribution.thresholdG)} g ud fra profilvægten.`,
     }, `Proteinfordeling: ${s.proteinDistribution.meals[mi].belowThreshold === null ? 'ukendt' : s.proteinDistribution.meals[mi].belowThreshold ? 'under pejlemærke' : 'pejlemærke nået'}`),
