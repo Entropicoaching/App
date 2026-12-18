@@ -15,6 +15,7 @@ import { hovedretRolle } from '../../src/entropi2/kostplan/portionSpaend.mjs'
 import { maaltidsLoft, maaltidsType, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
+import { kobletAntal } from '../../src/entropi2/kostplan/kobletAften4420.mjs'
 
 const stop = message => { throw new ForslagFejl(message) }
 const plusDage = (value, n) => new Date(Date.parse(value + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
@@ -104,8 +105,8 @@ function skalerDag(day, fri) {
 // 4417 (Marc 18. dec.: "for mange måltider mellem 7-16"): de ekstra mellemmåltider lægges efter kl. 16 (sidst på dagen),
 // og et mellemmåltid før frokosten flyttes til efter frokosten, så kun morgenmad og frokost ligger før kl. 16.
 const EKSTRA_SNACK = ['Hytteost', 'Knækbrød', 'Æble']
-export function medAnbefaletAntal(type, kcal) {
-  const antal = anbefaletAntal(kcal), navne = new Set(type.map(m => m.name))
+export function medAnbefaletAntal(type, kcal, antal = anbefaletAntal(kcal)) {
+  const navne = new Set(type.map(m => m.name))
   const frokost = type.findIndex(m => maaltidsType(m.name) === 'frokost')
   const formiddag = type.filter((m, j) => erSnack(m.name) && j < frokost)
   const ud = type.filter(m => !formiddag.includes(m))
@@ -120,19 +121,40 @@ export function medAnbefaletAntal(type, kcal) {
   return ud
 }
 
-export function lavUge(ind, { fri = 0 } = {}) {
+// Ordre 4420 (koblet kost, 4394): aftensmadFra er den koblede atlets færdige ugeplan (fra lav-uge). Hver dag får samme
+// aftensmad (samme varer, Aftensmad kl. 18-19.30) med egne gram; har denne atlet det største kcal-mål, får hver vare
+// mindst den koblede atlets gram. Antallet følger kobletAntal: ved mindst 30 % mere end den koblede kommer et ekstra
+// mellemmåltid efter aftensmaden frem for en større frokost.
+export function aftenFraUge(ugeplan) {
+  const ud = {}
+  for (const d of ugeplan?.days ?? []) {
+    const m = d.meals?.find(x => maaltidsType(x.name) === 'aftensmad')
+    if (m?.portions?.length) ud[d.date] = m.portions.map(p => ({ name: navnPaa(p.foodId), grams: p.grams }))
+  }
+  if (!Object.keys(ud).length) stop('Den koblede uge har ingen aftensmad (lav den med lav-uge.mjs).')
+  return ud
+}
+
+export function lavUge(ind, { fri = 0, aftensmadFra = null } = {}) {
   const { dagtyper: givne, start, carb, fat, holdAntal, ...felter } = ind ?? {}
   if (!Array.isArray(givne) || !givne.length || givne.some(d => !Array.isArray(d))) stop('dagtyper skal være en liste af dage med måltider.')
   if (!(carb >= 0) || !(fat >= 0)) stop('carb og fat skal være tal i gram.')
   const maal = { kcal: felter.targets?.kcal, protein: felter.targets?.protein, carb, fat }
-  const dagtyper = holdAntal === true || !(maal.kcal > 0) ? givne : givne.map(type => medAnbefaletAntal(type, maal.kcal))
+  const aften = aftensmadFra ? aftenFraUge(aftensmadFra) : null, andenKcal = Number(aftensmadFra?.targets?.kcal)
+  const antal = aften && andenKcal > 0 && maal.kcal > 0 ? kobletAntal(maal.kcal, andenKcal) : anbefaletAntal(maal.kcal)
+  const dagtyper = holdAntal === true || !(maal.kcal > 0) ? givne : givne.map(type => medAnbefaletAntal(type, maal.kcal, antal))
   const lagtTil = dagtyper.some((type, i) => type.length > givne[i].length)
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = plusDage(start, i)
-    const type = dagtyper[i % dagtyper.length]
+    const fast = aften?.[date], stoerst = fast && maal.kcal > andenKcal
+    const type = dagtyper[i % dagtyper.length].map(m => fast && maaltidsType(m.name) === 'aftensmad' ? { ...m, items: fast.map(v => v.name) } : m)
     const byg = loeft => {
-      const meals = type.map((m, j) => ({ id: 'm' + j, name: m.name,
-        items: begraensMaaltid(maaltidVarer(m, `${date}, ${m.name}`, loeft), `${date}, ${m.name}`, maaltidsLoft(m.name, maal.kcal, type.length)) }))
+      const meals = type.map((m, j) => {
+        const sted = `${date}, ${m.name}`
+        let items = maaltidVarer(m, sted, loeft)
+        if (stoerst && maaltidsType(m.name) === 'aftensmad') items = items.map((v, k) => ({ ...v, minGrams: Math.min(v.maxGrams, Math.max(v.minGrams, Math.ceil(fast[k].grams / 5) * 5)) }))
+        return { id: 'm' + j, name: m.name, items: begraensMaaltid(items, sted, maaltidsLoft(m.name, maal.kcal, type.length)) }
+      })
       // 4245: lav-uge beholder skabelonens måltider; rammer dagen ikke, stopper lav-uge selv med besked (ingen ekstra måltider).
       const genereret = generateGramPlan({ targets: maal, mealCount: meals.length, meals, ekstraMaaltid: false })
       // 4217: mælk til havregryn holdes på 2 til 3 gange grynenes vægt efter generatoren.
@@ -157,16 +179,17 @@ export function lavUge(ind, { fri = 0 } = {}) {
     return [`${d.date}: basen ${s.base.kcal} kcal, ${s.base.protein} g protein; hele dagen ${s.dag.kcal} kcal, ${s.dag.protein} g protein (fri pulje ${pct} %, ${fordelDag({ kcal: s.dag.kcal, protein: s.dag.protein }, pct).friKcal} kcal)`,
       ...s.meals.map((m, j) => `  ${m.name}: ${m.foods.map((f, k) => `${f.name} ${days[i].meals[j].portions[k].grams} g, atleten får ${f.grams} g`).join('; ')}`)].join('\n')
   }).join('\n')
-  if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(anbefaletAntal(maal.kcal), maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}` }
+  if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(antal, maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}` }
   return { ugeplan, tekst }
 }
 
 async function main(argv) {
-  const file = argv.find((arg, i) => !arg.startsWith('--') && argv[i - 1] !== '--ud' && argv[i - 1] !== '--fri')
+  const file = argv.find((arg, i) => !arg.startsWith('--') && !['--ud', '--fri', '--aftensmad-fra'].includes(argv[i - 1]))
   const ud = argv[argv.indexOf('--ud') + 1]
   const fri = argv.includes('--fri') ? friProcent(argv[argv.indexOf('--fri') + 1]) : 0
-  if (!file || !argv.includes('--ud') || !ud) stop('Brug: node scripts/kostplan/lav-uge.mjs <uge-ind.json> --ud ugeplan.json [--fri <0 til 30>]')
-  const { ugeplan, tekst } = lavUge(JSON.parse(readFileSync(file, 'utf8')), { fri })
+  if (!file || !argv.includes('--ud') || !ud) stop('Brug: node scripts/kostplan/lav-uge.mjs <uge-ind.json> --ud ugeplan.json [--fri <0 til 30>] [--aftensmad-fra <koblet-ugeplan.json>]')
+  const aftensmadFra = argv.includes('--aftensmad-fra') ? JSON.parse(readFileSync(argv[argv.indexOf('--aftensmad-fra') + 1], 'utf8')) : null
+  const { ugeplan, tekst } = lavUge(JSON.parse(readFileSync(file, 'utf8')), { fri, aftensmadFra })
   writeFileSync(ud, JSON.stringify(ugeplan, null, 1))
   process.stdout.write(tekst + '\n')
 }
