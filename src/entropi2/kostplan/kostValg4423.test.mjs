@@ -159,7 +159,8 @@ test('4423: ønskeretter står først, og fritekst flytter retter med ordet frem
   assert.deepEqual(efter[1].items.map(i => i.name), ['Hakket svinekød', 'Pasta kogt', 'Tomatpuré', 'Ost 30+'])
   // Ønsker valideres: fritekst højst 80 tegn, ønskeretter kun med appens varer.
   assert.throws(() => valg.tjekOensker({ tekster: ['x'.repeat(81)] }), /80 tegn/)
-  assert.throws(() => valg.tjekOensker({ retter: [{ maaltid: 'frokost', varer: ['Hummer'] }] }), /dagligvarer/)
+  // KONTROL 4423: ukendte varer i ønskeretter og "vil ikke have" springes over i stedet for at stoppe ugen.
+  assert.deepEqual(valg.tjekOensker({ retter: [{ maaltid: 'frokost', varer: ['Hummer'] }], vilIkke: ['Brocoli', 'Tomat'] }), { retter: [], tekster: [], vilIkke: ['Tomat'] })
   // Retter fra tidligere uger til listen at vælge fra.
   const r = valg.retterFraUger([{ meals: [{ name: 'Aftensmad', portions: [{ foodId: byId.get('local:' + encodeURIComponent('Laks fersk')).id, grams: 200 }, { foodId: 'local:' + encodeURIComponent('Ris kogt'), grams: 300 }] }] }])
   assert.deepEqual(r, [{ maaltid: 'aftensmad', varer: ['Laks fersk', 'Ris kogt'], navn: 'Laks fersk, Ris kogt' }])
@@ -176,4 +177,28 @@ test('4423: "vil ikke have" udelades i dagtyper, alternativer og coachens Gener�
   const { alternativer } = generateCoachValg(forslagSkabelon(tomme, 5, true), targets, foods, { holdAntal: true, oensker: { vilIkke } })
   const alle = alternativer.flat().flatMap(a => a.items.map(i => i.food.name))
   for (const n of vilIkke) assert.ok(!alle.includes(n), n)
+})
+
+// KONTROL 4423 (FAIL): generateCoachValg kastede ved mange mål fra 2.800 kcal, ved 4 måltider og med "vil ikke have",
+// og lav-uge med valg fejlede ved 2.400 kcal og 150 g protein med en anden dagtype. Generér må aldrig stoppe af valget.
+test('4423 KONTROL: Generér med valg stopper aldrig; lav-uge med valg virker, hvor lav-uge uden valg virker', () => {
+  const brud = []
+  for (const [kcal, protein, antal, vilIkke] of [[2400, 150, 4, ['Kyllingebryst']], [3000, 144, 4, ['Kyllingebryst']], [3400, 120, 5, ['Kyllingebryst']],
+    [3000, 200, 4, []], [3600, 180, 4, []], [4200, 160, 4, []], [1800, 192, 4, []], [3400, 136, 5, []]]) {
+    const carb = Math.round(kcal * 0.45 / 4), targets = { kcal, protein, carb, fat: Math.round((kcal - protein * 4 - carb * 4) / 9) }
+    try {
+      const { alternativer } = generateCoachValg(forslagSkabelon(tomme, antal, true), targets, foods, { holdAntal: true, oensker: { vilIkke } })
+      assert.equal(alternativer.length, antal)
+      const flere = alternativer.filter(a => a.length >= 2).length
+      if (flere < antal / 2) brud.push(`${kcal}/${protein}: kun ${flere} af ${antal} måltider med valg`)
+      for (const a of alternativer.flat()) for (const i of a.items) if (vilIkke.includes(i.food.name)) brud.push(`${kcal}/${protein}: ${i.food.name}`)
+    } catch (e) { brud.push(`${kcal}/${protein}/${antal}: ${e.message}`) }
+  }
+  const m2 = { name: 'Morgenmad', items: ['Havregryn', 'Mælk minimælk', 'Hytteost', 'Banan'] }
+  for (const [kcal, protein] of [[2400, 150], [2400, 170], [2900, 200]]) {
+    const anden = { ...ind(kcal, protein), dagtyper: [[m2, frokost, mellem, aften2], [morgen, mellem, frokost, aften1]] }
+    try { lavUge(anden) } catch { continue }
+    try { lavUge({ ...anden, valg: 3 }) } catch (e) { brud.push(`lav-uge ${kcal}/${protein}: ${e.message.slice(0, 120)}`) }
+  }
+  assert.deepEqual(brud, [])
 })

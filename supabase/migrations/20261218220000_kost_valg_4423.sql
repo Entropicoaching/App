@@ -39,6 +39,10 @@ create table public.kost_oensker_v1 (
   varer jsonb,
   tekst text check (tekst is null or (char_length(tekst) between 1 and 80 and tekst ~ '[^[:space:]]')),
   created_at timestamptz not null default clock_timestamp(),
+  -- KONTROL 4423: varer er en liste af korte tekster (varenavne), aldrig tal, objekter eller store tekster.
+  check (varer is null or (octet_length(varer::text) <= 1000
+    and not jsonb_path_exists(varer, '$[*] ? (@.type() != "string" || @.size() > 60)')
+    and not jsonb_path_exists(varer, '$[*] ? (@.type() == "string" && !(@ like_regex "^.{1,60}$"))'))),
   check (
     (slags = 'ret' and maaltid is not null and tekst is null and jsonb_typeof(varer) = 'array'
       and jsonb_array_length(varer) between 1 and 8)

@@ -112,6 +112,10 @@ test('4423 RLS: ønsker; atleten skriver egne, coachen læser, 80 tegn og én va
   await fejler(db.query("insert into public.kost_oensker_v1(athlete_id,slags,tekst) values ($1,'tekst',$2)", [aA, 'x'.repeat(81)]), ['23514'])
   await fejler(db.query("insert into public.kost_oensker_v1(athlete_id,slags,varer) values ($1,'vil_ikke',$2)", [aA, JSON.stringify(['Broccoli', 'Tomat'])]), ['23514'])
   await fejler(db.query("insert into public.kost_oensker_v1(athlete_id,slags,tekst) values ($1,'tekst','Andres ønske')", [aB]))
+  // KONTROL 4423: varer skal være korte tekster.
+  for (const varer of [[42], [{ navn: 'Laks fersk' }], ['x'.repeat(61)], ['']]) {
+    await fejler(db.query("insert into public.kost_oensker_v1(athlete_id,slags,maaltid,varer) values ($1,'ret','frokost',$2)", [aA, JSON.stringify(varer)]), ['23514'])
+  }
   await as(uB)
   await tomt(db.query('select 1 from public.kost_oensker_v1'))
   await as(coach)

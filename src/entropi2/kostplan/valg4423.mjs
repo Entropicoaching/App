@@ -70,6 +70,14 @@ export const RETTER_4423 = Object.freeze({
   ],
 })
 
+// Fyldvarer pr. måltidstype: fedt, kulhydrat eller magert protein (KONTROL 4423).
+const FYLD = Object.freeze({
+  morgenmad: ['Mandler', 'Banan', 'Honning', 'Hytteost', 'Rugbrød', 'Smør'],
+  frokost: ['Olivenolie', 'Rugbrød', 'Æg helt', 'Hytteost', 'Mandler', 'Ris kogt', 'Pasta kogt', 'Banan'],
+  aftensmad: ['Olivenolie', 'Ris kogt', 'Kartofler kogte', 'Hytteost', 'Mandler', 'Smør'],
+  snack: ['Mandler', 'Banan', 'Rugbrød', 'Hytteost', 'Honning', 'Knækbrød'],
+})
+
 // Ønsker: { retter: [{ maaltid, varer: [navn] }], tekster: [streng], vilIkke: [varenavn] }.
 // retter vælges fra tidligere uger (retterFraUger); tekster er fritekst på højst 80 tegn.
 export function tjekOensker(input = {}) {
@@ -77,16 +85,15 @@ export function tjekOensker(input = {}) {
   const retter = (o.retter ?? []).map(r => {
     const maaltid = ['morgenmad', 'frokost', 'aftensmad', 'snack'].includes(r?.maaltid) ? r.maaltid : null
     const varer = Array.isArray(r?.varer) ? [...new Set(r.varer)] : []
-    if (!maaltid || !varer.length || varer.length > 8 || varer.some(n => !DANSKE_DAGLIGVARER[n]))
-      throw new TypeError('En ønskeret skal have en måltidstype og 1 til 8 varer fra appens dagligvarer.')
-    return { maaltid, varer }
-  })
+    // KONTROL 4423: en ugyldig ønskeret (gammel vare, forkert type) springes over i stedet for at stoppe ugen.
+    return !maaltid || !varer.length || varer.length > 8 || varer.some(n => typeof n !== 'string' || !DANSKE_DAGLIGVARER[n]) ? null : { maaltid, varer }
+  }).filter(Boolean)
   const tekster = (o.tekster ?? []).map(t => {
     if (typeof t !== 'string' || !t.trim() || t.trim().length > MAKS_OENSKE_TEKST) throw new TypeError(`Et ønske skal være kort tekst på højst ${MAKS_OENSKE_TEKST} tegn.`)
     return t.trim()
   })
-  const vilIkke = [...new Set(o.vilIkke ?? [])]
-  if (vilIkke.some(n => !DANSKE_DAGLIGVARER[n])) throw new TypeError('"Vil ikke have" vælges pr. vare fra appens dagligvarer.')
+  // Ukendte varer i "vil ikke have" kan ikke stå i nogen ret og ignoreres (KONTROL 4423: en fejlstavet vare stoppede Generér).
+  const vilIkke = [...new Set(o.vilIkke ?? [])].filter(n => typeof n === 'string' && DANSKE_DAGLIGVARER[n])
   return { retter, tekster, vilIkke }
 }
 
@@ -202,20 +209,36 @@ export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 
       .sort((a, b) => tekstPoint(b.varer, o.tekster) - tekstPoint(a.varer, o.tekster) || a.n - b.n),
   ]
   const ud = [], hoved = new Set(), saet = new Set()
-  for (const k of kandidater) {
-    if (ud.length >= antal + reserve) break
-    if (k.varer.some(n => ikke.has(n)) || saet.has([...k.varer].sort().join('|'))) continue
-    const loest = k.kilde === 'dagens' && egne.every(i => DANSKE_DAGLIGVARER[i.name])
+  const proev = k => {
+    if (ud.length >= antal + reserve) return
+    if (k.varer.some(n => ikke.has(n)) || saet.has([...k.varer].sort().join('|'))) return
+    if (!k.varer.length) return
+    const loest = k.kilde === 'dagens' && !k.loest && egne.every(i => DANSKE_DAGLIGVARER[i.name])
       ? { items: egne.map(i => ({ name: i.name, foodId: idAf(i.name), grams: i.grams })), totals: maal, afvigelse: { kcal: 0, protein: 0 } }
       : [mod, maal].map(m => loesRet(k.varer, m, { maaltidsnavn: maaltid.name, loft }))
         .map(l => l && { ...l, afvigelse: afvigelse(l.totals, maal) })
         .find(l => l && Math.abs(l.afvigelse.kcal) <= MAKS_AFVIGELSE && Math.abs(l.afvigelse.protein) <= MAKS_AFVIGELSE)
-    if (!loest || hoved.has(hovedvare(loest.items))) continue
-    const alt = { name: maaltid.name, kilde: k.kilde, ...loest }
-    if (!tjekAlternativ(alt, { goal, intensity }).ok) continue
+    if (!loest || hoved.has(hovedvare(loest.items))) return
+    let alt = { name: maaltid.name, kilde: k.kilde, ...loest }
+    if (!tjekAlternativ(alt, { goal, intensity }).ok) {
+      // KONTROL 4423: Generérs egen ret kan ligge uden for en normal portion (fx tofu 90 g); så løses dens varer igen.
+      if (k.kilde !== 'dagens' || k.loest) return
+      return proev({ ...k, loest: true, items: null, varer: k.varer.filter(n => DANSKE_DAGLIGVARER[n]) })
+    }
     ud.push(alt); hoved.add(hovedvare(alt.items)); saet.add([...k.varer].sort().join('|'))
+    return true
   }
-  if (ud.length < MIN_ALTERNATIVER) throw new TypeError(`${maaltid.name}: kun ${ud.length} ret kan ramme måltidets kcal og protein inden for 5 % uden "vil ikke have"-varerne.`)
+  kandidater.forEach(proev)
+  // KONTROL 4423 (fra 2.800 kcal og ved 4 måltider kunne retterne ikke ramme måltider med meget fedt eller kulhydrat i
+  // forhold til protein): mangler der retter, prøves hver ret igen med én fyldvare, der flytter kcal uden meget protein
+  // eller protein uden meget kcal. Første fyldvare, der lader retten ramme, bruges.
+  if (ud.length < antal + reserve) for (const k of kandidater.filter(k => k.kilde !== 'dagens')) {
+    if (k.varer.length >= 8) continue
+    for (const f of FYLD[type]) if (!k.varer.includes(f) && proev({ ...k, varer: [...k.varer, f] })) break
+  }
+  // Et måltid, der ikke kan få 2 retter, beholder dagens egen ret (faerre: true), så Generér aldrig stopper af valget.
+  if (!ud.length) throw new TypeError(`${maaltid.name}: ingen ret kan ramme måltidets kcal og protein inden for 5 % uden "vil ikke have"-varerne.`)
+  if (ud.length < MIN_ALTERNATIVER) ud[0] = { ...ud[0], faerre: true }
   return ud
 }
 

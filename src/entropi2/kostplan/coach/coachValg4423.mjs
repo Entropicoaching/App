@@ -3,7 +3,7 @@
 // "Vil ikke have"-varer tages ud af coachens valg og kataloget før Generér; ønskeretter står først.
 // Ligger i sin egen fil, så Generér-knappens bundle er uændret, til visningen kobles på.
 import { generateCoachGrams } from './gramPlan.mjs'
-import { lavAlternativer, holdDagen, tjekOensker, MAKS_ALTERNATIVER } from '../valg4423.mjs'
+import { lavAlternativer, holdDagen, tjekOensker, sumMakro, MAKS_ALTERNATIVER } from '../valg4423.mjs'
 import { DANSKE_DAGLIGVARER } from '../realisme.mjs'
 
 const fem = (g, op) => op(g / 5) * 5
@@ -19,13 +19,20 @@ export function generateCoachValg(selection, targets, catalog, { holdAntal = fal
   try { plan = generateCoachGrams(valgt, targets, katalog, { holdAntal }) } catch { plan = generateCoachGrams(valgt, targets, catalog, { holdAntal }) }
   const sum = key => plan.meals.reduce((s, meal) => s + meal.items.reduce((t, item) => t + item.food.per100g[key] * item.grams / 100, 0), 0)
   const skala = { kcal: targets.kcal / sum('kcal'), protein: targets.protein / sum('protein') }
-  const alternativer = holdDagen(plan.meals.map(meal => lavAlternativer({ name: meal.name, items: meal.items.map(item => ({ food: item.food, grams: item.grams })) },
-    { antal, reserve: 3, oensker: o, skala, goal, intensity })), targets, antal)
-  const iEditor = alt => ({ name: alt.name, kilde: alt.kilde, totals: alt.totals,
+  // KONTROL 4423: Generér må aldrig stoppe af valget. Kan et måltid ikke få en ret (fx Generérs eget måltid med
+  // proteinpulver, der ikke er en dansk dagligvare), beholder det Generérs måltid alene (faerre: true), som i dag.
+  const alternativer = holdDagen(plan.meals.map(meal => {
+    const items = meal.items.map(item => ({ food: item.food, grams: item.grams }))
+    try { return lavAlternativer({ name: meal.name, items }, { antal, reserve: 3, oensker: o, skala, goal, intensity }) } catch {
+      return [{ name: meal.name, kilde: 'dagens', faerre: true, totals: sumMakro(items),
+        items: meal.items.map(item => ({ name: item.food.name, foodId: item.food.id, grams: item.grams })) }]
+    }
+  }), targets, antal)
+  const iEditor = alt => ({ name: alt.name, kilde: alt.kilde, totals: alt.totals, ...(alt.faerre ? { faerre: true } : {}),
     items: alt.items.map(item => {
       const food = catalog.find(f => f.id === item.foodId)
       if (!food) throw TypeError('Fødevaren findes ikke i coachens katalog.')
-      const v = DANSKE_DAGLIGVARER[item.name]
+      const v = DANSKE_DAGLIGVARER[item.name] ?? { minGram: item.grams, maxGram: item.grams }
       return { food: structuredClone(food), grams: item.grams, minGrams: fem(v.minGram, Math.ceil), maxGrams: fem(v.maxGram, Math.floor) }
     }) })
   const ud = alternativer.map(alts => alts.map(iEditor))
