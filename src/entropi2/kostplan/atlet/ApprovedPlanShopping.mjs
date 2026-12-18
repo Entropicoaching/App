@@ -1,6 +1,7 @@
 import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
+import { indkoebOverskrift } from '../kunIndkoeb4419.mjs'
 import { lineBought, rowTekst, shoppingLines } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
@@ -89,11 +90,13 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
         h('summary', { style: { ...control, cursor: 'pointer' } }, `I kurven (${iKurven})`),
         varerListe(grupper.map(g => ({ ...g, lines: g.lines.filter(koebt) })), 'I kurven', s, controller)))
   }
+  const overskrift = indkoebOverskrift(s?.uge ?? [])
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
-    h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, 'Indkøb fra kostplanen'), ...born)] : born
+    h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, overskrift), ...born)] : born
   return h('section', { 'aria-label': 'Indkøb fra kostplanen', style: { padding: 16, width: '100%', maxWidth: '42rem', boxSizing: 'border-box', overflowWrap: 'anywhere', textAlign: 'left' } },
     efterBehov && h('button', { type: 'button', style: control, 'aria-expanded': true, onClick: () => setAaben(false) }, 'Luk indkøb'),
-    !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
+    // 4419: overskriften siger, hvilken uge listen gælder (den sendte uge, som Kost også viser).
+    !foldet && h('h2', { style: { color: '#edeae2' } }, overskrift),
     forrest && varer(),
     samlet === true && h(HusstandIndkoeb, { key: 'husstand', client, athleteId, today }),
     ...krop(

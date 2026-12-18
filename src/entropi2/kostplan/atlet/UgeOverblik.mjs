@@ -5,6 +5,7 @@ import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, n
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
 import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
+import { ugeTekst } from '../kunIndkoeb4419.mjs'
 
 const h = React.createElement
 const { useEffect, useRef, useState, useSyncExternalStore } = React
@@ -87,7 +88,9 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
       !valgt.meal.opskriftId && h('ul', { style: { paddingInlineStart: '1.25rem' } },
         ...valgt.meal.foods.map(food => h('li', { key: food.id }, `${food.name} · ${food.grams.toLocaleString('da-DK', { maximumFractionDigits: 1 })} g`))))]
   const ramme = (...boern) => h('section', { ref: sektion, 'aria-label': 'Ugen', 'data-uge-overblik': '', style: { ...card, scrollMarginTop: 72 } },
-    h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'), ...boern)
+    h('h2', { style: { margin: '0 0 8px', color: '#edeae2' } }, 'Ugen'),
+    raekker.sendtUge?.length > 0 && h('p', { 'data-sendt-uge': '', style: { margin: '0 0 8px', color: '#a9a69d' } }, `Kostugen og indkøbet gælder ${ugeTekst(raekker.sendtUge)}`),
+    ...boern)
   if (!dage) return ramme(...indhold, ugensMikro(raekker, koen))
   // 4205: valgt dag (i dag fra start); Tilbage fra et måltid fører til samme dag.
   const dagNu = raekker.find(r => r.date === dagValg?.date && dagValg.today === today) ?? raekker.find(iDag) ?? raekker[0]

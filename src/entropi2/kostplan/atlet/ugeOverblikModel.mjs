@@ -4,6 +4,7 @@ import { readAthletePlan } from './dayModel.mjs'
 import { dagensMaal } from '../friPulje.mjs'
 import { calendarTime } from '../../../athlete/kostNumbers.mjs'
 import { opskriftFor } from './MealRecipe.mjs'
+import { efterSendtUge, sendtUge } from '../kunIndkoeb4419.mjs'
 
 // 4101 (Marc 13. dec.): "det er uoverskueligt at se ugens planlagte måltider fx aftensmad i løbet af ugen i appen".
 // Ugen er mandag til søndag om dagen i dag. Data kommer fra samme læsevej som dagens plan (loadActive pr. dag).
@@ -117,12 +118,24 @@ export async function readUge({ client, athleteId, today, isCurrent = () => true
   const dates = ugeDatoer(today)
   if (typeof client?.from !== 'function' || !athleteId || !dates.length) return null
   let failed = 0
+  // 4419: dage efter den sendte uges slut viser ingen retter (en plan, der gælder videre, er ikke handlet ind til).
+  // Læsefejl eller ingen sendt uge fjerner intet, så Ugen er som før.
+  let froms = null
+  try {
+    const svar = await client.from('kostplan_v1_plans').select('valid_from').eq('athlete_id', athleteId).eq('status', 'godkendt')
+      .order('valid_from', { ascending: false }).limit(50)
+    if (!svar?.error && Array.isArray(svar?.data)) froms = svar.data.map(p => p.valid_from)
+  } catch { froms = null }
   const dage = await Promise.all(dates.map(async date => {
+    if (froms && efterSendtUge(froms, date)) return { date, meals: [], efterUge: true }
     try {
       const plan = readAthletePlan(await createPlanAdapter({ enabled: true, athleteId, date, client }).loadActive(), athleteId, date)
       return ugeDagFraPlan(plan, date)
     } catch { failed++; return { date, meals: [] } }
   }))
   if (!isCurrent() || failed === dates.length) return null
-  return bygUge(dage)
+  const raekker = bygUge(dage)
+  // 4419: den sendte uge, som indkøbslisten også gælder, så Ugen og Indkøb nævner samme uge.
+  raekker.sendtUge = froms ? sendtUge(froms) : null
+  return raekker
 }

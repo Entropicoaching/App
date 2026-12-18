@@ -193,8 +193,11 @@ test('4150: den anden i husstanden ser krydset ved næste læsning (Opdatér), o
   await r.klik('Opdatér')
   assert.equal(Boolean(input(liste, /^Købt: .*Kartofler 2 kg$/).checked), true)
   assert.match(med(liste, 'div', 'Budget').textContent, /Brugt 15 kr af 500 kr\./)
-  // Fravalgte retter: kun "kan ikke lide" kan vælges alligevel, allergi kan ikke.
+  // 4419 (Marc 18. dec.): at bytte retten foreslår kun retter fra ugens indkøb; her kan ingen anden ret laves af det.
   await r.klik('Vælg en anden ret')
+  assert.match(r.host.textContent, /Ingen anden ret kan laves af ugens indkøb/)
+  // Fravalgte retter på en dag uden ret: kun "kan ikke lide" kan vælges alligevel, allergi kan ikke.
+  await r.klik(/^i morgen \d+\.\d+\.$/)
   await r.klik(/^Vis \d+ fravalgte retter$/)
   const fravalgte = med(r.host, 'ul', 'Fravalgte retter')
   const laks = all(fravalgte, 'li').find(n => /Ovnbagt laks/.test(n.textContent))
