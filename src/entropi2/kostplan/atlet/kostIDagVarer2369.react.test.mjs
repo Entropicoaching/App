@@ -50,6 +50,7 @@ test('Varer 2369: åbne planmåltider viser linjen i kortet', async t => {
 
 test('Varer 2369: loggede planmåltider viser ikke linjen', async t => {
   const r = await mount(t, { rows: [{ athlete_id: athleteId, date, meal: 'Frokost <syntetisk>', kcal: 200, protein: 20, carb: 24, fat: 4, id: 'i1', created_at: date + 'T10:00:00Z' }] })
-  assert.doesNotMatch(r.card().textContent, /Syntetisk mad 200 g/)
+  // 4418: I dag viser alle dagens måltider med varer (også det loggede); loggen gentager ikke linjen.
+  assert.doesNotMatch((all(r.card(), '[data-kost-log]')[0] ?? r.card()).textContent, /Syntetisk mad 200 g/)
   assert.match(r.card().textContent, /Syntetisk mad 2 300 g/)
 })

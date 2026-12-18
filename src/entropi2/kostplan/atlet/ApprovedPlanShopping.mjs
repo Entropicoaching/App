@@ -45,7 +45,7 @@ export default function ApprovedPlanShopping(props) {
 
 // 4165: husstand=true læser husstandens fælles aftensmad; de dage står eget aftensmåltid ikke på listen.
 // 4394: samlet=true lægger husstandens samlede liste (coachens kobling) bag samme Indkøb-tryk.
-function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, samlet = false, foldet: efterBehov = false }) {
+function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, samlet = false, foldet: efterBehov = false, taet = false }) {
   const [aaben, setAaben] = useState(false)
   const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage, husstand }), [athleteId, today, client, currentDay, storage, husstand])
   const [record, setRecord] = useState(null)
@@ -72,7 +72,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   const foldet = s?.phase === 'no-plan'
   // 4264: en komplet liste med 0 varer giver ingen knap.
   if (efterBehov && !aaben && indkoebKnapSkjult(s)) return null
-  if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: '0 16px 8px' } },
+  // 4418: taet = knappen står i I dag ved siden af Ugen, uden egen margen.
+  if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: taet ? 0 : '0 16px 8px' } },
     h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: () => setAaben(true) }, indkoebKnapTekst(s)))
   // 4293: i butikken står varerne øverst lige under Luk indkøb; dage, kopiér og print følger efter listen.
   const forrest = efterBehov && s?.complete === true

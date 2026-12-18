@@ -83,7 +83,7 @@ test('Kost i dag: ét tryk for planmåltid, i går og seneste; nyt måltid på t
   assert.ok(all(r.layer(), 'summary').some(n => n.textContent === 'Favoritter, skabeloner og ugeplan'))
   assert.equal(!!button(r.host, 'Log mad'), false)
   // 4176: hovedlinjen er bidder (spans); prøve-DOM'en sætter mellemrum mellem børn, browserens tekst er uændret.
-  assert.match(r.card().textContent, /I dag 0 af .* kcal\s+·\s+0 af .* g protein/)
+  assert.match(r.card().textContent, /(?:^|\s)0 af .* kcal\s+·\s+0 af .* g protein/)
 
   await r.press(r.labelled('Frokost <syntetisk>: spist som planlagt'))
   assert.deepEqual(r.inserts().map(c => c.value.meal), ['Frokost <syntetisk>'])
@@ -144,19 +144,19 @@ test('Kost i dag: tallet vises straks som ventende, og en fejlet gemning siger d
   const knap = r.labelled('Spist igen: Havregrød med skyr')
   assert.ok(knap, r.card().textContent)
   await act(async () => { propsOf(knap).onClick(); for (let i = 0; i < 6; i++) await tick() })
-  assert.match(r.card().textContent, /I dag 520 af .* kcal\s+·\s+35 af .* g protein\s+\(gemmer\)/)
+  assert.match(r.card().textContent, /(?:^|\s)520 af .* kcal\s+·\s+35 af .* g protein\s+\(gemmer\)/)
   assert.match(r.card().textContent, /Gemmer Havregrød med skyr…/)
   await act(async () => { release(); for (let i = 0; i < 12; i++) await tick() })
   const alert = all(r.card(), '[role="alert"]')[0]
   assert.match(alert.textContent, /Havregrød med skyr blev ikke gemt/)
-  assert.match(r.card().textContent, /I dag 0 af .* kcal/)
+  assert.match(r.card().textContent, /(?:^|\s)0 af .* kcal/)
   assert.doesNotMatch(r.card().textContent, /\(gemmer\)/)
   fail = false
   const retry = button(r.card(), 'Prøv igen')
   await act(async () => { propsOf(retry).onClick(); for (let i = 0; i < 4; i++) await tick() })
   await act(async () => { release(); for (let i = 0; i < 12; i++) await tick() })
   assert.match(r.card().textContent, /Havregrød med skyr gemt\./)
-  assert.match(r.card().textContent, /I dag 520 af/)
+  assert.match(r.card().textContent, /(?:^|\s)520 af/)
 })
 
 test('Vis detaljer: åbner laget med alt det gamle og huskes pr. atlet', async t => {
@@ -266,7 +266,7 @@ test('Kost i dag: tryk på et logget måltid retter mængden i samme række; en 
   const r = await mount(t, { extraRows: [{ ...meal(date, 'Kyllingebryst · 150 g', 165, 35), id: 'i-dag-1' }],
     beforeLog: call => { if (call.action === 'update' && fail) throw Error('syntetisk netfejl') } })
   const raekker = () => r.f.rows.filter(row => row.date === date)
-  assert.match(r.card().textContent, /I dag 165 af/)
+  assert.match(r.card().textContent, /(?:^|\s)165 af/)
   await r.press(r.labelled('Ret mængde: Kyllingebryst · 150 g'))
   const field = () => all(r.card(), 'input').find(n => n.getAttribute('aria-label') === 'Ny mængde Kyllingebryst')
   assert.equal(propsOf(field()).value, '150', 'mængden står udfyldt')
@@ -275,12 +275,12 @@ test('Kost i dag: tryk på et logget måltid retter mængden i samme række; en 
   // Fejl: beskeden står, og rækken og dagens tal er de gamle.
   assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Kyllingebryst · 200 g blev ikke gemt/)
   assert.deepEqual(raekker().map(row => [row.meal, row.kcal]), [['Kyllingebryst · 150 g', 165]])
-  assert.match(r.card().textContent, /I dag 165 af/)
+  assert.match(r.card().textContent, /(?:^|\s)165 af/)
   fail = false
   await r.press(button(r.card(), 'Prøv igen'))
   assert.deepEqual(raekker().map(row => [row.id, row.meal, row.kcal]), [['i-dag-1', 'Kyllingebryst · 200 g', 220]], 'én række med ny mængde')
   assert.equal(r.inserts().length, 0, 'ingen ny række')
-  assert.match(r.card().textContent, /I dag 220 af/)
+  assert.match(r.card().textContent, /(?:^|\s)220 af/)
   assert.match(r.card().textContent, /Kyllingebryst · 200 g gemt\./)
   assert.ok(r.labelled('Ret mængde: Kyllingebryst · 200 g'))
 })
@@ -317,7 +317,7 @@ test('Kost i dag: tryk på et spist planmåltid retter mængden i samme række; 
   assert.match(r.card().textContent, /Spist: Frokost <syntetisk> · 300 g/)
   assert.doesNotMatch(r.card().textContent, /skal kontrolleres/)
   assert.match(r.card().textContent, /Frokost <syntetisk> · 300 g gemt\./)
-  assert.match(r.card().textContent, /I dag 300 af/)
+  assert.match(r.card().textContent, /(?:^|\s)300 af/)
 })
 
 test('Kost i dag: et planmåltid, som coachen har navngivet "· N g", står kun under Spist, ikke under Logget i dag', async t => {
@@ -371,21 +371,21 @@ test('Kost i dag: Fjern tager et logget måltid væk med ét tryk, rører kun de
   const r = await mount(t, { extraRows: [{ ...meal(date, 'Syntetisk snack', 300, 12), id: 'i-dag-1' }, { ...meal(date, 'Syntetisk frokost uden gram', 450, 25), id: 'i-dag-2', created_at: date + 'T12:00:00Z' }] })
   const idag = () => r.f.rows.filter(row => row.date === date).map(row => row.id).sort()
   const sletninger = () => r.f.calls.filter(c => c.action === 'delete')
-  assert.match(r.card().textContent, /I dag 750 af/)
+  assert.match(r.card().textContent, /(?:^|\s)750 af/)
   await r.press(r.labelled('Fjern måltid: Syntetisk snack'))
   assert.deepEqual(idag(), ['i-dag-2'], 'kun den ene række er væk')
   assert.equal(sletninger().length, 1)
   assert.ok(sletninger()[0].filters.some(([k, , v]) => k === 'id' && v === 'i-dag-1'), 'sletningen går på rækkens eget id')
   assert.ok(sletninger()[0].filters.some(([k, , v]) => k === 'athlete_id' && v === athleteId), 'og atletens eget id')
   assert.match(r.card().textContent, /Syntetisk snack er fjernet\./)
-  assert.match(r.card().textContent, /I dag 450 af/)
+  assert.match(r.card().textContent, /(?:^|\s)450 af/)
   assert.equal(!!r.labelled('Fjern måltid: Syntetisk snack'), false)
   assert.ok(r.labelled('Fjern måltid: Syntetisk frokost uden gram'), 'rækker uden gram kan også fjernes')
   await r.press(button(r.card(), 'Fortryd'))
   assert.deepEqual(r.f.rows.filter(row => row.date === date).map(row => [row.meal, row.kcal, row.protein]).sort(),
     [['Syntetisk frokost uden gram', 450, 25], ['Syntetisk snack', 300, 12]])
   assert.match(r.card().textContent, /Syntetisk snack er sat tilbage\./)
-  assert.match(r.card().textContent, /I dag 750 af/)
+  assert.match(r.card().textContent, /(?:^|\s)750 af/)
   assert.equal(!!button(r.card(), 'Fortryd'), false)
 })
 
@@ -414,11 +414,11 @@ test('Kost i dag: en fejlet fjernelse beholder rækken og dagens tal og siger de
   await r.press(r.labelled('Fjern måltid: Syntetisk snack'))
   assert.match(all(r.card(), '[role="alert"]')[0]?.textContent ?? '', /Syntetisk snack blev ikke fjernet\. Det er stadig gemt\./)
   assert.deepEqual(r.f.rows.filter(row => row.date === date).map(row => row.id), ['i-dag-1'])
-  assert.match(r.card().textContent, /I dag 300 af/)
+  assert.match(r.card().textContent, /(?:^|\s)300 af/)
   fail = false
   await r.press(button(r.card(), 'Prøv igen'))
   assert.deepEqual(r.f.rows.filter(row => row.date === date), [])
-  assert.match(r.card().textContent, /I dag 0 af/)
+  assert.match(r.card().textContent, /(?:^|\s)0 af/)
 })
 
 test('Kost i dag: et spist planmåltid fjernes direkte, står som åbent igen, og Fortryd sætter det tilbage som spist', async t => {
@@ -427,7 +427,7 @@ test('Kost i dag: et spist planmåltid fjernes direkte, står som åbent igen, o
   assert.match(r.card().textContent, /Spist: Frokost <syntetisk> · 200 g/)
   await r.press(r.labelled('Fjern måltid: Frokost <syntetisk>'))
   assert.deepEqual(r.f.rows.filter(row => row.date === date), [])
-  assert.match(r.card().textContent, /I dag 0 af/)
+  assert.match(r.card().textContent, /(?:^|\s)0 af/)
   assert.ok(r.labelled('Frokost <syntetisk>: spist som planlagt'), 'planmåltidet kan spises som planlagt igen')
   assert.doesNotMatch(r.card().textContent, /Spist: Frokost/)
   await r.press(button(r.card(), 'Fortryd'))
@@ -572,8 +572,8 @@ test('Kost i dag: rolig pladsholder, mens dagen og planen hentes, og tallet før
   assert.match(renderToStaticMarkup(h(KostIDag, { athleteId, date, planHenter: true, tracker: { subscribe: sub, snapshot: () => log }, controller: null, weight: {}, client: null })), /Henter dagens kost/)
   const klar = vis(log, { phase: 'ready', mode: 'plan', meals: [] })
   assert.doesNotMatch(klar, /Henter dagens kost/)
-  assert.match(klar, /I dag 0 af 2.600 kcal/)
-  assert.match(vis(log, { phase: 'load-error', message: 'x' }), /I dag 0 af 2.600 kcal/)
+  assert.match(klar, /(?:^|\s)0 af 2.600 kcal/)
+  assert.match(vis(log, { phase: 'load-error', message: 'x' }), /(?:^|\s)0 af 2.600 kcal/)
 })
 
 // 3552 (3520 TJEK fund 5): et dobbelt tryk på Fortryd efter Fjern kaster ikke og sætter kun rækken tilbage én gang.
