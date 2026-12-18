@@ -4,6 +4,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import { ALLERGI_NOEGLER, ALLERGI_NAVN } from './praeferencer.mjs'
 import { kandidater, faellesPortioner, opskrift, grundTekst, allergiTekst, ordListe, plusDage, dagTekst, SLOT_NAVN } from './faellesMaaltid.mjs'
 import { saetMedlem, profilGem, profilSlet, vaelgMaaltid } from './faellesKlient.mjs'
+import { kanLavesAf, ugensIndkoeb } from '../kunIndkoeb4419.mjs'
 
 export const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 export const felt = { ...control, display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }
@@ -92,7 +93,13 @@ export function FaellesAftensmad({ today, maaltider, personerListe, client, kør
   const dage = Array.from({ length: 7 }, (_, i) => plusDage(today, i))
   const valgt = maaltider.find(m => m.dato === dato && m.slot === slot)
   const recipe = valgt ? opskrift(valgt.opskrift_id) : null
-  const { ok, fravalgt } = kandidater(personerListe, slot)
+  // 4419: at bytte en valgt ret (Vælg en anden ret) foreslår kun retter, der kan laves af ugens indkøb (varerne i ugens
+  // valgte retter). Findes ingen, står det, og intet nyt foreslås. En dag uden ret planlægges som før.
+  const indkoeb = ugensIndkoeb(maaltider, dage, opskrift)
+  const fraIndkoeb = Boolean(recipe) && indkoeb.size > 0
+  const alle = kandidater(personerListe, slot)
+  const passer = r => !fraIndkoeb || (r.id !== recipe?.id && kanLavesAf(r, indkoeb))
+  const ok = alle.ok.filter(passer), fravalgt = alle.fravalgt.filter(f => passer(f.recipe))
   const portioner = recipe ? faellesPortioner(recipe, personerListe, slot) : null
   const udenMaal = personerListe.filter(p => !p.barn && !(p.kcal_maal && p.protein_maal)).map(p => p.navn)
   return h('div', { style: boks, 'aria-label': 'Fælles aftensmad' },
@@ -124,7 +131,9 @@ export function FaellesAftensmad({ today, maaltider, personerListe, client, kør
         h('button', { type: 'button', style: control, onClick: () => setVaelger(true) }, 'Vælg en anden ret'),
         h('button', { type: 'button', style: control, onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: null, slot }), () => 'Den fælles aftensmad er fjernet.') }, 'Fjern fælles aftensmad'))),
     (!recipe || vaelger) && h('div', { 'aria-label': 'Vælg ret' },
-      h('p', { style: { margin: '12px 0 4px' } }, `${ok.length} retter passer alle i husstanden ${dagTekst(dato, today)}`),
+      fraIndkoeb && ok.length === 0 && fravalgt.length === 0
+        ? h('p', { role: 'status', 'data-ingen-fra-indkoeb': '', style: { margin: '12px 0 4px' } }, 'Ingen anden ret kan laves af ugens indkøb, så der foreslås ikke noget nyt.')
+        : h('p', { style: { margin: '12px 0 4px' } }, `${ok.length} retter passer alle i husstanden ${dagTekst(dato, today)}${fraIndkoeb ? ' og kan laves af ugens indkøb' : ''}`),
       h('ul', { 'aria-label': 'Retter', style: { paddingLeft: 0, listStyle: 'none' } }, ...ok.map(r => h('li', { key: r.id, style: { ...raekke, alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #414139', padding: '6px 0' } },
         h('span', null, h('strong', null, r.name), ` · ${r.koekken ?? ''} ${r.minutter} min`),
         h('button', { type: 'button', style: control, onClick: () => kør(() => vaelgMaaltid(client, { dato, opskrift: r.id, slot }), () => { setVaelger(false); return `${r.name} er valgt ${dagTekst(dato, today)}` }) }, `Vælg ${r.name}`)))),

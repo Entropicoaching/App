@@ -3,6 +3,8 @@ import { supportedFoodSnapshot, supportedPlanSnapshot } from './sqlSnapshot.mjs'
 import { retainedNutrition } from './atlet/plannedMicronutrients.mjs'
 import { catalogFoods, day, identifier, totals, portionGuidance } from './coach/model.mjs'
 import { friFraBasis, skalerMaaltider } from './friPulje.mjs'
+import { gaeldende, gaeldendeFoerst } from './gaeldendePlan.mjs'
+import { efterUgensSlut } from './atlet/ugeSlut.mjs'
 
 // 3941: opskriftens id for måltid nr. mi ligger i versionens calculation_basis.opskrift_ids (samme rækkefølge som meals), ikke på måltidet.
 export const opskriftIdFraBasis = (basis, mi) => {
@@ -95,6 +97,7 @@ const localApprovalDay = new Intl.DateTimeFormat('en-CA', {
 })
 // Postgres timestamptz preserves microseconds. Date.parse alone would turn two
 // distinct same-millisecond corrections into a tie. UUIDs are not time ordering.
+const noegle = a => ({ fra: a.v.effective_from, godkendt: a.time.stamp })
 function approvalTime(value) {
   const match = typeof value === 'string' && value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})$/)
   if (!match || !day(match[1])) historyError('invalid-history')
@@ -161,8 +164,8 @@ async function readDailyReferences(client, athleteId, date, options = {}) {
     if (canonical(sorted(plans)) !== canonical(sorted(confirmed))) historyError('changed-during-read')
     const days = dates.map(d => {
       const candidates = approved.filter(a => a.v.effective_from <= d && a.time.on <= d)
-      candidates.sort((a, b) => b.v.effective_from.localeCompare(a.v.effective_from)
-        || (a.time.stamp < b.time.stamp ? 1 : a.time.stamp > b.time.stamp ? -1 : 0)
+      // 4416: samme vælger som alle andre læsere (gaeldendePlan.mjs); inden for samme plan derefter nyeste version.
+      candidates.sort((a, b) => gaeldendeFoerst(noegle(a), noegle(b))
         || (a.p.id === b.p.id ? b.v.version_no - a.v.version_no : 0))
       if (!candidates.length) return unknown(d, 'no-approved-version')
       const first = candidates[0]
@@ -307,6 +310,8 @@ export function createPlanAdapter(options = {}) {
       unique(plans, 'id')
       if (plans.some(p => p.athlete_id !== athleteId || p.status !== 'godkendt' || !day(p.valid_from) || p.valid_from > date || !uuid(p.id))) fail()
       if (!plans.length) return null
+      // 4426: efter en sendt uges slut har dagen ingen plan (Hjem og Kost i dag), til næste uge er sendt (ugeSlut.mjs).
+      if (efterUgensSlut(plans.map(p => p.valid_from), date)) return null
       const versions = rows(await client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
         .in('plan_id', plans.map(p => p.id)).lte('effective_from', date).limit(501))
       unique(versions, 'id')
@@ -329,12 +334,11 @@ export function createPlanAdapter(options = {}) {
       if (canonical(sorted(plans)) !== canonical(sorted(confirmed))) fail()
       // Resolve corrections by actual server time, including microseconds.
       // Equal effective dates and times are ambiguous; UUID/row order is no clock.
-      approved.sort((x, y) => y.v.effective_from.localeCompare(x.v.effective_from)
-        || (x.time.stamp < y.time.stamp ? 1 : x.time.stamp > y.time.stamp ? -1 : 0))
-      if (!approved.length) return null
-      if (approved.length > 1 && approved[0].v.effective_from === approved[1].v.effective_from
-        && approved[0].time.stamp === approved[1].time.stamp) fail()
-      const { v } = approved[0], snapshot = createPlanSnapshot(v)
+      // 4416: én gældende plan pr. dag, samme vælger som alle andre læsere (gaeldendePlan.mjs).
+      const { valgt, tvetydig } = gaeldende(approved, noegle)
+      if (!valgt) return null
+      if (tvetydig) fail()
+      const { v } = valgt, snapshot = createPlanSnapshot(v)
       // Forward only the selected immutable version's exact bounded plain text.
       const portionGuidance = v.portion_guidance ?? null
       if (portionGuidance !== null && (typeof portionGuidance !== 'string'

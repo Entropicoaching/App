@@ -137,6 +137,10 @@ function sendSql(plan, ids) {
     `select set_config('request.jwt.claim.sub', coach_id::text, true),
   set_config('request.jwt.claims', json_build_object('sub', coach_id, 'role', 'authenticated')::text, true)
   from public.athletes where id = ${athlete} and coach_id is not null;`,
+    // 4416: én gældende plan pr. dag. Ældre godkendte planer for de samme dage arkiveres i samme transaktion.
+    `update public.kostplan_v1_plans set status = 'arkiveret'
+  where athlete_id = ${athlete} and status = 'godkendt' and id not in (${planIds})
+    and valid_from in (select valid_from from public.kostplan_v1_plans where id in (${planIds}));`,
     `insert into public.kostplan_v1_approvals (version_id, approval_kind) values\n${ids.map(id =>
       `  (${lit(id.version)}, 'coach')`).join(',\n')};`,
     `do $sendt$ begin

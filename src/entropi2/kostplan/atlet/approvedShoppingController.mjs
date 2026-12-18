@@ -3,6 +3,7 @@ import { formatCompactShopping } from './compactShoppingText.mjs'
 import { createPlanAdapter } from '../planAdapter.mjs'
 import { weekEnd, datesAfterWeek, shoppingDates, shoppingVersion, shoppingWindow, scaleShoppingVersion, sumApprovedShopping, formatApprovedShopping, freezeShopping } from './approvedShoppingModel.mjs'
 import { openPurchaseMarkers, purchaseScope } from './purchaseMarkers.mjs'
+import { sendtUge } from '../kunIndkoeb4419.mjs'
 
 const current = () => true
 // 4327: 7 dage med plads til, at dage er lavet igen (hver gang én plan mere med samme dato).
@@ -27,11 +28,13 @@ export function createApprovedShopping(options = {}) {
   // 2123: dage uden godkendt plan (efter den sendte uges slut) er ikke en del af listen og vises ikke.
   let outside = []
   let markers = null
+  // 4419: den sendte uges dage (samme uge som Kost viser), til overskriften "Indkøb 21. til 27. dec."; null uden sendt uge.
+  let uge = null
   const listeners = new Set()
   let state = freezeShopping({ phase: 'idle', base, dates, outside, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
   const alive = () => { try { return !disposed && isCurrent() === true } catch { return false } }
   const publish = changes => {
-    state = freezeShopping({ ...state, base, copyPending: pendingCopy, ...changes })
+    state = freezeShopping({ ...state, base, uge, copyPending: pendingCopy, ...changes })
     for (const fn of listeners) fn()
   }
   const reset = (phase, affected = []) => publish({ phase, dates, outside, affected, complete: false, result: null, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
@@ -64,6 +67,7 @@ export function createApprovedShopping(options = {}) {
         if (!failed && response.data.length > 0) {
           const froms = response.data.map(p => p.valid_from)
           sentEnd = weekEnd(froms); known = sentEnd !== null
+          uge = sendtUge(froms)
           // 3953: før planstart (fx søndag aftenen før) er vinduet hele planugen, ikke en rullende uge fra i dag.
           const start = known ? new Date(Date.parse(sentEnd + 'T00:00:00Z') - 6 * 86400000).toISOString().slice(0, 10) : null
           const rebase = known && today < start ? start : today
