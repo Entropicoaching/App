@@ -49,6 +49,7 @@ import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOv
 import { IndbakkeSvar, kanSvares, svarNoegle } from './indbakkeSvar4254.mjs'
 import { erFeedbackSvar, seVedPasset } from './svarTilPas4342.mjs'
 import { useCoachVaegt } from './coachVaegt4291.mjs'
+import { UgeReviewListe } from './UgeReview4404.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -618,6 +619,8 @@ export function CoachView(input = {}) {
           idagRest.length > 0 && h('details', { 'data-coach-fold': 'idag-resten', style: fold },
             h('summary', { style: foldSummary }, arrow, `Vis alle (${idagRows.length + idagRest.length})`),
             h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...idagRest.map(row => rowButton(row, -1, true, true))))),
+        // Ordre 4404 (Marc 18. dec.: "Ugentlig review ét sted"): atleter med check-in eller afsluttet uge, som coachen ikke har set.
+        !inbox && model.rosterReady && props.notesClient && h(UgeReviewListe, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button, fold, foldSummary, arrow }),
         // Ordre 2566m (Marc 29. nov.: "jeg savner at møde en konkret forside"): efter Kræver dig kommer søgning og atletlisten.
         // Mangler ny uge og Sendt er foldet ind længere nede i Ugen.
         !inbox && model.rosterReady && h('section', { 'aria-label': 'Dine atleter', 'data-u11-top': 'atleter', style: { marginTop: 8 } },
