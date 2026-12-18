@@ -13,6 +13,8 @@ import { calendarDay, addCalendarDays } from '../../calendarDate.js'
 export const MAX_HOEJDEPUNKTER = 3
 // Under denne ændring (kg) fra start til slut kaldes vægten stabil.
 export const STABIL_VAEGT_KG = 0.5
+// Ordre 4413: kostplanens goal (kostplan_v1_versions); andet er ingen fase. Stævne findes ikke som goal.
+export const FASER = ['cut', 'bulk', 'vedligehold']
 const MAANEDER = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december']
 
 const kgTekst = v => (Math.round(v * 10) / 10).toLocaleString('da-DK', { maximumFractionDigits: 1 })
@@ -133,7 +135,7 @@ export function maanedsRapport({ logs = [], weeks = [], vejninger = [], kost = [
   const loeft = loeftRapport(logs, periode, now)
   if (!loeft.some(l => l.top)) mangler.push('Ingen tunge sæt i squat, bænkpres eller dødløft logget i perioden')
 
-  const vaegt = vaegtRapport(vejninger, periode)
+  const vaegt = { ...vaegtRapport(vejninger, periode), fase: FASER.includes(fase) ? fase : null }
   if (vaegt.mangler) mangler.push(vaegt.mangler)
 
   const nuPas = pasTal(weeks, logs, periode, idag, now), foerPas = pasTal(weeks, logs, periode.forrige, idag, now)
@@ -154,8 +156,12 @@ export function maanedsRapport({ logs = [], weeks = [], vejninger = [], kost = [
     hoejdepunkter.push({ type: 'pas', tekst: `Alle ${pas.planned} planlagte pas logget` })
   else if (pas && pas.foer !== null && pas.done > pas.foer)
     hoejdepunkter.push({ type: 'pas', tekst: `Flere pas end ${periode.foerOrd}: ${pas.done} mod ${pas.foer}` })
-  if (fase === 'vedligehold' && vaegt.aendring !== null && Math.abs(vaegt.aendring) < STABIL_VAEGT_KG)
-    hoejdepunkter.push({ type: 'vaegt', tekst: `Stabil vægt i vedligehold: ${vaegt.aendring === 0 ? 'samme som ved start' : `${fortegn(vaegt.aendring)} kg på perioden`}` })
+  // 4413: i cut og bulk siges ændringen kun, når den går mindst STABIL_VAEGT_KG i fasens retning.
+  const a = vaegt.aendring
+  if (a !== null && vaegt.fase === 'vedligehold' && Math.abs(a) < STABIL_VAEGT_KG)
+    hoejdepunkter.push({ type: 'vaegt', tekst: `Vægten holdt stabil i vedligehold: ${a === 0 ? 'samme som ved start' : `${fortegn(a)} kg på perioden`}` })
+  else if (a !== null && (vaegt.fase === 'cut' ? a <= -STABIL_VAEGT_KG : vaegt.fase === 'bulk' && a >= STABIL_VAEGT_KG))
+    hoejdepunkter.push({ type: 'vaegt', tekst: `Vægten gik ${kgTekst(Math.abs(a))} kg ${a < 0 ? 'ned' : 'op'} i ${vaegt.fase}, som fasen sigter mod` })
 
   return { periode: { fra: periode.fra, til: periode.til, label: periode.label }, forrige: periode.forrige,
     loeft, vaegt, pas, kost: kost2, hoejdepunkter: hoejdepunkter.slice(0, MAX_HOEJDEPUNKTER), mangler }
