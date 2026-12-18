@@ -49,6 +49,7 @@ import { VenterOverblik, venterKategorier, useKostVaegtStille } from './venterOv
 import { IndbakkeSvar, kanSvares, svarNoegle } from './indbakkeSvar4254.mjs'
 import { erFeedbackSvar, seVedPasset } from './svarTilPas4342.mjs'
 import { useCoachVaegt } from './coachVaegt4291.mjs'
+import { UgeReviewForside } from './UgeReviewSkaerm4405.mjs'
 
 const button = { minHeight: 52, padding: 16, font: 'inherit', color: '#edeae2',
   background: '#1c1c18', borderWidth: 1, borderStyle: 'solid', borderColor: '#59564c', borderRadius: 12,
@@ -595,6 +596,9 @@ export function CoachView(input = {}) {
         // Ordre 1547 (1544's fund): tom liste siger kun den rolige sætning, ikke "0 opgaver i alt".
         // Ordre 1707: "Vis resten (n)" bærer tallet over tre; indbakken beholder sit tal.
         // Ordre 2417: én liste øverst, højst 5 rækker, hasteste først (smerte, ingen log i 3 dage, svar der venter, programuge der slutter).
+        // Ordre 4405 (Marc 18. dec.: "Ugentlig review ét sted"): én linje "Klar til review (N)" øverst; tryk åbner listen og
+        // derfra én atlet på én skærm med "Markér som set" og "Næste atlet". Data og set er 4404's læser.
+        !inbox && model.rosterReady && props.notesClient && h(UgeReviewForside, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button }),
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,
