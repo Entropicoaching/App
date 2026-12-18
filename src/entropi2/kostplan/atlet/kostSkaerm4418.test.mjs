@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { act, createElement as h, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
-import { iTidsraekkefoelge, iDagRaekker, navnetsTid } from './iDag4418.mjs'
+import { iTidsraekkefoelge, iDagRaekker, navnetsTid, nuId } from './iDag4418.mjs'
 import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { all, propsOf, tick, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 
@@ -36,6 +36,17 @@ test('4418: en række viser klokkeslæt, varer i gram og kcal og protein; retten
   assert.equal(r.ret, null)
   assert.equal(r.varer, 'Rugbrød 120 g · Æble 60 g')
   assert.equal(r.tal, '294 kcal · 9 g protein')
+})
+
+test('4418 brugertest: Spis nu er det første uspiste måltid, hvis tid højst er 90 minutter passeret', () => {
+  const r = iDagRaekker([{ id: 'm', name: 'Morgenmad' }, { id: 'k', name: 'Kl. 09:30 · Mellemmåltid' }, { id: 'f', name: 'Frokost' }, { id: 'a', name: 'Aftensmad' }],
+    { spist: meal => meal.id === 'f' })
+  assert.equal(nuId(r, 10 * 60), 'k', 'kl. 10: skyr kl. 09:30, morgenmaden er passeret')
+  assert.equal(nuId(r, 8 * 60), 'm')
+  assert.equal(nuId(r, 13 * 60), 'a', 'frokosten er spist')
+  assert.equal(nuId(r, 23 * 60), 'a', 'efter sidste tid: det sidste uspiste')
+  assert.equal(nuId(r, null), 'm', 'en anden dag: det første uspiste')
+  assert.equal(nuId(iDagRaekker([{ id: 'x', name: 'Frokost' }], { spist: () => true }), 600), null)
 })
 
 async function mount(t, options = { lunchName: 'Kl. 20:00 · Aftensnack', tredjeMaaltid: true }) {
@@ -71,6 +82,9 @@ test('4418: I dag står øverst med dagens måltider i tidsrækkefølge; intet o
   const foerste = maaltider[0]
   const over = r.synlige('p, button, small, input, summary, h3').filter(n => foer(r.dom.host, n, foerste) && !n.contains(foerste))
   assert.deepEqual(over.map(n => n.textContent), [])
+  // Kl. 10 er dagens næste måltid Aftensmad kl. 18:30; det har mærket Spis nu, og kun det.
+  assert.deepEqual(r.synlige('[data-i-dag-nu]').map(n => n.getAttribute('data-tid')), ['18:30'])
+  assert.match(r.synlige('[data-i-dag-nu]')[0].textContent, /Spis nu/)
   // Ingen Næste-knap, ingen Vej dig, ingen mangler-linje, ingen Alt som planlagt.
   for (const sel of ['[data-kost-naeste]', '[data-kost-vej-dig]', '[data-kost-i-dag-mangler]']) assert.equal(r.synlige(sel).length, 0, sel)
 })

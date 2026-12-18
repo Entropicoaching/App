@@ -14,7 +14,7 @@ import MealRecipe from './MealRecipe.mjs'
 import { harOpskrift, kcalProteinLinje } from './maaltidOpskrift.mjs'
 import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
-import { iDagRaekker, dagstal } from './iDag4418.mjs'
+import { iDagRaekker, dagstal, nuId } from './iDag4418.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
@@ -443,18 +443,21 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // et lille dagstal, Indkøb og Ugen som to knapper (knapper fra KostLag) og én knap til loggen. Også uden plan i dag.
   const kompakt = seUgen
   const raekker = kompakt ? iDagRaekker(planMeals, { spist: meal => !!meal.eaten || loggedeIds.has(meal.id) }) : []
+  // Brugertesten (4418: "appen siger ikke selv, hvad der er nu"): dagens næste måltid efter klokken har mærket Spis nu.
+  const kbhIDag = kbhNu()
+  const spisNu = nuId(raekker, kbhIDag.date === date ? kbhIDag.minut : null)
   const maaltidKnap = { ...control, width: '100%', textAlign: 'left', display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 12, rowGap: 2, alignItems: 'center', padding: '10px 12px' }
   const iDagListe = raekker.length > 0 && h('ol', { 'data-i-dag-liste': '', style: { listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 8 } },
     ...raekker.map(r => {
       const gemmer = busy(r.meal.name)
-      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.spaerret ? 'Se Ugen' : '○'
+      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.spaerret ? 'Se Ugen' : r.id === spisNu ? 'Spis nu ○' : '○'
       return h('li', { key: r.id },
-        h('button', { type: 'button', 'data-i-dag-maaltid': r.id, 'data-tid': r.tid, 'data-i-dag-spist': r.spist ? '' : undefined,
+        h('button', { type: 'button', 'data-i-dag-maaltid': r.id, 'data-tid': r.tid, 'data-i-dag-spist': r.spist ? '' : undefined, 'data-i-dag-nu': r.id === spisNu ? '' : undefined,
           'aria-pressed': r.spist, disabled: r.spist || r.spaerret || gemmer,
-          style: { ...maaltidKnap, opacity: r.spist ? 0.7 : 1, cursor: r.spist || r.spaerret ? 'default' : 'pointer' },
+          style: { ...maaltidKnap, ...(r.id === spisNu ? { border: '2px solid var(--gold, #e0b252)' } : {}), opacity: r.spist ? 0.7 : 1, cursor: r.spist || r.spaerret ? 'default' : 'pointer' },
           onClick: () => { if (!r.spist && !r.spaerret && !gemmer) spisPlan(r.meal) } },
         h('span', { style: { fontSize: 13, opacity: 0.8 } }, r.overskrift),
-        h('span', { 'aria-hidden': status === '○' ? true : undefined, style: { gridRow: 1, gridColumn: 2, fontWeight: 600, whiteSpace: 'nowrap', fontSize: status === '○' ? 22 : 14, color: r.spist ? 'var(--gold, #e0b252)' : undefined } }, status),
+        h('span', { 'aria-hidden': status === '○' ? true : undefined, style: { gridRow: 1, gridColumn: 2, fontWeight: 600, whiteSpace: 'nowrap', fontSize: status === '○' ? 22 : 14, color: r.spist || r.id === spisNu ? 'var(--gold, #e0b252)' : undefined } }, status),
         r.ret && h('span', { style: { gridColumn: '1 / -1', fontWeight: 600 } }, r.ret),
         r.varer && h('span', { style: { gridColumn: '1 / -1', fontWeight: r.ret ? 400 : 600 } }, r.varer),
         r.tal && h('span', { style: { gridColumn: '1 / -1', fontSize: 14, opacity: 0.85 } }, r.tal)))

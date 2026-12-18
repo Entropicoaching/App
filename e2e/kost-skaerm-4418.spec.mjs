@@ -111,6 +111,7 @@ async function main() {
     const maaltider = a.locator('[data-i-dag-maaltid]')
     ud.a.maaltider = await maaltider.count() ? await maaltider.evaluateAll(els => els.map(el => ({ id: el.getAttribute('data-i-dag-maaltid'), tid: el.getAttribute('data-tid'),
       tekst: el.innerText.replace(/\s+/g, ' ').trim(), y: Math.round(el.getBoundingClientRect().top + window.scrollY), knap: el.tagName === 'BUTTON' }))) : []
+    ud.a.nu = await a.locator('[data-i-dag-nu]').evaluateAll(els => els.map(el => el.getAttribute('data-tid')))
     const ugen = a.getByRole('region', { name: 'Ugen' })
     ud.a.ugenSynligFoer = await ugen.isVisible().catch(() => false)
     ud.a.faelles = await a.getByRole('region', { name: 'Fælles', exact: true }).count()
@@ -189,6 +190,8 @@ async function main() {
   const foersteY = m.length ? Math.min(...m.map(x => x.y)) : Infinity
   const over = (ud.a?.linjer ?? []).filter(l => l.y < foersteY - 2).map(l => l.t).filter(x => !/^(Entropi|\.|man\. 21\. dec\.)$/i.test(x))
   if (over.join('|') !== 'I dag') brud.push(`over dagens måltider står: ${over.join(' | ').slice(0, 300)}`)
+  // Brugertesten: kl. 10 er skyr kl. 09:30 dagens næste måltid (Spis nu); morgenmaden kl. 7 er passeret.
+  if ((ud.a?.nu ?? []).join() !== '09:30') brud.push(`Spis nu står ikke ved måltidet kl. 09:30: ${JSON.stringify(ud.a?.nu)}`)
   if (!ud.a?.dagstal || ud.a.dagstal.y < foersteY) brud.push('dagstallet står ikke under måltiderne')
   if (!ud.a?.ugeKnap || !ud.a?.indkoebKnap) brud.push('Indkøb og Ugen er ikke to knapper')
   else if (Math.abs(ud.a.ugeKnapY - ud.a.indkoebKnapY) > 8 || ud.a.ugeKnapY < ud.a.dagstal?.y) brud.push('Indkøb og Ugen står ikke sammen under dagstallet')

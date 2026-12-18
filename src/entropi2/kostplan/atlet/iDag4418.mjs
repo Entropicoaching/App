@@ -49,13 +49,13 @@ export function iTidsraekkefoelge(meals) {
 
 // Én række pr. måltid til "I dag": "kl. 07:00 · Morgenmad", retten, varer i gram og "259 kcal · 9 g protein".
 export function iDagRaekker(meals, { spist = () => false } = {}) {
-  return iTidsraekkefoelge(meals).map(({ meal, tid }) => {
+  return iTidsraekkefoelge(meals).map(({ meal, tid, minut }) => {
     const type = typeNavn(meal.name)
     const ret = rettensNavn(meal)
     // Er retten kun varernes navne ("Rugbrød og Æble"), står varerne med gram lige under; så vises den ikke to gange.
     const varenavne = (meal?.foods ?? []).map(food => food?.name).filter(Boolean).slice(0, 2).join(' og ')
     return {
-      id: meal.id, meal, tid,
+      id: meal.id, meal, tid, minut,
       overskrift: `kl. ${tid}${type ? ` · ${type}` : ''}`,
       ret: ret && ret !== type && ret !== varenavne ? ret : null,
       varer: planVarerLinje(meal),
@@ -64,6 +64,15 @@ export function iDagRaekker(meals, { spist = () => false } = {}) {
       spaerret: !!meal?.blocked || meal?.canSave === false,
     }
   })
+}
+
+// Brugertesten (4418): "appen siger ikke selv, hvad der er nu". Nu er det første uspiste måltid, hvis tid højst er 90 minutter
+// passeret; er alle passeret, det sidste uspiste. minut: minutter efter midnat i dag (dansk tid), eller null for en anden dag (første uspiste).
+export function nuId(raekker, minut = null) {
+  const aabne = raekker.filter(r => !r.spist && !r.spaerret)
+  if (!aabne.length) return null
+  if (typeof minut !== 'number') return aabne[0].id
+  return (aabne.find(r => r.minut >= minut - 90) ?? aabne.at(-1)).id
 }
 
 // Det lille dagstal under måltiderne: statusLinje uden "I dag" foran (overskriften siger det allerede).
