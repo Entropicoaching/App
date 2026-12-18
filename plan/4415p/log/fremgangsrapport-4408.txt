@@ -1,0 +1,24 @@
+OK   rapporten er for november 2026
+OK   squat top set fra sidste måned
+OK   højdepunkt: ny rekord i squat
+OK   pas logget 3 af 3
+OK   kostdage
+OK   vægt start og slut
+OK   kommentaren stopper ved 500 tegn
+OK   kommentaren vises i forhåndsvisningen
+OK   ingen sidelæns rulning hos coachen
+OK   rækken er gemt med kommentaren og sendt_at
+OK   øjebliksbilledet har tallene og perioden
+OK   ingen sidefejl hos coachen 
+OK   linjen siger "Din rapport for november er klar"
+OK   kladden ses ikke af atleten
+OK   rækkefølge Højdepunkter, Løft, Vægt, Logning, Coachens kommentar
+OK   coachens kommentar vises
+OK   ingen sidelæns rulning hos atleten
+OK   billedfil fremgangsrapport-2026-11.png
+OK   billedet er en PNG (209472 byte)
+OK   billedets tekst er synlig (lyse pixels i øverste halvdel: 26821)
+OK   rapporten ligger under Fremgang med kommentaren
+OK   kladden ses heller ikke under Fremgang
+OK   ingen sidefejl hos atleten 
+OK: fremgangsrapport 4408

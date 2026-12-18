@@ -1,0 +1,13 @@
+OK   vægt start og slut
+OK   ingen sidelæns rulning hos coachen
+OK   ingen sidefejl hos coachen 
+OK   uden kostplan vises intet højdepunkt om vægt (ingen gæt)
+OK   vægt start og slut
+OK   ingen sidelæns rulning hos coachen
+OK   øjebliksbilledet har fasen vedligehold
+OK   ingen sidefejl hos coachen 
+OK   coachen ser "Vægten holdt stabil i vedligehold: −0,1 kg på perioden"
+OK   atleten ser "Vægten holdt stabil" under Højdepunkter
+OK   ingen sidelæns rulning hos atleten
+OK   ingen sidefejl hos atleten 
+OK: fremgangsrapport fase 4413

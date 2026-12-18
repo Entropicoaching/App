@@ -1,0 +1,105 @@
+OK   linjen "Klar til review" vises
+OK   én linje "Klar til review (3)": ▸
+Klar til review (3)
+OK   linjen står over "Kræver dig i dag"
+OK   listen har 3 rækker
+TEGN ["roligt","smerte-ovenfor","ingen-checkin"]
+OK   rækkerne viser smertehenvisning og ingen check-in
+SEKTIONER ["checkin","traening","vaegt","kost"]
+SKAERM 1
+← Alle (3)
+Testatlet
+
+sidste uge · 1 af 3
+
+Check-in
+
+"God uge, squat føltes let"
+
+Søvn 7,5 t · energi 4 · stress 2 · smerte 1/10
+
+Træning
+
+1 af 1 pas gennemført
+
+Squat 150 kg × 3 ↑ +2,5 kg
+
+Detaljer
+Vægt
+
+Snit 81,2 kg · −0,6 kg mod ugen før
+
+Detaljer
+Kost
+
+3 af 7 dage logget
+
+2800 kcal · 180 g protein · intet mål
+
+Markér som set
+Næste atlet →
+Justér næste uge →
+OK   ingen NaN/undefined/null
+OK   ingen sidelæns rulning ved 390
+OK   Markér som set kan trykkes uden at ligge under menulinjen
+SKAERM 2
+← Alle (3)
+Prøveatlet B
+
+sidste uge · 2 af 3
+
+Check-in
+
+"Knæet gør ondt i bunden af squat"
+
+Søvn 6 t · energi 2 · stress 4 · smerte, se Kræver dig i dag
+
+Træning
+
+1 pas logget, intet program for ugen
+
+Squat 125 kg × 3 ↓ −5 kg
+
+Detaljer
+Vægt
+
+Snit 85,2 kg · −0,6 kg mod ugen før
+
+Detaljer
+Markér som set
+Næste atlet →
+Justér næste uge →
+OK   næste atlet (knap og swipe) viser alle tre i træk: 3
+SKAERM 3
+← Alle (3)
+Prøveatlet C
+
+sidste uge · 3 af 3
+
+Check-in
+
+Ingen check-in for ugen.
+
+Træning
+
+1 pas logget, intet program for ugen
+
+Squat 100 kg × 5 · ny i ugen
+
+Detaljer
+Vægt
+
+Snit 89,2 kg · −0,6 kg mod ugen før
+
+Detaljer
+Markér som set
+Næste atlet →
+Justér næste uge →
+OK   tallet falder til 2 efter Markér som set: ▾
+Klar til review (2)
+OK   efter Markér som set står næste atlet (rundt til den første)
+OK   mocken har set-rækken for ugen 14. dec.
+OK   ingen sidefejl 
+OK   ingen sidelæns rulning ved 1280
+OK   desktop: Markér som set kan trykkes
+OK: ugereview-skaerm 4405

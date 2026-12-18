@@ -1,0 +1,42 @@
+SMERTE {"idag":1,"review":0}
+OK   smerten står i "Kræver dig i dag": 1
+OK   ugereviewet gentager ikke smerten: 0
+OK   rækken for atlet B har ikke smertetegnet: smerte-ovenfor
+OK   henvisningen "1 smertemelding, se Kræver dig i dag": 1 smertemelding, se Kræver dig i dag
+OK   ingen sidelæns rulning ved 390
+SKAERM B
+← Alle (3)
+Prøveatlet B
+
+sidste uge · 2 af 3
+
+Check-in
+
+"Knæet gør ondt i bunden af squat"
+
+Søvn 6 t · energi 2 · stress 4 · smerte, se Kræver dig i dag
+
+Træning
+
+1 pas logget, intet program for ugen
+
+Squat 125 kg × 3 ↓ −5 kg
+
+Detaljer
+Vægt
+
+Snit 85,2 kg · −0,6 kg mod ugen før
+
+Detaljer
+Markér som set
+Næste atlet →
+Justér næste uge →
+OK   skærmen for atlet B henviser i stedet for at gentage smerten
+OK   atletens egne ord står stadig på skærmen
+OK   efter Markér som set er smerten væk begge steder: {"idag":0,"review":0}
+OK   mocken har check-in set for atlet B
+OK   ingen sidefejl 
+OK   efter Fjern i Kræver dig er smerten væk begge steder: {"idag":0,"review":0}
+OK   ingen henvisning efter Fjern
+OK   rækken for atlet B har ikke smertetegnet efter Fjern: roligt
+OK: smerte-et-sted 4412

@@ -1,0 +1,18 @@
+OK   sektionen "Klar til review" vises
+MOCKFEJL []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.innerText: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for locator('section[data-ugereview]').locator('h2')[22m
+
+    at C:\Users\nugga\Hara-worker-worktrees\4415p\e2e\ugereview-4404.spec.mjs:54:53 {
+  log: [
+    "  - waiting for locator('section[data-ugereview]').locator('h2')"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.19.0

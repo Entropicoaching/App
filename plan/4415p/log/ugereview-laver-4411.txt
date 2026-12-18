@@ -1,0 +1,35 @@
+OK   før: atlet A har ingen uge fra 21. dec.
+OK   ugen fra 21. dec. er lavet uden ekstra tryk
+OK   ugen er lavet præcis én gang
+OK   opsummeringen kender den nye uge (837c050d-43ec-44ad-89a0-ce05b6b0bf98)
+OK   den nye uge er kopi af ugen 14. dec. (Squat top set 150 kg)
+OPSUMMERING
+UGEREVIEW 14.12. TIL 20.12.
+
+Check-in: smerte 1/10 · "God uge, squat føltes let"
+
+1 af 1 pas gennemført
+
+Top sets: Squat 150×3 @7 (plan 8)
+
+Vægt: snit 81,2 kg
+
+Forslag: Squat 152,5 kg (+2,5). Intet ændres, før du trykker Brug ved øvelsen.
+
+Uge 2 fra 21.12. er åbnet herunder og ligger hos atleten. Rettelser gemmes med det samme.
+
+Ugen er sendt: markér set, næste atlet
+Luk review
+OK   forslaget Squat 152,5 kg (+2,5) står i opsummeringen
+OK   ingen besked om at ugen mangler
+OK   ingen NaN/undefined/null
+OK   den nye uge er åbnet, og forslaget står straks ved Squat top set
+OK   intet forslag ved Bulgarian split squat (ikke hovedløft)
+OK   intet ændret før coachens tryk (150 kg)
+OK   ingen sidelæns rulning ved 390
+OK   Brug gemmer 152,5 kg på den nye uges øvelse
+OK   ugen 14. dec. er ikke ændret
+OK   stadig præcis én uge fra 21. dec.
+OK   ingen uge lavet for andre atleter
+OK   ingen sidefejl 
+OK: ugereview-laver 4411

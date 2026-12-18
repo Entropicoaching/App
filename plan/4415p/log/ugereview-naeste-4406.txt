@@ -1,0 +1,37 @@
+OK   review-skærmen har "Justér næste uge"
+OK   Justér næste uge står nederst, efter Markér som set
+OPSUMMERING
+UGEREVIEW 14.12. TIL 20.12.
+
+Check-in: smerte 1/10 · "God uge, squat føltes let"
+
+1 af 1 pas gennemført
+
+Top sets: Squat 150×3 @7 (plan 8)
+
+Vægt: snit 81,2 kg
+
+Forslag: Squat 152,5 kg (+2,5). Intet ændres, før du trykker Brug ved øvelsen.
+
+Uge 2 fra 21.12. er åbnet herunder og ligger hos atleten. Rettelser gemmes med det samme.
+
+Ugen er sendt: markér set, næste atlet
+Luk review
+OK   opsummeringen kender næste uge (21. dec.)
+OK   forslaget Squat 152,5 kg (+2,5) står i opsummeringen
+OK   ingen NaN/undefined/null
+OK   opsummeringen står øverst i Program-fanen
+OK   næste uge er åbnet, og forslaget står ved Squat top set
+OK   intet forslag ved Bulgarian split squat (ikke hovedløft)
+OK   intet ændret før coachens tryk (150 kg)
+OK   ingen sidelæns rulning ved 390
+OK   Brug gemmer 152,5 kg på øvelsen
+OK   efter Brug står vægten på forslaget
+OK   ugen før er ikke ændret
+OK   intet markeret som set før send
+OK   efter send er forsiden tilbage med review-skærmen åben
+OK   reviewet er markeret som set for ugen 14. dec.
+OK   næste atlet er åben: 33333333-4406-4406-8406-00000000000b
+OK   tallet er faldet til 2
+OK   ingen sidefejl 
+OK: ugereview-naeste 4406
