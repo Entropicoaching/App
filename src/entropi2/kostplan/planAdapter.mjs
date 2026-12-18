@@ -4,6 +4,7 @@ import { retainedNutrition } from './atlet/plannedMicronutrients.mjs'
 import { catalogFoods, day, identifier, totals, portionGuidance } from './coach/model.mjs'
 import { friFraBasis, skalerMaaltider } from './friPulje.mjs'
 import { gaeldende, gaeldendeFoerst } from './gaeldendePlan.mjs'
+import { efterUgensSlut } from './atlet/ugeSlut.mjs'
 
 // 3941: opskriftens id for måltid nr. mi ligger i versionens calculation_basis.opskrift_ids (samme rækkefølge som meals), ikke på måltidet.
 export const opskriftIdFraBasis = (basis, mi) => {
@@ -309,6 +310,8 @@ export function createPlanAdapter(options = {}) {
       unique(plans, 'id')
       if (plans.some(p => p.athlete_id !== athleteId || p.status !== 'godkendt' || !day(p.valid_from) || p.valid_from > date || !uuid(p.id))) fail()
       if (!plans.length) return null
+      // 4426: efter en sendt uges slut har dagen ingen plan (Hjem og Kost i dag), til næste uge er sendt (ugeSlut.mjs).
+      if (efterUgensSlut(plans.map(p => p.valid_from), date)) return null
       const versions = rows(await client.from(tables[1]).select('id,plan_id,version_no,effective_from,goal,intensity,meals,portion_guidance,calculation_basis')
         .in('plan_id', plans.map(p => p.id)).lte('effective_from', date).limit(501))
       unique(versions, 'id')

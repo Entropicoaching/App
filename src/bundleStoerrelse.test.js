@@ -245,6 +245,8 @@ const ROOT = join(import.meta.dirname, '..')
 // ORDRE 4419: kost foreslaar kun retter fra ugens indkoeb (kunIndkoeb4419.mjs, uge-linje i Ugen, ugeoverskrift paa Indkoeb); maalt samlet 1232670 (foer 1232152, +518); samletGzipJs haeves 1173500 -> 1174000 (maalt/1,05 rundet op til naermeste 100), de andre tal uaendrede.
 
 // ORDRE 4420: koblet aftensmad i coachens Generér (kobletAften4420.mjs, husstandens ret og kandidater); maalt samlet 1234333 (+1220); samletGzipJs 1174500 -> 1175600 (maalt/1,05 rundet op til naermeste 100), de andre tal uaendrede.
+
+// ORDRE 4426: efterUgensSlut (ugeSlut.mjs) i planAdapter, saa Hjem og Kost i dag ingen plan har efter den sendte uges slut; maalt samlet 1232252 (foer 1232152, +100); samletGzipJs haeves 1173500 -> 1173600 (maalt/1,05 rundet op til naermeste 100).
 const TAL = { samletGzipJs: 1176500, dashboardGzip: 108500, athleteViewGzip: 46500, atletStartGzip: 278100, coachStartGzip: 341000 }
 // ORDRE 4280: pasnotens pas og dag i coachens Forside-raekke (noteRaekkeTekst i CoachScreen); maalt samlet 1167012 (+42 over graensen); samletGzipJs 1111400 -> 1111500 (maalt/1,05 = 1111440 rundet op); dashboardGzip maalt 174798 (+78 over graensen), 166400 -> 166500.
 // ORDRE 4289: Generer holder det valgte antal maaltider (holderAntal og snackMin i generator/index.mjs); maalt samlet 1166585 (+35 over graensen); samletGzipJs 1111000 -> 1111100 (maalt/1,05 rundet op), dashboardGzip uaendret.
