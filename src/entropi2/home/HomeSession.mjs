@@ -29,6 +29,7 @@ import { opdaterKostPakke, lytTilForgrund } from '../../athlete/kostPakkeLive.mj
 import { maaLaeseProgram } from './programLive.mjs'
 import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
 import { atletIkontal } from '../conversation/lukSvarNotifikationer.mjs'
+import { AtletRapportLinje } from '../rapport/RapportVisning.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -283,6 +284,10 @@ export default function HomeSession(hostProps) {
     athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
       h(HomeStaevnedag, { key: `staevnedag-${athleteId}`, athlete: props.athlete, storage: props.storage,
         now: typeof props.getNow === 'function' ? props.getNow() : props.now, client: props.staevnedagClient }),
+    // Ordre 4408: coachens sendte månedsrapport står som én linje; ét tryk åbner den. Kun atleten selv.
+    athleteId && props.readOnly !== true && props.coachOwnTraining !== true &&
+      h(AtletRapportLinje, { key: `rapport-${athleteId}`, athleteId, client: props.rapportClient, storage: props.storage,
+        ...(props.rapportLaes ? { laes: props.rapportLaes } : {}) }),
     // Ordre 4278: samme linje som Hjems (1669), her over check-in; ét tryk åbner samtalen.
     nyBeskedOeverst && h('button', { key: 'ny-besked-oeverst', type: 'button',
       style: { ...homeStyles.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },

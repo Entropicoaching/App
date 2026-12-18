@@ -20,6 +20,7 @@
     "e2e:alle-saet-straks-4391": "node e2e/alle-saet-straks-4391.spec.mjs",
     "e2e:traening-fremgang-4300": "node e2e/traening-fremgang-4300.spec.mjs",
     "e2e:atletkort-fremgang-4306": "node e2e/atletkort-fremgang-4306.spec.mjs",
+    "e2e:fremgangsrapport-4408": "node e2e/fremgangsrapport-4408.spec.mjs",
     "e2e:traeningsdag-samlet-4307": "node e2e/traeningsdag-samlet-4307.spec.mjs",
     "e2e:atletkort-samlet-4310": "node e2e/atletkort-samlet-4310.spec.mjs",
     "e2e:kost-testuge-4229": "node e2e/kost-testuge-4229.spec.mjs",
