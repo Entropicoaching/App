@@ -205,7 +205,7 @@ export function fyldHovedmaaltider({ rows, foreslaaet, foods, lavRaekke, navn, e
     for (let n = 0; n < 3 && rows.length < maxItems; n++) {
       regler()
       const mine = rows.filter(row => row.mealIndex === mi)
-      if (loft(mine) * LUFT >= minKcal || mine.length >= MAKS_VARER) break
+      if (loft(mine) * LUFT >= (typeof minKcal === 'function' ? minKcal(mi) : minKcal) || mine.length >= MAKS_VARER) break
       const food = fyld.map(name => byName.get(name)).find(food => food && !mine.some(row => row.foodId === food.id)
         && !underligBlanding(food.name, mine.map(row => row.food.name), hold)
         && !(hold && NOEDDER.test(food.name) && mine.some(row => NOEDDER.test(row.food.name)))

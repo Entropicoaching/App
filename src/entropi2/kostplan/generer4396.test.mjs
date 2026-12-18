@@ -25,8 +25,10 @@ test('4396: anbefalet antal måltider efter kcal (4 under 2.800, 5 til 3.400, 6 
   assert.deepEqual(regler.antalTilGenerer('', 3600), { antal: '6', hold: true, anbefal: null })
   assert.deepEqual(regler.antalTilGenerer('4', 3600), { antal: '4', hold: true, anbefal: 6 })
   assert.deepEqual(regler.antalTilGenerer('6', 3600), { antal: '6', hold: true, anbefal: null })
-  // Under 2.800 kcal er Generér uden valg som før (generatoren lægger selv mellemmåltider til).
-  assert.deepEqual(regler.antalTilGenerer('', 2400), { antal: '', hold: false, anbefal: null })
+  // 4417 (Marc 18. dec.: "for mange måltider mellem 7-16"): også under 2.800 kcal vælger Generér uden valg det anbefalede
+  // antal (4), så mellemmåltidet ligger efter kl. 16. Uden kendt kcal-mål er det som før.
+  assert.deepEqual(regler.antalTilGenerer('', 2400), { antal: '4', hold: true, anbefal: null })
+  assert.deepEqual(regler.antalTilGenerer('', undefined), { antal: '', hold: false, anbefal: null })
   assert.deepEqual(regler.antalTilGenerer('3', 2400), { antal: '3', hold: true, anbefal: 4 })
   assert.equal(regler.anbefalTekst(6, 3600), '6 måltider anbefales ved 3.600 kcal')
 })

@@ -5,6 +5,7 @@ import { opskriftFor } from './MealRecipe.mjs'
 import MealFoodData from './MealFoodData.mjs'
 import MaaltidHandling from './MaaltidHandling.mjs'
 import { kcalTekst, gramTekst } from '../kcalVisning.mjs'
+import { maaltidsTider } from '../maaltidsRegler.mjs'
 
 // 4205 (Marc 14. dec.): "lige nu er det lidt or meget tekstvæg ... nemt kan overskue ugens måltider og dykke ned i det enkelte måltid".
 // Ugen som 7 dagknapper, dagens måltider som kort med store tal, og ét tryk åbner måltidet i dybden.
@@ -20,7 +21,10 @@ export const vaerdier = meal => mealValues(meal?.foods ?? [])
 // Dagens måltider i planens rækkefølge (bygUge gemmer dem i maaltider; ældre rækker har kun cellerne).
 export const dagensMaaltider = r => r?.maaltider ?? TYPER.flatMap(t => (r?.celler?.[t.id] ?? []).map(item => item.meal))
 const klokken = name => /^\s*kl\.?\s*(\d{1,2}[.:]\d{2})/i.exec(String(name ?? ''))?.[1]?.replace('.', ':') ?? null
-export const typeEtiket = meal => [klokken(meal.name), TYPER.find(t => t.id === maaltidsType(meal.name))?.navn].filter(Boolean).join(' · ')
+// 4417 (Marc 18. dec.: "for mange måltider mellem 7-16"): tid er måltidets tidsrum fra maaltidsTider (fx "kl. 16-17"),
+// så atleten ser, at dagen er let og aftenen større. Et klokkeslæt i navnet går forud.
+export const typeEtiket = (meal, tid = null) => [klokken(meal.name) ?? tid, TYPER.find(t => t.id === maaltidsType(meal.name))?.navn].filter(Boolean).join(' · ')
+export const dagensTider = meals => maaltidsTider(meals.map(meal => meal.name)).map(t => t?.tekst ?? null)
 
 // 4239: ét måltids tal til kortet og summen. Spist som Map giver de spiste tal (rettede gram); ellers planens.
 export const maaltidsTal = (meal, spist = null) => spist instanceof Map && spist.has(meal.id) ? spist.get(meal.id) : vaerdier(meal)
@@ -79,18 +83,19 @@ export function DagsRaekke({ raekker, today, valgt, onVaelg, logget = null }) {
 
 // 4239: tal er maaltidsTal (samme som dagens sum), så et spist måltid med rettede gram viser det spiste.
 // 4301: naesteOver: Kost i dags Næste-knap over Ugen viser allerede ret, kcal og protein; kortet står som én linje og åbner det samme.
-export function MaaltidKort({ meal, spist = false, blokeret = false, tal: v = vaerdier(meal), onAabn, naesteOver = false }) {
-  const navn = rettensNavn(meal)
+export function MaaltidKort({ meal, spist = false, blokeret = false, tal: v = vaerdier(meal), onAabn, naesteOver = false, tid = null }) {
+  const navn = rettensNavn(meal), etiket = typeEtiket(meal, tid) || meal.name
+  // 4417: næste-linjen nævner kun måltidet (som 4372); tidsrummet står på de andre kort.
   if (naesteOver && !spist && !blokeret) return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'data-naeste-over': '', 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, næste måltid, åbn måltidet`,
     style: { ...knap, display: 'flex', width: '100%', alignItems: 'baseline', textAlign: 'left', padding: '8px 12px', marginTop: 8, background: '#2e2e27' },
     onClick: onAabn },
   // 4372: "Næste" står kun ét sted på første skærm (Kost i dags knap); kortet nævner kun måltidet.
   h('span', { style: lille }, typeEtiket(meal) || meal.name),
   h('span', { 'aria-hidden': true, style: { marginLeft: 'auto', fontSize: 22, opacity: 0.6 } }, '›'))
-  return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${typeEtiket(meal) || meal.name}: ${navn}, åbn måltidet`,
+  return h('button', { type: 'button', 'data-maaltid-kort': meal.id, 'aria-label': `${etiket}: ${navn}, åbn måltidet`,
     style: { ...knap, display: 'block', width: '100%', textAlign: 'left', padding: 12, marginTop: 8, background: '#2e2e27', overflowWrap: 'anywhere' },
     onClick: onAabn },
-  h('span', { style: { ...lille, display: 'block' } }, typeEtiket(meal) || meal.name, spist && h('span', { 'data-spist': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist'),
+  h('span', { style: { ...lille, display: 'block' } }, etiket, spist && h('span', { 'data-spist': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist'),
     blokeret && h('span', { 'data-blokeret': '', style: { color: '#f2c14e', fontWeight: 700 } }, ' · Kontrollér')),
   h('span', { style: { display: 'block', fontWeight: 600, fontSize: 17, margin: '2px 0 6px' } }, navn),
   h('span', { style: { display: 'flex', gap: 16, alignItems: 'baseline', flexWrap: 'wrap' } },
@@ -122,13 +127,13 @@ export function OpskriftPlads({ meal }) {
 }
 
 // 4246: spist måltid viser samme tal som kortet (tal = maaltidsTal) og de spiste gram (spisteFoods fra dagsmodellen).
-export function MaaltidDybde({ meal, dato, spist = false, tal: v = vaerdier(meal), spisteFoods = null, koen, styring = null, onTilbage }) {
+export function MaaltidDybde({ meal, dato, spist = false, tal: v = vaerdier(meal), spisteFoods = null, koen, styring = null, onTilbage, tid = null }) {
   const top = useRef(null)
   useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }) }, [meal.id])
   const foods = spisteFoods ?? meal.foods
   return h('div', { ref: top, 'data-maaltid-dybde': meal.id, style: { scrollMarginTop: 72, overflowWrap: 'anywhere' } },
     h('button', { type: 'button', 'data-tilbage': '', style: { ...knap, padding: '8px 14px' }, onClick: onTilbage }, `‹ Tilbage til ${ugedagKort(dato)}`),
-    h('p', { style: { ...lille, margin: '12px 0 0' } }, typeEtiket(meal) || meal.name, spist && h('span', { style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist')),
+    h('p', { style: { ...lille, margin: '12px 0 0' } }, typeEtiket(meal, tid) || meal.name, spist && h('span', { style: { color: '#f2c14e', fontWeight: 700 } }, ' · ✓ Spist')),
     h('h3', { style: { margin: '2px 0 8px', fontSize: 22, color: '#edeae2' } }, rettensNavn(meal)),
     h('div', { 'data-dybde-tal': '', style: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 } },
       ...[['kcal', 'kcal'], ['protein', 'g protein'], ['carb', 'g kulh.'], ['fat', 'g fedt']].map(([key, enhed]) => h('div', { key, style: { minWidth: 0 } },

@@ -6,7 +6,7 @@ import { suggestFoodItems, graenserFor } from './suggestions.mjs'
 import { udvidVedHoejeMaal, holdMellemmaaltidLoft, fyldHovedmaaltider, NOEDDER, NOEDDER_MAX_GRAM, BAELG, BAELG_MAX_GRAM } from './hoejeMaal.mjs'
 import { tilpasLaveMaal } from './laveMaal.mjs'
 import { maaltidsLoft, maaltidsType, erSnack, erHovedmaaltid, mellemmaaltidLoft, hovedmaaltidMin, maksGramIMaaltid,
-  hovedretVarer, fordelLoft, HOVEDMAALTID_ANDEL, parGraenser, maelkForhold, frugtAndel, FRUGT_ANDEL_MAX, basisSlags } from '../maaltidsRegler.mjs'
+  hovedretVarer, fordelLoft, DAGMAALTID_ANDEL, parGraenser, maelkForhold, frugtAndel, FRUGT_ANDEL_MAX, basisSlags } from '../maaltidsRegler.mjs'
 
 const KEYS = ['kcal', 'protein', 'carb', 'fat']
 const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
@@ -21,6 +21,11 @@ export const GENERATOR_POLICY = Object.freeze({
 
 // 4348: hvor meget fedtet højst må ligge over målet, når kcal og protein går først (valgt antal, målet kan ikke nås).
 const FEDT_OVER_MAX = 1.25
+// 4417: dagmåltidernes mål prøves med 10 % og 25 % tolerance, først med proteinmål, så uden, og til sidst slet ikke
+// (null), se loes i generer.
+const DAGMAAL_TOLERANCE = Object.freeze([[0.10, true], [0.25, true], [0.10, false], [0.25, false], [null, false]])
+const DAGMAAL_PROTEIN = 0.17
+const AFTENSMAD_FYLD = 0.32
 const toleranceFor = target => Object.fromEntries(KEYS.map(key => [key,
   Math.max(GENERATOR_POLICY.absoluteTolerance[key], target[key] * GENERATOR_POLICY.relativeTolerance)]))
 // 4227: summen af afvigelserne ud over tolerancen, målt i tolerancer (0 = rammer alle fire mål).
@@ -32,7 +37,7 @@ const fejlSum = (rows, grams, target, tolerance) => KEYS.reduce((sum, key, k) =>
 function afvigelse(rows, target, hovedmaaltider = []) {
   const tolerance = toleranceFor(target)
   const grams = solvePortions(rows, KEYS.map(key => target[key]), KEYS.map(key => tolerance[key]))
-  return fejlSum(rows, grams, target, tolerance) + hovedmaaltider.reduce((sum, mi) => sum + Math.max(0, hovedmaaltidMin(target.kcal)
+  return fejlSum(rows, grams, target, tolerance) + hovedmaaltider.reduce((sum, [mi, min]) => sum + Math.max(0, min
     - rows.reduce((total, row, i) => total + (row.mealIndex === mi ? row.macros[0] * grams[i] / 100 : 0), 0)) / tolerance.kcal, 0)
 }
 
@@ -218,8 +223,10 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   // der gælder loftet ikke (4227 og 4245).
   // 4304: på den tætte vej (proteinpulver, æggehvider) gælder loftet altid.
   const baserLoft = taet || !(targets.kcal >= 3900 && targets.protein * 4 >= 0.35 * targets.kcal)
+  // 4417: laveMaal.mjs vælger stadig varer efter femtedelsgulvet for alle hovedmåltider (hovedmaaltidMin uden navn);
+  // med morgenmadens lavere gulv fik et sjette mellemmåltid ved 2.000 kcal kun 10 g mandler.
   const tilpas = () => tilpasLaveMaal({ rows, foreslaaet, target: targets, foods: suggestionFoods, navn, lavRaekke: tilfoejRaekke,
-    afvigelse: () => { holdRegler(); return afvigelse(rows, targets, normalizedMeals.map((_, mi) => mi).filter(mi => erHovedmaaltid(navn(mi)))) } })
+    afvigelse: () => { holdRegler(); return afvigelse(rows, targets, normalizedMeals.map((_, mi) => mi).filter(mi => erHovedmaaltid(navn(mi))).map(mi => [mi, hovedmaaltidMin(targets.kcal)])) } })
   tilpas()
   // 4223: ved høje mål får de foreslåede måltider tilbehør eller et ekstra mellemmåltid i stedet for at stå på
   // varernes højeste portion; coachens egne valg ændres ikke. 4224: foreslåede mellemmåltider har eget loft.
@@ -261,15 +268,19 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
       return mealIndex
     } })
   const gramLoftFor = mi => maaltidsType(navn(mi)) ? maaltidsLoft(navn(mi), targets.kcal, normalizedMeals.length) : Infinity
-  // 4227: foreslåede hovedmåltider, der ikke kan nå en femtedel af dagen, får tilbehør.
+  // 4227: foreslåede hovedmåltider, der ikke kan nå en femtedel af dagen, får tilbehør. 4417: med valgt antal (Generérs
+  // standard) fra 2.800 kcal bærer aftensmaden mere af dagen og får tilbehør, til den kan nå AFTENSMAD_FYLD af dagen (hold giver ingen
+  // banan til fisk eller kød, 4319). De andre hovedmåltider fyldes som før til en femtedel (plads; dagmålene i loes
+  // holder morgenmad og frokost små).
+  const fyldMin = mi => valgt && targets.kcal >= 2800 && maaltidsType(navn(mi)) === 'aftensmad' ? Math.round(targets.kcal * AFTENSMAD_FYLD) : hovedmaaltidMin(targets.kcal)
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
+    minKcal: fyldMin, gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
   // 4227: et ekstra hovedmåltid fra hoejeMaal.mjs bringer sin mindste portion protein med; er dagen så trængt, bygges
   // de foreslåede måltider om igen (laveMaal.mjs gør intet, når mindsteportionerne har plads).
   tilpas()
   // 4245: anden tilpasning kan have taget stivelsen fra et hovedmåltid; så fyldes det igen med tilbehør.
   fyldHovedmaaltider({ rows, foreslaaet, foods: suggestionFoods, lavRaekke: tilfoejRaekke, navn, erHoved: erHovedmaaltid,
-    minKcal: hovedmaaltidMin(targets.kcal), gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
+    minKcal: fyldMin, gramLoft: gramLoftFor, maxItems: GENERATOR_POLICY.maxItems, regler: holdRegler, target: targets, baserLoft, hold: valgt })
   holdRegler()
   // Resultatet læser rækkerne i måltidernes rækkefølge, så tilbehør står under sit eget måltid.
   rows.sort((a, b) => a.mealIndex - b.mealIndex)
@@ -292,17 +303,42 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   const faerdig = g => !udenfor('kcal', 0, g) && !udenfor('protein', 1, g)
   // Ordre 3227: en justering må ikke skubbe fedt eller kulhydrat ud af deres tolerance (ukendt er ikke nul, se amount()).
   const alleInde = g => faerdig(g) && !udenfor('carb', 2, g) && !udenfor('fat', 3, g)
+  // 4417: kcal og protein inden for tolerancen, kulhydrat og fedt inden for to tolerancer (fedtets er kun ca. 3 g).
+  const naesten = g => faerdig(g) && ['carb', 'fat'].every((key, j) => Math.abs(rows.reduce((sum, row, i) => sum + row.macros[2 + j] * g[i] / 100, 0) - target[key]) <= 2 * tolerance[key])
   // 4227: maalMaaltider er hovedmåltider, der skal op på en femtedel af dagen; de bliver ekstra mål for løseren (kcal i
   // måltidet), så løseren selv vælger, hvilke varer i måltidet der vokser, og dagens fire mål stadig vejer.
   // 4289: et foreslået mellemmåltid må heller ikke ende under en femtedel af gennemsnittet (kcal / antal måltider).
   const snackMin = () => target.kcal / normalizedMeals.length / 5
   const erForeslaaetSnack = mi => erSnack(navn(mi)) && foreslaaet.has(mi)
-  const maaltidMaalFor = mi => erForeslaaetSnack(mi) ? Math.round(snackMin() * 1.1) : Math.round(target.kcal * (HOVEDMAALTID_ANDEL + 0.01))
+  const maaltidMaalFor = mi => erForeslaaetSnack(mi) ? Math.round(snackMin() * 1.1) : hovedmaaltidMin(target.kcal, navn(mi)) + Math.round(target.kcal * 0.01)
   const kpFejl = g => ['kcal', 'protein'].reduce((sum, key) => sum + Math.max(0, Math.abs(rows.reduce((s, row, i) => s + row.macros[KEYS.indexOf(key)] * g[i] / 100, 0) - target[key]) - tolerance[key]) / tolerance[key], 0)
+  // 4417 (Marc 18. dec.: "backloade en del af kcal til om aftenen og ikke så meget om morgenen"): dagens første morgenmad
+  // og frokost er altid ekstra mål for løseren (DAGMAALTID_ANDEL, ca. 16 og 22 % af dagen), så resten af dagen lægges
+  // efter kl. 16. Et måltidsmål fra 4227 for samme måltid går forud. De to dagmåltider har også et proteinmål
+  // (DAGMAAL_PROTEIN af dagens protein, ca. 0,34 g/kg ved 2 g/kg), så proteinet stadig spredes over mindst 3 måltider
+  // med mindst 0,3 g/kg, når aftensmaden bliver større. Målene er bløde: de prøves i rækkefølgen i DAGMAAL_TOLERANCE, og
+  // den første løsning med målene, der rammer alle fire dagsmål, bruges; dernæst den første, der rammer kcal og protein
+  // med kulhydrat og fedt inden for to tolerancer (naesten); ellers løses dagen uden dem som før. Et foreslået
+  // mellemmåltid under en femtedel af snittet (4289), som ikke er det uden målene, gør en løsning med målene ubrugelig.
+  const dagMaal = ['morgenmad', 'frokost'].map(type => normalizedMeals.findIndex(meal => maaltidsType(meal.name) === type)).filter(mi => mi >= 0)
+  // Første mellemmåltid efter frokosten (kl. 16-17, efter træning) har samme proteinmål, når det er foreslået.
+  const efterTraening = normalizedMeals.findIndex((meal, mi) => erSnack(meal.name) && foreslaaet.has(mi) && dagMaal.every(d => d < mi))
+  const dagMaalFor = mi => Math.round(target.kcal * DAGMAALTID_ANDEL[maaltidsType(navn(mi))])
   const loes = (maalMaaltider = []) => {
-    const ekstra = rows.map(row => ({ ...row, macros: [...row.macros, ...maalMaaltider.map(mi => row.mealIndex === mi ? row.macros[0] : 0)] }))
-    const loesMed = vaegt => solvePortions(ekstra, [...KEYS.map(key => target[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi))],
-      [...KEYS.map(key => key === 'carb' || key === 'fat' ? tolerance[key] * vaegt : tolerance[key]), ...maalMaaltider.map(mi => maaltidMaalFor(mi) * GENERATOR_POLICY.relativeTolerance)])
+    const forsoeg = DAGMAAL_TOLERANCE.map(([tol, protein]) => loesEn(maalMaaltider, tol, protein))
+    const medMaal = forsoeg.slice(0, -1), uden = forsoeg[forsoeg.length - 1]
+    const lille = (mi, g) => erForeslaaetSnack(mi) && rows.reduce((sum, row, i) => sum + (row.mealIndex === mi ? row.macros[0] * g[i] / 100 : 0), 0) < snackMin()
+    const hel = g => !normalizedMeals.some((_, mi) => lille(mi, g) && !lille(mi, uden))
+    return medMaal.find(g => alleInde(g) && hel(g)) ?? medMaal.find(g => naesten(g) && hel(g)) ?? (alleInde(uden) ? uden : null) ?? forsoeg.find(faerdig) ?? uden
+  }
+  const loesEn = (maalMaaltider, dagTol, medProtein) => {
+    const dag = dagTol === null ? [] : dagMaal.filter(mi => rows.some(row => row.mealIndex === mi))
+    const mål = [...maalMaaltider.map(mi => [mi, 0, maaltidMaalFor(mi), maaltidMaalFor(mi) * GENERATOR_POLICY.relativeTolerance]),
+      ...dag.filter(mi => !maalMaaltider.includes(mi)).map(mi => [mi, 0, dagMaalFor(mi), dagMaalFor(mi) * dagTol]),
+      ...(medProtein && target.protein > 0 ? [...dag, ...(dagTol === null || efterTraening < 0 ? [] : [efterTraening])].map(mi => [mi, 1, target.protein * DAGMAAL_PROTEIN, target.protein * DAGMAAL_PROTEIN * dagTol]) : [])]
+    const ekstra = rows.map(row => ({ ...row, macros: [...row.macros, ...mål.map(([mi, k]) => row.mealIndex === mi ? row.macros[k] : 0)] }))
+    const loesMed = vaegt => solvePortions(ekstra, [...KEYS.map(key => target[key]), ...mål.map(([, , maal]) => maal)],
+      [...KEYS.map(key => key === 'carb' || key === 'fat' ? tolerance[key] * vaegt : tolerance[key]), ...mål.map(([, , , tol]) => tol)])
     let solved = loesMed(1)
     // 4348: holdes det valgte antal, og rammer løsningen ikke kcal og protein, løses der igen med halv vægt på kulhydrat og
     // fedt. Den bruges kun, når den kommer nærmere kcal og protein, og fedtet højst er en fjerdedel over målet.
@@ -324,7 +360,7 @@ function generer(input, trin, hold = false, taet = false, baelgLoft = null) {
   // have skåret de højeste portioner ned; måltidets varer må gå op til deres egen højeste portion, så længe måltidet
   // holder sig under loftet i gram. Resultatet beholdes kun, når dagens fire mål rammes lige så godt.
   const maaltidKcal = (mi, g) => rows.reduce((sum, row, i) => sum + (row.mealIndex === mi ? row.macros[0] * g[i] / 100 : 0), 0)
-  const lav = g => normalizedMeals.map((meal, mi) => mi).filter(mi => (erHovedmaaltid(navn(mi)) && maaltidKcal(mi, g) < hovedmaaltidMin(target.kcal))
+  const lav = g => normalizedMeals.map((meal, mi) => mi).filter(mi => (erHovedmaaltid(navn(mi)) && maaltidKcal(mi, g) < hovedmaaltidMin(target.kcal, navn(mi)))
     || (erForeslaaetSnack(mi) && maaltidKcal(mi, g) < snackMin()))
   // Første løsning med måltidsmålet viser, hvilke varer i måltidet der skal vokse; de gram bliver måltidets mindste
   // portioner (en nedre grænse, ikke et loft), og dagen løses igen med kun de fire mål.

@@ -12,7 +12,7 @@ import { DANSKE_DAGLIGVARER, MAKRO_TOLERANCE } from '../../src/entropi2/kostplan
 import { portionSpaend, retForhold } from '../../src/entropi2/kostplan/portioner.mjs'
 import { FOODS } from '../../src/entropi2/kostplan/foedevarer/index.mjs'
 import { hovedretRolle } from '../../src/entropi2/kostplan/portionSpaend.mjs'
-import { maaltidsLoft, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
+import { maaltidsLoft, maaltidsType, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
 
@@ -99,19 +99,22 @@ function skalerDag(day, fri) {
 }
 
 // Ordre 4396 (Marc 17. dec.: "ja til flere måltider ved store kcal-mål"): har en dagtype færre måltider end anbefalet
-// ved dagens kcal (anbefaletAntal: 4 under 2.800, 5 til 3.400, 6 over), lægges mellemmåltider til: det første efter
-// aftensmaden med dagens eget mellemmåltids varer, det næste efter morgenmaden. holdAntal: true i uge-ind.json slår det fra.
+// ved dagens kcal (anbefaletAntal: 4 under 2.800, 5 til 3.400, 6 over), lægges mellemmåltider til med dagens eget
+// mellemmåltids varer hveranden gang. holdAntal: true i uge-ind.json slår det fra.
+// 4417 (Marc 18. dec.: "for mange måltider mellem 7-16"): de ekstra mellemmåltider lægges efter kl. 16 (sidst på dagen),
+// og et mellemmåltid før frokosten flyttes til efter frokosten, så kun morgenmad og frokost ligger før kl. 16.
 const EKSTRA_SNACK = ['Hytteost', 'Knækbrød', 'Æble']
 export function medAnbefaletAntal(type, kcal) {
-  const antal = anbefaletAntal(kcal), ud = [...type], navne = new Set(type.map(m => m.name))
+  const antal = anbefaletAntal(kcal), navne = new Set(type.map(m => m.name))
+  const frokost = type.findIndex(m => maaltidsType(m.name) === 'frokost')
+  const formiddag = type.filter((m, j) => erSnack(m.name) && j < frokost)
+  const ud = type.filter(m => !formiddag.includes(m))
+  ud.splice(ud.indexOf(type[frokost]) + 1, 0, ...formiddag)
   const snack = type.find(m => erSnack(m.name))?.items ?? EKSTRA_SNACK
   for (let n = 2; ud.length < antal; n++) {
     const name = `Mellemmåltid ${n}`
     if (navne.has(name)) continue
-    const nr = ud.length - type.length
-    const m = { name, items: nr % 2 === 0 ? snack : EKSTRA_SNACK }
-    if (nr % 2 === 0) ud.push(m)
-    else ud.splice(Math.min(1, ud.length), 0, m)
+    ud.push({ name, items: (ud.length - type.length) % 2 === 0 ? snack : EKSTRA_SNACK })
     navne.add(name)
   }
   return ud
