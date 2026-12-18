@@ -17,14 +17,14 @@ const tal = v => {
 const tid = v => typeof v === 'string' ? Date.parse(v) : NaN
 export const kopenhavnDag = at => dagFormat.format(at)
 
-// Et gyldigt tungt sæt af et hovedløft, ellers null.
-function tungtSaet(row, navn) {
+// Et gyldigt tungt sæt af et hovedløft, ellers null. Eksporteres til fremgangsrapporten (4407).
+export function tungtSaet(row, navn) {
   if (!row || row.skipped || row._optimistic || row.antaget === true || erAntagetSaet(row)) return null
   const weight = tal(row.weight), reps = tal(row.reps_completed), at = tid(row.logged_at), rpe = tal(row.rpe_actual)
   if (!(weight > 0) || !Number.isSafeInteger(reps) || !Number.isFinite(at) || !erTungtSaet(navn, reps)) return null
   return { weight, reps, at, e1rm: estimatedOneRepMax(weight, reps), rpe: rpe > 0 && rpe <= 10 ? rpe : null }
 }
-const tungere = (a, b) => !b || a.weight > b.weight || (a.weight === b.weight && a.reps > b.reps)
+export const tungere = (a, b) => !b || a.weight > b.weight || (a.weight === b.weight && a.reps > b.reps)
 
 // rows: exercise_logs med exercises(name). Giver pr. hovedløft med data top set og bedste e1RM pr. uge,
 // nyeste uge først, højst `uger` uger. Løft uden tunge sæt udelades.
