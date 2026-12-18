@@ -12,6 +12,7 @@ import AthleteOverview, { flereToggle } from './AthleteOverview.mjs'
 import { useSidenSidst } from './sidenSidst.mjs'
 import { useFoelgOp } from './foelgOp.mjs'
 import { useLaestStatus, checkinSetTekst, kostSetTekst } from './laestStatus.mjs'
+import { useKostValg } from './kostValg4424.mjs'
 import { CoachTeamRegistrations, teamAthleteLines } from '../tracking/hold/CoachTeam.mjs'
 import { coachTeamModel } from './coachTeamModel.mjs'
 import { coachHomeModel, openCoachRow } from './coachModel.mjs'
@@ -200,6 +201,8 @@ function ClockedCoach(props) {
     coachId, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3919: har atleten set check-in-svaret og kostugen? Læses som kostklienterne; intet vises uden data.
   const laestStatus = useLaestStatus({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
+  // Ordre 4424: har atleten valgt næste uges retter, og hvad ønsker atleten? Én linje pr. atlet; intet uden data.
+  const kostValg = useKostValg({ client: props.notesClient, athleteIds: props.readContext?.athleteIds, day: kostDay })
   // Ordre 3921: hvad er nyt pr. atlet siden coachens sidste åbning (ordre 4107: i tabellen, når den findes, ellers i browseren).
   const { set: sidenSidst, forklaring: sidstTekst } = useSidenSidst({ client: props.notesClient, coachId, athleteIds: props.readContext?.athleteIds })
   // Ordre 3929: coachens opfølgning (slukkes med ?coachFollowUp=0). Ordre 4107: i coach_foelg_op_v1, når tabellen findes.
@@ -212,7 +215,7 @@ function ClockedCoach(props) {
   // U7: coachens nuværende kostmål dateres, når tabellen findes. Gør intet uden flaget eller tabellen.
   const targetSync = useTargetSync({ enabled: u7Enabled('coachData', props.u7CoachData) && props.tab !== 'inbox', client: props.notesClient,
     targets: props.coachNutrition?.state === 'ready' ? props.coachNutrition.targets : null, day: props.coachNutrition?.day })
-  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.kostKobling === undefined && kostKobling ? { kostKobling } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
+  const view = h(CoachView, { ...props, today: props.today ?? now, ...(kostKlienter ? { kostKlienter } : {}), ...(props.husstande === undefined && husstande ? { husstande } : {}), ...(props.kostKobling === undefined && kostKobling ? { kostKobling } : {}), ...(props.laestStatus === undefined && laestStatus ? { laestStatus } : {}), ...(props.kostValg === undefined && kostValg ? { kostValg } : {}), ...(props.sidenSidst === undefined && sidenSidst ? { sidenSidst } : {}), ...(props.sidstForklaring === undefined && sidstTekst ? { sidstForklaring: sidstTekst } : {}), ...(props.foelgOp === undefined && foelgOp ? { foelgOp } : {}),
     ...(props.kostVaegtStille === undefined && kostVaegtStille ? { kostVaegtStille } : {}),
     ...(!('coachAnalysis' in props) && coachVaegt ? { coachAnalysis: coachVaegt } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
@@ -517,6 +520,7 @@ export function CoachView(input = {}) {
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...[checkinSetTekst(props.laestStatus?.[athlete.id]), kostSetTekst(props.laestStatus?.[athlete.id])].filter(Boolean)
         .map((text, i) => h('p', { key: `laest${i}`, 'data-coach-laest': athlete.id }, text)),
+      props.kostValg?.[athlete.id] && h('p', { key: 'kost-valg', 'data-coach-kost-valg': athlete.id }, props.kostValg[athlete.id]),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
     const workspace = summary && h(CoachAthleteWorkspace, { key: `${props.readContext?.coachId}:${athlete.id}:${model.day}`,

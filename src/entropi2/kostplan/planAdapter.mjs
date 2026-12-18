@@ -5,6 +5,7 @@ import { catalogFoods, day, identifier, totals, portionGuidance } from './coach/
 import { friFraBasis, skalerMaaltider } from './friPulje.mjs'
 import { gaeldende, gaeldendeFoerst } from './gaeldendePlan.mjs'
 import { efterUgensSlut } from './atlet/ugeSlut.mjs'
+import { medValg } from './atlet/vaelgModel4424.mjs'
 
 // 3941: opskriftens id for måltid nr. mi ligger i versionens calculation_basis.opskrift_ids (samme rækkefølge som meals), ikke på måltidet.
 export const opskriftIdFraBasis = (basis, mi) => {
@@ -338,7 +339,8 @@ export function createPlanAdapter(options = {}) {
       const { valgt, tvetydig } = gaeldende(approved, noegle)
       if (!valgt) return null
       if (tvetydig) fail()
-      const { v } = valgt, snapshot = createPlanSnapshot(v)
+      // 4424: atletens valgte retter (kost_valg_v1_valg) erstatter dagens måltider; uden valg eller tabel er dagen uændret.
+      const v = await medValg(client, valgt.v), snapshot = createPlanSnapshot(v)
       // Forward only the selected immutable version's exact bounded plain text.
       const portionGuidance = v.portion_guidance ?? null
       if (portionGuidance !== null && (typeof portionGuidance !== 'string'

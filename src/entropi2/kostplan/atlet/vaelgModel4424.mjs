@@ -1,0 +1,158 @@
+import { versionMedValg, indkoebAfValg } from '../valg4423.mjs'
+
+// Ordre 4424 (Marc 18. dec.: "kan vi lave en bedre måde / interfase hvor atleten måske kunne ønske måltider mere
+// effektivt og evt selv vælge fx mellem 2 til 3 måltider"). Atleten vælger næste uges retter før indkøb: ét måltid ad
+// gangen pr. dagtype (ikke 7 dage), og indkøbslisten laves af valgene. Valg kan ændres, indtil ugen starter; derefter
+// byttes kun inden for indkøbet (4419). Kun læsning og atletens egne valg og ønsker (RLS i 4423 og 4424).
+export const VAELG_LINJE = 'Vælg dine retter til næste uge'
+export const RET_VALG = 'Ret dine valg til næste uge'
+export const VALGT = 'Valgt'
+export const IKKE_VALGT = 'Ikke valgt endnu'
+const plusDag = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+const DAGE = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør']
+const ugedag = date => DAGE[new Date(date + 'T12:00:00Z').getUTCDay()]
+const lille = s => s.charAt(0).toLocaleLowerCase('da-DK') + s.slice(1)
+
+const naering = (p, key) => (Number(p?.grams) || 0) * (Number(p?.food?.nutrientsPer100g?.[key]) || 0) / 100
+const sum = (meal, key) => (meal?.portions ?? []).reduce((s, p) => s + naering(p, key), 0)
+// Retten hedder efter sin proteinkilde og sin største anden vare, fx "Laks fersk med ris kogt".
+export function retNavn(meal) {
+  const ps = (meal?.portions ?? []).filter(p => p?.food?.name)
+  if (!ps.length) return meal?.name ?? 'Ret'
+  const hoved = [...ps].sort((a, b) => naering(b, 'proteinG') - naering(a, 'proteinG'))[0]
+  const anden = ps.filter(p => p !== hoved).sort((a, b) => b.grams - a.grams)[0]
+  return anden ? `${hoved.food.name} med ${lille(anden.food.name)}` : hoved.food.name
+}
+// De 3 vigtigste varer: dem, der giver flest kcal.
+export const topVarer = meal => [...(meal?.portions ?? [])].filter(p => p?.food?.name)
+  .sort((a, b) => naering(b, 'energyKcal') - naering(a, 'energyKcal')).slice(0, 3).map(p => `${p.food.name} ${Math.round(p.grams)} g`)
+const FARVER = ['#c8923a', '#5f8f6b', '#5b7fa8']
+
+// dage: [{ date, versionId, meals }] (næste uges godkendte dagsversioner); alternativer og valg: rækker fra 4423's tabeller.
+// Ét skridt pr. dagtype og måltid med mindst 2 retter. Dage med samme dagtype vælges samlet.
+export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
+  const grupper = new Map()
+  for (const d of [...dage].sort((a, b) => a.date.localeCompare(b.date))) {
+    const egne = alternativer.filter(a => a.version_id === d.versionId)
+    if (!egne.length) continue
+    const type = egne[0].dagtype
+    if (!grupper.has(type)) grupper.set(type, [])
+    grupper.get(type).push(d)
+  }
+  const skridt = []
+  let typeNr = 0
+  for (const [dagtype, gruppe] of grupper) {
+    typeNr++
+    const foerste = gruppe[0]
+    const egne = alternativer.filter(a => a.version_id === foerste.versionId)
+    const maaltider = [...new Set(egne.map(a => a.maaltid_nr))].sort((a, b) => a - b)
+    for (const j of maaltider) {
+      const alts = egne.filter(a => a.maaltid_nr === j).sort((a, b) => a.alternativ_nr - b.alternativ_nr)
+      if (alts.length < 2) continue
+      const v = valg.find(x => x.version_id === foerste.versionId && x.maaltid_nr === j)
+      skridt.push({ noegle: `${dagtype}|${j}`, dagtype, typeNr, maaltidNr: j, navn: foerste.meals?.[j]?.name ?? alts[0].meal?.name ?? 'Måltid',
+        dage: gruppe.map(d => d.date), dageTekst: gruppe.map(d => ugedag(d.date)).join(', '), versionIds: gruppe.map(d => d.versionId),
+        valgt: Number.isInteger(v?.alternativ_nr) ? v.alternativ_nr : null,
+        alts: alts.map((a, k) => ({ nr: a.alternativ_nr, navn: retNavn(a.meal), varer: topVarer(a.meal), farve: FARVER[k % FARVER.length],
+          kcal: Math.round(sum(a.meal, 'energyKcal')), protein: Math.round(sum(a.meal, 'proteinG')) })) })
+    }
+  }
+  const antalTyper = typeNr
+  return skridt.map(s => ({ ...s, antalTyper }))
+}
+
+// Ugen at vælge i: de seneste 7 dage med retter at vælge imellem (en sendt uge er 7 dage). Slutter den gamle uge i dag,
+// er det den nye uge fra i morgen; er ugens første dag i dag eller før, er ugen startet (kanVaelge er falsk).
+export function ugeDage(dage = [], alternativer = []) {
+  const med = dage.filter(d => alternativer.some(a => a.version_id === d.versionId))
+  if (!med.length) return []
+  const sidst = med.map(d => d.date).sort().at(-1), fra = plusDag(sidst, -6)
+  return med.filter(d => d.date >= fra).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+export const alleValgt = skridt => skridt.length > 0 && skridt.every(s => s.valgt !== null)
+// Valg kan ændres, indtil ugens første dag starter (RLS i 4424-migrationen låser hver dag, når den starter).
+export const kanVaelge = (dage, today) => dage.length > 0 && dage.every(d => d.date > today)
+
+// Rækker til kost_valg_v1_valg: valget gælder alle dage med samme dagtype.
+export const valgRaekker = (skridt, nr, athleteId) => skridt.versionIds.map(version_id =>
+  ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr, athlete_id: athleteId }))
+
+export function medNytValg(valg, skridt, nr) {
+  const andre = valg.filter(v => !(skridt.versionIds.includes(v.version_id) && v.maaltid_nr === skridt.maaltidNr))
+  return [...andre, ...skridt.versionIds.map(version_id => ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr }))]
+}
+
+// Indkøbslisten af valgene for hele ugen (uden valg: første ret).
+export function indkoebAfVaelg(dage, alternativer, valg) {
+  const uge = dage.map(d => versionMedValg({ id: d.versionId, meals: d.meals }, alternativer, valg).meals
+    .map(m => ({ items: (m.portions ?? []).map(p => ({ name: p.food?.name, grams: Number(p.grams) || 0 })).filter(i => i.name) })))
+  return indkoebAfValg(uge).map(v => ({ ...v, gram: Math.round(v.gram) }))
+}
+
+// Ønsker til coachen: fritekst ("Ønsk en ret"), ønskeretter og "Vil ikke have" pr. vare.
+export function oenskeTekst(oensker = []) {
+  const tekster = oensker.filter(o => o.slags === 'tekst' && o.tekst).map(o => o.tekst)
+  const ret = oensker.filter(o => o.slags === 'ret' && Array.isArray(o.varer)).map(o => o.varer.slice(0, 3).join(', '))
+  const vilIkke = oensker.filter(o => o.slags === 'vil_ikke' && Array.isArray(o.varer)).map(o => o.varer[0])
+  return [[...tekster, ...ret].length && `ønsker ${[...tekster, ...ret].join('; ')}`, vilIkke.length && `vil ikke have ${vilIkke.join(', ')}`]
+    .filter(Boolean).join(' · ')
+}
+
+const data = svar => { if (svar?.error || !Array.isArray(svar?.data)) throw Error('læsning'); return svar.data }
+
+// Godkendte dage fra i dag med retter at vælge imellem. Læser først de nye alternativer (RLS: atleten ser kun egne
+// godkendte, coachen sine atleters, oprettet de seneste 21 dage); uden alternativer læses intet mere, så Kost uden
+// valg kun får én læsning ekstra. Kaster ved læsefejl.
+export async function laesNaesteUge({ client, athleteIds, today }) {
+  if (!client || !athleteIds?.length || !today) return null
+  const tom = { dage: [], alternativer: [], valg: [] }
+  const alle = data(await client.from('kost_valg_v1_alternativer').select('version_id,dagtype,maaltid_nr,alternativ_nr,meal')
+    .gt('created_at', plusDag(today, -21) + 'T00:00:00Z').limit(3000))
+  if (!alle.length) return tom
+  const versions = data(await client.from('kostplan_v1_versions').select('id,plan_id,version_no,meals').in('id', [...new Set(alle.map(a => a.version_id))]).limit(500))
+  if (!versions.length) return tom
+  const plans = data(await client.from('kostplan_v1_plans').select('id,athlete_id,valid_from,status').in('id', [...new Set(versions.map(v => v.plan_id))])
+    .in('athlete_id', athleteIds).eq('status', 'godkendt').limit(500)).filter(p => p.valid_from >= today && p.valid_from <= plusDag(today, 13))
+  if (!plans.length) return tom
+  const ids = versions.filter(v => plans.some(p => p.id === v.plan_id)).map(v => v.id)
+  const alternativer = alle.filter(a => ids.includes(a.version_id))
+  const valg = data(await client.from('kost_valg_v1_valg').select('version_id,maaltid_nr,alternativ_nr').in('version_id', ids).limit(2000))
+  // Én dag pr. atlet og dato: den nyeste version.
+  const dage = new Map()
+  for (const p of plans) for (const v of versions.filter(x => x.plan_id === p.id)) {
+    const key = p.athlete_id + '|' + p.valid_from, tidl = dage.get(key)
+    if (!tidl || v.version_no > tidl.versionNo)
+      dage.set(key, { athleteId: p.athlete_id, date: p.valid_from, versionId: v.id, versionNo: v.version_no, meals: Array.isArray(v.meals) ? v.meals : [] })
+  }
+  return { dage: [...dage.values()].sort((a, b) => a.date.localeCompare(b.date)), alternativer, valg }
+}
+
+export async function gemValg(client, raekker) {
+  const svar = await client.from('kost_valg_v1_valg').upsert(raekker, { onConflict: 'version_id,maaltid_nr' })
+  if (svar?.error) throw Error('gem')
+  return true
+}
+
+export async function gemOenske(client, raekke) {
+  const svar = await client.from('kost_oensker_v1').insert(raekke)
+  if (svar?.error) throw Error('gem')
+  return true
+}
+
+export async function laesOensker(client, athleteIds) {
+  return data(await client.from('kost_oensker_v1').select('athlete_id,slags,maaltid,varer,tekst,created_at').in('athlete_id', athleteIds)
+    .order('created_at', { ascending: false }).limit(200))
+}
+
+// Dagsversionen med atletens valgte retter (I dag og Indkøb læser samme meals). Kan valgene ikke læses (fx før
+// migrationen), er versionen uændret.
+export async function medValg(client, version) {
+  if (!client || !version?.id || !Array.isArray(version.meals)) return version
+  try {
+    const alternativer = data(await client.from('kost_valg_v1_alternativer').select('version_id,dagtype,maaltid_nr,alternativ_nr,meal').eq('version_id', version.id).limit(30))
+    if (!alternativer.length) return version
+    const valg = data(await client.from('kost_valg_v1_valg').select('version_id,maaltid_nr,alternativ_nr').eq('version_id', version.id).limit(10))
+    return versionMedValg(version, alternativer, valg)
+  } catch { return version }
+}

@@ -15,6 +15,7 @@ import { harOpskrift, kcalProteinLinje } from './maaltidOpskrift.mjs'
 import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { iDagRaekker, dagstal, nuId } from './iDag4418.mjs'
+import VaelgRetter4424 from './VaelgRetter4424.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
@@ -842,6 +843,8 @@ export function KostLag({ quick, bevarIDag = false, preview, athleteId, date, ch
     React.isValidElement(indkoeb) ? React.cloneElement(indkoeb, { taet: true }) : indkoeb,
     h('button', { type: 'button', 'data-kost-ugen-knap': '', 'aria-expanded': ugeAaben, style: control, onClick: () => setUgeAaben(!ugeAaben) }, ugeAaben ? 'Luk Ugen' : 'Ugen')) : null
   return h('div', { style: { textAlign: 'left' } },
+    // 4424: "Vælg dine retter til næste uge" står øverst, når næste uge har retter at vælge imellem (ellers intet).
+    quick && client && h(VaelgRetter4424, { key: 'vaelg-4424', client, athleteId, today: date }),
     // Ordre 2145: kostklient, hul efter sidste sendte dag. Står over alt andet, så Kost ikke ser tom ud.
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
