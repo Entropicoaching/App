@@ -61,7 +61,7 @@ test('4407 stabil vægt i vedligehold er et højdepunkt, men ikke uden fase elle
   data.logs = data.logs.filter(l => !l.logged_at.startsWith('2026-09') && !l.logged_at.startsWith('2026-10'))
   const med = maanedsRapport({ ...data, fase: 'vedligehold', maaned: '2026-11', today: '2026-12-18', now: NOW })
   assert.deepEqual(med.hoejdepunkter.map(h => h.type), ['pas', 'vaegt'])
-  assert.equal(med.hoejdepunkter[1].tekst, 'Stabil vægt i vedligehold: −0,1 kg på perioden')
+  assert.equal(med.hoejdepunkter[1].tekst, 'Vægten holdt stabil i vedligehold: −0,1 kg på perioden')
   for (const fase of [null, 'cut', 'bulk'])
     assert.deepEqual(maanedsRapport({ ...data, fase, maaned: '2026-11', today: '2026-12-18', now: NOW }).hoejdepunkter.map(h => h.type), ['pas'])
 })
