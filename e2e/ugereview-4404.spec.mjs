@@ -1,4 +1,5 @@
 // ORDRE 4404 KONTROL: coachens "Klar til review" ved 390 x 844. Opdigtet atlet, mock, uret styres (torsdag 17. dec. 2026).
+// Ordre 4405: forsidens liste er erstattet af linjen "Klar til review (N)" og review-skærmen; se e2e/ugereview-skaerm-4405.spec.mjs.
 // Kør: E2E_VITE_PORT=5194 E2E_MOCK_PORT=8994 VITE_SUPABASE_URL=http://127.0.0.1:8994 node -r C:/Users/nugga/Hara/ordrer/koe/4404-lav.cjs e2e/ugereview-4404.spec.mjs
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
