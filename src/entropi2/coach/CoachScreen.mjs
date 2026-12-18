@@ -216,7 +216,7 @@ function ClockedCoach(props) {
     ...(props.kostVaegtStille === undefined && kostVaegtStille ? { kostVaegtStille } : {}),
     ...(!('coachAnalysis' in props) && coachVaegt ? { coachAnalysis: coachVaegt } : {}),
     ...(u3 && props.u3Attention === undefined ? { u3Attention: attention } : {}),
-    checkinSignaler: props.checkinSignaler ?? checkins, openProfile,
+    checkinSignaler: props.checkinSignaler ?? checkins, openProfile, onCheckinSet: checkinSet,
     ...(props.coachPush !== false && props.notesClient ? { coachPush } : {}),
     fjernet: props.fjernet ?? fjernet, onFjern: props.onFjern ?? fjern, onFjernCheckin: props.onFjernCheckin ?? fjernCheckinMedFortryd,
     fortryd: props.fortryd !== undefined ? props.fortryd : fortrydBatch ? { onFortryd: fortryd } : null,
@@ -473,6 +473,8 @@ export function CoachView(input = {}) {
   // Ordre 3067: et ventende ugentligt check-in kræver coachen i dag. Ordre 3936: også når atleten allerede har en anden række.
   const checkinIdag = inbox ? [] : (model.summaries ?? []).filter(row => row.athlete?.id && checkinTekstFor(row.athlete.id))
     .map(row => ({ athlete: row.athlete, text: checkinTekstFor(row.athlete.id) }))
+  // Ordre 4412: de check-ins, Kræver dig i dag viser, pr. atlet og uge; ugereviewet henviser hertil i stedet for at gentage smerten.
+  const checkinOvenfor = Object.fromEntries(checkinIdag.map(({ athlete }) => [athlete.id, { uge: props.checkinSignaler[athlete.id].week_start }]))
   // Ordre 2491: med 15 atleter kræver flere end 5 coachen. Resten står i en lukket fold i samme liste, så ingen atlet kun findes bag Coach Briefing.
   const idagRest = idagAlle.slice(IDAG_MAX)
   // Ordre 4230: ét samlet overblik over det, der venter (alle besked- og videorækker, check-in med smerte, kost uden log i 4 dage).
@@ -598,7 +600,8 @@ export function CoachView(input = {}) {
         // Ordre 2417: én liste øverst, højst 5 rækker, hasteste først (smerte, ingen log i 3 dage, svar der venter, programuge der slutter).
         // Ordre 4405 (Marc 18. dec.: "Ugentlig review ét sted"): én linje "Klar til review (N)" øverst; tryk åbner listen og
         // derfra én atlet på én skærm med "Markér som set" og "Næste atlet". Data og set er 4404's læser.
-        !inbox && model.rosterReady && props.notesClient && h(UgeReviewForside, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button, openProfile: props.openProfile }),
+        !inbox && model.rosterReady && props.notesClient && h(UgeReviewForside, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button, openProfile: props.openProfile,
+          checkinOvenfor, onCheckinSet: props.onCheckinSet }),
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,

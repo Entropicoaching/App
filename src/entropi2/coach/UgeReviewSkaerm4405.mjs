@@ -4,7 +4,7 @@
 // først), træning, vægt og kost (kun når der er kost). Hver sektion har højst 4 linjer, resten bag "Detaljer", og
 // ingen oplysning står to gange (Marc 15. dec.). Nederst "Markér som set" og "Næste atlet" (knap eller swipe), så
 // alle atleter kan tages i træk. Data og set kommer fra 4404's læser (laesUgeReview, coach_signal_actions).
-import { createElement as h, useEffect, useRef, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { addCalendarDays } from '../../calendarDate.js'
 import { planKg } from '../../planKg.mjs'
 import { gemUgeReviewSet, ugeMandag, MANGLER } from './ugeReview.mjs'
@@ -21,11 +21,24 @@ const fortegn = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${planKg(Math.abs(n))
 const pil = n => n > 0 ? '↑' : n < 0 ? '↓' : '→'
 export const reviewNoegle = r => `${r.athleteId}-${r.uge.fra}`
 
+// Ordre 4412 (Marc 18. dec.: "Ugentlig review ét sted"): en smertemelding står ét sted på forsiden. checkinOvenfor er
+// { [atlet]: { uge } } for de check-ins, "Kræver dig i dag" viser. Står ugens check-in der, viser reviewet kun en
+// henvisning; har atleten intet check-in der (kvitteret eller fjernet), er smerten heller ikke et tegn her. Et check-in
+// for en anden uge rører ikke reviewets uge. Uden checkinOvenfor (andre visninger og ældre prøver) er alt som før.
+export const SMERTE_HENVISNING = 'se Kræver dig i dag'
+const harSmerte = r => r?.checkin?.status === 'indsendt' && tal(r.checkin.smerte) !== null && r.checkin.smerte >= SMERTE_GRAENSE
+export const checkinOvenforFor = (r, checkinOvenfor) => Boolean(r && checkinOvenfor?.[r.athleteId]) && checkinOvenfor[r.athleteId].uge === r.uge?.fra
+const smerteSomTegn = (r, checkinOvenfor) => !checkinOvenfor || (Boolean(checkinOvenfor[r.athleteId]) && !checkinOvenforFor(r, checkinOvenfor))
+export function smerteHenvisning(liste, checkinOvenfor) {
+  const n = (Array.isArray(liste) ? liste : []).filter(r => harSmerte(r) && checkinOvenforFor(r, checkinOvenfor)).length
+  return n ? `${n} ${n === 1 ? 'smertemelding' : 'smertemeldinger'}, ${SMERTE_HENVISNING}` : null
+}
+
 // Ét tegn pr. række, vigtigste først: smerte 5 eller mere, misset pas i en afsluttet uge, ugesnit over vægtklassen.
-export function vigtigsteTegn(r, weightClass = null) {
+export function vigtigsteTegn(r, weightClass = null, checkinOvenfor = null) {
   if (!r) return null
   const smerte = tal(r.checkin?.smerte)
-  if (r.checkin?.status === 'indsendt' && smerte !== null && smerte >= SMERTE_GRAENSE) return { art: 'smerte', tekst: `smerte ${planKg(smerte)}/10` }
+  if (harSmerte(r) && smerteSomTegn(r, checkinOvenfor)) return { art: 'smerte', tekst: `smerte ${planKg(smerte)}/10` }
   const p = r.pas
   if (r.afsluttet && p && tal(p.planlagt) !== null && p.gennemfoert < p.planlagt) {
     return { art: 'misset', tekst: `${p.planlagt - p.gennemfoert} pas misset` }
@@ -33,6 +46,7 @@ export function vigtigsteTegn(r, weightClass = null) {
   const klasse = tal(Number(weightClass)) > 0 ? Number(weightClass) : null
   if (klasse !== null && r.vaegt?.status === 'ok' && r.vaegt.snit > klasse) return { art: 'vaegt', tekst: `vægt ${planKg(Math.round((r.vaegt.snit - klasse) * 10) / 10)} kg over klassen` }
   if (r.checkin?.status !== 'indsendt') return { art: 'ingen-checkin', tekst: 'ingen check-in' }
+  if (harSmerte(r) && checkinOvenforFor(r, checkinOvenfor)) return { art: 'smerte-ovenfor', tekst: SMERTE_HENVISNING }
   return { art: 'roligt', tekst: 'intet at bemærke' }
 }
 
@@ -41,14 +55,17 @@ const topDetalje = l => `${l.label}: ${l.denne.rpe != null ? `RPE ${planKg(l.den
   + (l.sidste !== MANGLER ? ` · sidste uge ${planKg(l.sidste.kg)} kg × ${l.sidste.reps}` : '')
 
 // Sektionerne i fast rækkefølge, hver med højst 4 linjer og detaljer bag tryk. Kost kun når der er kost.
-export function skaermSektioner(r, weightClass = null) {
+export function skaermSektioner(r, weightClass = null, checkinOvenfor = null) {
   if (!r) return []
   const ud = []
   const c = r.checkin
   if (c?.status === 'indsendt') {
     const linjer = []
     if (c.kommentar) linjer.push(`"${c.kommentar}"`)
-    linjer.push(`Søvn ${v(c.soevn)} t · energi ${v(c.energi)} · stress ${v(c.stress)} · smerte ${tal(c.smerte) === null ? 'mangler' : `${planKg(c.smerte)}/10`}`)
+    // Ordre 4412: smerten står i "Kræver dig i dag" eller er kvitteret der; skærmen gentager ikke tallet.
+    const smerte = tal(c.smerte) === null ? 'smerte mangler' : !harSmerte(r) || smerteSomTegn(r, checkinOvenfor) ? `smerte ${planKg(c.smerte)}/10`
+      : checkinOvenforFor(r, checkinOvenfor) ? `smerte, ${SMERTE_HENVISNING}` : 'smerte kvitteret'
+    linjer.push(`Søvn ${v(c.soevn)} t · energi ${v(c.energi)} · stress ${v(c.stress)} · ${smerte}`)
     ud.push({ key: 'checkin', linjer, detaljer: [] })
   } else ud.push({ key: 'checkin', linjer: ['Ingen check-in for ugen.'], detaljer: [] })
 
@@ -125,8 +142,8 @@ export function reviewHandling(t, handling, klar) {
 const sektionStil = { borderTop: '1px solid #414139', paddingBlock: 10 }
 const linjeStil = { margin: '4px 0', overflowWrap: 'anywhere' }
 
-export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, button, onSet, onNaeste, onTilbage, onJuster, gemmer }) {
-  const sektioner = skaermSektioner(r, weightClass)
+export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, button, onSet, onNaeste, onTilbage, onJuster, gemmer, checkinOvenfor = null }) {
+  const sektioner = skaermSektioner(r, weightClass, checkinOvenfor)
   const start = useRef(null)
   const swipe = {
     onTouchStart: e => { const t = e.touches?.[0]; start.current = t ? { x: t.clientX, y: t.clientY } : null },
@@ -156,7 +173,7 @@ export function UgeReviewEnAtlet({ r, navn, ugeTekst, nr, ialt, weightClass, but
       'aria-label': `Justér næste uge for ${navn}`, onClick: onJuster }, 'Justér næste uge →'))
 }
 
-export function UgeReviewForside({ client, coachId, athletes, today, button, openProfile }) {
+export function UgeReviewForside({ client, coachId, athletes, today, button, openProfile, checkinOvenfor = null, onCheckinSet }) {
   const ids = Array.isArray(athletes) ? athletes.map(a => a?.id).filter(Boolean) : []
   const { klar, set, igen } = useUgeReview({ enabled: true, client, coachId, athleteIds: ids, today })
   const [t, setT] = useState({ aaben: false, aktuel: null, skjult: [] })
@@ -181,9 +198,13 @@ export function UgeReviewForside({ client, coachId, athletes, today, button, ope
     const ok = await gemUgeReviewSet(client, coachId, r.athleteId, r.uge.fra, set[r.athleteId] ?? [])
     setGemmer(false)
     if (!ok) { setFejl('Kunne ikke gemme. Prøv igen.'); return }
+    // Ordre 4412: står ugens check-in i "Kræver dig i dag", er det set med reviewet og forsvinder også der.
+    if (checkinOvenforFor(r, checkinOvenfor) && typeof onCheckinSet === 'function') onCheckinSet(r.athleteId)
     gaa({ type: 'set', noegle: reviewNoegle(r) })
     igen()
   }
+  // Ordre 4412: smerten står i "Kræver dig i dag"; listen har kun henvisningen.
+  const henvisning = smerteHenvisning(liste, checkinOvenfor)
   const linjeKnap = { ...button, minHeight: 44, paddingBlock: 8, width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 8 }
   return h('section', { 'aria-label': 'Klar til review', 'data-ugereview': liste.length, style: { margin: '8px 0 16px', textAlign: 'left' } },
     h('button', { type: 'button', 'data-ugereview-linje-top': true, 'aria-expanded': t.aaben, style: { ...linjeKnap, fontWeight: 600 },
@@ -191,18 +212,19 @@ export function UgeReviewForside({ client, coachId, athletes, today, button, ope
     fejl && h('p', { role: 'alert', style: { color: '#e8a0a0', margin: '4px 0' } }, fejl),
     t.aaben && (aktuel
       ? h(UgeReviewEnAtlet, { r: aktuel, navn: navn(aktuel.athleteId), ugeTekst: ugeTekst(aktuel), nr: liste.indexOf(aktuel) + 1, ialt: liste.length,
-        weightClass: atlet(aktuel.athleteId)?.weight_class ?? null, button, gemmer,
+        weightClass: atlet(aktuel.athleteId)?.weight_class ?? null, button, gemmer, checkinOvenfor,
         onJuster: typeof openProfile === 'function' && atlet(aktuel.athleteId) ? () => {
           const k = reviewNoegle(aktuel)
           saetNaesteKontekst({ client, coachId, r: aktuel, tidligere: set[aktuel.athleteId] ?? [], skjult: t.skjult, naeste: naesteNoegle(klar, k, [...t.skjult, k]) })
           openProfile(atlet(aktuel.athleteId), 'program', 'list')
         } : undefined,
         onSet: () => markér(aktuel), onNaeste: () => gaa({ type: 'naeste' }), onTilbage: () => gaa({ type: 'tilbage' }) })
-      : liste.length ? h('ul', { style: { listStyle: 'none', padding: 0, margin: '8px 0 0' } }, ...liste.map(r => {
-        const tegn = vigtigsteTegn(r, atlet(r.athleteId)?.weight_class ?? null)
+      : liste.length ? h(Fragment, null, henvisning && h('p', { 'data-ugereview-smerte-henvisning': true, style: { margin: '8px 0 0', color: '#e8b36b' } }, henvisning),
+        h('ul', { style: { listStyle: 'none', padding: 0, margin: '8px 0 0' } }, ...liste.map(r => {
+        const tegn = vigtigsteTegn(r, atlet(r.athleteId)?.weight_class ?? null, checkinOvenfor)
         return h('li', { key: reviewNoegle(r), 'data-ugereview-raekke': r.athleteId, 'data-ugereview-uge': r.uge.fra, 'data-ugereview-tegn': tegn?.art, style: { marginBottom: 6 } },
           h('button', { type: 'button', style: { ...linjeKnap, flexWrap: 'wrap' }, onClick: () => gaa({ type: 'vaelg', noegle: reviewNoegle(r) }) },
             h('strong', { style: { overflowWrap: 'anywhere' } }, navn(r.athleteId)), h('span', null, `· ${ugeTekst(r)} ·`),
             h('span', { style: { color: tegn && ['smerte', 'misset', 'vaegt'].includes(tegn.art) ? '#e8b36b' : '#b9b4a8' } }, tegn?.tekst ?? '')))
-      })) : h('p', { 'data-ugereview-tom': true, style: { margin: '8px 0' } }, 'Alle er set. Godt gået.')))
+      }))) : h('p', { 'data-ugereview-tom': true, style: { margin: '8px 0' } }, 'Alle er set. Godt gået.')))
 }

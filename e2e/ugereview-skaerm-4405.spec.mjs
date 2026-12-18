@@ -94,7 +94,8 @@ try {
       kraev(await raekker.count() === 3, 'listen har 3 rækker')
       const tegn = await raekker.evaluateAll(els => els.map(e => e.getAttribute('data-ugereview-tegn')))
       console.log('TEGN', JSON.stringify(tegn))
-      kraev(tegn.includes('smerte') && tegn.includes('ingen-checkin'), 'rækkerne viser smerte og ingen check-in')
+      // Ordre 4412: smerten står i "Kræver dig i dag"; rækken henviser dertil (smerte-ovenfor).
+      kraev(tegn.includes('smerte-ovenfor') && tegn.includes('ingen-checkin'), 'rækkerne viser smertehenvisning og ingen check-in')
       await page.screenshot({ path: join(DIR, 'liste-390.png') })
       await raekker.first().locator('button').click()
       const skaerm = sek.locator('[data-ugereview-skaerm]')
