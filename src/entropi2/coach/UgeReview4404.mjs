@@ -70,7 +70,7 @@ export function UgeReviewListe({ client, coachId, athletes, today, button, fold,
     h('ul', { style: { listStyle: 'none', padding: 0, margin: 0 } }, ...klar.map(r => {
       const id = `${r.athleteId}-${r.uge.fra}`
       const uge = r.uge.fra === denneUge ? 'denne uge' : r.uge.fra === addCalendarDays(denneUge, -7) ? 'sidste uge' : `uge fra ${r.uge.fra}`
-      return h('li', { key: id, 'data-ugereview-atlet': r.athleteId, 'data-ugereview-uge': r.uge.fra },
+      return h('li', { key: id, 'data-ugereview-atlet': r.athleteId, 'data-ugereview-uge': r.uge.fra, style: { textAlign: 'left' } },
         h('details', { style: fold },
           h('summary', { style: foldSummary }, arrow, h('span', null, h('strong', null, navn(r.athleteId)), ` · ${uge} · `,
             r.checkin?.status === 'indsendt' ? 'check-in indsendt' : 'ugen er slut')),
