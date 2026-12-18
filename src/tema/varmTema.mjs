@@ -109,7 +109,8 @@ export function skalTemaes(id) {
   const sti = id.split('?')[0].replace(/\\/g, '/')
   if (!/\/src\//.test(sti) || /node_modules/.test(sti)) return false
   if (/\.test\.|\/tema\//.test(sti)) return false
-  if (/videoCompression2|vaLocalDocuments/.test(sti)) return false
+  // 4408: fremgangsrapportens PNG tegnes på canvas.
+  if (/videoCompression2|vaLocalDocuments|rapport\/rapportBillede/.test(sti)) return false
   return /\.(jsx|js|mjs|css)$/.test(sti)
 }
 

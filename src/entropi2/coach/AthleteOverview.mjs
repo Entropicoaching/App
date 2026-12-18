@@ -1,4 +1,4 @@
-import { createElement as h } from 'react'
+import { createElement as h, useEffect, useState } from 'react'
 import { antalOrd } from '../antalOrd.mjs'
 import { buildProgramOverblik } from '../../programOverblik.mjs'
 import { activityDay } from '../../dashboard/coachInactive.mjs'
@@ -14,6 +14,18 @@ import { holidayInfo, ferieBadgeLabel, statusLabels } from '../../dashboard/coac
 import { husstandTekst } from '../kostplan/praeferencer/praefKlient.mjs'
 import { CoachFremgangKnap } from './CoachFremgang4374.mjs'
 import { KostKoblingKontrol } from './KostKobling4394.mjs'
+
+// Ordre 4408: rapporten (læser, visning, billede) hentes som egen fil, så coachens start ikke vokser.
+// Egen lille indlæser (ikke React.lazy), fordi prøveharnesserne stubber 'react' uden lazy og Suspense.
+function CoachMaanedsRapport(props) {
+  const [Rapport, setRapport] = useState(null)
+  useEffect(() => {
+    let aktiv = true
+    import('../rapport/RapportVisning.mjs').then(m => { if (aktiv) setRapport(() => m.CoachMaanedsRapport) }, () => {})
+    return () => { aktiv = false }
+  }, [])
+  return Rapport ? h(Rapport, props) : null
+}
 
 // U11 (Marc 11. nov.): "en nem oversigt så jeg hurtig kan klikke ind og se atlet x program".
 // Kun den allerede afgrænsede forsidekontekst. Ingen læsninger, ingen skrivninger.
@@ -155,7 +167,7 @@ export function samlHusstande(rows, husstande) {
   return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
 }
 
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null, kostKobling = null }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null, kostKobling = null, rapport = null }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -193,7 +205,9 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     const kanVideo = typeof onOpenVideo === 'function'
     // Ordre 4374: "Fremgang" står som egen knap under rækken; atletkortet får samme kant som med videoknappen.
     const medFremgang = fremgang != null && fremgang !== false
-    const kort = venter || medFremgang
+    // Ordre 4408: "Månedsrapport" står under "Fremgang"; coachen skriver en kort kommentar og sender til atleten.
+    const medRapport = !!rapport?.client
+    const kort = venter || medFremgang || medRapport
     const hoejre = more ? (canOpen ? 108 : 52) : (canOpen ? 60 : 12)
     const raekkePadding = `6px ${hoejre}px 6px 12px`
     const raekkeKnap = h('button', {
@@ -220,7 +234,8 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
       style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', maxWidth: 'calc(100% - 24px)', minHeight: 44, margin: '0 0 8px 12px', padding: '0 14px', font: 'inherit', fontSize: 14,
         border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text)
     const fremgangKnap = medFremgang && h(CoachFremgangKnap, { athlete: row.athlete, ...(typeof fremgang === 'function' ? { hent: fremgang } : {}) })
-    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, fremgangKnap) : raekkeKnap,
+    const rapportKnap = medRapport && h(CoachMaanedsRapport, { athlete: row.athlete, client: rapport.client, today: rapport.today, ...(rapport.hent ? { hent: rapport.hent } : {}), ...(rapport.send ? { send: rapport.send } : {}) })
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, fremgangKnap, rapportKnap) : raekkeKnap,
       h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
   return h('div', null,

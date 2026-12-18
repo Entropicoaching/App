@@ -631,6 +631,8 @@ export function CoachView(input = {}) {
             video: athlete => videoVenterLinje(model.inbox, athlete.id), onOpenVideo: available ? row => openCoachRow(row, props, 'list') : undefined,
             // Ordre 4374: "Fremgang" (4366's top set og e1RM) på hvert atletkort, hentet først ved tryk.
             fremgang: true,
+            // Ordre 4408: "Månedsrapport" med coachens kommentar, sendt som øjebliksbillede til atleten (ingen push).
+            rapport: props.maanedsRapport !== undefined ? props.maanedsRapport : props.notesClient ? { client: props.notesClient, today: props.today } : null,
             laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, kostKobling: props.kostKobling ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
