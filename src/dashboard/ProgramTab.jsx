@@ -218,7 +218,7 @@ export default function ProgramTab({
               <div>
                 {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
                 {/* Ordre 4406: fra ugereviewet; lille opsummering, forslag og vejen til næste atlet. */}
-                <UgeReviewNaesteOpsummering athleteId={selectedAthlete?.id} weeks={weeks} openWeekId={openWeekId} setOpenWeekId={setOpenWeekId} />
+                <UgeReviewNaesteOpsummering athleteId={selectedAthlete?.id} weeks={weeks} openWeekId={openWeekId} setOpenWeekId={setOpenWeekId} copyWeek={programCopyEnabled === true && pendingWeekDeletes.length > 0 ? undefined : copyWeek} copyingWeek={copyingWeek} />
                 <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
                 {/* Ordre 4384: næste træningsuge fra mandagen efter i dag med ét tryk; samme kopi som Kopiér seneste uge, den nye uge åbnes. */}
                 {naesteUge && <section aria-label="Næste træningsuge" data-naeste-traeningsuge={naesteUge.start} style={{ border: '1px solid rgba(200,146,58,0.35)', padding: '0.75rem 1rem', margin: '0 0 1rem' }}>
