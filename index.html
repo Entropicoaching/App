@@ -97,6 +97,61 @@ function startTidligeKald(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
   }
 }
 
+function tidligeEkstraAdresser(rolle, brugerId) {
+  if (!brugerId || rolle !== 'coach') return []
+  return ['/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(brugerId), '/rest/v1/coach_mobility_choices_v1?select=athlete_id%2Cchoices']
+}
+
+function startTidligeEkstraKald(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
+  if (!supabaseUrl || !supabaseNoegle) return
+  const session = laesSessionFraLager(win.localStorage, nu / 1000)
+  if (!session) return
+  const adresser = tidligeEkstraAdresser(rolle, session.brugerId)
+  const lager = win.__tidlig || (win.__tidlig = {})
+  const autorisation = 'Bearer ' + session.token
+  for (let i = 0; i < adresser.length; i++) {
+    const url = supabaseUrl + adresser[i]
+    const svar = hent(url, {
+      headers: { apikey: supabaseNoegle, Authorization: autorisation, 'Accept-Profile': 'public' },
+    }).then((r) => (r.ok ? r : null), () => null)
+    lager[tidligNoegle(url, autorisation)] = { start: nu, svar }
+  }
+}
+
+const TIDLIG_KOSTPAKKE_DAGE = 42
+function tidligeAtletAdresser(atletId, nu) {
+  const id = encodeURIComponent(atletId)
+  const kostFra = new Date(nu - TIDLIG_KOSTPAKKE_DAGE * 86400000).toISOString().slice(0, 10)
+  return [
+    '/rest/v1/weeks?select=*%2Csessions%28*%2Cexercises%28*%29%29&athlete_id=eq.' + id + '&order=week_number.asc',
+    '/rest/v1/coach_mobility_choices_v1?select=athlete_id%2Cchoices&athlete_id=eq.' + id,
+    '/rest/v1/kostplan_v1_plans?select=id&athlete_id=eq.' + id + '&status=eq.godkendt&valid_from=gte.' + kostFra + '&limit=1',
+  ]
+}
+
+function startTidligAtletKaede(win, hent, supabaseUrl, supabaseNoegle, rolle, nu) {
+  if (rolle !== 'athlete' || !supabaseUrl || !supabaseNoegle) return
+  const session = laesSessionFraLager(win.localStorage, nu / 1000)
+  const lager = win.__tidlig
+  if (!session || !lager) return
+  const autorisation = 'Bearer ' + session.token
+  const atletPost = lager[tidligNoegle(supabaseUrl + tidligeKaldForRolle('athlete', session.brugerId)[0], autorisation)]
+  if (!atletPost) return
+  const send = (adresse) => {
+    const url = supabaseUrl + adresse
+    const svar = hent(url, {
+      headers: { apikey: supabaseNoegle, Authorization: autorisation, 'Accept-Profile': 'public' },
+    }).then((r) => (r.ok ? r : null), () => null)
+    lager[tidligNoegle(url, autorisation)] = { start: nu, svar }
+  }
+  send('/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(session.brugerId))
+  atletPost.svar.then((r) => (r ? r.clone().json() : null)).then((raekker) => {
+    if (!Array.isArray(raekker) || raekker.length !== 1 || !raekker[0] || !raekker[0].id) return
+    const adresser = tidligeAtletAdresser(raekker[0].id, nu)
+    for (let i = 0; i < adresser.length; i++) send(adresser[i])
+  }).catch(() => {})
+}
+
 function tagTidligtSvar(win, url, autorisation, nu) {
   const lager = win && win.__tidlig
   if (!lager) return null
@@ -110,21 +165,32 @@ function tagTidligtSvar(win, url, autorisation, nu) {
 
 try {
   var __role = guessRoleFromStorage(window.localStorage);
-  var __href = preloadHrefForRole(__role, {"coach":"/assets/Dashboard-CPBTze8x.js","athlete":"/assets/AthleteView-HFuyH_i_.js"});
+  var __href = preloadHrefForRole(__role, {"coach":"/assets/Dashboard-CB1GvD-S.js","athlete":"/assets/AthleteView-C53jO3pd.js"});
   if (__href) {
     var __link = document.createElement('link');
     __link.rel = 'modulepreload';
     __link.href = __href;
     document.head.appendChild(__link);
-    var __deps = {"coach":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-DEAgMZgD.js","/assets/delt-coach-CTvOSWzh.js","/assets/delt-senere-B5-SeC8X.js","/assets/delt-samtale-BUWCXq3I.js"],"athlete":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-DEAgMZgD.js","/assets/delt-atlet-CmP2QL9F.js"]}[__role] || [];
+    var __deps = {"coach":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-CimG5ZEN.js","/assets/delt-coach-KXRola-g.js","/assets/samtale-coach-C2bVB3ub.js","/assets/delt-senere-B5-SeC8X.js"],"athlete":["/assets/rolldown-runtime-hePW80VL.js","/assets/react-BNmTiJ-I.js","/assets/delt-start-CimG5ZEN.js","/assets/delt-atlet-EN4Ajg8F.js"]}[__role] || [];
     for (var __i = 0; __i < __deps.length; __i++) {
       var __d = document.createElement('link');
       __d.rel = 'modulepreload';
       __d.href = __deps[__i];
       document.head.appendChild(__d);
     }
+    var __css = {"coach":["/assets/nutrition-FP4UScfv.css","/assets/entropi2-F_5A8apb.css","/assets/atletRo-BwPjEApR.css"],"athlete":["/assets/nutrition-FP4UScfv.css","/assets/entropi2-F_5A8apb.css","/assets/atletRo-BwPjEApR.css"]}[__role] || [];
+    for (var __j = 0; __j < __css.length; __j++) {
+      var __c = document.createElement('link');
+      __c.rel = 'preload';
+      __c.as = 'style';
+      __c.crossOrigin = '';
+      __c.href = __css[__j];
+      document.head.appendChild(__c);
+    }
   }
   startTidligeKald(window, window.fetch.bind(window), "https://dsqgaxwgtcbqgphsofav.supabase.co", "sb_publishable_5pPmUgyjEHtrAQbGnEr5QA_dkBhZLNS", __role, Date.now());
+  startTidligeEkstraKald(window, window.fetch.bind(window), "https://dsqgaxwgtcbqgphsofav.supabase.co", "sb_publishable_5pPmUgyjEHtrAQbGnEr5QA_dkBhZLNS", __role, Date.now());
+  startTidligAtletKaede(window, window.fetch.bind(window), "https://dsqgaxwgtcbqgphsofav.supabase.co", "sb_publishable_5pPmUgyjEHtrAQbGnEr5QA_dkBhZLNS", __role, Date.now());
 } catch (e) { /* ingen forudindlæsning ved fejl, adfærd som i dag */ }
 })();</script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg?v=8" />
@@ -143,10 +209,10 @@ try {
     <meta name="apple-mobile-web-app-title" content="Entropi" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Entropi Coaching</title>
-    <script type="module" crossorigin src="/assets/index-B9_SZb0l.js"></script>
+    <script type="module" crossorigin src="/assets/index-BSB9BgaF.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-hePW80VL.js">
     <link rel="modulepreload" crossorigin href="/assets/react-BNmTiJ-I.js">
-    <link rel="modulepreload" crossorigin href="/assets/delt-start-DEAgMZgD.js">
+    <link rel="modulepreload" crossorigin href="/assets/delt-start-CimG5ZEN.js">
     <link rel="stylesheet" crossorigin href="/assets/index-1JYwdc5K.css">
   </head>
   <body>
