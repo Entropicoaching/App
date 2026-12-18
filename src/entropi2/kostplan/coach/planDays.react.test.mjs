@@ -36,6 +36,8 @@ test('actual mounted coach controls prepare, save and explicitly approve three f
         await t.change(`template-minGrams-${m}-0`, '50')
         await t.change(`template-maxGrams-${m}-0`, '300')
       }
+      // 4417: Generér uden valg giver 4 måltider ved alle kcal-mål; coachens tre egne måltider holdes med valget 3.
+      await t.change('maaltidstal', '3')
       await t.change('portionGuidance', advices[i]); await ui.submit()
       for (let m = 0; m < 3; m++) await t.change(`grams-${m}-0`, String(125 + i * 10 + m))
       assert.equal(storage.data.size, i)

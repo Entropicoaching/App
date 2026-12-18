@@ -16,8 +16,9 @@ const erMellem = name => /^mellemmåltid/i.test(name)
 const MEJERI = /^(?:Hytteost|Kvark|Skyr)/
 const RAEKKEFOELGER = [['Morgenmad', 'Frokost', 'Mellemmåltid', 'Aftensmad', 'Mellemmåltid 2', 'Mellemmåltid 3'],
   ['Morgenmad', 'Frokost', 'Aftensmad', 'Mellemmåltid', 'Mellemmåltid 2', 'Mellemmåltid 3']]
-// "ca. 20 %": løseren arbejder i 5 g trin og rammer dagens fire mål først.
-const HOVED_MIN = 0.175
+// "ca. 20 %": løseren arbejder i 5 g trin og rammer dagens fire mål først. 4417 (Marc 18. dec.: "backloade en del af kcal
+// til om aftenen og ikke så meget om morgenen"): morgenmaden sigter på ca. 16 % af dagen; gulvet er 13 % for den.
+const HOVED_MIN = name => /morgen/i.test(name) ? 0.13 : 0.175
 
 const maal = (kcal, pp, fp) => {
   const protein = Math.round(kcal * pp / 4), fat = Math.round(kcal * fp / 9)
@@ -39,7 +40,7 @@ function tjekDag(p, targets, hvor) {
         const name = byId.get(item.foodId).name
         if (MEJERI.test(name)) assert.ok(item.grams <= 250, `${sted}: ${name} ${item.grams} g`)
       }
-    } else assert.ok(k >= HOVED_MIN * targets.kcal, `${sted} under ca. en femtedel af dagen`)
+    } else assert.ok(k >= HOVED_MIN(meal.name) * targets.kcal, `${sted} under sit gulv af dagen`)
   }
 }
 

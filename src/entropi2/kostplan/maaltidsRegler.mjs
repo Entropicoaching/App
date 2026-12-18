@@ -48,13 +48,14 @@ export function maaltidsLoft(navn, kcal, antal = 5) {
 // måltider lå op til 12 % under målet): antal måltider efter dagens kcal, så hvert måltid kan holde sig under loftet.
 export const anbefaletAntal = kcal => kcal < 2800 ? 4 : kcal <= 3400 ? 5 : 6
 // Generér: coachens valg ('3' til '6') vinder, og er det lavere end anbefalet, gives anbefalingen med (anbefal). Uden
-// valg vælges det anbefalede antal fra 2.800 kcal; under det er Generér som før (generatoren lægger selv til).
+// valg vælges det anbefalede antal (4417: ved alle kcal-mål; før kun fra 2.800 kcal).
 export function antalTilGenerer(valgt, kcal) {
   const anbefalet = Number(kcal) > 0 ? anbefaletAntal(Number(kcal)) : null
   if (['3', '4', '5', '6'].includes(String(valgt))) {
     return { antal: String(valgt), hold: true, anbefal: anbefalet && Number(valgt) < anbefalet ? anbefalet : null }
   }
-  return anbefalet >= 5 ? { antal: String(anbefalet), hold: true, anbefal: null } : { antal: '', hold: false, anbefal: null }
+  // 4417: også under 2.800 kcal (4 måltider), så de ekstra måltider altid kommer efter kl. 16.
+  return anbefalet ? { antal: String(anbefalet), hold: true, anbefal: null } : { antal: '', hold: false, anbefal: null }
 }
 export const anbefalTekst = (antal, kcal) => `${antal} måltider anbefales ved ${Math.round(kcal).toLocaleString('da-DK')} kcal`
 
@@ -62,7 +63,39 @@ export const anbefalTekst = (antal, kcal) => `${antal} måltider anbefales ved $
 // 15 % af dagen: tre hovedmåltider og tre mellemmåltider giver 15 % hver (450 kcal ved 3.000 kcal).
 export const mellemmaaltidLoft = (dagKcal, antalHoved = 0, antalSnacks = 1) => Math.min(MELLEMMAALTID_LOFT_KCAL,
   Math.round(dagKcal * Math.min(MELLEMMAALTID_ANDEL, Math.max(0.15, (1 - (HOVEDMAALTID_ANDEL + 0.02) * antalHoved) / Math.max(1, antalSnacks)))))
-export const hovedmaaltidMin = dagKcal => Math.round(dagKcal * HOVEDMAALTID_ANDEL)
+// 4417: morgenmad og frokost har deres egne, lavere gulve (DAGMAALTID_ANDEL); navnet er valgfrit.
+export const hovedmaaltidMin = (dagKcal, navn) => Math.round(dagKcal * (DAGMAALTID_MIN[maaltidsType(navn)] ?? HOVEDMAALTID_ANDEL))
+
+// Ordre 4417 (Marc 18. dec.: "backloade en del af kcal til om aftenen og ikke så meget om morgenen, [atletens] feedback er
+// også der er for mange måltider mellem 7-16"). Højst to måltider før kl. 16 (morgenmad og frokost), morgenmaden den
+// mindste. Generatoren sigter på disse andele af dagen for de to dagmåltider, så resten (ca. 60 %) ligger efter kl. 16.
+export const DAG_SLUT_KL = 16
+export const DAGMAALTID_ANDEL = Object.freeze({ morgenmad: 0.16, frokost: 0.22 })
+const DAGMAALTID_MIN = { morgenmad: 0.15, frokost: 0.18 }
+// Tidsrum pr. måltid ud fra typen og pladsen i dagen. Et navn med eget klokkeslæt ("Kl. 18:30 · Aftensmad") bruger det
+// (tekst null, fordi navnet allerede viser det). Mellemmåltider efter frokost ligger efter kl. 16, før eller efter
+// aftensmaden; et mellemmåltid før frokost er formiddag. Ukendte navne giver null.
+const EFTERMIDDAG = [[16, 'kl. 16-17'], [17, 'kl. 17-18']]
+const AFTEN = [[20, 'kl. 20-21'], [21, 'kl. 21-22'], [22, 'kl. 22']]
+export function maaltidsTider(navne = []) {
+  const typer = navne.map(maaltidsType)
+  const frokost = typer.indexOf('frokost'), aften = typer.indexOf('aftensmad')
+  let eftermiddag = 0, efterAften = 0
+  return navne.map((navn, i) => {
+    const kl = /^\s*(?:kl\.?\s*)?(\d{1,2})[.:](\d{2})/i.exec(String(navn ?? ''))
+    if (kl) return { kl: Number(kl[1]) + Number(kl[2]) / 60, tekst: null }
+    if (typer[i] === 'morgenmad') return { kl: 7, tekst: 'kl. 7-9' }
+    if (typer[i] === 'frokost') return { kl: 12, tekst: 'kl. 12-13' }
+    if (typer[i] === 'aftensmad') return { kl: 18, tekst: 'kl. 18-19.30' }
+    if (typer[i] !== 'snack') return null
+    if (frokost > i) return { kl: 10, tekst: 'kl. 10' }
+    const [t, tekst] = aften >= 0 && i > aften ? AFTEN[Math.min(efterAften++, AFTEN.length - 1)] : EFTERMIDDAG[Math.min(eftermiddag++, EFTERMIDDAG.length - 1)]
+    return { kl: t, tekst }
+  })
+}
+// Tekst efter et måltidsnavn i coachens visninger: " · kl. 16-17" (tom, når tidsrummet er ukendt eller står i navnet).
+export const tidsrumTekst = (meals, i) => { const tekst = maaltidsTider(meals.map(meal => meal.name))[i]?.tekst; return tekst ? ` · ${tekst}` : '' }
+export const foerKl16 = navne => maaltidsTider(navne).filter(tid => tid && tid.kl < DAG_SLUT_KL).length
 
 // Højeste portion af en vare i et mellemmåltid (null = ingen særlig grænse).
 export const snackMaxGram = name => SNACK_MEJERI.test(String(name ?? '')) ? SNACK_MEJERI_GRAM : null

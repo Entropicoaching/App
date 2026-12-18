@@ -153,14 +153,15 @@ test('actual portal generates untouched meals, explains current marked foods and
   assert.ok(nodes(tree).filter(n => n.type === 'details').every(n => !n.props.open))
 }))
 
-test('actual portal empty form shows three distinct meals and keeps them after regenerating', () => withStorage(async storage => {
+// 4417: Generér uden valg giver nu 4 måltider ved alle kcal-mål (anbefaletAntal), med mellemmåltidet efter frokost (kl. 16-17).
+test('actual portal empty form shows four distinct meals and keeps them after regenerating', () => withStorage(async storage => {
   const screen = mount(PortalPlan, props)
   open(screen.render()); generate(screen.render())
-  const read = tree => [2, 3, 3].map((count, mi) => Array.from({ length: count }, (_, ii) =>
+  const read = tree => [2, 3, 3, 3].map((count, mi) => Array.from({ length: count }, (_, ii) =>
     named(tree, `food-${mi}-${ii}`).props.value))
   const tree = screen.render(), selected = read(tree)
   assert.deepEqual(selected, [
-    ['Skyr naturel', 'Havregryn'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
+    ['Skyr naturel', 'Havregryn'], ['Kyllingebryst', 'Ris kogt', 'Broccoli'], ['Skyr naturel', 'Mandler', 'Banan'],
     ['Laks fersk', 'Linser kogte', 'Broccoli'],
   ].map(meal => meal.map(name => 'local:' + encodeURIComponent(name))))
   assert.match(text(tree), /roterer efter dagens valg/)

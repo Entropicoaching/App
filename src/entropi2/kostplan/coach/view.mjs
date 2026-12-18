@@ -5,6 +5,7 @@ import { control, button, primaryButton, formCss } from './formStyles.mjs'
 import { micronutrientsView } from './micronutrients.mjs'
 import { PlanAdvice } from '../atlet/KostplanAtlet.mjs'
 import { usaedvanligPortion, vareLofter, loftTekst } from '../portioner.mjs'
+import { tidsrumTekst } from '../maaltidsRegler.mjs'
 
 const format = value => value.toLocaleString('da-DK', { maximumFractionDigits: 1 })
 const macroText = value => value
@@ -137,6 +138,8 @@ export function coachPlanView(h, snapshot, actions) {
     ...s.meals.map((meal, mi, _, lofter = vareLofter(meal.name, meal.items.map(item => item.food.name))) => h('fieldset', { key: meal.id, disabled: locked,
       style: { minWidth: 0, margin: '1rem 0', padding: '0.75rem' } },
     h('legend', null, meal.name),
+    // 4417: måltidets tidsrum (maaltidsTider), så coachen ser, at aftenen bærer mest.
+    tidsrumTekst(s.meals, mi) && h('span', { 'data-tidsrum': '', style: { display: 'block', fontSize: '0.85em' } }, tidsrumTekst(s.meals, mi).replace(/^ · /, '')),
     s.proteinDistribution && h('small', {
       'aria-label': `Proteinfordeling i ${meal.name}: ${s.proteinDistribution.meals[mi].belowThreshold === null ? 'ukendt' : s.proteinDistribution.meals[mi].belowThreshold ? 'under pejlemærke' : 'pejlemærke nået'}. Pejlemærke ${format(s.proteinDistribution.thresholdG)} g ud fra profilvægten.`,
     }, `Proteinfordeling: ${s.proteinDistribution.meals[mi].belowThreshold === null ? 'ukendt' : s.proteinDistribution.meals[mi].belowThreshold ? 'under pejlemærke' : 'pejlemærke nået'}`),

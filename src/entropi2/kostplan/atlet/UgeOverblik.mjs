@@ -3,7 +3,7 @@ import { typerI, readUge, readLoggetEnGang, harMaaltider, startFane, ugedagKort 
 import MealRecipe from './MealRecipe.mjs'
 import { tagSeUgen, rulTilUgen, rulTilUgenSnart, lytAabnIUgen, lytNaesteIUgen, naesteIUgen, saetAabentIUgen } from './seUgenSignal.mjs'
 import { plannedMicronutrientsView } from './plannedMicronutrients.mjs'
-import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, maaltidsTal } from './UgeDage.mjs'
+import { DagSum, DagsRaekke, MaaltidKort, MaaltidDybde, dagSum, dagensMaaltider, dagensTider, maaltidsTal } from './UgeDage.mjs'
 import { blokeredeIds, dagensMaaltid } from './MaaltidHandling.mjs'
 
 const h = React.createElement
@@ -96,7 +96,8 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
   const iDagStyring = dagNu.date === today ? styring : null
   const blokeret = blokeredeIds(iDagStyring)
   const spisteFoods = maaltid && iDagSpist?.has(maaltid.id) && dagensMaaltid(iDagStyring, maaltid.id)?.eaten ? dagensMaaltid(iDagStyring, maaltid.id).foods : null
-  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), tal: maaltidsTal(maaltid, iDagSpist), spisteFoods, koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
+  const tider = dagensTider(dagensMaaltider(dagNu))
+  if (maaltid) return ramme(h(MaaltidDybde, { key: 'dybde', meal: maaltid, tid: tider[dagensMaaltider(dagNu).indexOf(maaltid)] ?? null, dato: dagNu.date, spist: !!iDagSpist?.has(maaltid.id), tal: maaltidsTal(maaltid, iDagSpist), spisteFoods, koen, styring: iDagStyring, onTilbage: () => setAaben(null) }))
   const meals = dagensMaaltider(dagNu)
   const sum = dagSum(dagNu, iDagSpist)
   if (dagNu.date < today && logget?.has(dagNu.date)) sum.spist = logget.get(dagNu.date)
@@ -104,7 +105,7 @@ export function UgeOverblikView({ raekker, today, bred = false, hour = 12, rul =
     !(iDagOverUgen && dagNu.date === today) && h(DagSum, { key: 'sum', sum }),
     h(DagsRaekke, { key: 'dage', raekker, today, valgt: dagNu.date, logget, onVaelg: date => { setDagValg({ date, today }); setAaben(null) } }),
     // 4301: i dag foldes kortet for næste måltid til én linje, når Kost i dags Næste-knap allerede viser ret, kcal og protein.
-    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map(meal => h(MaaltidKort, { key: meal.id, meal, spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
+    meals.length ? h('div', { key: 'kort', 'data-dag-kort': dagNu.date }, ...meals.map((meal, i) => h(MaaltidKort, { key: meal.id, meal, tid: tider[i], spist: !!iDagSpist?.has(meal.id), blokeret: blokeret.has(meal.id), tal: maaltidsTal(meal, iDagSpist),
       naesteOver: iDagOverUgen && dagNu.date === today && naesteOver != null && meal.id === naesteOver,
       onAabn: () => setAaben({ date: dagNu.date, id: meal.id }) })))
       : h('p', { key: 'tom', style: { opacity: 0.75 } }, 'Ingen plan denne dag.'),

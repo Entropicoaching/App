@@ -35,7 +35,8 @@ function fund(p, kcal, coach) {
     // Ca. 20 %: under 17 % i en plan, der rammer, er et fund (main gav ned til 10 %). Ved 2.000 kcal, 40 % protein og seks
     // måltider ligger aftensmaden på 18 % (fire skyr-mellemmåltider bærer proteinet); står i bibliotekskortet for 4245.
     // Coachens egen grød er coachens valg af varer.
-    if (!snack && p.status === 'matched' && mk < 0.17 * kcal && !(coach && m.name === 'Morgenmad'))
+    // 4417: morgenmaden sigter nu på ca. 16 % af dagen (aftenen bærer mere); dens grænse er 13 %.
+    if (!snack && p.status === 'matched' && mk < (m.name === 'Morgenmad' ? 0.13 : 0.17) * kcal && !(coach && m.name === 'Morgenmad'))
       ud.push(`hovedmåltid ${m.name} ${Math.round(mk / kcal * 100)} %`)
     const maelk = gram(m, 'Mælk letmælk'), gryn = gram(m, 'Havregryn')
     if (maelk && gryn && (gryn < 50 || maelk > 3 * gryn + 5 || maelk < 2 * gryn - 5)) ud.push(`${m.name} havregryn ${gryn} g med mælk ${maelk} g`)

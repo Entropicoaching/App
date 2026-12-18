@@ -5,6 +5,7 @@ import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
 import { gemRetDag, retDagRaekker, retDagTotal } from './retDag.mjs'
 import { usaedvanligPortion, vareLofter, holdUnderLoft, loftTekst } from '../portioner.mjs'
+import { tidsrumTekst } from '../maaltidsRegler.mjs'
 import { LAEST, IKKE_LAEST } from '../../coach/laestStatus.mjs'
 import FoersteUge from './FoersteUge.mjs'
 import { begrundelseTekst } from './foersteUgeModel.mjs'
@@ -112,8 +113,9 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
           `${d.label} · ${tal(d.kcal)} kcal · ${tal(d.protein)} g protein `,
           h('span', { 'aria-label': d.ok ? 'inden for målet' : 'advarsel' }, d.ok ? '✓' : '⚠')),
         ret?.date === d.date ? retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMere }) : [
-          d.mealCount ? h('ul', { key: 'm', style: { paddingLeft: 18, margin: '0 0 10px' } }, ...d.meals.map((meal, i) => h('li', { key: i },
-            h('strong', null, meal.name), ': ', meal.portions.map(p => `${p.name} ${tal(p.grams)} g`).join(', '))))
+          d.mealCount ? h('ul', { key: 'm', style: { paddingLeft: 18, margin: '0 0 10px' } }, ...d.meals.map((meal, i, alle) => h('li', { key: i },
+            // 4417: tidsrum efter navnet (maaltidsTider), så coachen ser, at aftenen bærer mest.
+            h('strong', null, meal.name), tidsrumTekst(alle, i), ': ', meal.portions.map(p => `${p.name} ${tal(p.grams)} g`).join(', '))))
             : h('p', { key: 'm' }, d.state === 'mangler' ? 'Ingen plan.' : d.unreadable ? 'Kan ikke læses.' : '0 måltider.'),
           // 2490/4198: åbner dagens egen editor lige her under dagen med dagens måltider udfyldt (se retDagHer).
           onRetDag && d.mealCount > 0 && h('button', { key: 'r', type: 'button',

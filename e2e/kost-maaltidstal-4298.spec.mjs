@@ -29,7 +29,8 @@ async function login(p, user) {
   await p.locator('#athlete-auth-email').fill(user.email); await p.locator('#athlete-auth-password').fill(user.password)
   await p.getByRole('button', { name: 'Log ind' }).click()
 }
-const MAALTID = /^(Morgenmad|Frokost|Aftensmad|Mellemmåltid(?: \d)?)$/
+// 4417: kortets etiket kan starte med tidsrummet ("kl. 16-17 · Mellemmåltid").
+const MAALTID = /^(?:kl\. [\d.-]+ · )?(Morgenmad|Frokost|Aftensmad|Mellemmåltid(?: \d)?)$/
 
 const vite = await startVite(), browser = await launchBrowser(), errors = []
 let fejl = null
