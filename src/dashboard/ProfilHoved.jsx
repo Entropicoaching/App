@@ -51,6 +51,15 @@ export default function ProfilHoved({ mobilitetHjemme = false, mobilitetOpfoelgn
   const styrkeLogs = styrkeTilstand.rows
   const styrkeFejl = styrkeTilstand.status === 'error' && styrkeTilstand.athleteId === a.id
   const moreButton = useRef(null)
+  // Ordre 4406: når næste uge er sendt fra ugereviewet, går profilen tilbage til forsiden, som åbner næste atlet.
+  // Samme navn som TIL_ATLETER i ugeReviewNaeste4406.mjs; ingen import, så profilens importgraf er uændret.
+  useEffect(() => {
+    const TIL_ATLETER = 'entropi2:ugereview-til-atleter'
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function' || typeof setView !== 'function') return undefined
+    const tilbage = () => setView('list')
+    window.addEventListener(TIL_ATLETER, tilbage)
+    return () => window.removeEventListener(TIL_ATLETER, tilbage)
+  }, [setView])
   // Ordre 1598: invitationen bygges først ved tryk (dynamisk import), så profilens importgraf er uændret.
   const [invitationSvar, setInvitationSvar] = useState(null)
   // Ordre 3479: et svar for en anden atlet end den viste ignoreres, saa hurtigt skift ikke viser forrige atlets mail eller besked.

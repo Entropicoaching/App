@@ -598,7 +598,7 @@ export function CoachView(input = {}) {
         // Ordre 2417: én liste øverst, højst 5 rækker, hasteste først (smerte, ingen log i 3 dage, svar der venter, programuge der slutter).
         // Ordre 4405 (Marc 18. dec.: "Ugentlig review ét sted"): én linje "Klar til review (N)" øverst; tryk åbner listen og
         // derfra én atlet på én skærm med "Markér som set" og "Næste atlet". Data og set er 4404's læser.
-        !inbox && model.rosterReady && props.notesClient && h(UgeReviewForside, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button }),
+        !inbox && model.rosterReady && props.notesClient && h(UgeReviewForside, { client: props.notesClient, coachId: props.readContext?.coachId, athletes: model.athletes, today: model.day, button, openProfile: props.openProfile }),
         h('section', { 'aria-label': 'Atleter der kræver handling', 'data-u11-top': 'opgaver', 'data-coach-uge': 'venter', 'data-coach-idag': true },
           h('h2', null, 'Kræver dig i dag'),
           status,

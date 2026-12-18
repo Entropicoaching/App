@@ -21,6 +21,9 @@ export const danskUgedag = () => 0
 export const findKopieretUge = () => null
 // Ordre 4384: næste træningsuge vises ikke i de gamle Program-prøver.
 export const naesteTraeningsugeValg = () => null
+// Ordre 4406: ugereviewets opsummering og forslag vises ikke i de gamle Program-prøver.
+export const UgeReviewNaesteOpsummering = () => null
+export const UgeReviewForslag4406 = () => null
 // Ordre 4162: ProgramTabs opvarmningsknap; i coachPlan-prøverne er ingen øvelse opvarmning.
 export const isWarmupExercise = () => false
 export const toggleWarmupName = name => name

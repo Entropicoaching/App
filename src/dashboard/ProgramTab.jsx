@@ -28,6 +28,7 @@ import * as Entropi2 from '../entropi2/flag.mjs'
 import { vaelgAutoAabning, danskUgedag } from './programAutoAabning3005.mjs'
 import { findKopieretUge } from './programKopiFokus3069.mjs'
 import { naesteTraeningsugeValg } from './naesteTraeningsuge.js'
+import { UgeReviewNaesteOpsummering, UgeReviewForslag4406 } from '../entropi2/coach/ugeReviewNaeste4406.mjs'
 
 function coachTabState(value, athleteId, enabled) {
   if (enabled !== true) return 'ready'
@@ -216,6 +217,8 @@ export default function ProgramTab({
   return (
               <div>
                 {/* Ordre 2626: Mangler ny uge og Sendt er foldet på forsiden (2566m); atletens side siger det selv. */}
+                {/* Ordre 4406: fra ugereviewet; lille opsummering, forslag og vejen til næste atlet. */}
+                <UgeReviewNaesteOpsummering athleteId={selectedAthlete?.id} weeks={weeks} openWeekId={openWeekId} setOpenWeekId={setOpenWeekId} />
                 <CoachAtletUgeStatus weeks={weeks} day={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date())} />
                 {/* Ordre 4384: næste træningsuge fra mandagen efter i dag med ét tryk; samme kopi som Kopiér seneste uge, den nye uge åbnes. */}
                 {naesteUge && <section aria-label="Næste træningsuge" data-naeste-traeningsuge={naesteUge.start} style={{ border: '1px solid rgba(200,146,58,0.35)', padding: '0.75rem 1rem', margin: '0 0 1rem' }}>
@@ -1191,6 +1194,7 @@ export default function ProgramTab({
                                               )
                                             })()
                                           )}
+                                          <UgeReviewForslag4406 ex={ex} week={week} athleteId={selectedAthlete?.id} saveRecommendedWeight={saveRecommendedWeight} />
                                         </div>
                                         <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0, marginLeft: isMobile ? 0 : '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                                           {/* ORDRE 4162: ét tryk markerer øvelsen som opvarmning ("Opvarmning: " foran navnet); atleten ser den i passets opvarmningsblok. */}
