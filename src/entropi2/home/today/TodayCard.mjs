@@ -12,6 +12,7 @@ import { u6Enabled } from '../../u6/flag.mjs'
 import { planFirstSetPrefill } from '../../u6/planWeight.mjs'
 import DayFeeling from '../../u7/DayFeeling.mjs'
 import { erDagsformAaben, lytDagsformAaben } from './dagsformAabenSignal.mjs'
+import { farve } from '../../../tema/byggeklodser.mjs'
 
 // Hooks hentes via navnerummet, som i U3's kort: lukkede prøveharnesser kan erstatte 'react'
 // for forsiden. Kortet skriver kun gennem værtens eksisterende logWeight og saveReadiness:
@@ -23,8 +24,8 @@ const UNDO_MS = 5000
 const MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
 const shortDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]}` : '' }
 
-const row = { borderTop: '1px solid #2f2f29', paddingTop: 12, marginTop: 12 }
-const label = { ...s.text, margin: '0 0 6px', color: '#edeae2', fontWeight: 600 }
+const row = { borderTop: `1px solid ${farve.flade3}`, paddingTop: 12, marginTop: 12 }
+const label = { ...s.text, margin: '0 0 6px', color: farve.tekst, fontWeight: 600 }
 const hint = { ...s.text, fontSize: 14, margin: '6px 0 0' }
 const step = { ...s.secondary, marginTop: 0, minWidth: 0, padding: 0 }
 // Ordre 2035f: kun "Start dagens pas" er amber på Hjem; kortets egne handlinger er sekundære knapper.
@@ -276,7 +277,7 @@ export default function TodayCard(props) {
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mindre', disabled: busy, onClick: () => nudge(-0.1) }, '−0,1') : null,
       h('input', { type: 'text', inputMode: 'decimal', 'aria-label': 'Din kropsvægt i kg', placeholder: 'Skriv din vægt, fx 82,4', value: fieldText, disabled: busy,
         'aria-invalid': badWeight ? 'true' : undefined,
-        style: { ...s.secondary, marginTop: 0, boxSizing: 'border-box', padding: 12, background: '#171814', textAlign: 'center', minWidth: 0 },
+        style: { ...s.secondary, marginTop: 0, boxSizing: 'border-box', padding: 12, background: farve.flade2, textAlign: 'center', minWidth: 0 },
         onChange: event => setTyped(event.target.value) }),
       canStep ? h('button', { type: 'button', style: step, 'aria-label': '0,1 kg mere', disabled: busy, onClick: () => nudge(0.1) }, '+0,1') : null,
       h('button', { type: 'button', style: { ...primary, marginTop: 0, width: 'auto', minWidth: 0, padding: '0 12px', whiteSpace: 'nowrap' }, disabled: busy || !parsed.kg, onClick: saveWeight },
@@ -385,10 +386,10 @@ export default function TodayCard(props) {
   // 4169: står kosttallet, er det dagens tal ét sted; den gamle planlinje skjules, og kun fri mad står kort under.
   // Uden kosttal (ingen plannavne eller måltider endnu) står planlinjen som før.
   const planTextVist = kostTal ? (mealData?.free > 0 ? '+ ' + mealData.free + (plan.friPct > 0 ? ' fri.' : ' uden for planen.') : null) : planText
-  const starterLine = () => startVist ? h('p', { key: 'kostplan-starter', 'data-hjem-kostplan-starter': startVist, style: { ...hint, margin: '6px 0 0', color: '#edeae2' } },
+  const starterLine = () => startVist ? h('p', { key: 'kostplan-starter', 'data-hjem-kostplan-starter': startVist, style: { ...hint, margin: '6px 0 0', color: farve.tekst } },
     `Din kostplan starter ${dagOgDato(startVist).toLowerCase()}`.replace(/\.?$/, '. '),
     h('button', { type: 'button', style: { ...s.link, width: 'auto', minHeight: 44, fontSize: 14 }, onClick: go('kost') }, 'Se planen og køb ind')) : null
-  const kostTalLine = () => kostTal ? h('div', { key: 'kost-tal', style: { ...hint, margin: '6px 0 0', color: '#edeae2', display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 } },
+  const kostTalLine = () => kostTal ? h('div', { key: 'kost-tal', style: { ...hint, margin: '6px 0 0', color: farve.tekst, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 } },
     h('span', { 'data-hjem-kost-tal': '' }, kostTal), seUgenKnap()) : null
   // 3550: uden kostplan lukker første gemte række Mad; beskeden om delvis kopi står derfor også uden for Mad-rækken.
   const partialLine = () => partialCopy

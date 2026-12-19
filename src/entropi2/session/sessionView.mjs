@@ -8,6 +8,7 @@ import { mobilityPlan } from '../mobility/plan/mobility-plan.mjs'
 import { createSessionController, programStamp } from './sessionModel.mjs'
 import { bindDialog, watchRest } from './sessionDom.mjs'
 import { sessionStyle } from './sessionStyle.mjs'
+import { byggeklodserCss } from '../../tema/byggeklodser.mjs'
 import { lastSetLine, lastWeightByName } from './sessionHistory.mjs'
 import { intensityLine, NO_WEIGHT_LINE } from './planIntensity.mjs'
 import { sessionForslag } from './sessionForslag.mjs'
@@ -189,7 +190,7 @@ export function mountSession(root, latest, { clock = globalThis, timers = typeof
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
     return node
   }
-  const style = el('style', sessionStyle), trigger = el('button', 'Start dagens pas', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' })
+  const style = el('style', sessionStyle + byggeklodserCss.pas), trigger = el('button', 'Start dagens pas', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' })
   const empty = el('p', '', { role: 'status' })
   root.classList.add('e2-session')
   root.append(style, trigger, empty)

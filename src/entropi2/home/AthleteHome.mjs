@@ -36,6 +36,7 @@ import { exerciseViewGroups, planLinjeForGruppe } from '../../exerciseSetView.js
 import { pasFeedbackPaaHjem, pasFeedbackUge } from './pasFeedback4328.mjs'
 // Ordre 4335: atleten svarer kort på feedbacken fra kortet.
 import FeedbackSvar4335 from './feedbackSvar4335.mjs'
+import { farve } from '../../tema/byggeklodser.mjs'
 const PAS_FEEDBACK_SET = new Set()
 
 // Ordre 4395 (Marc 17. dec.: "en knap under se dagens pas, hvor man hurtigt kan klikke ind på kost fanen"):
@@ -95,7 +96,7 @@ function groupLine(group) {
 export function HomeRecordCard({ record }) {
   if (!record) return null
   return h('section', { style: { ...s.card, padding: 16 }, 'aria-label': 'Ny rekord', 'data-home-record': '' },
-    h('h2', { style: { ...s.text, color: '#edeae2', margin: '0 0 4px', fontWeight: 600 } },
+    h('h2', { style: { ...s.text, color: farve.tekst, margin: '0 0 4px', fontWeight: 600 } },
       `Ny rekord: ${record.lift} ${formatHistoryKg(record.weight)} kg × ${record.reps}`),
     h('time', { dateTime: record.date, style: { ...s.text, fontSize: 14 } }, danishDate(record.date)))
 }
@@ -306,7 +307,7 @@ export default function AthleteHome(props) {
     // Ordre 1671: samme linje tæller også delte videoer, coachen har svaret på.
     // Tæller kun coachens ulæste beskeder fra den eksisterende beskedlæsning; teksten gentages ikke her.
     // Ordre 4278: står linjen allerede over det åbne check-in (HomeSession), vises den ikke to gange.
-    pasFeedback && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+    pasFeedback && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: farve.amber },
       'data-pas-feedback': pasFeedback.dato, disabled: typeof setTab !== 'function', onClick: () => {
         PAS_FEEDBACK_SET.add(pasFeedback.id)
         // Læst ved tryk (samme read_at som Beskeder); uden klient åbnes passet alligevel.
@@ -322,7 +323,7 @@ export default function AthleteHome(props) {
       h('span', null, `${pasFeedback.titel}: ${pasFeedback.tekst}`), h('br'),
       h('span', { style: { fontSize: '0.8rem' } }, 'Se passet')),
     pasFeedback && h(FeedbackSvar4335, { key: `svar:${pasFeedback.id}`, feedback: pasFeedback, athleteId: athlete?.id, client: props.u5Client, styles: s }),
-    unreadLabel && !props.nyBeskedOeverst && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+    unreadLabel && !props.nyBeskedOeverst && h('button', { type: 'button', style: { ...s.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: farve.amber },
       'data-ny-besked': '', disabled: typeof setTab !== 'function', onClick: go('beskeder') },
       unreadLabel),
     // Ordre 2902: varig linje (ikke toast), når næste uges program er lagt; åbner Program. Væk, når ugen er begyndt.

@@ -30,6 +30,7 @@ import { maaLaeseProgram } from './programLive.mjs'
 import { lytCheckinSendt, medCheckinVaegt } from '../checkin/checkinSendtSignal.mjs'
 import { atletIkontal } from '../conversation/lukSvarNotifikationer.mjs'
 import { AtletRapportLinje } from '../rapport/RapportHjem.mjs'
+import { farve } from '../../tema/byggeklodser.mjs'
 
 const enkelFornavn = name => typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
 
@@ -290,7 +291,7 @@ export default function HomeSession(hostProps) {
         ...(props.rapportLaes ? { laes: props.rapportLaes } : {}) }),
     // Ordre 4278: samme linje som Hjems (1669), her over check-in; ét tryk åbner samtalen.
     nyBeskedOeverst && h('button', { key: 'ny-besked-oeverst', type: 'button',
-      style: { ...homeStyles.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: '#c8923a' },
+      style: { ...homeStyles.secondary, marginTop: 0, marginBottom: 20, textAlign: 'left', borderColor: farve.amber },
       'data-ny-besked': '', onClick: () => latest.current.setTab?.('beskeder') }, nyBeskedOeverst),
     // Ordre 2974: ugens check-in åbner selv, når ugens sidste pas er klaret eller sprunget over; lukket står det som én linje.
     // Kun atleten selv med Send (ikke coachens forhåndsvisning eller egen træning).
