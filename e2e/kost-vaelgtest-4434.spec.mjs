@@ -124,9 +124,9 @@ async function main() {
     const valgtKort = a.locator('[data-kost-ret][data-valgt]')
     ud.valgtKort = await valgtKort.count()
     const tekst1 = await a.locator('[data-kost-vaelg]').innerText()
-    ud.skridtTekst = tekst1.split(String.fromCharCode(10))[1] ?? null
+    ud.skridtTekst = tekst1.split(String.fromCharCode(10)).slice(1, 3).join(' ') || null
     if (ud.valgtKort !== 1 || !tekst1.includes('✓ Valgt')) brud('kort-skridt viser ikke ét Valgt-kort med flueben')
-    if (!/Gælder (man|ons|tir|tor|fre|lør|søn)/.test(tekst1)) brud('kort-skridt mangler "Gælder man, ons..."')
+    if (!/Gælder\s*(man|ons|tir|tor|fre|lør|søn)/.test(tekst1) || !/valg \d af \d/.test(tekst1)) brud('kort-skridt mangler "Gælder man, ons... valg 1 af 2"')
     if (/Dagtype/.test(tekst1)) brud('kort-skridt viser stadig "Dagtype"')
     await a.locator('[data-kost-vaelg]').screenshot({ path: join(OUT, '1-kort-valgt-gaelder-390.png') })
     await t.tryk('Atlet: Til indkøbslisten', () => a.getByRole('button', { name: 'Til indkøbslisten' }).click())

@@ -69,7 +69,7 @@ test('4434 fund 1: dagtypen vises som ugedage, ikke som "Dagtype 1 af 2"', async
   await tryk(host.querySelector('[data-kost-vaelg-linje]'))
   const tekst = host.querySelector('[data-kost-vaelg]').textContent
   assert.doesNotMatch(tekst, /Dagtype/)
-  assert.match(tekst, /Gælder man, ons, fre, søn/)
+  assert.match(tekst, /Gælder\s+man\s+ons\s+fre\s+søn/)
 })
 
 test('4434 fund 2: indkøbslisten siger hvilken uge antallet gælder (datoer)', async t => {
