@@ -64,7 +64,7 @@ test('4453 fund 1: én dag fra dags-editoren (i morgen) giver linjen, og vælger
   assert.ok(linje, 'linjen vises uden en hel uge')
   assert.match(linje.textContent, /^Vælg dine retter til søn 20\.12\./)
   await tryk(linje)
-  assert.deepEqual(chips(host), ['søn'])
+  assert.deepEqual(chips(host), ['i morgen søn'])
   assert.equal(host.querySelector('[data-kost-andre-dage]'), null, 'ingen andre dage uden valg')
 })
 
@@ -78,7 +78,7 @@ test('4453: igangværende uge viser de kommende dage; i dag og dage uden valg er
   assert.match(linje.textContent, /^Vælg dine retter fra søn 20\.12\./)
   await tryk(linje)
   const tekster = [...chips(host), ...all(host, '[data-kost-andre-dage]').map(n => n.textContent)].join(' ')
-  assert.ok(chips(host).includes('søn'))
+  assert.ok(chips(host).includes('i morgen søn'))
   assert.doesNotMatch(tekster, /lør|man/, 'i dag (lør) og mandag uden valg er ikke med')
   assert.match(tekster, /tir/)
 })
