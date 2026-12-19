@@ -44,10 +44,17 @@ export async function laesCoachDag({ client, athlete, fra }) {
   } catch { return null }
 }
 
-export function coachDagView(dage) {
+// Overskriften nævner ugen, så dagene ikke forveksles med et udkast til næste uge, der står lige over.
+export const ugeTekst = fra => {
+  const til = plusDag(fra, 6), d = x => `${Number(x.slice(8, 10))}.`
+  return fra.slice(5, 7) === til.slice(5, 7) ? `${d(fra)} til ${d(til)} ${MDR[Number(til.slice(5, 7)) - 1]}`
+    : `${d(fra)} ${MDR[Number(fra.slice(5, 7)) - 1]} til ${d(til)} ${MDR[Number(til.slice(5, 7)) - 1]}`
+}
+
+export function coachDagView(dage, fra = null) {
   if (!Array.isArray(dage) || !dage.length) return null
   return h('section', { 'data-kost-coach-dag': true, style: { textAlign: 'left', margin: '12px 0' } },
-    h('h3', { style: { margin: '0 0 4px' } }, 'Atletens tilpassede dage'),
+    h('h3', { style: { margin: '0 0 4px' } }, fra ? `Atletens tilpassede dage, ${ugeTekst(fra)}` : 'Atletens tilpassede dage'),
     h('p', { style: { margin: '0 0 8px', fontSize: 14, opacity: 0.75 } }, 'Kun til at se (din plan ændres ikke)'),
     dage.map(d => h('div', { key: d.dato, 'data-kost-coach-dag-dato': d.dato, style: { marginBottom: 8 } },
       h('strong', null, d.tekst),
@@ -63,5 +70,5 @@ export default function KostCoachDag4445({ client, athlete, fra }) {
     laesCoachDag({ client, athlete, fra }).then(dage => { if (aktiv) setState({ key, dage }) }, () => {})
     return () => { aktiv = false }
   }, [client, key])
-  return state.key === key ? coachDagView(state.dage) : null
+  return state.key === key ? coachDagView(state.dage, fra) : null
 }

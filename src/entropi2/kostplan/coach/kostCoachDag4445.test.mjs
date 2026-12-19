@@ -49,8 +49,8 @@ test('4445: coachen ser pr. dag i den sendte uge, hvad atleten tilpassede', asyn
   assert.deepEqual(dage.map(d => [d.dato, d.tekst, d.linjer]), [
     ['2026-12-15', 'tir 15. dec.', ['Mellemmåltid: sprunget over']],
     ['2026-12-16', 'ons 16. dec.', ['Frokost: spist ude, normal', 'Aftensmad: byttet til Laks fersk og Kartofler']]])
-  const html = renderToStaticMarkup(coachDagView(dage))
-  for (const tekst of ['Atletens tilpassede dage', 'ons 16. dec.', 'Frokost: spist ude, normal', 'Aftensmad: byttet til Laks fersk og Kartofler', 'Mellemmåltid: sprunget over'])
+  const html = renderToStaticMarkup(coachDagView(dage, FRA))
+  for (const tekst of ['Atletens tilpassede dage, 14. til 20. dec.', 'ons 16. dec.', 'Frokost: spist ude, normal', 'Aftensmad: byttet til Laks fersk og Kartofler', 'Mellemmåltid: sprunget over'])
     assert.ok(html.includes(tekst), tekst)
   assert.ok(!html.includes('Morgenmad'), 'dage uden for ugen og fremmede atleter vises ikke')
   assert.deepEqual(c.kald, ['from kost_dag_afvigelser_v1'], 'coachens visning skriver intet')
@@ -62,6 +62,8 @@ test('4445: flyt, saml og spist ude med vare får hver sin linje', async () => {
   assert.equal(handlingLinje({ type: 'saml', mealId: 'a', medId: 'b', navn: 'Eftermiddag' }), 'Eftermiddag: slået sammen med næste måltid')
   assert.equal(handlingLinje({ type: 'ude', mealId: 'a', vare: { navn: 'Sushi, 10 stk.', kcal: 550, protein: 22 }, navn: 'Aftensmad' }), 'Aftensmad: spist ude, Sushi, 10 stk.')
   assert.equal(handlingLinje({ type: 'spring', mealId: 'a' }), 'Måltid: sprunget over')
+  const { ugeTekst } = await import('./KostCoachDag4445.mjs')
+  assert.equal(ugeTekst('2026-12-28'), '28. dec. til 3. jan.')
 })
 
 test('4445: ingen afvigelser, ingen tabel eller læsefejl: intet vises og intet kaster', async () => {

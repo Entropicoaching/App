@@ -106,6 +106,7 @@ async function main() {
       await skud(c, 'c0-coach-uden-dage-390', true)
     }
     else {
+      if (!ud.coach.includes('Atletens tilpassede dage, 14. til 20. dec.')) brud('ugen mangler i overskriften: ' + ud.coach)
       if (!ud.coach.includes('lør 19. dec.')) brud('dagen 19. dec. mangler: ' + ud.coach)
       if (!ud.coach.includes('Frokost: spist ude, normal')) brud('frokost mangler: ' + ud.coach)
       if (!ud.coach.includes('Aftensmad: byttet til ' + ud.byttetTil)) brud('aften mangler: ' + ud.coach)
