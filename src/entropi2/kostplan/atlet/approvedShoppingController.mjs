@@ -108,6 +108,8 @@ export function createApprovedShopping(options = {}) {
         dates = [...selected]
       }
       const evidence = [], affected = []
+      // 4489: dage, hvor atleten har retter at vælge imellem; et nyt valg der beholder købt på varer, der stadig er på listen.
+      const retter = []
       // At most seven dates, serial reads. Never fan out child work or transport.
       for (const date of selected) {
         if (!alive() || token !== attempt) return false
@@ -125,6 +127,7 @@ export function createApprovedShopping(options = {}) {
           // 4424: indkøbet laves af atletens valgte retter (samme meals som I dag).
           const row = await medValg(client, response.data[0])
           if (!alive() || token !== attempt) return false
+          if (row !== response.data[0]) retter.push(date)
           const version = shoppingVersion(row, active, athleteId, date)
           // A new approval/archive may arrive during the secondary read. Keep
           // the existing adapter's mutable-parent and effective-version guards.
@@ -168,7 +171,7 @@ export function createApprovedShopping(options = {}) {
         // storage failed. Nothing is restored or exposed before approval checks.
         // 3953: markeringerne hører til planugen; søndag aftenen før start bruger de ugens første dag, så de holder mandag.
         const markerOptions = { athleteId, today: base, result, evidence, storage: options.storage }
-        if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers({ ...markerOptions, weekEnd: sentEnd })
+        if (!markers || markers.scope !== purchaseScope(markerOptions)) markers = openPurchaseMarkers({ ...markerOptions, weekEnd: sentEnd, retter })
         publish({ phase: 'ready', dates, outside, complete: true, result, affected: [], copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: markers.snapshot() }); return true
       } catch {
         reset('incomplete', selected.map(date => ({ date, reason: reasons.error }))); return false

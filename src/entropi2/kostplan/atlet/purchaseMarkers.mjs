@@ -185,18 +185,25 @@ export function purchaseScope({ athleteId, today, result, evidence }) {
 }
 
 // Samme uge og samme dage i overlappet: kun et glidende vindue (forbigåede dage ud, senere dage ind) må føre markeringer med.
-function sameOverlap(before, scope, result, today) {
+function sameOverlap(before, scope, result, today, retter = []) {
   const after = validScope(scope, before[0])
   if (!after) return false
   // Samme liste, kun gammel dagsnøgle i stedet for ugens mandag: behold alle markeringer.
   if (JSON.stringify([before[0], weekStart(before[1]), ...before.slice(2)]) === JSON.stringify(after)) return true
-  // Uændret dagsvalg med andet scope er ændret grundlag, ikke et glidende vindue.
-  if (before[2].join() === [...result.dates].sort().join()) return false
+  const keys = [before[4].map(i => i[0]), result.items.map(i => i.key)]
+  // 4489: samme dage og samme godkendte planversioner, og indholdet er kun ændret på dage, hvor atleten har retter at
+  // vælge imellem (retter): atleten har valgt en anden ret. Markeringerne følger med på varer, der stadig er på listen;
+  // ny vare og øget mængde står som ikke købt (se kalderen).
+  // Ellers er uændret dagsvalg med andet scope ændret grundlag, ikke et glidende vindue.
+  if (before[2].join() === [...result.dates].sort().join()) {
+    const head = rows => JSON.stringify(rows.map(d => d.slice(0, 5)))
+    return head(before[3]) === head(after[3]) && after[3].every((d, i) =>
+      retter.includes(d[0]) || resolveDay(before[3][i], keys[0]) === resolveDay(d, keys[1]))
+  }
   // Kun forbigåede dage må være faldet ud af valget; et andet dagsvalg er en ny liste.
   if (!before[2].every(d => result.dates.includes(d) || d < today)) return false
   if (!result.dates.every(d => before[2].includes(d) || d > before[2].at(-1))) return false
   const plans = rows => [...new Set(rows.map(d => d[1]))].sort().join()
-  const keys = [before[4].map(i => i[0]), result.items.map(i => i.key)]
   const prior = new Map(before[3].map(d => [d[0], resolveDay(d, keys[0])]))
   const overlap = after[3].filter(d => prior.has(d[0]))
   return overlap.every(d => prior.get(d[0]) === resolveDay(d, keys[1])) && (overlap.length > 0 || plans(before[3]) === plans(after[3]))
@@ -211,7 +218,7 @@ const sammeSendteUge = (before, result, today, weekEnd) => {
   return iSendtUge(today, weekEnd) && shared.length > 0 && shared.every(d => iSendtUge(d, weekEnd))
 }
 
-export function openPurchaseMarkers({ athleteId, today, result, evidence, weekEnd = null, storage = browserStorage }) {
+export function openPurchaseMarkers({ athleteId, today, result, evidence, weekEnd = null, retter = [], storage = browserStorage }) {
   const scope = purchaseScope({ athleteId, today, result, evidence })
   const key = `${purchaseNamespace}:${encodeURIComponent(athleteId)}`
   let bought = new Set(), persistent = false
@@ -236,7 +243,7 @@ export function openPurchaseMarkers({ athleteId, today, result, evidence, weekEn
         if (value.bought.some(i => i >= result.items.length)) throw Error('Foreign ingredient')
         bought = new Set(value.bought)
       } else if ((weekStart(checkedScope[1]) === weekStart(today) || sammeSendteUge(checkedScope, result, today, weekEnd))
-        && sameOverlap(checkedScope, scope, result, today)) {
+        && sameOverlap(checkedScope, scope, result, today, Array.isArray(retter) ? retter : [])) {
         // Behold afkrydsningen på de ingredienser, der stadig er på listen.
         // Stiger grambehovet efter afkrydsning, er det købte ikke nok, og varen står igen som ikke købt.
         const now = new Map(result.items.map((item, index) => [item.key, index]))
