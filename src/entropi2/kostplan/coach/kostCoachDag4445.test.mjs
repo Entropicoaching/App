@@ -58,7 +58,7 @@ test('4445: coachen ser pr. dag i den sendte uge, hvad atleten tilpassede', asyn
 
 test('4445: flyt, saml og spist ude med vare får hver sin linje', async () => {
   const { handlingLinje } = await import('./KostCoachDag4445.mjs')
-  assert.equal(handlingLinje({ type: 'flyt', mealId: 'a', minut: 13 * 60, navn: 'Frokost' }), 'Frokost: flyttet til kl. 13:00')
+  assert.equal(handlingLinje({ type: 'flyt', mealId: 'a', minut: 13 * 60, navn: 'Frokost' }), 'Frokost: flyttet til 13:00') // 4487: som ordren skriver det
   assert.equal(handlingLinje({ type: 'saml', mealId: 'a', medId: 'b', navn: 'Eftermiddag' }), 'Eftermiddag: slået sammen med næste måltid')
   assert.equal(handlingLinje({ type: 'ude', mealId: 'a', vare: { navn: 'Sushi, 10 stk.', kcal: 550, protein: 22 }, navn: 'Aftensmad' }), 'Aftensmad: spist ude, Sushi, 10 stk.')
   assert.equal(handlingLinje({ type: 'spring', mealId: 'a' }), 'Måltid: sprunget over')

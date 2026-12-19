@@ -5,6 +5,7 @@
 import { MAX_MAALTID_GRAM } from '../maaltidsRegler.mjs'
 import { skoenCarbFat } from '../../nutrition/anslaaet.mjs'
 import { iTidsraekkefoelge } from './iDag4418.mjs'
+import { foer16Antal, foer16Advarsel } from './flytFrit4487.mjs'
 
 export const HANDLINGER = ['flyt', 'byt', 'saml', 'spring', 'ude']
 export const SKOEN = { lille: 'Lille', normal: 'Normal', stor: 'Stor' }
@@ -48,7 +49,9 @@ export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = 
     return { id: meal.id, name: meal.name, minut, foods: (meal.foods ?? []).map(f => ({ ...f })), status: erSpist ? 'spist' : 'aaben',
       afvigelse: null, plan: vaerdier(meal.foods), ...(logget ? { logget } : {}) }
   })
-  for (const h of (afvigelser ?? []).filter(gyldig)) {
+  const planFoer16 = foer16Antal(liste)
+  const gyldige = (afvigelser ?? []).filter(gyldig)
+  for (const h of gyldige) {
     const m = liste.find(x => x.id === h.mealId)
     if (!m || m.status === 'samlet') continue
     // 4442: et byttet eller spist ude måltid, der er logget, ligger fast med de loggede tal; afvigelsen står stadig på rækken.
@@ -77,9 +80,12 @@ export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = 
   }
   liste.sort((a, b) => a.minut - b.minut)
   if (typeof nuMinut === 'number') for (const m of liste) if (m.status === 'aaben' && m.minut < nuMinut - 90) { m.status = 'spist'; m.forbi = true }
-  const rest = maal ? rebalancer(liste, maal) : null
+  // 4487: en dag med kun flytninger har planens gram, kcal og protein; intet skaleres, og der er ingen besked om resten.
+  const kunFlyt = gyldige.length > 0 && gyldige.every(h => h.type === 'flyt')
+  const rest = maal && !kunFlyt ? rebalancer(liste, maal) : null
   const sum = dagSum(liste)
-  return { maaltider: liste, rest, sum, besked: maal ? mangelBesked(sum, maal, liste) : null }
+  const foer16 = gyldige.some(h => h.type === 'flyt') && foer16Antal(liste) > planFoer16 ? foer16Advarsel(liste) : null
+  return { maaltider: liste, rest, sum, kunFlyt, foer16, besked: maal && !kunFlyt ? mangelBesked(sum, maal, liste) : null }
 }
 
 const udeTekst = h => SKOEN[h.skoen] ? `Spist ude (${SKOEN[h.skoen].toLowerCase()})` : `Spist ude: ${h.vare.navn ?? 'vare'}`

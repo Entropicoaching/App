@@ -535,7 +535,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           fortryd: afvigelser.fortryd, harAfvigelse: !!r.afvigelse, luk: () => setTilpasId(null) }))
     }),
     variation && h('li', { key: 'besked-4425', 'data-variation-besked': '', role: 'status', style: { fontWeight: 600 } },
-      variation.besked ?? 'Resten af dagen er rettet til, så du stadig rammer dagens kcal og protein.'))
+      variation.besked ?? (variation.kunFlyt ? 'Dagens kcal og protein er de samme.' : 'Resten af dagen er rettet til, så du stadig rammer dagens kcal og protein.')),
+    // 4487: blød advarsel, når en flytning giver flere end 2 måltider før kl. 16; flytningen er gemt alligevel.
+    variation?.foer16 && h('li', { key: 'foer16-4487', 'data-foer16-advarsel': '', role: 'status', style: { fontSize: 14, color: 'var(--gold, #e0b252)' } }, variation.foer16))
   // Fast højde: beskeden skifter uden at flytte knapperne.
   // 4241: i det kompakte kort står beskederne (kø, fortryd) over log-knappen og fylder kun, når der er en besked.
   const beskeder = h('div', { style: { minHeight: kompakt && !note && !(koeAntal > 0) ? 0 : 24, marginTop: 4 } },

@@ -20,7 +20,7 @@ export function handlingLinje(x) {
   if (x.type === 'ude') return `${navn}: spist ude, ${SKOEN[x.skoen] ?? x.vare?.navn ?? 'ukendt'}`
   if (x.type === 'byt') return `${navn}: byttet til ${x.ret?.navn || 'en anden ret'}`
   if (x.type === 'spring') return `${navn}: sprunget over`
-  if (x.type === 'flyt') return `${navn}: flyttet til kl. ${hhmm(x.minut)}`
+  if (x.type === 'flyt') return `${navn}: flyttet til ${hhmm(x.minut)}`
   if (x.type === 'saml') return `${navn}: slået sammen med næste måltid`
   return null
 }

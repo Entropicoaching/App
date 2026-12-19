@@ -34,7 +34,7 @@ test('4425: spiste ude til aftensmad med 2 tryk; resten af dagen skaleres i gram
   await r.tryk(knapper[0])
   const panel = r.synlige('[data-tilpas-panel]')
   assert.equal(panel.length, 1)
-  for (const sel of ['ude-lille', 'ude-normal', 'ude-stor', 'spring', 'saml', 'flyt-senere']) assert.equal(r.synlige(`[data-tilpas="${sel}"]`).length, 1, sel)
+  for (const sel of ['ude-lille', 'ude-normal', 'ude-stor', 'spring', 'saml', 'flyt-21:00']) assert.equal(r.synlige(`[data-tilpas="${sel}"]`).length, 1, sel)
   assert.ok(r.synlige('[data-tilpas]').filter(n => n.getAttribute('data-tilpas').startsWith('vare-')).length >= 4, 'varer fra listen')
   await r.tryk(r.synlige('[data-tilpas="ude-normal"]')[0])
   assert.equal(r.synlige('[data-tilpas-panel]').length, 0, 'panelet lukker efter handlingen')

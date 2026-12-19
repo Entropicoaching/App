@@ -1,11 +1,12 @@
 // 4425: atletens tilpasning af dagen. "Tilpas" på et måltid i I dag åbner ét panel, hvor hver handling er ét tryk mere
 // (højst 2 tryk): spiste ude (lille, normal, stor eller en vare fra listen), spring over, byt til en ret fra ugens indkøb,
-// slå sammen med næste måltid, flyt en time. Afvigelserne gemmes i kost_dag_afvigelser_v1 (og på telefonen, hvis tabellen
+// slå sammen med næste måltid, flyt til et frit klokkeslæt (4487). Afvigelserne gemmes i kost_dag_afvigelser_v1 (og på telefonen, hvis tabellen
 // ikke findes endnu); coachens sendte plan ændres aldrig.
 import * as React from 'react'
 import { SKOEN, bytMuligheder } from './variation4425.mjs'
 import { typeNavn } from './iDag4418.mjs'
 import { sendtUge } from '../kunIndkoeb4419.mjs'
+import { FLYT_TIDER } from './flytFrit4487.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -91,6 +92,8 @@ const chip = { minHeight: 44, minWidth: 44, font: 'inherit', padding: '6px 12px'
   background: 'rgba(237,234,226,0.06)', color: 'inherit', cursor: 'pointer' }
 const raekke = { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '6px 0 0' }
 const label = { fontSize: 13, opacity: 0.8, width: '100%' }
+const tidGitter = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))', gap: 6, width: '100%' }
+const hhmm = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
 // Panelet for ét måltid. meal: planmåltidet; naeste: næste åbne måltid (til "slå sammen"); ugensMaaltider: [{ meal }] fra ugen.
 export function TilpasPanel({ meal, minut, naeste, ugensMaaltider, tilfoej, fortryd, harAfvigelse, luk }) {
@@ -108,12 +111,15 @@ export function TilpasPanel({ meal, minut, naeste, ugensMaaltider, tilfoej, fort
     byt.length > 0 && h('div', { style: raekke }, h('span', { style: label }, 'Byt til en ret fra ugens indkøb:'),
       ...byt.map((r, i) => h('button', { key: i, type: 'button', 'data-tilpas': `byt-${i}`, style: chip,
         onClick: () => goer({ type: 'byt', mealId: meal.id, ret: r }) }, r.navn))),
+    // 4487 (KONTROL 4425: "Flyt er kun en time ad gangen"): et frit klokkeslæt fra 07:00 til 21:00 med ét tryk.
+    h('div', { style: raekke }, h('span', { style: label }, 'Flyt til kl.:'),
+      h('div', { 'data-flyt-tider': '', style: tidGitter }, ...FLYT_TIDER.map(t => h('button', { key: t, type: 'button', 'data-tilpas': `flyt-${hhmm(t)}`,
+        'aria-pressed': t === minut, disabled: t === minut, style: { ...chip, minWidth: 0, padding: '6px 0', ...(t === minut ? { border: '2px solid var(--gold, #e0b252)', cursor: 'default' } : {}) },
+        onClick: () => goer({ type: 'flyt', mealId: meal.id, minut: t }) }, hhmm(t))))),
     h('div', { style: raekke },
       h('button', { type: 'button', 'data-tilpas': 'spring', style: chip, onClick: () => goer({ type: 'spring', mealId: meal.id }) }, 'Spring over'),
       naeste && h('button', { type: 'button', 'data-tilpas': 'saml', style: chip, onClick: () => goer({ type: 'saml', mealId: meal.id, medId: naeste.id }) },
         `Slå sammen med ${String(typeNavn(naeste.name) ?? naeste.name).toLowerCase()}`),
-      minut > 5 * 60 && h('button', { type: 'button', 'data-tilpas': 'flyt-tidligere', style: chip, onClick: () => goer({ type: 'flyt', mealId: meal.id, minut: minut - 60 }) }, '1 time før'),
-      minut < 22 * 60 + 30 && h('button', { type: 'button', 'data-tilpas': 'flyt-senere', style: chip, onClick: () => goer({ type: 'flyt', mealId: meal.id, minut: minut + 60 }) }, '1 time senere'),
       harAfvigelse && h('button', { type: 'button', 'data-tilpas': 'fortryd', style: chip, onClick: () => { void fortryd(meal.id); luk() } }, 'Som planlagt igen'),
       h('button', { type: 'button', 'data-tilpas': 'luk', style: { ...chip, border: 'none' }, onClick: luk }, 'Luk')))
 }
