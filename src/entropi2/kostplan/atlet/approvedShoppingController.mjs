@@ -4,6 +4,7 @@ import { createPlanAdapter } from '../planAdapter.mjs'
 import { weekEnd, datesAfterWeek, shoppingDates, shoppingVersion, shoppingWindow, scaleShoppingVersion, sumApprovedShopping, formatApprovedShopping, freezeShopping } from './approvedShoppingModel.mjs'
 import { openPurchaseMarkers, purchaseScope } from './purchaseMarkers.mjs'
 import { sendtUge } from '../kunIndkoeb4419.mjs'
+import { medValg } from './vaelgModel4424.mjs'
 
 const current = () => true
 // 4327: 7 dage med plads til, at dage er lavet igen (hver gang én plan mere med samme dato).
@@ -110,13 +111,16 @@ export function createApprovedShopping(options = {}) {
             .eq('id', active.revision).eq('plan_id', active.id).lte('effective_from', date).limit(2)
           if (!alive() || token !== attempt) return false
           if (response?.error || !Array.isArray(response?.data) || response.data.length !== 1) throw Error('Incomplete version')
-          const version = shoppingVersion(response.data[0], active, athleteId, date)
+          // 4424: indkøbet laves af atletens valgte retter (samme meals som I dag).
+          const row = await medValg(client, response.data[0])
+          if (!alive() || token !== attempt) return false
+          const version = shoppingVersion(row, active, athleteId, date)
           // A new approval/archive may arrive during the secondary read. Keep
           // the existing adapter's mutable-parent and effective-version guards.
           const confirmed = await adapter.loadActive({ requireAvailable: true })
           if (!alive() || token !== attempt) return false
           if (confirmed?.id !== active.id || confirmed?.revision !== active.revision) throw Error('Version changed during read')
-          shoppingVersion(response.data[0], confirmed, athleteId, date)
+          shoppingVersion(row, confirmed, athleteId, date)
           evidence.push(scaleShoppingVersion(version, confirmed, athleteId, date))
         } catch (error) {
           if (!alive() || token !== attempt) return false

@@ -5,6 +5,8 @@
 // uge-ind.json: { athleteId, goal, intensity, rationale, basisAsOf, calculationBasis?,
 //   targets: { kcal, protein, as_of }, carb, fat, start: 'ÅÅÅÅ-MM-DD',
 //   dagtyper: [[{ name, items: ['Havregryn', ...] }, ...], ...] }  (dag i bruger dagtyper[i % antal])
+// Ordre 4423: valg: 2 eller 3 giver alternative retter pr. måltid (skrives også til <ud>.valg.json), og
+//   oensker: { retter: [{ maaltid, varer }], tekster: ['højst 80 tegn'], vilIkke: ['Varenavn'] } bruges (valg4423.mjs).
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { generateGramPlan } from '../../src/entropi2/kostplan/generator/index.mjs'
@@ -15,6 +17,7 @@ import { hovedretRolle } from '../../src/entropi2/kostplan/portionSpaend.mjs'
 import { maaltidsLoft, maaltidsType, erHovedmaaltid, erSnack, hovedretVarer, fordelLoft, snackMaxGram, anbefaletAntal, anbefalTekst } from '../../src/entropi2/kostplan/maaltidsRegler.mjs'
 import { skalerMaaltider, fordelDag } from '../../src/entropi2/kostplan/friPulje.mjs'
 import { ForslagFejl, friProcent, tjekUgeplan } from './forslag.mjs'
+import { lavAlternativer, holdDagen, udenVilIkke, tjekOensker } from '../../src/entropi2/kostplan/valg4423.mjs'
 import { kobletAntal } from '../../src/entropi2/kostplan/kobletAften4420.mjs'
 
 const stop = message => { throw new ForslagFejl(message) }
@@ -135,9 +138,17 @@ export function aftenFraUge(ugeplan) {
   return ud
 }
 
+// Ordre 4423: med valg: 2 eller 3 i uge-ind får hvert måltid i hver dagtype så mange alternative retter (valg4423.mjs),
+// og oensker ({ retter, tekster, vilIkke }) bruges: "vil ikke have"-varer tages ud af dagtyperne, ønskeretter står
+// først. Ugens dage er første alternativ (atletens standard, når intet er valgt); svaret har valg med alle alternativer.
 export function lavUge(ind, { fri = 0, aftensmadFra = null } = {}) {
-  const { dagtyper: givne, start, carb, fat, holdAntal, ...felter } = ind ?? {}
-  if (!Array.isArray(givne) || !givne.length || givne.some(d => !Array.isArray(d))) stop('dagtyper skal være en liste af dage med måltider.')
+  const { dagtyper: raa, start, carb, fat, holdAntal, valg: antalValg, oensker: raaOensker, ...felter } = ind ?? {}
+  if (!Array.isArray(raa) || !raa.length || raa.some(d => !Array.isArray(d))) stop('dagtyper skal være en liste af dage med måltider.')
+  if (antalValg !== undefined && ![2, 3].includes(antalValg)) stop('valg skal være 2 eller 3 (alternative retter pr. måltid).')
+  let oensker
+  try { oensker = tjekOensker(raaOensker) } catch (e) { stop(e.message) }
+  let givne
+  try { givne = oensker.vilIkke.length ? raa.map(type => udenVilIkke(type, oensker.vilIkke)) : raa } catch (e) { stop(e.message) }
   if (!(carb >= 0) || !(fat >= 0)) stop('carb og fat skal være tal i gram.')
   const maal = { kcal: felter.targets?.kcal, protein: felter.targets?.protein, carb, fat }
   const aften = aftensmadFra ? aftenFraUge(aftensmadFra) : null, andenKcal = Number(aftensmadFra?.targets?.kcal)
@@ -168,6 +179,24 @@ export function lavUge(ind, { fri = 0, aftensmadFra = null } = {}) {
     return { date, meals: plan.meals.map(m => ({ name: m.name,
       portions: m.items.map(item => ({ foodId: item.foodId, grams: item.grams })) })) }
   })
+  let valg = null
+  if (antalValg) {
+    const dagtypeFor = days.map((d, i) => i % dagtyper.length)
+    const alternativer = dagtyper.map((type, t) => {
+      const dag = days[dagtypeFor.indexOf(t)]
+      if (!dag) return null
+      try {
+        const sum = key => dag.meals.reduce((s, m) => s + m.portions.reduce((t, p) => t + p.grams * (foodBy.get(p.foodId)?.nutrientsPer100g?.[key] ?? 0) / 100, 0), 0)
+        const skala = { kcal: maal.kcal / sum('energyKcal'), protein: maal.protein / sum('proteinG') }
+        return holdDagen(dag.meals.map(m => lavAlternativer({ name: m.name, items: m.portions.map(p => ({ foodId: p.foodId, grams: p.grams })) },
+          { antal: antalValg, reserve: 3, oensker, skala, goal: felter.goal, intensity: felter.intensity })), maal, antalValg)
+      } catch (e) { stop(`${dag.date}: ${e.message}`) }
+    })
+    days.forEach((d, i) => { d.meals = alternativer[dagtypeFor[i]].map(alts => ({ name: alts[0].name,
+      portions: alts[0].items.map(item => ({ foodId: item.foodId, grams: item.grams })) })) })
+    valg = { antal: antalValg, dagtypeFor, alternativer: alternativer.map(type => type && type.map(alts => alts.map(a => ({ name: a.name, kilde: a.kilde,
+      portions: a.items.map(item => ({ foodId: item.foodId, grams: item.grams })), kcal: Math.round(a.totals.kcal), protein: Math.round(a.totals.protein) })))) }
+  }
   const ugeplan = { ...felter, days }
   // Samme prøver som skriv-forslag: realisme, kontrakt og 5 %-grænsen.
   const tjekket = tjekUgeplan(ugeplan)
@@ -179,8 +208,11 @@ export function lavUge(ind, { fri = 0, aftensmadFra = null } = {}) {
     return [`${d.date}: basen ${s.base.kcal} kcal, ${s.base.protein} g protein; hele dagen ${s.dag.kcal} kcal, ${s.dag.protein} g protein (fri pulje ${pct} %, ${fordelDag({ kcal: s.dag.kcal, protein: s.dag.protein }, pct).friKcal} kcal)`,
       ...s.meals.map((m, j) => `  ${m.name}: ${m.foods.map((f, k) => `${f.name} ${days[i].meals[j].portions[k].grams} g, atleten får ${f.grams} g`).join('; ')}`)].join('\n')
   }).join('\n')
-  if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(antal, maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}` }
-  return { ugeplan, tekst }
+  const valgTekst = valg ? '\n\nValg pr. måltid (første er standard):\n' + valg.alternativer.map((type, t) => type && `Dagtype ${t + 1}:\n` + type.map(alts =>
+    `  ${alts[0].name}: ${alts.map((a, k) => `${k + 1}) ${a.portions.map(p => `${navnPaa(p.foodId)} ${p.grams} g`).join(', ')} (${a.kcal} kcal, ${a.protein} g protein)`).join('  ')}`).join('\n')).filter(Boolean).join('\n') : ''
+  const ekstra = valg ? { valg } : {}
+  if (lagtTil) return { ugeplan, tekst: `${anbefalTekst(antal, maal.kcal)}: mellemmåltider er lagt til dagtyper med færre (holdAntal: true slår det fra).\n${tekst}${valgTekst}`, ...ekstra }
+  return { ugeplan, tekst: tekst + valgTekst, ...ekstra }
 }
 
 async function main(argv) {
@@ -189,8 +221,9 @@ async function main(argv) {
   const fri = argv.includes('--fri') ? friProcent(argv[argv.indexOf('--fri') + 1]) : 0
   if (!file || !argv.includes('--ud') || !ud) stop('Brug: node scripts/kostplan/lav-uge.mjs <uge-ind.json> --ud ugeplan.json [--fri <0 til 30>] [--aftensmad-fra <koblet-ugeplan.json>]')
   const aftensmadFra = argv.includes('--aftensmad-fra') ? JSON.parse(readFileSync(argv[argv.indexOf('--aftensmad-fra') + 1], 'utf8')) : null
-  const { ugeplan, tekst } = lavUge(JSON.parse(readFileSync(file, 'utf8')), { fri, aftensmadFra })
+  const { ugeplan, tekst, valg } = lavUge(JSON.parse(readFileSync(file, 'utf8')), { fri, aftensmadFra })
   writeFileSync(ud, JSON.stringify(ugeplan, null, 1))
+  if (valg) writeFileSync(ud.replace(/(\.json)?$/, '.valg.json'), JSON.stringify(valg, null, 1))
   process.stdout.write(tekst + '\n')
 }
 
