@@ -83,7 +83,7 @@ async function main() {
     ud.chipsFoer = await chips(a)
     ud.andreFoer = await andre.count() ? (await andre.first().innerText()).trim() : null
     if (ud.chipsFoer !== 'man ons fre søn') brud(`første trin gælder ikke man ons fre søn: ${ud.chipsFoer}`)
-    if (!/^Skift til tir, tor, lør \(0 af 3 valgt\)/.test(ud.andreFoer ?? '')) brud(`trykket til de andre dage: ${ud.andreFoer}`)
+    if (!/^Skift til tir, tor, lør \(0 af 3 måltider valgt\)/.test(ud.andreFoer ?? '')) brud(`trykket til de andre dage: ${ud.andreFoer}`)
     if (await a.locator('text=på et andet trin').count()) brud('teksten "på et andet trin" står stadig')
     await a.locator('[data-kost-vaelg]').screenshot({ path: join(OUT, '1-andre-dage-tryk-390.png') })
 

@@ -100,7 +100,7 @@ test('4449: knappen til de andre dage hedder "Til ..." uden tilbagepil, og 4456:
   const knap = host.querySelector('[data-kost-andre-dage]')
   assert.equal(knap.style.background, host.querySelector('[data-kost-vaelg-denne]').style.background)
   assert.equal(knap.style.color, host.querySelector('[data-kost-vaelg-denne]').style.color)
-  assert.match(knap.textContent, /^Skift til tir \(0 af 3 valgt\)$/)
+  assert.match(knap.textContent, /^Skift til tir \(0 af 3 måltider valgt\)$/)
   assert.doesNotMatch(knap.textContent, /[›‹<←]/)
 })
 
