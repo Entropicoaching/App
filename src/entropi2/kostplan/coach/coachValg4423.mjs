@@ -3,7 +3,7 @@
 // "Vil ikke have"-varer tages ud af coachens valg og kataloget før Generér; ønskeretter står først.
 // Ligger i sin egen fil, så Generér-knappens bundle er uændret, til visningen kobles på.
 import { generateCoachGrams } from './gramPlan.mjs'
-import { lavAlternativer, holdDagen, tjekOensker, sumMakro, MAKS_ALTERNATIVER } from '../valg4423.mjs'
+import { lavAlternativer, holdDagen, tjekOensker, sumMakro, MAKS_ALTERNATIVER, RESERVE, GRUND_GENERER, GRUND_VIL_IKKE, GRUND_RAMMER } from '../valg4423.mjs'
 import { DANSKE_DAGLIGVARER } from '../realisme.mjs'
 
 const fem = (g, op) => op(g / 5) * 5
@@ -23,12 +23,13 @@ export function generateCoachValg(selection, targets, catalog, { holdAntal = fal
   // proteinpulver, der ikke er en dansk dagligvare), beholder det Generérs måltid alene (faerre: true), som i dag.
   const alternativer = holdDagen(plan.meals.map(meal => {
     const items = meal.items.map(item => ({ food: item.food, grams: item.grams }))
-    try { return lavAlternativer({ name: meal.name, items }, { antal, reserve: 3, oensker: o, skala, goal, intensity }) } catch {
-      return [{ name: meal.name, kilde: 'dagens', faerre: true, totals: sumMakro(items),
+    try { return lavAlternativer({ name: meal.name, items }, { antal, reserve: RESERVE, oensker: o, skala, goal, intensity }) } catch {
+      const grund = items.some(item => !DANSKE_DAGLIGVARER[item.food.name]) ? GRUND_GENERER : o.vilIkke.length ? GRUND_VIL_IKKE : GRUND_RAMMER
+      return [{ name: meal.name, kilde: 'dagens', faerre: true, grund, totals: sumMakro(items),
         items: meal.items.map(item => ({ name: item.food.name, foodId: item.food.id, grams: item.grams })) }]
     }
   }), targets, antal)
-  const iEditor = alt => ({ name: alt.name, kilde: alt.kilde, totals: alt.totals, ...(alt.faerre ? { faerre: true } : {}),
+  const iEditor = alt => ({ name: alt.name, kilde: alt.kilde, totals: alt.totals, ...(alt.faerre ? { faerre: true, grund: alt.grund } : {}),
     items: alt.items.map(item => {
       const food = catalog.find(f => f.id === item.foodId)
       if (!food) throw TypeError('Fødevaren findes ikke i coachens katalog.')
@@ -37,5 +38,7 @@ export function generateCoachValg(selection, targets, catalog, { holdAntal = fal
     }) })
   const ud = alternativer.map(alts => alts.map(iEditor))
   // Ingen valg betyder første alternativ: editorens måltider er første alternativ.
-  return { result: plan.result, meals: ud.map((alts, j) => ({ id: plan.meals[j].id, name: plan.meals[j].name, items: alts[0].items })), alternativer: ud }
+  // maal (ordre 4429): Generérs måltid i kcal og protein, som hvert alternativ er målt mod (5 %).
+  const maal = plan.meals.map(meal => { const t = sumMakro(meal.items.map(item => ({ food: item.food, grams: item.grams }))); return { kcal: t.kcal, protein: t.protein } })
+  return { result: plan.result, meals: ud.map((alts, j) => ({ id: plan.meals[j].id, name: plan.meals[j].name, items: alts[0].items })), alternativer: ud, maal }
 }

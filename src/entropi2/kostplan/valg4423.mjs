@@ -13,7 +13,19 @@ import { supportedPlanSnapshot } from './sqlSnapshot.mjs'
 export const MAKS_ALTERNATIVER = 3
 export const MIN_ALTERNATIVER = 2
 export const MAKS_AFVIGELSE = 0.05
+// Reserveretter ud over antal, som holdDagen kan vælge imellem (ordre 4429: 3 var for få, når planens egen dag
+// ligger uden for 5 %, og kun retter på den rigtige side af målet må blive).
+export const RESERVE = 6
 export const MAKS_OENSKE_TEKST = 80
+// Ordre 4429: loft pr. atlet; ud over det afvises ønskerne med en kort tekst.
+export const MAKS_OENSKE_RETTER = 10
+export const MAKS_VIL_IKKE = 15
+// Ordre 4429: når et måltid kun har én ret (faerre: true), ser coachen én linje om hvorfor (grund).
+export const GRUND_RAMMER = 'Kun én ret: ingen anden ret rammer måltidets kcal og protein inden for 5 %.'
+export const GRUND_VIL_IKKE = 'Kun én ret: uden "vil ikke have"-varerne rammer ingen anden ret måltidets kcal og protein inden for 5 %.'
+export const GRUND_DAGEN = 'Kun én ret: en ret mere ville flytte dagen mere end 5 % fra målet.'
+export const GRUND_PLAN = 'Kun én ret: planens egen dag ligger over 5 % fra målet, og en anden ret ville flytte den længere væk.'
+export const GRUND_GENERER = 'Kun én ret: Generérs eget måltid har varer uden for de danske dagligvarer, så der laves ingen andre retter.'
 
 const byName = new Map(FOODS.map(f => [f.name, f]))
 const byId = new Map(FOODS.map(f => [f.id, f]))
@@ -33,6 +45,10 @@ export const RETTER_4423 = Object.freeze({
     ['Havregryn', 'Mælk letmælk', 'Banan', 'Honning'],
     ['Franskbrød', 'Ost 30+', 'Syltetøj', 'Appelsin'],
     ['Cornflakes', 'Mælk letmælk', 'Banan'],
+    // Ordre 4429: store proteinrige morgenmåltider (høj protein ved få måltider).
+    ['Kvark naturel', 'Müsli uden sukker', 'Valnødder', 'Banan'],
+    ['Æg helt', 'Grovbrød', 'Skinke mager', 'Ost 30+'],
+    ['Æg helt', 'Grovbrød', 'Laks røget', 'Smør'],
   ],
   frokost: [
     ['Kyllingebryst', 'Ris kogt', 'Broccoli'],
@@ -40,6 +56,23 @@ export const RETTER_4423 = Object.freeze({
     ['Tun i vand', 'Pasta kogt', 'Tomat', 'Olivenolie'],
     ['Kalkun', 'Tortilla wrap', 'Hummus', 'Peberfrugt rød'],
     ['Skinke mager', 'Rugbrød', 'Hytteost', 'Agurk'],
+    // Ordre 4429: frokoster uden kylling og med mere kulhydrat eller fedt, så høje og lave mål får mindst 2 retter.
+    ['Æg helt', 'Rugbrød', 'Tomat', 'Smør'],
+    ['Couscous kogt', 'Kikærter kogte', 'Peberfrugt rød', 'Olivenolie'],
+    ['Makrel i tomat', 'Rugbrød', 'Agurk'],
+    ['Tun i vand', 'Salat iceberg', 'Æg helt', 'Dressing let'],
+    ['Kartofler kogte', 'Æg helt', 'Rødbede kogte'],
+    ['Laks fersk', 'Quinoa kogt', 'Spinat', 'Olivenolie'],
+    ['Ris kogt', 'Æg helt', 'Ærter frosne', 'Rapsolie'],
+    ['Pasta kogt', 'Pesto', 'Parmesan', 'Tomat'],
+    ['Bøf/oksefilet', 'Kartofler kogte', 'Hytteost', 'Gulerod'],
+    ['Tortilla wrap', 'Hummus', 'Peberfrugt rød', 'Feta'],
+    ['Hakket svinekød', 'Pasta kogt', 'Tomatpuré', 'Hytteost'],
+    ['Laks fersk', 'Ris kogt', 'Hytteost', 'Agurk'],
+    ['Tortilla wrap', 'Hummus', 'Peberfrugt rød'],
+    ['Pasta kogt', 'Tomatpuré', 'Parmesan', 'Olivenolie'],
+    ['Hytteost', 'Grovbrød', 'Æg helt', 'Skinke mager'],
+    ['Bøf/oksefilet', 'Ris kogt', 'Broccoli', 'Olivenolie'],
   ],
   aftensmad: [
     ['Kyllingebryst', 'Ris kogt', 'Broccoli', 'Olivenolie'],
@@ -54,6 +87,20 @@ export const RETTER_4423 = Object.freeze({
     ['Kyllingelår u/skind', 'Ris kogt', 'Kokosmælk', 'Peberfrugt rød'],
     ['Svinekam', 'Kartofler kogte', 'Rødkål', 'Smør'],
     ['Hakket svinekød', 'Pasta kogt', 'Tomatpuré', 'Ost 30+'],
+    // Ordre 4429: små og fedtrige aftensmåltider (lave kcal eller høj fedt) med lidt eller intet kulhydrat.
+    ['Torsk', 'Grønne bønner', 'Smør'],
+    ['Hakket oksekød 8%', 'Champignon', 'Løg', 'Olivenolie'],
+    ['Kyllingelår u/skind', 'Blomkål', 'Olivenolie'],
+    ['Laks fersk', 'Søde kartofler', 'Spinat'],
+    ['Kalkun', 'Couscous kogt', 'Peberfrugt rød', 'Olivenolie'],
+    ['Rejer', 'Ris kogt', 'Ærter frosne', 'Rapsolie'],
+    // Store proteinrige aftensmåltider (høj protein fra 3.200 kcal).
+    ['Bøf/oksefilet', 'Ris kogt', 'Hytteost', 'Broccoli'],
+    ['Kalkun', 'Pasta kogt', 'Kvark naturel', 'Spinat'],
+    ['Hakket oksekød 8%', 'Pasta kogt', 'Pesto', 'Parmesan'],
+    ['Kyllingelår u/skind', 'Couscous kogt', 'Kikærter kogte', 'Olivenolie'],
+    ['Hakket oksekød 8%', 'Ris kogt', 'Bønner kidney', 'Ost 30+'],
+    ['Bøf/oksefilet', 'Ris kogt', 'Broccoli', 'Olivenolie'],
   ],
   snack: [
     ['Skyr naturel', 'Banan'],
@@ -67,6 +114,25 @@ export const RETTER_4423 = Object.freeze({
     ['Hummus', 'Knækbrød', 'Gulerod'],
     ['Valnødder', 'Pære', 'Græsk yoghurt 2%'],
     ['Græskarkerner', 'Appelsin', 'Riskager naturel'],
+    // Ordre 4429: frugt og nødder med næsten intet protein (Generér lægger fx æble 250 g eller mandler 45 g).
+    // Pære står først, så hovedvaren ikke er æble, når Generérs egen ret er æble alene (ingen af dem har protein).
+    ['Pære', 'Æble'],
+    ['Banan', 'Appelsin'],
+    ['Pære', 'Valnødder'],
+    ['Appelsin', 'Mandler'],
+    ['Græskarkerner', 'Valnødder'],
+    ['Banan', 'Riskager naturel', 'Honning'],
+    ['Valnødder', 'Æble'],
+    ['Jordbær', 'Banan'],
+    ['Pære'],
+    ['Æble'],
+    ['Hummus', 'Knækbrød'],
+    ['Feta', 'Valnødder', 'Agurk'],
+    // Proteinrige mellemmåltider til høje proteinmål (skyr og hytteost er højst 250 g hver).
+    ['Kvark naturel', 'Hytteost', 'Blåbær'],
+    ['Proteinmælk', 'Skinke mager', 'Rugbrød'],
+    ['Skyr naturel', 'Hytteost', 'Müsli uden sukker'],
+    ['Hytteost', 'Grovbrød', 'Æg helt', 'Skinke mager'],
   ],
 })
 
@@ -82,6 +148,8 @@ const FYLD = Object.freeze({
 // retter vælges fra tidligere uger (retterFraUger); tekster er fritekst på højst 80 tegn.
 export function tjekOensker(input = {}) {
   const o = input ?? {}
+  const loft = loftFejl(o)
+  if (loft) throw new TypeError(loft)
   const retter = (o.retter ?? []).map(r => {
     const maaltid = ['morgenmad', 'frokost', 'aftensmad', 'snack'].includes(r?.maaltid) ? r.maaltid : null
     const varer = Array.isArray(r?.varer) ? [...new Set(r.varer)] : []
@@ -97,10 +165,22 @@ export function tjekOensker(input = {}) {
   return { retter, tekster, vilIkke }
 }
 
+// Ordre 4429: loftet pr. atlet. Ønskeretter er retter fra tidligere uger og fritekst tilsammen (som slags 'ret' og
+// 'tekst' i kost_oensker_v1). Giver den korte tekst, atleten ser, eller null.
+export function loftFejl(input = {}) {
+  const o = input ?? {}
+  const antal = x => Array.isArray(x) ? x.length : 0
+  if (antal(o.retter) + antal(o.tekster) > MAKS_OENSKE_RETTER) return `Du kan højst have ${MAKS_OENSKE_RETTER} ønskeretter. Fjern et ønske først.`
+  if (Array.isArray(o.vilIkke) && new Set(o.vilIkke).size > MAKS_VIL_IKKE) return `Du kan højst have ${MAKS_VIL_IKKE} varer under "vil ikke have". Fjern en vare først.`
+  return null
+}
+
 // Gramgrænser for en vare i en ret: hovedretsspænd til første protein og kulhydrat i frokost og aftensmad,
 // ellers det normale portionsspænd (portioner.mjs) inden for realismeprøvens yderpunkter.
-function graenser(varer, maaltidsnavn) {
-  const hoved = hovedretVarer(maaltidsnavn, varer)
+// fri (ordre 4429): uden hovedretsspændet, kun det normale portionsspænd; bruges, når et lille måltid ikke kan ramme
+// med hovedretsportioner (fx aftensmad på 250 kcal, hvor Generérs egen ret har 75 g laks).
+function graenser(varer, maaltidsnavn, fri = false) {
+  const hoved = fri ? [] : hovedretVarer(maaltidsnavn, varer)
   return varer.map((name, i) => {
     const v = DANSKE_DAGLIGVARER[name]
     const s = hoved[i]?.spaend ?? portionSpaend(name) ?? { min: v.minGram, max: v.maxGram }
@@ -122,14 +202,15 @@ export const sumMakro = items => items.reduce((s, i) => {
 
 export const afvigelse = (totals, maal) => ({
   kcal: (totals.kcal - maal.kcal) / maal.kcal,
-  protein: maal.protein > 0 ? (totals.protein - maal.protein) / maal.protein : 0,
+  // Ordre 4429: et måltid uden protein (fx æble) gav før 0 her, så en ret med protein blev godtaget; nu måles mod 1 g.
+  protein: (totals.protein - maal.protein) / Math.max(maal.protein, 1),
 })
 
 // Gram i trin på 5 g, så retten rammer måltidets kcal og protein; kulhydrat og fedt er bløde mål.
 // Grådig søgning (+5, -5 og flyt 5 g mellem to varer) fra midten af spændene. Giver null, hvis 5 % ikke nås.
-export function loesRet(varer, maal, { maaltidsnavn = '', loft = Infinity } = {}) {
+export function loesRet(varer, maal, { maaltidsnavn = '', loft = Infinity, fri = false } = {}) {
   if (!varer.every(n => DANSKE_DAGLIGVARER[n] && byName.has(n)) || new Set(varer).size !== varer.length) return null
-  const g = graenser(varer, maaltidsnavn)
+  const g = graenser(varer, maaltidsnavn, fri)
   if (g.some(x => x.minGrams > x.maxGrams) || g.reduce((s, x) => s + x.minGrams, 0) > loft) return null
   const per = varer.map(n => makro(n, 1))
   const score = grams => {
@@ -215,7 +296,7 @@ export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 
     if (!k.varer.length) return
     const loest = k.kilde === 'dagens' && !k.loest && egne.every(i => DANSKE_DAGLIGVARER[i.name])
       ? { items: egne.map(i => ({ name: i.name, foodId: idAf(i.name), grams: i.grams })), totals: maal, afvigelse: { kcal: 0, protein: 0 } }
-      : [mod, maal].map(m => loesRet(k.varer, m, { maaltidsnavn: maaltid.name, loft }))
+      : [mod, maal].map(m => loesRet(k.varer, m, { maaltidsnavn: maaltid.name, loft, fri: k.fri }))
         .map(l => l && { ...l, afvigelse: afvigelse(l.totals, maal) })
         .find(l => l && Math.abs(l.afvigelse.kcal) <= MAKS_AFVIGELSE && Math.abs(l.afvigelse.protein) <= MAKS_AFVIGELSE)
     if (!loest || hoved.has(hovedvare(loest.items))) return
@@ -236,9 +317,16 @@ export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 
     if (k.varer.length >= 8) continue
     for (const f of FYLD[type]) if (!k.varer.includes(f) && proev({ ...k, varer: [...k.varer, f] })) break
   }
+  // Ordre 4429 (ca. 10 % af måltiderne fik kun én ret, 21 % med "vil ikke have" kyllingebryst): små frokoster og
+  // aftensmåltider kan ikke ramme med hovedretsportioner (mindst 125 g protein og 200 g kulhydrat), så mangler der
+  // stadig retter, prøves bibliotekets retter med det normale portionsspænd, først alene og så med én fyldvare.
+  if (ud.length < antal + reserve && erHovedmaaltid(maaltid.name)) for (const k of kandidater.filter(k => k.kilde !== 'dagens')) {
+    if (proev({ ...k, fri: true }) || k.varer.length >= 8) continue
+    for (const f of FYLD[type]) if (!k.varer.includes(f) && proev({ ...k, fri: true, varer: [...k.varer, f] })) break
+  }
   // Et måltid, der ikke kan få 2 retter, beholder dagens egen ret (faerre: true), så Generér aldrig stopper af valget.
   if (!ud.length) throw new TypeError(`${maaltid.name}: ingen ret kan ramme måltidets kcal og protein inden for 5 % uden "vil ikke have"-varerne.`)
-  if (ud.length < MIN_ALTERNATIVER) ud[0] = { ...ud[0], faerre: true }
+  if (ud.length < MIN_ALTERNATIVER) ud[0] = { ...ud[0], faerre: true, grund: o.vilIkke.length ? GRUND_VIL_IKKE : GRUND_RAMMER }
   return ud
 }
 
@@ -303,21 +391,32 @@ export function versionMedValg(version, alternativer = [], valg = []) {
 // måltid ned til antal (reserveretter fra lavAlternativer bruges, når en ret er fjernet).
 export function holdDagen(alternativer, maal, antal = MAKS_ALTERNATIVER) {
   const alts = alternativer.map(a => [...a])
+  // Ordre 4429: ligger planens egen dag (første alternativer) allerede mere end 5 % fra målet, må et valg ikke flytte
+  // dagen længere væk end planen; før blev alle andre retter fjernet, fordi bruddet aldrig kunne lukkes.
+  const plan = key => alts.reduce((s, a) => s + a[0].totals[key], 0)
+  const graense = (key, ret) => Math.max(MAKS_AFVIGELSE * maal[key], ret * (plan(key) - maal[key]) + 1e-9)
   for (let n = 0; n < 100; n++) {
     let brud = null
     for (const key of ['kcal', 'protein']) for (const ret of [1, -1]) {
       const sum = alts.reduce((s, a) => s + Math.max(...a.map(x => ret * x.totals[key])) * ret, 0)
-      if (Math.abs(sum - maal[key]) > MAKS_AFVIGELSE * maal[key] && (sum - maal[key]) * ret > 0) brud = { key, ret }
+      if (ret * (sum - maal[key]) > graense(key, ret)) brud = { key, ret }
     }
     if (!brud) break
     // Det alternativ, der ligger længst fra sit eget måltids første alternativ i brudets retning.
+    // Ordre 4429: et måltid med flere end 2 retter giver først en ret fra sig; først når intet andet måltid kan,
+    // tages en ret fra et måltid med 2, så det ikke ender med kun én.
     let fjern = null, mest = 0
-    alts.forEach((a, j) => a.forEach((x, k) => {
-      const d = brud.ret * (x.totals[brud.key] - a[0].totals[brud.key])
-      if (k > 0 && d > mest) { fjern = [j, k]; mest = d }
-    }))
+    for (const minLaengde of [MIN_ALTERNATIVER + 1, 2]) {
+      alts.forEach((a, j) => a.length >= minLaengde && a.forEach((x, k) => {
+        const d = brud.ret * (x.totals[brud.key] - a[0].totals[brud.key])
+        if (k > 0 && d > mest) { fjern = [j, k]; mest = d }
+      }))
+      if (fjern) break
+    }
     if (!fjern) break
     alts[fjern[0]].splice(fjern[1], 1)
+    const planUde = Math.abs(plan(brud.key) - maal[brud.key]) > MAKS_AFVIGELSE * maal[brud.key]
+    if (alts[fjern[0]].length === 1) alts[fjern[0]][0] = { ...alts[fjern[0]][0], faerre: true, grund: planUde ? GRUND_PLAN : GRUND_DAGEN }
   }
   return alts.map(a => a.slice(0, antal))
 }
