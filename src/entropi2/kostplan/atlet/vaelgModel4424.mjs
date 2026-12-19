@@ -103,11 +103,21 @@ export function startTrin(skridt = [], today) {
   return i >= 0 ? i : Math.max(0, skridt.findIndex(s => s.valgt === null))
 }
 
+// Ordre 4470 (4459s blindtest: ét valg gælder flere dage uden at atleten ser det): går måltidet igen på flere dage,
+// vælger atleten "Alle dage med denne ret (...)" (standard, ingen ekstra tryk) eller kun dagtypens første kommende dag.
+export const ALLE = 'alle', KUN = 'kun'
+export const omfangTekster = (s, today) => ({ [ALLE]: `Alle dage med denne ret (${s.dageTekst})`,
+  [KUN]: today && s.dage[0] === plusDag(today, 1) ? 'Kun i morgen' : `Kun ${FULDE[ugedag(s.dage[0])]}` })
+export const omfangDage = (s, omfang = ALLE) => omfang === KUN ? s.dage.slice(0, 1) : s.dage
+const omfangVersioner = (s, omfang = ALLE) => omfang === KUN ? s.versionIds.slice(0, 1) : s.versionIds
+
 // Ordre 4449: beskeden efter et valg nævner næste trin; ligger det på andre dage, nævnes de.
-export function valgtBesked(s, naeste) {
-  if (!naeste) return 'Valgt'
-  const navn = naeste.navn.toLocaleLowerCase('da-DK')
-  return `Valgt, næste: ${navn}${naeste.dagtype === s.dagtype ? '' : ` til ${naeste.dageTekst}`}`
+// Ordre 4470: med dage siger den først, hvilke dage valget nu gælder ("Valgt til tir, tor, lør. Næste: frokost").
+export function valgtBesked(s, naeste, dage, today) {
+  const navn = naeste?.navn.toLocaleLowerCase('da-DK')
+  const til = naeste && naeste.dagtype !== s.dagtype ? ` til ${naeste.dageTekst}` : ''
+  if (!dage) return naeste ? `Valgt, næste: ${navn}${til}` : 'Valgt'
+  return `Valgt til ${dage.map(d => dagChip(d, today)).join(', ')}.${naeste ? ` Næste: ${navn}${til}` : ''}`
 }
 
 // Ordre 4441: efter et valg går atleten til næste trin uden valg (efter det nuværende, ellers før). Er alt valgt, går det
@@ -180,13 +190,14 @@ export const valgteRetter = (dage = [], alternativer = [], valg = []) => dage.ma
   return { date: d.date, dag: kortDato(d.date), retter }
 })
 
-// Rækker til kost_valg_v1_valg: valget gælder alle dage med samme dagtype.
-export const valgRaekker = (skridt, nr, athleteId) => skridt.versionIds.map(version_id =>
+// Rækker til kost_valg_v1_valg, én pr. dag: valget gælder alle dage med samme dagtype, eller kun den første (4470).
+export const valgRaekker = (skridt, nr, athleteId, omfang = ALLE) => omfangVersioner(skridt, omfang).map(version_id =>
   ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr, athlete_id: athleteId }))
 
-export function medNytValg(valg, skridt, nr) {
-  const andre = valg.filter(v => !(skridt.versionIds.includes(v.version_id) && v.maaltid_nr === skridt.maaltidNr))
-  return [...andre, ...skridt.versionIds.map(version_id => ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr }))]
+export function medNytValg(valg, skridt, nr, omfang = ALLE) {
+  const ids = omfangVersioner(skridt, omfang)
+  const andre = valg.filter(v => !(ids.includes(v.version_id) && v.maaltid_nr === skridt.maaltidNr))
+  return [...andre, ...ids.map(version_id => ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr }))]
 }
 
 // Indkøbslisten af valgene for hele ugen (uden valg: første ret). 4440: samme varer og samme linjer som Indkøb

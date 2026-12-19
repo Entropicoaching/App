@@ -79,19 +79,19 @@ test('4449: trinene står øverst med det aktuelle fremhævet, og dagen står i 
   assert.equal(overskrift(host), 'Vælg aftensmad: tir')
 })
 
-test('4449: hvert kort har "Vælg denne", og efter valg står "Valgt, næste: frokost"', async t => {
+test('4449: hvert kort har "Vælg denne", og efter valg står "Valgt til man, ons, tor, fre, lør, søn. Næste: frokost" (4470)', async t => {
   const { host, tryk } = await aabn(t)
   const kort = all(host, '[data-kost-ret]')
   assert.equal(kort.length, 2)
   for (const k of kort) assert.match(k.querySelector('[data-kost-vaelg-denne]').textContent, /^Vælg denne$/)
   assert.equal(host.querySelector('[data-kost-valgt-besked]'), null)
   await tryk(kort[0])
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt, næste: frokost')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt til man, ons, tor, fre, lør, søn. Næste: frokost')
   await tryk(host.querySelector('[data-kost-ret="0"]'))
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt, næste: aftensmad')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt til man, ons, tor, fre, lør, søn. Næste: aftensmad')
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   // Dagtypen er færdig; næste er tirsdag.
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt, næste: morgenmad til tir')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt til man, ons, tor, fre, lør, søn. Næste: morgenmad til tir')
   assert.equal(overskrift(host), 'Vælg morgenmad: tir')
 })
 
