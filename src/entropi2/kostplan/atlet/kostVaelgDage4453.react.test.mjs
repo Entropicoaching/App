@@ -75,7 +75,7 @@ test('4453: igangværende uge viser de kommende dage; i dag og dage uden valg er
   const { host, tryk } = await monter(t, tab)
   const linje = host.querySelector('[data-kost-vaelg-linje]')
   assert.ok(linje, 'linjen vises i en igangværende uge')
-  assert.match(linje.textContent, /^Vælg dine retter fra i morgen/)
+  assert.match(linje.textContent, /^Vælg dine retter fra i morgen og frem/)
   await tryk(linje)
   const tekster = [...chips(host), ...all(host, '[data-kost-andre-dage]').map(n => n.textContent)].join(' ')
   assert.ok(chips(host).includes('i morgen søn'))

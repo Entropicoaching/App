@@ -98,5 +98,5 @@ test('4434 fund 4 (ændret i 4453): igangværende uge uden plan i dag viser valg
   const igang = uge()
   igang.kostplan_v1_plans = igang.kostplan_v1_plans.slice(0, 5).map((p, i) => ({ ...p, valid_from: `2026-12-${String(20 + i).padStart(2, '0')}` }))
   igang.kostplan_v1_versions = igang.kostplan_v1_versions.slice(0, 5)
-  assert.match((await monter(t, igang)).host.textContent, /^Vælg dine retter fra i morgen/)
+  assert.match((await monter(t, igang)).host.textContent, /^Vælg dine retter fra i morgen og frem/)
 })

@@ -7,13 +7,13 @@ import { indgangTekst } from './VaelgIndgang4474.mjs'
 const uge = fra => Array.from({ length: 7 }, (_, i) => ({ date: new Date(Date.parse(fra + 'T12:00:00Z') + i * 86400000).toISOString().slice(0, 10) }))
 
 test('4481 hverdag: hel uge fra i morgen (søndag i dag) siger i morgen, ikke næste uge', () => {
-  assert.equal(vaelgLinje(uge('2026-12-21'), '2026-12-20'), 'Vælg dine retter fra i morgen')
+  assert.equal(vaelgLinje(uge('2026-12-21'), '2026-12-20'), 'Vælg dine retter fra i morgen og frem')
   assert.equal(vaelgLinje([{ date: '2026-12-22' }], '2026-12-21'), 'Vælg dine retter til i morgen')
 })
 
 test('4481 lørdag: i morgen er søndag, og valget fortsætter ind i næste uge', () => {
   const dage = [{ date: '2026-12-20' }, ...uge('2026-12-21')]
-  assert.equal(vaelgLinje(dage, '2026-12-19'), 'Vælg dine retter fra i morgen')
+  assert.equal(vaelgLinje(dage, '2026-12-19'), 'Vælg dine retter fra i morgen og frem')
 })
 
 test('4481 senere start og uden dato er som før', () => {

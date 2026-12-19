@@ -150,7 +150,7 @@ test('4424 skærm: ingen linje uden retter at vælge', async t => {
 test('4424 skærm: ingen linje, når ugen er startet', async t => {
   // 4453: ugen startede i går; de kommende dage (fra i morgen) kan stadig vælges, i dag er låst.
   const startet = uge(); startet.kostplan_v1_plans.forEach((p, i) => { p.valid_from = `2026-12-${String(18 + i).padStart(2, '0')}` })
-  assert.match((await monter(t, startet)).host.textContent, /^Vælg dine retter fra i morgen/)
+  assert.match((await monter(t, startet)).host.textContent, /^Vælg dine retter fra i morgen og frem/)
 })
 
 test('4424 skærm: ingen linje, når ugens sidste dag er i dag (4453)', async t => {
@@ -164,7 +164,7 @@ test('4424 skærm: slutter den gamle uge i dag, står linjen fra i morgen', asyn
   skifte.kostplan_v1_versions.push({ id: 'vg', plan_id: 'pg', version_no: 1, meals: [morgen[0], aften[0]] })
   aften.forEach((m, k) => skifte.kost_valg_v1_alternativer.push({ version_id: 'vg', dagtype: 0, maaltid_nr: 1, alternativ_nr: k, meal: m, created_at: '2026-12-18T20:00:00Z' }))
   skifte.kostplan_v1_plans.forEach(p => { if (p.id !== 'pg') p.valid_from = `2026-12-${String(20 + Number(p.id.slice(1))).padStart(2, '0')}` })
-  assert.match((await monter(t, skifte)).host.textContent, /Vælg dine retter fra i morgen/)
+  assert.match((await monter(t, skifte)).host.textContent, /Vælg dine retter fra i morgen og frem/)
 })
 
 test('4424 coach: én linje pr. atlet, "Ikke valgt endnu" eller "Valgt", og atletens ønsker', () => {

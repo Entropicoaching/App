@@ -178,7 +178,7 @@ const helUge = dage => dage.length === 7 && dage[0].date === plusDag(dage.at(-1)
 // 4481: begynder valget i morgen, siger knappen det ("i morgen"), også når en hel uge starter mandag i morgen.
 export function vaelgLinje(dage = [], today) {
   if (!dage.length) return VAELG_LINJE
-  if (today && dage[0].date === plusDag(today, 1)) return dage.length === 1 ? 'Vælg dine retter til i morgen' : 'Vælg dine retter fra i morgen'
+  if (today && dage[0].date === plusDag(today, 1)) return dage.length === 1 ? 'Vælg dine retter til i morgen' : 'Vælg dine retter fra i morgen og frem'
   if (helUge(dage)) return VAELG_LINJE
   return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)}`
 }

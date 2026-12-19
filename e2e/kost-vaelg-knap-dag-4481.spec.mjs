@@ -79,7 +79,7 @@ async function main() {
       return !!k && !!m && !!(k.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) })
     if (!ud.foerMaaltid) brud('knappen står ikke over dagens måltider')
     ud.knap = (await linje.innerText()).trim()
-    if (!/^Vælg dine retter fra i morgen/.test(ud.knap)) brud(`knaptekst: ${ud.knap}`)
+    if (!/^Vælg dine retter fra i morgen og frem/.test(ud.knap)) brud(`knaptekst: ${ud.knap}`)
     ud.bredde1 = await vandret(a)
     if (ud.bredde1 > 390) brud(`vandret rul: ${ud.bredde1} px`)
     await a.screenshot({ path: join(OUT, 'kost-i-dag-knap-dag-390.png') })
