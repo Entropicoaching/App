@@ -65,6 +65,10 @@ export function shoppingLines(items) {
     }) }
   })
 }
+// 4440: ét tal for antal varer: linjerne, som listen viser (knappen på Kost og den færdige liste efter valget).
+// Uden varer med navne (stubbe) tælles varerne selv.
+export const indkoebAntal = items => items.every(i => Array.isArray(i?.names))
+  ? shoppingLines(items).reduce((n, g) => n + g.lines.length, 0) : items.length
 export const lineBought = (line, bought) => line.indexes.every(i => bought.includes(i))
 
 // Rækketekst til skærm og print. Uomregnede varer har præcis den gamle tekst (navn, gram, tilberedning);

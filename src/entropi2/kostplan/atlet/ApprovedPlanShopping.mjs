@@ -2,7 +2,7 @@ import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
 import { indkoebOverskrift } from '../kunIndkoeb4419.mjs'
-import { lineBought, rowTekst, shoppingLines } from './shoppingGroups.mjs'
+import { lineBought, rowTekst, shoppingLines, indkoebAntal } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
 import HusstandIndkoeb from './HusstandIndkoeb4394.mjs'
@@ -19,7 +19,7 @@ const currentDayMatches = scope => {
 // 4233 (Marc 15. dec.: indkøbslisten skal være "noget man kan hente efter behov"): på atletens Kost står listen lukket
 // som én knap med antal varer; listen tegnes først ved tryk. Antallet er hele listens varer for de valgte dage.
 export const indkoebKnapTekst = s => s?.complete && Array.isArray(s.result?.items)
-  ? `Indkøb (${s.result.items.length} ${s.result.items.length === 1 ? 'vare' : 'varer'})`
+  ? `Indkøb (${indkoebAntal(s.result.items)} ${indkoebAntal(s.result.items) === 1 ? 'vare' : 'varer'})`
   : s?.phase === 'loading' ? 'Indkøb (henter…)' : 'Indkøb'
 
 export const indkoebKnapSkjult = s => Boolean(s?.complete) && Array.isArray(s.result?.items) && s.result.items.length === 0
