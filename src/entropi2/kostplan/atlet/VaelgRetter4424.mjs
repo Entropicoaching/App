@@ -8,7 +8,7 @@ const card = { margin: '16px 0', padding: 16, borderRadius: 12, background: '#24
 const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit', whiteSpace: 'normal', boxSizing: 'border-box',
   background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
 const primary = { ...control, background: '#edeae2', color: '#16160f', border: 0, fontWeight: 600 }
-const dato = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.`
+const dato = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`
 const lille = { margin: '4px 0 0', fontSize: '0.85rem', color: '#c9c5b9' }
 
 // Ordre 4424: øverst i atletens Kost står én linje, når coachen har sendt næste uge med retter at vælge imellem.
@@ -74,7 +74,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     const liste = indkoebAfVaelg(dage, uge.alternativer, uge.valg)
     const afdelinger = [...new Set(liste.map(v => v.afdeling))]
     return h('section', { 'data-kost-vaelg-faerdig': '', style: card }, top,
-      h('p', lille, `${liste.length} varer til næste uge, ${dato(dage[0].date)} til ${dato(dage.at(-1).date)}. Lavet af dine valg.`),
+      h('p', lille, `${liste.length} varer til næste uge, ${dato(dage[0].date)}. til ${dato(dage.at(-1).date)}. Lavet af dine valg.`),
       ...afdelinger.map(af => h('div', { key: af, style: { marginTop: 10 } },
         h('h3', { style: { margin: '0 0 4px', fontSize: '0.95rem' } }, af),
         h('ul', { style: { margin: 0, paddingLeft: 18 } }, ...liste.filter(v => v.afdeling === af).map(v => h('li', { key: v.name }, `${v.name} ${v.gram} g`))))),
