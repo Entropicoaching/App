@@ -1,4 +1,6 @@
-import { versionMedValg, indkoebAfValg } from '../valg4423.mjs'
+import { versionMedValg } from '../valg4423.mjs'
+import { foodKey } from './approvedShoppingModel.mjs'
+import { shoppingLines } from './shoppingGroups.mjs'
 
 // Ordre 4424 (Marc 18. dec.: "kan vi lave en bedre måde / interfase hvor atleten måske kunne ønske måltider mere
 // effektivt og evt selv vælge fx mellem 2 til 3 måltider"). Atleten vælger næste uges retter før indkøb: ét måltid ad
@@ -91,11 +93,18 @@ export function medNytValg(valg, skridt, nr) {
   return [...andre, ...skridt.versionIds.map(version_id => ({ version_id, maaltid_nr: skridt.maaltidNr, alternativ_nr: nr }))]
 }
 
-// Indkøbslisten af valgene for hele ugen (uden valg: første ret).
+// Indkøbslisten af valgene for hele ugen (uden valg: første ret). 4440: samme varer og samme linjer som Indkøb
+// (sumApprovedShopping og shoppingLines), så antallet er det samme på knappen og i den færdige liste.
 export function indkoebAfVaelg(dage, alternativer, valg) {
-  const uge = dage.map(d => versionMedValg({ id: d.versionId, meals: d.meals }, alternativer, valg).meals
-    .map(m => ({ items: (m.portions ?? []).map(p => ({ name: p.food?.name, grams: Number(p.grams) || 0 })).filter(i => i.name) })))
-  return indkoebAfValg(uge).map(v => ({ ...v, gram: Math.round(v.gram) }))
+  const varer = new Map()
+  for (const d of dage) for (const m of versionMedValg({ id: d.versionId, meals: d.meals }, alternativer, valg).meals)
+    for (const { grams, food } of m.portions ?? []) {
+      if (!food?.name) continue
+      const key = foodKey({ ...food, source: food.source ?? {} }), for_ = varer.get(key)
+      varer.set(key, { key, foodId: food.id, names: for_?.names ?? [food.name], preparation: food.preparation,
+        source: food.source, grams: (for_?.grams ?? 0) + (Number(grams) || 0) })
+    }
+  return shoppingLines([...varer.values()]).flatMap(g => g.lines.map(l => ({ name: l.visning.navn, gram: Math.round(l.visning.gram), afdeling: g.afdeling })))
 }
 
 // Ønsker til coachen: fritekst ("Ønsk en ret"), ønskeretter og "Vil ikke have" pr. vare.
