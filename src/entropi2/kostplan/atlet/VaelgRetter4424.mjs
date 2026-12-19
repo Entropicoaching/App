@@ -88,7 +88,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     h('p', { ...lille, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
       h('span', null, 'Gælder'),
       ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
-      h('span', null, `· valg ${s.nrITypen} af ${s.antalITypen}`)),
+      h('span', { style: { whiteSpace: 'nowrap' } }, `· valg ${s.nrITypen} af ${s.antalITypen}`)),
     s.andreDageTekst && h('p', lille, `${s.andreDageTekst.charAt(0).toLocaleUpperCase('da-DK')}${s.andreDageTekst.slice(1)} har deres eget valg.`),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
