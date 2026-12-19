@@ -253,6 +253,18 @@ export async function copyLastWeek({ client, athlete, today, shown, overwrite = 
   return { week }
 }
 
+// 4471: coachens linje før afsendelse: hvor mange retter atleten kan vælge mellem, regnet af de samme rækker som "Send uge"
+// skriver. Hentes først, når ugen er et usendt udkast. Uden tabeller, uden retter eller ved fejl: null (intet vises).
+export async function claudeValgLinje({ client, athlete, today, shown }) {
+  try {
+    if (shown?.state !== 'ready' || shown.status === 'sendt' || shown.lock) return null
+    const { week: fresh, versions } = await laesUge({ client, athlete, today, start: shown.start })
+    const m = await import('./claudeValg4444.mjs')
+    return m.valgLinje(await m.claudeUgeRaekker({ client, athleteId: athlete.id, days: fresh.days.filter(d => d.state !== 'sendt'),
+      targets: fresh.targets, versions: versions.filter(v => fresh.days.some(d => d.versionId === v.id)) }))
+  } catch { return null }
+}
+
 // "Send uge": én godkendelse pr. dag med seneste version. Ugen læses igen først, så
 // en ændret version aldrig godkendes blindt. Bagefter kontrolleres netop de viste 7 dage.
 export async function sendClaudeWeek({ client, athlete, today, shown }) {

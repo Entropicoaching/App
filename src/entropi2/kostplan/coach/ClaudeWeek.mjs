@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
+import { claudeValgLinje, copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
 import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
@@ -95,7 +95,7 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMer
 // 4198: retter coachen dagen her under dagen, eller i den udfyldte editor (dage, der er forbi, eller fødevarer uden tal)?
 export const retDagHer = (d, today) => !(today && d.date < today) && Boolean(retDagRaekker(d))
 
-export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '' } = {}) {
+export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '', valg = '' } = {}) {
   const kopi = kopiView(week, { onKopi, kopiSpoerg, onKopiNej, sending })
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
     h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'), kopi,
@@ -133,6 +133,8 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
           'aria-pressed': week.friPct === n, disabled: sending, onClick: () => onFri(n) }, `${n} %`)))),
     week.status !== 'sendt' && h('div', { style: { marginTop: 12 } },
       week.lock && h('p', { 'data-lock': true, style: { margin: '0 0 8px' } }, week.lock),
+      // 4471: hvor mange retter atleten kan vælge mellem, regnet af de rækker "Send uge" skriver.
+      valg && !week.lock && h('p', { 'data-valg-linje': true, style: { margin: '0 0 8px', fontSize: 14 } }, valg),
       h('button', { type: 'button', style: { ...primaryButton, width: '100%' }, disabled: Boolean(week.lock) || sending,
         onClick: onSend }, sending ? 'Sender…' : 'Send uge til atleten')),
     kopi,
@@ -158,6 +160,15 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
         () => { if (current) setState({ week: null, error: 'Ugen fra Claude kunne ikke læses.', sending: false }) })
     return () => { current = false }
   }, [client, athlete?.id, athlete?.kcal_target, athlete?.protein_target, today, attempt])
+  // 4471: linjen over "Send uge" hentes, når ugen er et usendt udkast; ellers står intet.
+  const [valgTekst, setValgTekst] = React.useState('')
+  React.useEffect(() => {
+    let current = true
+    setValgTekst('')
+    if (state.week?.state === 'ready' && state.week.status !== 'sendt' && !state.week.lock)
+      claudeValgLinje({ client, athlete, today, shown: state.week }).then(t => { if (current && t) setValgTekst(t) }, () => {})
+    return () => { current = false }
+  }, [client, athlete?.id, today, state.week])
   if (!state.week) return h('section', { 'data-claude-week': 'loading', style: { textAlign: 'left' } },
     h('h3', null, 'Forslag fra Claude'),
     state.error ? h('p', { role: 'alert' }, state.error, ' ',
@@ -168,7 +179,7 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   const foerste = state.week.state === 'empty' && h(FoersteUge, { key: 'foerste', client, athlete, today,
     onUge: week => setState({ week, error: '', sending: false, kopiSpoerg: false }) })
   if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return foerste
-  const view = claudeWeekView(state.week, { ret, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+  const view = claudeWeekView(state.week, { ret, valg: valgTekst, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onRetDag: d => {
       if (state.sending || retLive.current?.saving) return
       if (retDagHer(d, today)) setRet({ date: d.date, raekker: retDagRaekker(d), saving: false, error: '' })
