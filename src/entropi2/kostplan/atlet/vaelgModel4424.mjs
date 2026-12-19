@@ -58,7 +58,13 @@ export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
     }
   }
   const antalTyper = typeNr
-  return skridt.map(s => ({ ...s, antalTyper }))
+  const alleDage = [...grupper.values()].flat().map(d => d.date).sort()
+  // Ordre 4437: nr og antal gælder dagtypen ("valg 1 af 2"), og de andre dages egne dage nævnes.
+  return skridt.map(s => {
+    const iTypen = skridt.filter(x => x.dagtype === s.dagtype)
+    return { ...s, antalTyper, nrITypen: iTypen.indexOf(s) + 1, antalITypen: iTypen.length,
+      andreDageTekst: alleDage.filter(d => !s.dage.includes(d)).map(ugedag).join(', ') }
+  })
 }
 
 // Ugen at vælge i: de seneste 7 dage med retter at vælge imellem (en sendt uge er 7 dage). Slutter den gamle uge i dag,
