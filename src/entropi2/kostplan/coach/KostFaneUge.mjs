@@ -3,11 +3,13 @@ import { readClaudeWeek, plusDage } from './claudeWeekModel.mjs'
 import { statusText, seenText, missedText } from './ClaudeWeek.mjs'
 import UgeOpskrifter from './UgeOpskrifter.mjs'
 import KostCoachValg4436 from './KostCoachValg4436.mjs'
+import KostCoachDag4445 from './KostCoachDag4445.mjs'
 
 // 3962: profilens Kost-fane samler ugens plan og kostlog under målene. Alt er genbrug: ugens status og "Set" fra
 // ClaudeWeek (kun tekstlinjerne, ingen send- eller ret-knapper), og Kostlog mod planen og opskrifter fra UgeOpskrifter.
 // Kun kostplan_v1_* og meal_logs læses; læsning af "Set" tåler, at kostplan_v1_seen mangler (readClaudeWeek giver så seen null).
 // 4436: KostCoachValg4436 læser desuden atletens valg og ønsker (kost_valg_v1_*, kost_oensker_v1); uden dem vises intet.
+// 4445: KostCoachDag4445 viser pr. dag i den sendte uge, hvad atleten tilpassede (kost_dag_afvigelser_v1); uden dem intet.
 const h = React.createElement
 const MEAL_COLUMNS = 'id, athlete_id, date, meal, kcal, protein, carb, fat'
 const maerke = { display: 'inline-block', padding: '4px 10px', borderRadius: 999, border: '1px solid currentColor', fontSize: 14 }
@@ -50,5 +52,6 @@ export default function KostFaneUge({ client, athlete, today }) {
   return h('section', { 'data-kostfane-samlet': true },
     kostFaneUgeView(state.week),
     h(KostCoachValg4436, { client, athlete, today }),
+    state.week?.state === 'ready' && h(KostCoachDag4445, { client, athlete, fra: state.week.start }),
     state.week?.state === 'ready' && h(UgeOpskrifter, { client, athlete, today, mealLogs: state.logs }))
 }
