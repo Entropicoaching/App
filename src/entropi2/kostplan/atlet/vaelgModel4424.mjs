@@ -72,7 +72,9 @@ export function ugeDage(dage = [], alternativer = []) {
 
 export const alleValgt = skridt => skridt.length > 0 && skridt.every(s => s.valgt !== null)
 // Valg kan ændres, indtil ugens første dag starter (RLS i 4424-migrationen låser hver dag, når den starter).
+// En sendt uge er 7 dage; mangler ugens første dage, er ugen igangværende (uden plan i dag), og linjen skjules.
 export const kanVaelge = (dage, today) => dage.length > 0 && dage.every(d => d.date > today)
+  && dage[0].date === plusDag(dage.at(-1).date, -6)
 
 // Rækker til kost_valg_v1_valg: valget gælder alle dage med samme dagtype.
 export const valgRaekker = (skridt, nr, athleteId) => skridt.versionIds.map(version_id =>
