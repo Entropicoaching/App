@@ -221,7 +221,11 @@ export function alternativRaekker(plan, versionId) {
 async function gemAlternativer(client, plan, versionId) {
   let raekker
   try { raekker = alternativRaekker(plan, versionId) } catch { return 'fejl' }
-  if (!raekker.length) return null
+  return skrivAlternativer(client, versionId, raekker)
+}
+// 4444: samme skrivning for ugen fra Claude (claudeValg4444.mjs). raekker har version_id = versionId.
+export async function skrivAlternativer(client, versionId, raekker) {
+  if (!raekker?.length) return null
   try {
     const fundet = await client.from(ALTERNATIVER).select('alternativ_nr').eq('version_id', versionId).limit(30)
     if (missing(fundet?.error)) return 'uden-tabel'

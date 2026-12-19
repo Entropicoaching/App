@@ -272,7 +272,8 @@ const tekstPoint = (varer, tekster) => tekster.reduce((s, t) => s + norm(t).spli
 // skala ({ kcal, protein }, fx dagens mål delt med dagens plan) flytter de nye retters mål lidt mod dagens mål, så
 // kombinationerne ikke alle ligger på samme side af dagen; 5 %-grænsen måles stadig mod måltidet selv.
 // reserve: så mange retter ud over antal findes også (holdDagen vælger blandt dem og skærer ned til antal).
-export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 0, oensker = {}, skala = null, goal, intensity } = {}) {
+// kunVarer (ordre 4444, et Set af varenavne): kun retter, hvor alle varer er med, fx ugens indkøb for ugen fra Claude.
+export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 0, oensker = {}, skala = null, goal, intensity, kunVarer = null } = {}) {
   if (!(antal >= MIN_ALTERNATIVER && antal <= MAKS_ALTERNATIVER)) throw new TypeError(`Antal alternativer skal være ${MIN_ALTERNATIVER} til ${MAKS_ALTERNATIVER}.`)
   const o = tjekOensker(oensker)
   const type = maaltidsType(maaltid.name) ?? 'snack'
@@ -292,7 +293,7 @@ export function lavAlternativer(maaltid, { antal = MAKS_ALTERNATIVER, reserve = 
   const ud = [], hoved = new Set(), saet = new Set()
   const proev = k => {
     if (ud.length >= antal + reserve) return
-    if (k.varer.some(n => ikke.has(n)) || saet.has([...k.varer].sort().join('|'))) return
+    if (k.varer.some(n => ikke.has(n) || kunVarer && !kunVarer.has(n)) || saet.has([...k.varer].sort().join('|'))) return
     if (!k.varer.length) return
     const loest = k.kilde === 'dagens' && !k.loest && egne.every(i => DANSKE_DAGLIGVARER[i.name])
       ? { items: egne.map(i => ({ name: i.name, foodId: idAf(i.name), grams: i.grams })), totals: maal, afvigelse: { kcal: 0, protein: 0 } }
