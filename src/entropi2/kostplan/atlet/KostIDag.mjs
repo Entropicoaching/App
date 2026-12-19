@@ -498,7 +498,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         r.varer && h('span', { style: { gridColumn: '1 / -1', fontWeight: r.ret ? 400 : 600 } }, r.varer),
         r.tal && h('span', { style: { gridColumn: '1 / -1', fontSize: 14, opacity: 0.85 } }, r.tal),
         r.afvigelse && !r.spaerret && h('span', { style: { gridColumn: '1 / -1', fontSize: 13, color: 'var(--gold, #e0b252)' } }, r.afvigelse)),
-        kanTilpasse && tilpasId !== r.id && h('button', { type: 'button', 'data-tilpas-knap': r.id, 'aria-label': `Tilpas ${r.overskrift}`,
+        kanTilpasse && tilpasId !== r.id && h('button', { type: 'button', 'data-tilpas-knap': r.id,
           style: { ...control, minHeight: 36, padding: '2px 10px', marginTop: 4, fontSize: 14 }, onClick: () => aabnTilpas(r.id) }, tilpasTekst(r)),
         tilpasId === r.id && h(TilpasPanel, { meal: r.meal, minut: r.minut, naeste: naeste?.meal ?? null, ugensMaaltider, tilfoej: afvigelser.tilfoej,
           fortryd: afvigelser.fortryd, harAfvigelse: !!r.afvigelse, luk: () => setTilpasId(null) }))
