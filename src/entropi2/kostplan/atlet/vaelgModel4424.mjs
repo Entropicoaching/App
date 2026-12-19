@@ -69,6 +69,29 @@ export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
   })
 }
 
+// Ordre 4441: de andre dagtyper som tryk under "Valget gælder": deres dage, hvor mange måltider der er valgt, og trinnet
+// trykket fører til (det første uden valg, ellers dagtypens første trin, så valget kan rettes).
+export function andreDagtyper(skridt = [], s) {
+  const typer = [...new Set(skridt.map(x => x.dagtype))].filter(t => t !== s?.dagtype)
+  return typer.map(dagtype => {
+    const egne = skridt.filter(x => x.dagtype === dagtype)
+    const valgt = egne.filter(x => x.valgt !== null).length
+    const aaben = skridt.findIndex(x => x.dagtype === dagtype && x.valgt === null)
+    const navne = egne.map(x => x.navn.toLocaleLowerCase('da-DK'))
+    const maaltiderTekst = navne.length > 1 ? `${navne.slice(0, -1).join(', ')} og ${navne.at(-1)}` : navne[0]
+    return { dagtype, dageTekst: egne[0].dageTekst, maaltiderTekst, valgt, antal: egne.length, faerdig: valgt === egne.length,
+      trin: aaben >= 0 ? aaben : skridt.indexOf(egne[0]) }
+  })
+}
+
+// Ordre 4441: efter et valg går atleten til næste trin uden valg (efter det nuværende, ellers før). Er alt valgt, går det
+// som før ét trin frem, og efter sidste trin vises Færdig (-1).
+export function naesteTrin(skridt = [], trin) {
+  const aabne = skridt.map((x, i) => (x.valgt === null && i !== trin ? i : -1)).filter(i => i >= 0)
+  if (aabne.length) return aabne.find(i => i > trin) ?? aabne[0]
+  return trin + 1 < skridt.length ? trin + 1 : -1
+}
+
 // Ugen at vælge i: de seneste 7 dage med retter at vælge imellem (en sendt uge er 7 dage). Slutter den gamle uge i dag,
 // er det den nye uge fra i morgen; er ugens første dag i dag eller før, er ugen startet (kanVaelge er falsk).
 export function ugeDage(dage = [], alternativer = []) {

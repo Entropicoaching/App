@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { VAELG_LINJE, RET_VALG, ugeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -46,8 +46,10 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     setBesked('')
     try {
       await gemValg(client, valgRaekker(s, nr, athleteId))
-      setUge({ ...uge, valg: medNytValg(uge.valg, s, nr) })
-      if (trin + 1 < skridt.length) setTrin(trin + 1); else setFaerdig(true)
+      const nyeValg = medNytValg(uge.valg, s, nr)
+      setUge({ ...uge, valg: nyeValg })
+      const naeste = naesteTrin(vaelgSkridt(dage, uge.alternativer, nyeValg), trin)
+      if (naeste >= 0) setTrin(naeste); else setFaerdig(true)
     } catch { setBesked('Valget kunne ikke gemmes. Prøv igen.') }
   }
   const oensk = async raekke => {
@@ -84,12 +86,12 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
       oenskeKnap, oenskePanel, status)
   }
   const kolonner = s.alts.length
+  const andre = andreDagtyper(skridt, s)
   return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top,
     h('p', { ...lille, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-      h('span', null, 'Valget gælder'),
+      h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
       ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
       h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
-    s.andreDageTekst && h('p', lille, `${s.andreDageTekst.charAt(0).toLocaleUpperCase('da-DK')}${s.andreDageTekst.slice(1)} har deres egne valg på et andet trin.`),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
@@ -102,6 +104,14 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
           h('strong', { style: { display: 'block', fontSize: '0.9rem', lineHeight: 1.25 } }, a.navn),
           ...a.varer.map(v => h('span', { key: v, style: { display: 'block', fontSize: '0.78rem', color: '#c9c5b9', marginTop: 3, lineHeight: 1.3 } }, v)),
           h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`))))),
+    // Ordre 4441: under retterne står ugens andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
+    andre.length > 0 && h('div', { style: { marginTop: 14, paddingTop: 10, borderTop: '1px solid #414139' } },
+      h('p', { ...lille, margin: 0 }, 'Ugens andre dage'),
+      ...andre.map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
+        style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', fontWeight: a.faerdig ? 400 : 600, border: a.faerdig ? control.border : '2px solid #edeae2' },
+        onClick: () => { setOensker(false); setTrin(a.trin) } },
+        a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
+          : `Vælg ${a.maaltiderTekst} til ${a.dageTekst} (${a.valgt} af ${a.antal} valgt) ›`))),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 } },
       trin > 0 && h('button', { type: 'button', style: control, onClick: () => setTrin(trin - 1) }, 'Tilbage'),
       alleValgt(skridt) && h('button', { type: 'button', style: control, onClick: () => setFaerdig(true) }, 'Til indkøbslisten')),
