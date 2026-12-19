@@ -99,7 +99,7 @@ async function main() {
     await a.waitForTimeout(800)
     ud.besked = await tekst('[data-kost-valgt-besked]')
     ud.nyeRaekker = mock.table('kost_valg_v1_valg').length - foer
-    if (!/^Valgt og gemt til tir, tor, lør\./.test(ud.besked ?? '')) brud(`bekræftelse: ${ud.besked}`)
+    if (!/^.+ valgt og gemt til tir, tor, lør\./.test(ud.besked ?? '')) brud(`bekræftelse: ${ud.besked}`)
     if (ud.nyeRaekker !== 3) brud(`rækker efter valg til alle dage: ${ud.nyeRaekker}`)
     ud.coachUge = mock.table('kostplan_v1_versions').every(x => x.rationale === 'Syntetisk uge til 4470')
     if (!ud.coachUge) brud('coachens uge er ændret')

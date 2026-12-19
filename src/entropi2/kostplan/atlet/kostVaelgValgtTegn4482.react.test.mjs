@@ -75,7 +75,7 @@ test('kostVaelgValgtTegn4482: efter "Vælg denne" står "Valgt og gemt til ..." 
   assert.equal(besked(host), undefined)
   await tryk(host.querySelector('[data-kost-ret="1"]'))
   assert.equal(skrevet.length, 1)
-  assert.equal(besked(host), 'Valgt og gemt til i morgen man, ons, fre, søn. Næste: frokost')
+  assert.equal(besked(host), 'Æg helt med rugbrød valgt og gemt til i morgen (man), alle dage: ons, fre, søn. Næste: frokost')
 })
 
 test('kostVaelgValgtTegn4482: ved fejl står en kort fejllinje, ingen "gemt", og knapperne er der igen', async t => {

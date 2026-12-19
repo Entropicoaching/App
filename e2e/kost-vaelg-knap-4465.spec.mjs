@@ -78,7 +78,7 @@ async function main() {
     const tekst = async sel => await a.locator(sel).count() ? (await a.locator(sel).first().innerText()).trim() : null
     ud.overskrift1 = await tekst('[data-kost-vaelg-overskrift]'); ud.andre1 = await tekst('[data-kost-andre-dage]')
     ud.chips1 = (await a.locator('[data-kost-dagchip]').allInnerTexts()).map(x => x.trim())
-    if (ud.overskrift1 !== 'Vælg morgenmad: i morgen man, ons, fre, søn') brud(`overskrift før: ${ud.overskrift1}`)
+    if (ud.overskrift1 !== 'Vælg morgenmad i morgen (man)') brud(`overskrift før: ${ud.overskrift1}`)
     if (ud.chips1[0] !== 'i morgen man') brud(`dagchips: ${ud.chips1}`)
     if (!/^Skift til tir, tor, lør/.test(ud.andre1 ?? '')) brud(`knappen til de andre dage: ${ud.andre1}`)
     // Knappen til de andre dage og "Vælg denne" har samme form (radius, fyld, centreret tekst).
@@ -92,7 +92,7 @@ async function main() {
     await t.tryk('Atlet: trin Aftensmad', () => a.locator('[data-kost-trin]').nth(2).click())
     await a.waitForTimeout(500)
     ud.overskrift2 = await tekst('[data-kost-vaelg-overskrift]')
-    if (ud.overskrift2 !== 'Vælg aftensmad: i morgen man, ons, fre, søn') brud(`overskrift aftensmad: ${ud.overskrift2}`)
+    if (ud.overskrift2 !== 'Vælg aftensmad i morgen (man)') brud(`overskrift aftensmad: ${ud.overskrift2}`)
 
     await t.tryk('Atlet: Skift til tir, tor, lør', () => a.locator('[data-kost-andre-dage]').first().click())
     await a.waitForTimeout(500)

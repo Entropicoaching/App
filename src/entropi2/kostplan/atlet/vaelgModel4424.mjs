@@ -37,7 +37,8 @@ export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
   for (const d of [...dage].sort((a, b) => a.date.localeCompare(b.date))) {
     const egne = alternativer.filter(a => a.version_id === d.versionId)
     if (!egne.length) continue
-    const type = egne[0].dagtype
+    // Ordre 4475: den igangværende uges dage (foerUge fra kommendeDage) vælges for sig, ikke sammen med næste uges.
+    const type = d.foerUge ? `${egne[0].dagtype}·${d.foerUge}` : egne[0].dagtype
     if (!grupper.has(type)) grupper.set(type, [])
     grupper.get(type).push(d)
   }
@@ -91,7 +92,20 @@ const stort = s => s.charAt(0).toLocaleUpperCase('da-DK') + s.slice(1)
 const iMorgen = (d, today) => today && d === plusDag(today, 1) ? 'i morgen ' : ''
 export const dageMedDato = (dage, today) => dage.map(d => `${iMorgen(d, today)}${FULDE[ugedag(d)]} ${Number(d.slice(8, 10))}.`).join(', ')
 // Ordre 4465: kort overskrift med verbum først ("Vælg morgenmad: i morgen man, ons, fre, søn"), så den højst fylder to linjer ved 390 px.
-export const vaelgOverskrift = (s, today) => `Vælg ${s.navn.toLocaleLowerCase('da-DK')}: ${s.dage.map(d => dagChip(d, today)).join(', ')}`
+// Ordre 4483: er i morgen med, står den alene i overskriften ("Vælg aftensmad i morgen (lør)"), og de øvrige dage står derunder.
+export const vaelgOverskrift = (s, today) => {
+  const navn = s.navn.toLocaleLowerCase('da-DK'), imorgen = today && s.dage.find(d => d === plusDag(today, 1))
+  return imorgen ? `Vælg ${navn} i morgen (${ugedag(imorgen)})` : `Vælg ${navn}: ${s.dage.map(d => dagChip(d, today)).join(', ')}`
+}
+// "også man, ons, fre"; står en ugedag flere gange, får den dato ("også søn 27.").
+export function vaelgOgsaa(s, today) {
+  const imorgen = today && plusDag(today, 1)
+  if (!imorgen || !s.dage.includes(imorgen)) return ''
+  const andre = s.dage.filter(d => d !== imorgen)
+  if (!andre.length) return ''
+  const gentaget = d => s.dage.filter(x => ugedag(x) === ugedag(d)).length > 1
+  return `også ${andre.map(d => gentaget(d) ? `${ugedag(d)} ${Number(d.slice(8, 10))}.` : ugedag(d)).join(', ')}`
+}
 export const dagChip = (d, today) => `${iMorgen(d, today)}${ugedag(d)}`
 
 // Ordre 4461 (4456s blindtest: vælgeren åbnede ikke på i morgen): vælgeren åbner på dagtypen med i morgen, ellers den
@@ -112,12 +126,22 @@ export const omfangDage = (s, omfang = ALLE) => omfang === KUN ? s.dage.slice(0,
 const omfangVersioner = (s, omfang = ALLE) => omfang === KUN ? s.versionIds.slice(0, 1) : s.versionIds
 
 // Ordre 4449: beskeden efter et valg nævner næste trin; ligger det på andre dage, nævnes de.
-// Ordre 4470: med dage siger den først, hvilke dage valget nu gælder ("Valgt og gemt til tir, tor, lør. Næste: frokost", 4482).
-export function valgtBesked(s, naeste, dage, today) {
+// Ordre 4470: med dage siger den først, hvilke dage valget nu gælder ("Valgt og gemt til tir, tor, lør. Næste: frokost", 4482; 4488 sætter rettens navn foran).
+// Ordre 4488 (4482 og 4483 blindtest): linjen nævner retten ("Laks valgt og gemt til i morgen (lør), alle dage: man, ons"),
+// og i morgen står for sig før de øvrige dage; en ugedag, der står flere gange, får dato som i vaelgOgsaa.
+export function gemtDage(dage, today) {
+  const imorgen = today && plusDag(today, 1)
+  const andre = dage.filter(d => d !== imorgen)
+  const gentaget = d => dage.filter(x => ugedag(x) === ugedag(d)).length > 1
+  const liste = andre.map(d => gentaget(d) ? `${ugedag(d)} ${Number(d.slice(8, 10))}.` : ugedag(d)).join(', ')
+  if (andre.length === dage.length) return liste
+  return andre.length ? `i morgen (${ugedag(imorgen)}), alle dage: ${liste}` : `i morgen (${ugedag(imorgen)})`
+}
+export function valgtBesked(s, naeste, dage, today, ret) {
   const navn = naeste?.navn.toLocaleLowerCase('da-DK')
   const til = naeste && naeste.dagtype !== s.dagtype ? ` til ${naeste.dageTekst}` : ''
   if (!dage) return naeste ? `Valgt og gemt, næste: ${navn}${til}` : 'Valgt og gemt'
-  return `Valgt og gemt til ${dage.map(d => dagChip(d, today)).join(', ')}.${naeste ? ` Næste: ${navn}${til}` : ''}`
+  return `${ret ? `${ret} valgt` : 'Valgt'} og gemt til ${gemtDage(dage, today)}.${naeste ? ` Næste: ${navn}${til}` : ''}`
 }
 
 // Ordre 4441: efter et valg går atleten til næste trin uden valg (efter det nuværende, ellers før). Er alt valgt, går det
@@ -140,12 +164,20 @@ export function ugeDage(dage = [], alternativer = []) {
 // Ordre 4453 (Marc 18. dec. kl. 21:24: variation på dagen for atleten): atleten vælger til de kommende dage med retter at
 // vælge imellem, også når coachen kun har aktiveret én dag i dags-editoren. I dag er låst (RLS låser hver dag, når den
 // starter). Dagene tages fra den første kommende dag og 7 dage frem, så to ugers dagtyper ikke blandes.
+// Ordre 4475 (4469 fund 1): er den første dag i morgen i en igangværende uge, og har næste uge (fra mandag) også retter,
+// tages næste uge med til og med søndag, så i morgen kan vælges uanset ugedag, og næste uge ikke afkortes. Den
+// igangværende uges dage får foerUge (næste uges mandag), så vaelgSkridt ikke blander de to ugers dagtyper.
 export function kommendeDage(dage = [], alternativer = [], today) {
   const med = dage.filter(d => d.date > today && alternativer.some(a => a.version_id === d.versionId))
   if (!med.length) return []
-  const til = plusDag(med.map(d => d.date).sort()[0], 6)
+  const foerste = med.map(d => d.date).sort()[0], mandag = naesteMandag(foerste)
+  const toUger = foerste === plusDag(today, 1) && mandag !== foerste && med.some(d => d.date >= mandag)
+  const til = plusDag(toUger ? mandag : foerste, 6)
   return med.filter(d => d.date <= til).sort((a, b) => a.date.localeCompare(b.date))
+    .map(d => toUger && d.date < mandag ? { ...d, foerUge: mandag } : d)
 }
+// Mandagen efter date (date selv, hvis den er en mandag).
+const naesteMandag = date => plusDag(date, (8 - new Date(date + 'T12:00:00Z').getUTCDay()) % 7)
 
 // Ordre 4462: valgets dage, som Færdig viser dem (kommende dage med retter at vælge imellem). Indkøb på Kost i dag tæller
 // som standard de samme dage. Ingen valg eller læsefejl giver [], og Indkøb bruger sit gamle standardvalg.
@@ -168,13 +200,14 @@ const helUge = dage => dage.length === 7 && dage[0].date === plusDag(dage.at(-1)
 // 4453: linjen siger, hvilke dage valget gælder. En hel sendt uge er "næste uge" som før.
 export function vaelgLinje(dage = []) {
   if (!dage.length || helUge(dage)) return VAELG_LINJE
-  return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)}`
+  // 4483: linjen siger startdag og antal dage, som Færdig.
+  return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)} i ${dage.length} dage`
 }
 // Færdig: "N varer til ..." (hel uge: "næste uge, 21.12. til 27.12." som i 4434) og fra hvilken dato valget gælder.
 export function faerdigTekst(dage = [], antal) {
   const d = x => `${x.slice(8, 10)}.${x.slice(5, 7)}.`
   const periode = helUge(dage) ? `næste uge, ${d(dage[0].date)} til ${d(dage.at(-1).date)}`
-    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
+    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.length} dage: ${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
   // Datoerne ender på punktum; sætningens eget punktum fordobles ikke.
   return `${antal} ${antal === 1 ? 'vare' : 'varer'} til ${periode} Lavet af dine valg. Valget gælder fra ${kortDato(dage[0].date)}`
 }

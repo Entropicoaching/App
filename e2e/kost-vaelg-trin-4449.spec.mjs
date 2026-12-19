@@ -93,7 +93,7 @@ async function main() {
     await t.tryk('Atlet: Vælg denne (morgenmad)', () => a.locator('[data-kost-ret]').first().click())
     await a.waitForTimeout(500)
     ud.besked2 = await tekst('[data-kost-valgt-besked]'); ud.overskrift2 = await tekst('[data-kost-vaelg-overskrift]'); ud.trin2 = await trin()
-    if (!/^Valgt og gemt til .+\. Næste: frokost$/.test(ud.besked2 ?? '')) brud(`besked efter morgenmad: ${ud.besked2}`)
+    if (!/^.+ valgt og gemt til .+\. Næste: frokost$/.test(ud.besked2 ?? '')) brud(`besked efter morgenmad: ${ud.besked2}`)
     if (ud.trin2 !== '✓ Morgenmad | Frokost | Aftensmad') brud(`trin efter morgenmad: ${ud.trin2}`)
     await v.screenshot({ path: join(OUT, '2-efter-morgenmad-390.png') })
 
@@ -102,7 +102,7 @@ async function main() {
       await a.waitForTimeout(500)
     }
     ud.besked3 = await tekst('[data-kost-valgt-besked]'); ud.overskrift3 = await tekst('[data-kost-vaelg-overskrift]'); ud.andre3 = await tekst('[data-kost-andre-dage]')
-    if (!/^Valgt og gemt til .+\. Næste: morgenmad til tir, tor, lør$/.test(ud.besked3 ?? '')) brud(`besked efter alle 3: ${ud.besked3}`)
+    if (!/^.+ valgt og gemt til .+\. Næste: morgenmad til tir, tor, lør$/.test(ud.besked3 ?? '')) brud(`besked efter alle 3: ${ud.besked3}`)
     if (ud.overskrift3 !== 'Vælg morgenmad: tir, tor, lør') brud(`overskrift efter alle 3: ${ud.overskrift3}`)
     await v.screenshot({ path: join(OUT, '3-efter-alle-3-390.png') })
     // Ordre 4456: aftensmadsskærmen for tirsdagsgruppen, til blindtesten.

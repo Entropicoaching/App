@@ -86,12 +86,12 @@ test('4449: hvert kort har "Vælg denne", og efter valg står "Valgt og gemt til
   for (const k of kort) assert.match(k.querySelector('[data-kost-vaelg-denne]').textContent, /^Vælg denne$/)
   assert.equal(host.querySelector('[data-kost-valgt-besked]'), null)
   await tryk(kort[0])
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt og gemt til man, ons, tor, fre, lør, søn. Næste: frokost')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Skyr naturel med havregryn valgt og gemt til man, ons, tor, fre, lør, søn. Næste: frokost')
   await tryk(host.querySelector('[data-kost-ret="0"]'))
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt og gemt til man, ons, tor, fre, lør, søn. Næste: aftensmad')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Kyllingebryst med rugbrød valgt og gemt til man, ons, tor, fre, lør, søn. Næste: aftensmad')
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   // Dagtypen er færdig; næste er tirsdag.
-  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt og gemt til man, ons, tor, fre, lør, søn. Næste: morgenmad til tir')
+  assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Laks fersk med ris kogt valgt og gemt til man, ons, tor, fre, lør, søn. Næste: morgenmad til tir')
   assert.equal(overskrift(host), 'Vælg morgenmad: tir')
 })
 
