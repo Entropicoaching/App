@@ -104,7 +104,8 @@ const data = svar => { if (svar?.error || !Array.isArray(svar?.data)) throw Erro
 // Godkendte dage fra i dag med retter at vælge imellem. Læser først de nye alternativer (RLS: atleten ser kun egne
 // godkendte, coachen sine atleters, oprettet de seneste 21 dage); uden alternativer læses intet mere, så Kost uden
 // valg kun får én læsning ekstra. Kaster ved læsefejl.
-export async function laesNaesteUge({ client, athleteIds, today }) {
+// fra: første dato at tage med (coachens Kost-fane i 4436 tager også en igangværende uge med).
+export async function laesNaesteUge({ client, athleteIds, today, fra = today }) {
   if (!client || !athleteIds?.length || !today) return null
   const tom = { dage: [], alternativer: [], valg: [] }
   const alle = data(await client.from('kost_valg_v1_alternativer').select('version_id,dagtype,maaltid_nr,alternativ_nr,meal')
@@ -113,7 +114,7 @@ export async function laesNaesteUge({ client, athleteIds, today }) {
   const versions = data(await client.from('kostplan_v1_versions').select('id,plan_id,version_no,meals').in('id', [...new Set(alle.map(a => a.version_id))]).limit(500))
   if (!versions.length) return tom
   const plans = data(await client.from('kostplan_v1_plans').select('id,athlete_id,valid_from,status').in('id', [...new Set(versions.map(v => v.plan_id))])
-    .in('athlete_id', athleteIds).eq('status', 'godkendt').limit(500)).filter(p => p.valid_from >= today && p.valid_from <= plusDag(today, 13))
+    .in('athlete_id', athleteIds).eq('status', 'godkendt').limit(500)).filter(p => p.valid_from >= fra && p.valid_from <= plusDag(today, 13))
   if (!plans.length) return tom
   const ids = versions.filter(v => plans.some(p => p.id === v.plan_id)).map(v => v.id)
   const alternativer = alle.filter(a => ids.includes(a.version_id))
