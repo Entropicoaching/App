@@ -88,13 +88,13 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const kolonner = s.alts.length
   return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top,
     h('p', { ...lille, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-      h('span', null, 'Valget gælder'),
+      h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
       ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
       h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
     // Ordre 4441: de andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
     ...andreDagtyper(skridt, s).map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
       style: { ...(a.faerdig ? control : primary), display: 'block', width: '100%', marginTop: 8, textAlign: 'left' }, onClick: () => { setOensker(false); setTrin(a.trin) } },
-      `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: ${a.faerdig ? 'valgt ✓' : `vælg her (${a.valgt} af ${a.antal} valgt) ›`}`)),
+      `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: ${a.faerdig ? 'valgt ✓' : `vælg deres måltider her (${a.valgt} af ${a.antal} valgt) ›`}`)),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,

@@ -63,7 +63,7 @@ test('4441: under "Valget gælder" står de andre dage som et tryk med hvor mang
   const knapper = all(host, '[data-kost-andre-dage]')
   assert.equal(knapper.length, 1)
   assert.equal(knapper[0].tagName, 'BUTTON')
-  assert.match(knapper[0].textContent, /^Tir, tor, lør: vælg her \(0 af 2 valgt\)/)
+  assert.match(knapper[0].textContent, /^Tir, tor, lør: vælg deres måltider her \(0 af 2 valgt\)/)
   assert.doesNotMatch(host.textContent, /på et andet trin/)
 })
 
@@ -72,7 +72,7 @@ test('4441: trykket fører direkte til de andre dages valg, og de står som valg
   assert.deepEqual(chips(host), ['man', 'ons', 'fre', 'søn'])
   await tryk(host.querySelector('[data-kost-andre-dage]'))
   assert.deepEqual(chips(host), ['tir', 'tor', 'lør'])
-  assert.match(host.querySelector('[data-kost-andre-dage]').textContent, /^Man, ons, fre, søn: vælg her \(0 af 2 valgt\)/)
+  assert.match(host.querySelector('[data-kost-andre-dage]').textContent, /^Man, ons, fre, søn: vælg deres måltider her \(0 af 2 valgt\)/)
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   assert.deepEqual(chips(host), ['tir', 'tor', 'lør'])
   await tryk(host.querySelector('[data-kost-ret="1"]'))
