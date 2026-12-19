@@ -97,6 +97,18 @@ export function maaltidsTider(navne = []) {
 // Tekst efter et måltidsnavn i coachens visninger: " · kl. 16-17" (tom, når tidsrummet er ukendt eller står i navnet).
 export const tidsrumTekst = (meals, i) => { const tekst = maaltidsTider(meals.map(meal => meal.name))[i]?.tekst; return tekst ? ` · ${tekst}` : '' }
 export const foerKl16 = navne => maaltidsTider(navne).filter(tid => tid && tid.kl < DAG_SLUT_KL).length
+// 4486 (Marc 18. dec. kl. 21:24: "mig og kost skill der bliver enig om hvad der skal laves, men der skal være både en
+// kontrol"): aftenreglen målt på én dag, samme tider og grænser som 4417/4431. meals: [{ name, kcal }]. efter er andelen
+// af dagens kcal efter kl. 16 (null uden kcal), foer antallet af måltider før kl. 16; ok, når begge holder.
+export const AFTEN_ANDEL_MIN = 0.55
+export const FOER_KL16_MAX = 2
+export function aftenRegel(meals = []) {
+  const tider = maaltidsTider(meals.map(meal => meal.name))
+  const alt = meals.reduce((sum, meal) => sum + meal.kcal, 0)
+  const efter = alt > 0 ? meals.reduce((sum, meal, i) => sum + (tider[i] && tider[i].kl < DAG_SLUT_KL ? 0 : meal.kcal), 0) / alt : null
+  const foer = foerKl16(meals.map(meal => meal.name))
+  return { efter, foer, ok: efter !== null && efter >= AFTEN_ANDEL_MIN && foer <= FOER_KL16_MAX }
+}
 
 // Højeste portion af en vare i et mellemmåltid (null = ingen særlig grænse).
 export const snackMaxGram = name => SNACK_MEJERI.test(String(name ?? '')) ? SNACK_MEJERI_GRAM : null

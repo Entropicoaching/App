@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { claudeValgLinje, copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
+import { aftenLinje, claudeValgLinje, copyLastWeek, kopiBegrundelse, readClaudeWeek, sendClaudeWeek, setClaudeWeekFri } from './claudeWeekModel.mjs'
 import { FRI_NIVEAUER } from '../friPulje.mjs'
 import { button, primaryButton } from './formStyles.mjs'
 import { ugeMikronaeringView } from './UgeMikronaering.mjs'
@@ -95,8 +95,10 @@ export function retDagView(d, ret, { onRetGram, onRetGem, onRetFortryd, onRetMer
 // 4198: retter coachen dagen her under dagen, eller i den udfyldte editor (dage, der er forbi, eller fødevarer uden tal)?
 export const retDagHer = (d, today) => !(today && d.date < today) && Boolean(retDagRaekker(d))
 
-export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '', valg = '' } = {}) {
+export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = null, onRetGram, onRetGem, onRetFortryd, onRetMere, onKopi, kopiSpoerg = false, onKopiNej, sending = false, error = '', valg = '',
+  aften = null, aftenSpoerg = false, onAftenSpoerg, onAftenNej } = {}) {
   const kopi = kopiView(week, { onKopi, kopiSpoerg, onKopiNej, sending })
+  const aftenBrud = Boolean(aften?.brud?.length) && Boolean(onAftenSpoerg)
   if (week.state === 'empty') return h('section', { 'data-claude-week': 'empty', style: { textAlign: 'left' } },
     h('h3', null, 'Forslag fra Claude'), missedLine(week) || h('p', null, 'Intet forslag endnu.'), kopi,
     error && h('p', { role: 'alert' }, error))
@@ -135,8 +137,18 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
       week.lock && h('p', { 'data-lock': true, style: { margin: '0 0 8px' } }, week.lock),
       // 4471: hvor mange retter atleten kan vælge mellem, regnet af de rækker "Send uge" skriver.
       valg && !week.lock && h('p', { 'data-valg-linje': true, style: { margin: '0 0 8px', fontSize: 14 } }, valg),
-      h('button', { type: 'button', style: { ...primaryButton, width: '100%' }, disabled: Boolean(week.lock) || sending,
-        onClick: onSend }, sending ? 'Sender…' : 'Send uge til atleten')),
+      // 4486: aftenreglen for ugen (mindst 55 % efter kl. 16, højst 2 måltider før kl. 16). Bryder en dag den, nævnes dagen,
+      // og første tryk spørger; "Send alligevel" sender ugen, som den er.
+      aften && !week.lock && h('div', { 'data-aften-linje': aften.brud.length ? 'brud' : 'ok', style: { margin: '0 0 8px', fontSize: 14 } },
+        h('p', { style: { margin: 0 } }, aften.tekst),
+        ...aften.brud.map(b => h('p', { key: b.date, 'data-aften-brud': b.date, style: { margin: '4px 0 0' } }, `⚠ ${b.tekst}`))),
+      aftenBrud && aftenSpoerg ? h('div', { role: 'group', 'aria-label': 'Send alligevel', 'data-aften-spoerg': true },
+        h('p', { style: { margin: '0 0 8px' } }, `${aften.brud.length === 1 ? 'Én dag bryder' : `${aften.brud.length} dage bryder`} aftenreglen. Ugen sendes, som den er.`),
+        h('div', { style: { display: 'flex', gap: 8 } },
+          h('button', { type: 'button', style: { ...primaryButton, flex: 1, minHeight: 44 }, disabled: sending, onClick: onSend }, sending ? 'Sender…' : 'Send alligevel'),
+          h('button', { type: 'button', style: { ...button, flex: 1, minHeight: 44 }, disabled: sending, onClick: onAftenNej }, 'Fortryd')))
+        : h('button', { type: 'button', style: { ...primaryButton, width: '100%' }, disabled: Boolean(week.lock) || sending,
+          onClick: aftenBrud ? onAftenSpoerg : onSend }, sending ? 'Sender…' : 'Send uge til atleten')),
     kopi,
     error && h('p', { role: 'alert' }, error, onReload && ' ',
       onReload && h('button', { type: 'button', style: button, onClick: onReload }, 'Hent ugen igen')))
@@ -162,6 +174,7 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   }, [client, athlete?.id, athlete?.kcal_target, athlete?.protein_target, today, attempt])
   // 4471: linjen over "Send uge" hentes, når ugen er et usendt udkast; ellers står intet.
   const [valgTekst, setValgTekst] = React.useState('')
+  const [aftenSpoerg, setAftenSpoerg] = React.useState(null)
   React.useEffect(() => {
     let current = true
     setValgTekst('')
@@ -179,7 +192,10 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   const foerste = state.week.state === 'empty' && h(FoersteUge, { key: 'foerste', client, athlete, today,
     onUge: week => setState({ week, error: '', sending: false, kopiSpoerg: false }) })
   if (state.week.state === 'empty' && !state.week.missed && !visKopi(state.week)) return foerste
-  const view = claudeWeekView(state.week, { ret, valg: valgTekst, sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
+  // 4486: aftenreglen regnes af den viste uge (kun læsning). Spørgsmålet gælder kun den uge, det blev stillet for.
+  const aften = aftenLinje(state.week)
+  const view = claudeWeekView(state.week, { ret, valg: valgTekst, aften, aftenSpoerg: aftenSpoerg === state.week,
+    onAftenSpoerg: () => setAftenSpoerg(state.week), onAftenNej: () => setAftenSpoerg(null), sending: state.sending, error: state.error, onReload: () => setAttempt(n => n + 1),
     onRetDag: d => {
       if (state.sending || retLive.current?.saving) return
       if (retDagHer(d, today)) setRet({ date: d.date, raekker: retDagRaekker(d), saving: false, error: '' })
