@@ -51,8 +51,10 @@ test('4241/4418: Kost i dag er ét kompakt kort: dagens tal én gang, dagens må
   const log = r.synlige('[data-kost-log-knap]')
   assert.equal(log.length, 1)
   assert.equal(log[0].textContent, 'Log mad eller vægt i dag')
-  // 4418: ud over måltiderne kun Indkøb, Ugen og loggen.
-  assert.ok(r.synlige('button, input').length <= maaltider.length + 3, 'højst måltiderne og tre knapper i kortet: ' + r.synlige('button, input').map(n => n.textContent).join(' | '))
+  // 4418: ud over måltiderne kun Indkøb, Ugen og loggen. 4425: plus højst én "Tilpas" pr. måltid (variation på dagen).
+  const tilpas = r.synlige('[data-tilpas-knap]')
+  assert.ok(tilpas.length <= maaltider.length, 'højst én Tilpas pr. måltid')
+  assert.ok(r.synlige('button, input').length - tilpas.length <= maaltider.length + 3, 'højst måltiderne og tre knapper i kortet: ' + r.synlige('button, input').map(n => n.textContent).join(' | '))
   await act(async () => { propsOf(log[0]).onClick(); await tick() })
   assert.ok(r.synlige('input').some(n => n.getAttribute('aria-label') === 'Nyt måltid'), 'Nyt måltid efter ét tryk')
   assert.equal(r.synlige('[data-kost-log-knap]')[0].textContent, 'Luk log for i dag')
