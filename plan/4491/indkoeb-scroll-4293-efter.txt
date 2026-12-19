@@ -1,0 +1,11 @@
+== efter: Indkøb åbent som atlet, 390 x 844, 5 måltider, 7 dage, 18 forskellige varenavne ==
+Valgte dage: mandag 14. dec., tirsdag 15. dec., onsdag 16. dec., torsdag 17. dec., fredag 18. dec., lørdag 19. dec., søndag 20. dec.
+| måling | værdi |
+|---|---|
+| Indkøb åbent, højde | 2835 px (3.36 skærmhøjder) |
+| fra Indkøbs top til listens bund | 1959 px (2.32 skærmhøjder) |
+| synlige varelinjer | 18 |
+| varer i grundlaget | 27 |
+FEJL: hele listen ses på højst 2 skærmhøjder (1959 px > 1688 px)
+Ét tryk på "Agurk": synlige varelinjer 18 -> 17, mangler 27 -> 26 af 27
+indkoeb-scroll-4293: FAIL
