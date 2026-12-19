@@ -210,12 +210,14 @@ async function readRows(client, athleteId, today) {
   return { plans, versions, approvals, seen, from }
 }
 
-export async function readClaudeWeek({ client, athlete, today, start }) {
+async function laesUge({ client, athlete, today, start }) {
   if (typeof client?.from !== 'function' || !identifier(athlete?.id) || !day(today)) fail()
   const rows = await readRows(client, athlete.id, today)
   // U10d: mikronæring fra de samme versioner, som ugen viser.
-  return { ...medMikronaering(weekModel({ ...rows, athlete, today, start }), rows.versions, athlete), copy: copyModel({ ...rows, athlete, today }) }
+  return { week: { ...medMikronaering(weekModel({ ...rows, athlete, today, start }), rows.versions, athlete), copy: copyModel({ ...rows, athlete, today }) },
+    versions: rows.versions }
 }
+export const readClaudeWeek = async options => (await laesUge(options)).week
 
 // 3834: "Start fra sidste uge" skriver samme rækker som Claudes uge: én plan pr. dag (forslag) med version 1,
 // datoerne én uge frem. Der godkendes intet, så atleten ser intet, før coachen trykker "Send uge".
@@ -254,11 +256,17 @@ export async function copyLastWeek({ client, athlete, today, shown, overwrite = 
 // "Send uge": én godkendelse pr. dag med seneste version. Ugen læses igen først, så
 // en ændret version aldrig godkendes blindt. Bagefter kontrolleres netop de viste 7 dage.
 export async function sendClaudeWeek({ client, athlete, today, shown }) {
-  const fresh = await readClaudeWeek({ client, athlete, today })
+  const { week: fresh, versions } = await laesUge({ client, athlete, today })
   if (fresh.state !== 'ready' || shown?.state !== 'ready' || fresh.start !== shown.start
     || fresh.days.some((d, i) => d.versionId !== shown.days[i]?.versionId)) throw Error('Ugen er ændret. Se den igen, før du sender.')
   if (fresh.lock) throw Error(fresh.lock)
   const sendte = fresh.days.filter(d => d.state !== 'sendt')
+  // 4444: atletens 2 til 3 retter pr. måltid, mens planerne er forslag (før godkendelserne). Kun ugens egne versioner
+  // er indkøbet. Uden tabellerne eller ved fejl sendes ugen som før; valget stopper aldrig afsendelsen.
+  // Hentes først ved afsendelse, så retgeneratoren ikke kommer med i coachens start (4398).
+  const gemClaudeValg = await import('./claudeValg4444.mjs').then(m => m.gemClaudeValg, () => async () => 'fejl')
+  await gemClaudeValg({ client, athleteId: athlete.id, days: sendte, targets: fresh.targets,
+    versions: versions.filter(v => fresh.days.some(d => d.versionId === v.id)) })
   for (const d of sendte) {
     const result = await client.from(APPROVALS).insert({ version_id: d.versionId, approval_kind: 'coach' }).select('version_id')
     // 23505: godkendelsen findes allerede (fx et tidligere svar, der gik tabt). Den tæller.

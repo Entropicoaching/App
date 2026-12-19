@@ -84,7 +84,8 @@ export function createPgRest({ db, tokenToClaims }) {
         if (/count=exact/.test(prefer)) countSql = `select count(*)::int as n from ${t}${filter}`
       } else if (method === 'POST') {
         const rows = Array.isArray(body) ? body : [body]
-        const cols = params.get('columns') ? params.get('columns').split(',') : Object.keys(rows[0] ?? {})
+        // 4444: postgrest-js sender columns med citerede navne ("version_id") ved flere rækker, som PostgREST selv godtager.
+        const cols = params.get('columns') ? params.get('columns').split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1')) : Object.keys(rows[0] ?? {})
         args.push(JSON.stringify(rows))
         const list = cols.map(ident).join(', ')
         sql = `insert into ${t} (${list}) select ${list} from json_populate_recordset(null::${t}, $${args.length})`
