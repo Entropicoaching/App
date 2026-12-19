@@ -22,12 +22,12 @@ test('4396: anbefalet antal måltider efter kcal (4 under 2.800, 5 til 3.400, 6 
   assert.equal(typeof regler.anbefaletAntal, 'function')
   assert.deepEqual([1800, 2400, 2799, 2800, 3300, 3400, 3401, 3800, 4500].map(regler.anbefaletAntal), [4, 4, 4, 5, 5, 5, 6, 6, 6])
   // Coachens valg vinder; et lavere valg end anbefalet giver linjen med anbefalingen.
-  assert.deepEqual(regler.antalTilGenerer('', 3600), { antal: '6', hold: true, anbefal: null })
+  assert.deepEqual(regler.antalTilGenerer('', 3600), { antal: '6', hold: true, anbefal: null, aften: true })
   assert.deepEqual(regler.antalTilGenerer('4', 3600), { antal: '4', hold: true, anbefal: 6 })
   assert.deepEqual(regler.antalTilGenerer('6', 3600), { antal: '6', hold: true, anbefal: null })
   // 4417 (Marc 18. dec.: "for mange måltider mellem 7-16"): også under 2.800 kcal vælger Generér uden valg det anbefalede
   // antal (4), så mellemmåltidet ligger efter kl. 16. Uden kendt kcal-mål er det som før.
-  assert.deepEqual(regler.antalTilGenerer('', 2400), { antal: '4', hold: true, anbefal: null })
+  assert.deepEqual(regler.antalTilGenerer('', 2400), { antal: '4', hold: true, anbefal: null, aften: true })
   assert.deepEqual(regler.antalTilGenerer('', undefined), { antal: '', hold: false, anbefal: null })
   assert.deepEqual(regler.antalTilGenerer('3', 2400), { antal: '3', hold: true, anbefal: 4 })
   assert.equal(regler.anbefalTekst(6, 3600), '6 måltider anbefales ved 3.600 kcal')

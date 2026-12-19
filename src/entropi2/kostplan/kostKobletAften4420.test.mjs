@@ -47,7 +47,7 @@ test('4420: antal måltider for koblede; stor forskel giver den store et ekstra 
   assert.equal(kobletAntal(3100, 0), regler.anbefaletAntal(3100))
   const navne = tomSkabelon(5).map(m => m.name)
   assert.deepEqual(regler.maaltidsTider(navne).map(t => t.tekst), ['kl. 7-9', 'kl. 12-13', 'kl. 16-17', 'kl. 18-19.30', 'kl. 20-21'])
-  assert.deepEqual(kobletValg(3100, { kcal: 2000 }), { antal: '5', hold: true, anbefal: null })
+  assert.deepEqual(kobletValg(3100, { kcal: 2000 }), { antal: '5', hold: true, anbefal: null, aften: true })
   assert.equal(kobletValg(3100, null), undefined)
   const m = (name, kcal) => ({ name, items: [{ food: { per100g: { kcal: 100 } }, grams: kcal }] })
   assert.equal(fordelingOk([m('Morgenmad', 400), m('Frokost', 400), m('Aftensmad', 1200)]), true)

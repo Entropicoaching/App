@@ -135,7 +135,8 @@ export function gemAften(storage, husstandId, dato, meals, kcal) {
 
 // Coachens Generér for én koblet atlet: samme antal og låste aftensmad som genererKoblet, ud fra den koblede atlets mål
 // og (hvis den findes) den koblede atlets aftensmad. Uden kobling: undefined (Generér som før).
+// 4431: bruges kun uden coachens valg, så aften: true (som antalTilGenerer uden valg).
 export function kobletValg(kcal, kobling) {
   if (!kobling || !(Number(kobling.kcal) > 0) || !(Number(kcal) > 0)) return undefined
-  return { ...antalTilGenerer(String(kobletAntal(Number(kcal), Number(kobling.kcal))), kcal), anbefal: null }
+  return { ...antalTilGenerer(String(kobletAntal(Number(kcal), Number(kobling.kcal))), kcal), anbefal: null, aften: true }
 }

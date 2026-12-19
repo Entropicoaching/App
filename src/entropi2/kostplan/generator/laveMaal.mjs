@@ -21,7 +21,9 @@ const erHovedmaaltid = name => /^(?:morgenmad|frokost|aftensmad)$/i.test(String(
 // rows: generatorens rækker (ændres). foreslaaet: indeks på måltider med generatorens egne varer.
 // navn(mealIndex) giver måltidets navn; lavRaekke({ foodId, minGrams, maxGrams }, mealIndex) bygger en række;
 // afvigelse() giver løserens samlede afvigelse ud over tolerancen med rækkerne, som de står nu (0 = rammer).
-export function tilpasLaveMaal({ rows, foreslaaet, target, foods, navn, lavRaekke, afvigelse }) {
+// 4431: aften (Generér uden coachens valg af antal): aftensmaden beholder sin stivelse, så høj kulhydrat ved lave mål
+// kan ligge efter kl. 16; morgenmad og frokost kan stadig miste deres.
+export function tilpasLaveMaal({ rows, foreslaaet, target, foods, navn, lavRaekke, afvigelse, aften = false }) {
   const byName = new Map(foods.map(food => [food.name, food]))
   const minimum = () => KEYS.map((_, k) => rows.reduce((sum, row) => sum + row.macros[k] * row.minGrams / 100, 0))
   const traengt = () => minimum().some((value, k) => value > TRAENGT * target[KEYS[k]])
@@ -39,7 +41,8 @@ export function tilpasLaveMaal({ rows, foreslaaet, target, foods, navn, lavRaekk
       .filter(navne => navne.every(name => byName.has(name)) && !(navne.length === nu.length && navne.every(har)))
       .map(navne => () => { for (const row of nu) rows.splice(rows.indexOf(row), 1); for (const name of navne) rows.push(ny(name, mi)) })
     if (!erHovedmaaltid(navn(mi))) return []
-    return [...STIVELSE.filter(name => har(name) && nu.length > 1)
+    const behold = aften && /^aftensmad$/i.test(navn(mi).trim())
+    return [...STIVELSE.filter(name => !behold && har(name) && nu.length > 1)
       .map(name => () => { rows.splice(rows.indexOf(nu.find(row => row.food.name === name)), 1) }),
     ...(byName.has(OLIE) && !har(OLIE) && /^(?:frokost|aftensmad)$/i.test(navn(mi).trim()) ? [() => { rows.push(ny(OLIE, mi)) }] : [])]
   })
