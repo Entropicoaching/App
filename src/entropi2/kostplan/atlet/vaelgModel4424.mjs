@@ -111,6 +111,17 @@ export function kommendeDage(dage = [], alternativer = [], today) {
   return med.filter(d => d.date <= til).sort((a, b) => a.date.localeCompare(b.date))
 }
 
+// Ordre 4462: valgets dage, som Færdig viser dem (kommende dage med retter at vælge imellem). Indkøb på Kost i dag tæller
+// som standard de samme dage. Ingen valg eller læsefejl giver [], og Indkøb bruger sit gamle standardvalg.
+export async function valgetsDage({ client, athleteId, today }) {
+  try {
+    const uge = await laesNaesteUge({ client, athleteIds: athleteId ? [athleteId] : [], today })
+    if (!uge) return []
+    const dage = kommendeDage(uge.dage.filter(d => d.athleteId === athleteId), uge.alternativer, today)
+    return vaelgSkridt(dage, uge.alternativer, uge.valg).length && kanVaelge(dage, today) ? dage.map(d => d.date) : []
+  } catch { return [] }
+}
+
 export const alleValgt = skridt => skridt.length > 0 && skridt.every(s => s.valgt !== null)
 // Valg kan ændres for hver dag, indtil dagen starter (RLS i 4424-migrationen låser hver dag, når den starter).
 // 4453: mindst én kommende dag er nok; en hel uge kræves ikke længere.
@@ -205,9 +216,15 @@ export async function laesNaesteUge({ client, athleteIds, today, fra = today }) 
   return { dage: [...dage.values()].sort((a, b) => a.date.localeCompare(b.date)), alternativer, valg }
 }
 
+// 4462: når et valg er gemt, får lyttere besked (samme klient), så Indkøb på Kost i dag læser igen og tæller samme
+// retter som Færdig. Kun i hukommelsen, som vedFaellesMaaltid (4170).
+const valgLyttere = new Set()
+export function vedValg(fn) { valgLyttere.add(fn); return () => { valgLyttere.delete(fn) } }
+
 export async function gemValg(client, raekker) {
   const svar = await client.from('kost_valg_v1_valg').upsert(raekker, { onConflict: 'version_id,maaltid_nr' })
   if (svar?.error) throw Error('gem')
+  for (const fn of [...valgLyttere]) { try { fn(client) } catch { /* listen kan stadig hentes igen med knappen */ } }
   return true
 }
 

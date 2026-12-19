@@ -31,11 +31,13 @@ export function createApprovedShopping(options = {}) {
   let markers = null
   // 4419: den sendte uges dage (samme uge som Kost viser), til overskriften "Indkøb 21. til 27. dec."; null uden sendt uge.
   let uge = null
+  // 4462: valgets dage (samme dage som Færdig), når options.valgDage giver nogen; [] ellers.
+  let valgDage = []
   const listeners = new Set()
   let state = freezeShopping({ phase: 'idle', base, dates, outside, complete: false, result: null, affected: [], copyPending: false, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
   const alive = () => { try { return !disposed && isCurrent() === true } catch { return false } }
   const publish = changes => {
-    state = freezeShopping({ ...state, base, uge, copyPending: pendingCopy, ...changes })
+    state = freezeShopping({ ...state, base, uge, valgDage, copyPending: pendingCopy, ...changes })
     for (const fn of listeners) fn()
   }
   const reset = (phase, affected = []) => publish({ phase, dates, outside, affected, complete: false, result: null, copyStatus: '', copyText: '', compactCopyStatus: '', compactCopyText: '', purchases: null })
@@ -83,6 +85,15 @@ export function createApprovedShopping(options = {}) {
       } catch { if (!alive() || token !== attempt) return false; failed = true }
       // 3457: en læsefejl er ikke "ingen sendt uge". Valget bliver hele vinduet, og standardvalget afgøres igen ved næste læsning.
       if (defaulted && !known && !failed) { wholeWeek = false; selected.splice(0, selected.length, ...shoppingWindow(base).slice(1, 4)); dates = [...selected] }
+      // 4462: har atleten retter at vælge imellem, er standardvalget valgets dage, så Indkøb og Færdig tæller samme dage.
+      if (defaulted && !failed && typeof options.valgDage === 'function') {
+        let fra = []
+        try { fra = await options.valgDage() } catch { fra = [] }
+        if (!alive() || token !== attempt) return false
+        valgDage = Array.isArray(fra) ? [...new Set(fra)].sort() : []
+        const med = shoppingWindow(base).filter(d => valgDage.includes(d) && !gone.includes(d))
+        if (med.length) { wholeWeek = false; selected.splice(0, selected.length, ...med); dates = [...selected] }
+      }
       if (!failed) defaulted = false
       outside = gone
       if (gone.length) {
