@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { RET_VALG, kommendeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked, startTrin, dagChip } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked, startTrin, dagChip,
+  ALLE, KUN, omfangTekster, omfangDage } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -25,6 +26,8 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const [besked, setBesked] = useState('')
   const [tekst, setTekst] = useState('')
   const [valgtTekst, setValgtTekst] = useState('')
+  // Ordre 4470: hvilke dage næste valg gælder; standard er alle dage med retten, så ét tryk er nok.
+  const [omfang, setOmfang] = useState(ALLE)
   useEffect(() => {
     let live = true
     setUge(null)
@@ -46,16 +49,18 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
         onClick: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) } }, vaelgLinje(dage), ' ›')
   }
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
-  const gaaTil = nr => { setOensker(false); setValgtTekst(''); setTrin(nr) }
+  const gaaTil = nr => { setOensker(false); setValgtTekst(''); setOmfang(ALLE); setTrin(nr) }
   const vaelg = async (s, nr) => {
     setBesked('')
     try {
-      await gemValg(client, valgRaekker(s, nr, athleteId))
-      const nyeValg = medNytValg(uge.valg, s, nr)
+      const o = s.dage.length > 1 ? omfang : ALLE
+      await gemValg(client, valgRaekker(s, nr, athleteId, o))
+      const nyeValg = medNytValg(uge.valg, s, nr, o)
       setUge({ ...uge, valg: nyeValg })
       const nyeSkridt = vaelgSkridt(dage, uge.alternativer, nyeValg)
       const naeste = naesteTrin(nyeSkridt, trin)
-      setValgtTekst(valgtBesked(s, nyeSkridt[naeste]))
+      setValgtTekst(valgtBesked(s, nyeSkridt[naeste], omfangDage(s, o), today))
+      setOmfang(ALLE)
       if (naeste >= 0) setTrin(naeste); else setFaerdig(true)
     } catch { setBesked('Valget kunne ikke gemmes. Prøv igen.') }
   }
@@ -112,7 +117,13 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     valgtTekst && h('p', { 'data-kost-valgt-besked': '', role: 'status', style: { margin: '10px 0 0', fontWeight: 600, color: '#9fc7a8' } }, valgtTekst),
     h('p', { style: { ...lille, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
-      ...s.dage.map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, dagChip(d, today)))),
+      ...omfangDage(s, s.dage.length > 1 ? omfang : ALLE).map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, dagChip(d, today)))),
+    // Ordre 4470: går måltidet igen på flere dage, står de to valg tydeligt over retterne; det valgte er lyst som "Vælg denne".
+    s.dage.length > 1 && h('div', { role: 'radiogroup', 'aria-label': 'Hvilke dage gælder valget', style: { display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 8, marginTop: 8 } },
+      ...[ALLE, KUN].map(o => h('button', { key: o, type: 'button', role: 'radio', 'aria-checked': omfang === o, 'data-kost-omfang': o, onClick: () => setOmfang(o),
+        style: { ...control, width: '100%', minHeight: 44, padding: '6px 8px', fontSize: '0.85rem', lineHeight: 1.25, textAlign: 'center',
+          ...(omfang === o ? { background: vaelgDenne.background, color: vaelgDenne.color, border: 0, fontWeight: 700 } : {}) } },
+        omfangTekster(s, today)[o]))),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8, marginTop: 10 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
         onClick: () => vaelg(s, a.nr),
