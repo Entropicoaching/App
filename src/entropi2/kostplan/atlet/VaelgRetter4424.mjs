@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { VAELG_LINJE, RET_VALG, ugeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -46,8 +46,10 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     setBesked('')
     try {
       await gemValg(client, valgRaekker(s, nr, athleteId))
-      setUge({ ...uge, valg: medNytValg(uge.valg, s, nr) })
-      if (trin + 1 < skridt.length) setTrin(trin + 1); else setFaerdig(true)
+      const nyeValg = medNytValg(uge.valg, s, nr)
+      setUge({ ...uge, valg: nyeValg })
+      const naeste = naesteTrin(vaelgSkridt(dage, uge.alternativer, nyeValg), trin)
+      if (naeste >= 0) setTrin(naeste); else setFaerdig(true)
     } catch { setBesked('Valget kunne ikke gemmes. Prøv igen.') }
   }
   const oensk = async raekke => {
@@ -89,7 +91,10 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
       h('span', null, 'Valget gælder'),
       ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
       h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
-    s.andreDageTekst && h('p', lille, `${s.andreDageTekst.charAt(0).toLocaleUpperCase('da-DK')}${s.andreDageTekst.slice(1)} har deres egne valg på et andet trin.`),
+    // Ordre 4441: de andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
+    ...andreDagtyper(skridt, s).map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
+      style: { ...(a.faerdig ? control : primary), display: 'block', width: '100%', marginTop: 8, textAlign: 'left' }, onClick: () => { setOensker(false); setTrin(a.trin) } },
+      `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: ${a.faerdig ? 'valgt ✓' : `vælg her (${a.valgt} af ${a.antal} valgt) ›`}`)),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,

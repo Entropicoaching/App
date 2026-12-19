@@ -51,7 +51,8 @@ async function aabn(t) {
 test('4437: linjen siger hvilke dage valget gælder, og at de andre dage har deres eget', async t => {
   const tekst = (await aabn(t)).querySelector('[data-kost-vaelg]').textContent
   assert.match(tekst, /Valget gælder\s+man\s+ons\s+fre\s+søn\s+· måltid 1 af 2 til disse dage/)
-  assert.match(tekst, /Tir, tor, lør har deres egne valg på et andet trin/)
+  // Ordre 4441: "på et andet trin" er afløst af et tryk til de andre dage.
+  assert.match(tekst, /Tir, tor, lør: vælg her \(0 af 2 valgt\)/)
   assert.doesNotMatch(tekst, /af 4|af 6/)
 })
 
