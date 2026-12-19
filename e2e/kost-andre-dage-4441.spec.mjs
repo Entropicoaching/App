@@ -91,6 +91,7 @@ async function main() {
     await a.waitForTimeout(400)
     ud.chipsTir = await chips(a)
     if (ud.chipsTir !== 'tir tor lør') brud(`trykket førte ikke til tir, tor, lør: ${ud.chipsTir}`)
+    await a.locator('[data-kost-vaelg]').screenshot({ path: join(OUT, '3-efter-tryk-tir-tor-loer-390.png') })
     for (let i = 0; i < 3; i++) {
       await t.tryk(`Atlet: vælger ret til tir, tor, lør (${i + 1} af 3)`, () => a.locator('[data-kost-ret]').first().click())
       await a.waitForTimeout(400)
