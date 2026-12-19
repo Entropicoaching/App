@@ -37,7 +37,8 @@ export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
   for (const d of [...dage].sort((a, b) => a.date.localeCompare(b.date))) {
     const egne = alternativer.filter(a => a.version_id === d.versionId)
     if (!egne.length) continue
-    const type = egne[0].dagtype
+    // Ordre 4475: den igangværende uges dage (foerUge fra kommendeDage) vælges for sig, ikke sammen med næste uges.
+    const type = d.foerUge ? `${egne[0].dagtype}·${d.foerUge}` : egne[0].dagtype
     if (!grupper.has(type)) grupper.set(type, [])
     grupper.get(type).push(d)
   }
@@ -140,12 +141,20 @@ export function ugeDage(dage = [], alternativer = []) {
 // Ordre 4453 (Marc 18. dec. kl. 21:24: variation på dagen for atleten): atleten vælger til de kommende dage med retter at
 // vælge imellem, også når coachen kun har aktiveret én dag i dags-editoren. I dag er låst (RLS låser hver dag, når den
 // starter). Dagene tages fra den første kommende dag og 7 dage frem, så to ugers dagtyper ikke blandes.
+// Ordre 4475 (4469 fund 1): er den første dag i morgen i en igangværende uge, og har næste uge (fra mandag) også retter,
+// tages næste uge med til og med søndag, så i morgen kan vælges uanset ugedag, og næste uge ikke afkortes. Den
+// igangværende uges dage får foerUge (næste uges mandag), så vaelgSkridt ikke blander de to ugers dagtyper.
 export function kommendeDage(dage = [], alternativer = [], today) {
   const med = dage.filter(d => d.date > today && alternativer.some(a => a.version_id === d.versionId))
   if (!med.length) return []
-  const til = plusDag(med.map(d => d.date).sort()[0], 6)
+  const foerste = med.map(d => d.date).sort()[0], mandag = naesteMandag(foerste)
+  const toUger = foerste === plusDag(today, 1) && mandag !== foerste && med.some(d => d.date >= mandag)
+  const til = plusDag(toUger ? mandag : foerste, 6)
   return med.filter(d => d.date <= til).sort((a, b) => a.date.localeCompare(b.date))
+    .map(d => toUger && d.date < mandag ? { ...d, foerUge: mandag } : d)
 }
+// Mandagen efter date (date selv, hvis den er en mandag).
+const naesteMandag = date => plusDag(date, (8 - new Date(date + 'T12:00:00Z').getUTCDay()) % 7)
 
 // Ordre 4462: valgets dage, som Færdig viser dem (kommende dage med retter at vælge imellem). Indkøb på Kost i dag tæller
 // som standard de samme dage. Ingen valg eller læsefejl giver [], og Indkøb bruger sit gamle standardvalg.
