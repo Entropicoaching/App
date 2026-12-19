@@ -105,6 +105,12 @@ async function main() {
     if (ud.besked3 !== 'Valgt, næste: morgenmad til tir, tor, lør') brud(`besked efter alle 3: ${ud.besked3}`)
     if (ud.overskrift3 !== 'Tirsdag 22., torsdag 24., lørdag 26.: vælg morgenmad') brud(`overskrift efter alle 3: ${ud.overskrift3}`)
     await v.screenshot({ path: join(OUT, '3-efter-alle-3-390.png') })
+    // Ordre 4456: aftensmadsskærmen for tirsdagsgruppen, til blindtesten.
+    await t.tryk('Atlet: trin Aftensmad', () => a.locator('[data-kost-trin]').nth(2).click())
+    await a.waitForTimeout(500)
+    ud.overskrift4 = await tekst('[data-kost-vaelg-overskrift]')
+    if (ud.overskrift4 !== 'Tirsdag 22., torsdag 24., lørdag 26.: vælg aftensmad') brud(`overskrift aftensmad: ${ud.overskrift4}`)
+    await v.screenshot({ path: join(OUT, '5-aftensmad-390.png') })
     await a.screenshot({ path: join(OUT, '4-hel-side-390.png'), fullPage: true })
 
     ud.bredde = await vandret(a)
