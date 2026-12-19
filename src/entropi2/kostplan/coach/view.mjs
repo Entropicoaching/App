@@ -27,6 +27,24 @@ export function recipeChoice(h, { foods, name, mealName, disabled, onChoose, sca
 
 // The application passes React.createElement. Hermetic tests pass a tiny element
 // factory to exercise this exact view and its event handlers without a browser.
+const retTekst = ret => ret.items.map(item => `${item.food.name} ${format(Number(item.grams))} g`).join(', ')
+function valgView(h, meal, mi, extra, actions, locked) {
+  const retter = [meal, ...extra]
+  return h('div', { 'data-valg-retter': retter.length, style: { borderTop: '1px solid currentColor', marginTop: '0.75rem', paddingTop: '0.5rem' } },
+    h('p', { style: { fontWeight: 600, margin: '0 0 0.25rem' } }, `Atleten vælger mellem ${retter.length} retter`),
+    h('ol', { style: { margin: 0, paddingLeft: '1.25rem' } }, ...retter.map((ret, k) => {
+      const t = totals([ret])
+      return h('li', { key: k, style: { marginBottom: '0.5rem' } },
+        h('span', { style: { display: 'block' } }, k === 0 ? `${retTekst(ret)} (måltidet ovenfor)` : retTekst(ret)),
+        t && h('small', { style: { display: 'block' } }, `${format(t.kcal)} kcal · ${format(t.protein)} g protein`),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' } },
+          h('button', { type: 'button', style: { ...button, flex: '0 0 auto', display: 'inline-block' }, disabled: locked, 'aria-label': `Fjern ret ${k + 1} i ${meal.name}`,
+            onClick: () => actions.fjernRet?.(mi, k) }, 'Fjern'),
+          h('button', { type: 'button', style: { ...button, flex: '0 0 auto', display: 'inline-block' }, disabled: locked, 'aria-label': `Kun ret ${k + 1} i ${meal.name}`,
+            onClick: () => actions.laasRet?.(mi, k) }, 'Kun denne ret')))
+    })))
+}
+
 export function coachPlanView(h, snapshot, actions) {
   if (!snapshot) return null
   const s = snapshot, busy = Boolean(s.busy), locked = busy || s.activationPending
@@ -171,7 +189,9 @@ export function coachPlanView(h, snapshot, actions) {
         // 4261: min/max kan ikke stå over vareloftet (controller.editBounds); linjen siger hvorfor.
         loftTekst(item.food.name, item.maxGrams, lofter[ii]) && h('span', { 'data-vare-loft': lofter[ii], style: { gridColumn: '1 / -1', fontSize: '0.875em' } },
           loftTekst(item.food.name, item.maxGrams, lofter[ii]))))),
-    h('p', null, macroText(totals([meal]))))),
+    h('p', null, macroText(totals([meal]))),
+    // 4430: retterne atleten kan vælge imellem i dette måltid. Ret 1 er måltidet ovenfor.
+    s.valg?.[mi]?.length > 0 && valgView(h, meal, mi, s.valg[mi], actions, locked))),
     micronutrientsView(h, s.meals),
     s.proteinDistribution && h('details', null,
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, 'Om proteinfordelingen'),

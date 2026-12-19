@@ -5,6 +5,7 @@ import { generateCoachGrams, gramFeedback } from './gramPlan.mjs'
 import { vareLofter, holdUnderLoft } from '../portioner.mjs'
 import { parseMealDraft } from './mealDraft.mjs'
 import { activationSnapshot } from '../planAdapter.mjs'
+import { generateCoachValg } from './coachValg4423.mjs'
 
 // 4261: vareloftet for én vare i et måltid i editoren.
 const loftFor = (meal, itemIndex) => vareLofter(meal.name, meal.items.map(item => item.food?.name))[itemIndex]
@@ -13,6 +14,16 @@ const loftFor = (meal, itemIndex) => vareLofter(meal.name, meal.items.map(item =
 // The adapter owns authorization, atomic activation and optimistic concurrency.
 // A restored manual draft carries grams only; its bounds start at the portion, in the generator's 5 g steps.
 const boundFromGrams = grams => Math.min(1000, Math.max(5, Math.round(Number(grams) / 5) * 5))
+// 4430 (Marc 18. dec.: atleten skal "selv vælge fx mellem 2 til 3 måltider"): Generér laver også 1 til 2 ekstra retter
+// pr. måltid (generateCoachValg, 4423 og 4429). Editorens måltid er altid første ret; valg[j] er de ekstra retter.
+// Kan valget ikke laves, er Generér som før (ingen ekstra retter).
+function ekstraRetter(chosen, suggestion, foods, holdAntal, meals) {
+  try {
+    const { alternativer } = generateCoachValg(chosen, suggestion, foods, { holdAntal })
+    if (alternativer.length !== meals.length) return null
+    return alternativer.map((alts, j) => alts.slice(1, 3).map(alt => ({ id: meals[j].id, name: meals[j].name, items: alt.items })))
+  } catch { return null }
+}
 
 export function createCoachPlan(options = {}) {
   if (options.enabled !== true) return Object.freeze({ snapshot: () => null, subscribe: () => () => {},
@@ -47,7 +58,7 @@ export function createCoachPlan(options = {}) {
     || JSON.stringify(targets(restored.form, restored.calculation)) !== JSON.stringify(restoredPlan.targets)))
     throw new TypeError('Den lokale kladde er ugyldig.')
   if (restoredPlan) form = copy(restored.form)
-  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
+  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, valg: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
     portionGuidance: restoredPlan?.portionGuidance ?? '', version: 0, saved: null, busy: null, error: null, message: null,
     canPublish: false, publishedVersion: null, activationError: null, activationState: 'checking', activePlan: null,
     activationPending: options.restoreActivationPending === true,
@@ -103,7 +114,9 @@ export function createCoachPlan(options = {}) {
       && receipt.date === date && receipt.clientVersion === request.clientVersion && receipt.status === status
       && identifier(receipt.planId) && identifier(receipt.revision)
   }
-  const activationPlan = () => ({ athleteId, date, goal: state.form.goal, intensity: state.form.intensity, meals: copy(state.meals), portionGuidance: portionGuidance(state.portionGuidance) })
+  const activationPlan = () => ({ athleteId, date, goal: state.form.goal, intensity: state.form.intensity, meals: copy(state.meals), portionGuidance: portionGuidance(state.portionGuidance),
+    // 4430: retterne pr. måltid (første er editorens måltid); kun når mindst ét måltid har et valg.
+    ...(state.valg?.some(extra => extra.length) ? { alternativer: state.meals.map((meal, j) => copy([meal, ...(state.valg[j] ?? [])])) } : {}) })
   // A reopened reservation reconciles its original payload, even when current
   // profile targets are invalid. This never authorizes activation on a new basis.
   const restoredPendingPlan = state.activationPending && restoredPlan ? freeze(copy({ athleteId, date,
@@ -146,7 +159,7 @@ export function createCoachPlan(options = {}) {
         if (state.error || !state.manualImport) publish({ error: null, manualImport: true })
         return true
       }
-      return edit({ meals, planTargets: suggestion, manualImport: true })
+      return edit({ meals, planTargets: suggestion, manualImport: true, valg: null })
     },
     set(field, value) {
       if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat', 'proteinPct'].includes(field)) return false
@@ -166,8 +179,10 @@ export function createCoachPlan(options = {}) {
         try {
           const chosen = selection ?? (state.meals.length ? state.meals.map(meal => ({ id: meal.id, name: meal.name,
             items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams ?? boundFromGrams(item.grams), maxGrams: item.maxGrams ?? boundFromGrams(item.grams) })) })) : template)
-          const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: holdAntal && Boolean(selection) })
-          return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false })
+          const hold = holdAntal && Boolean(selection)
+          const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: hold })
+          return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false,
+            valg: ekstraRetter(chosen, suggestion, foods, hold, generated.meals) })
         } catch {
           publish({ error: 'Forslaget kunne ikke genereres. Vælg mindst én kendt fødevare pr. måltid og min./maks. i trin på 5 g fra 5 til 1.000 g. Brug hver fødevare én gang pr. måltid.' })
           return false
@@ -177,7 +192,25 @@ export function createCoachPlan(options = {}) {
         items: meal.items.map(item => ({ foodId: item.food.id, grams: item.grams })) })) : template
       const meals = generateMeals(manualTemplate, foods, suggestion.kcal)
       if (!meals) { publish({ error: 'Et forslag kræver et gyldigt fødevarekatalog og en måltidsskabelon fra coachen.' }); return false }
-      return edit({ meals, planTargets: suggestion, manualImport: false })
+      return edit({ meals, planTargets: suggestion, manualImport: false, valg: null })
+    },
+    // 4430: coachen fjerner en ret (nr 0 er editorens måltid; så rykker næste ret op), før ugen sendes.
+    fjernRet(mealIndex, nr) {
+      const extra = state.valg?.[mealIndex]
+      if (!extra?.length || !Number.isInteger(nr) || nr < 0 || nr > extra.length) return false
+      const meals = copy(state.meals), valg = copy(state.valg)
+      if (nr === 0) meals[mealIndex] = { ...meals[mealIndex], items: copy(extra[0].items) }
+      valg[mealIndex] = extra.filter((_, k) => k !== Math.max(0, nr - 1))
+      return edit({ meals, valg })
+    },
+    // 4430: coachen låser et måltid til én ret; atleten får ikke valg i det måltid.
+    laasRet(mealIndex, nr) {
+      const extra = state.valg?.[mealIndex]
+      if (!extra?.length || !Number.isInteger(nr) || nr < 0 || nr > extra.length) return false
+      const meals = copy(state.meals), valg = copy(state.valg)
+      if (nr > 0) meals[mealIndex] = { ...meals[mealIndex], items: copy(extra[nr - 1].items) }
+      valg[mealIndex] = []
+      return edit({ meals, valg })
     },
     editGrams(mealIndex, itemIndex, value) {
       if (!state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
@@ -353,7 +386,8 @@ export function createCoachPlan(options = {}) {
       publish({ busy: null, activationPending: false, publishedVersion: version, activationState: 'ready', activationError: null,
         activePlan: { id: receipt.planId, revision: receipt.versionId, athlete_id: athleteId, date, active: true,
           portionGuidance: portionGuidance(plan.portionGuidance) ?? null },
-        message: 'Planen er aktiveret for atleten.' })
+        // 4430: med retterne gemt kan atleten vælge; ellers er dagen sendt med første ret som i dag.
+        message: receipt.valg === 'gemt' ? 'Planen er aktiveret for atleten. Atleten kan vælge mellem retterne.' : 'Planen er aktiveret for atleten.' })
       return true
     } catch {
       // 3718: the read succeeded and only the write of this reserved operation was
