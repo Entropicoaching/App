@@ -79,9 +79,9 @@ async function main() {
     const tekst = async sel => await a.locator(sel).count() ? (await a.locator(sel).first().innerText()).trim() : null
     ud.overskrift1 = await tekst('[data-kost-vaelg-overskrift]'); ud.andre1 = await tekst('[data-kost-andre-dage]')
     ud.chips1 = (await a.locator('[data-kost-dagchip]').allInnerTexts()).map(x => x.trim())
-    if (ud.overskrift1 !== 'I morgen mandag 21., onsdag 23., fredag 25., søndag 27.: vælg morgenmad') brud(`overskrift før: ${ud.overskrift1}`)
+    if (ud.overskrift1 !== 'Vælg morgenmad: i morgen man, ons, fre, søn') brud(`overskrift før: ${ud.overskrift1}`)
     if (ud.chips1[0] !== 'i morgen man') brud(`dagchips: ${ud.chips1}`)
-    if (!/^Til tir, tor, lør: vælg/.test(ud.andre1 ?? '')) brud(`knappen til de andre dage: ${ud.andre1}`)
+    if (!/^Skift til tir, tor, lør/.test(ud.andre1 ?? '')) brud(`knappen til de andre dage: ${ud.andre1}`)
     // Knappen til de andre dage og "Vælg denne" har samme form (radius, fyld, centreret tekst).
     const form = sel => a.locator(sel).first().evaluate(n => { const s = getComputedStyle(n); return [s.borderRadius, s.backgroundColor, s.color, s.textAlign, s.fontWeight].join(' ') })
     ud.formAndre = await form('[data-kost-andre-dage]'); ud.formDenne = await form('[data-kost-vaelg-denne]')
@@ -91,13 +91,13 @@ async function main() {
     await t.tryk('Atlet: trin Aftensmad', () => a.locator('[data-kost-trin]').nth(2).click())
     await a.waitForTimeout(500)
     ud.overskrift2 = await tekst('[data-kost-vaelg-overskrift]')
-    if (ud.overskrift2 !== 'I morgen mandag 21., onsdag 23., fredag 25., søndag 27.: vælg aftensmad') brud(`overskrift aftensmad: ${ud.overskrift2}`)
+    if (ud.overskrift2 !== 'Vælg aftensmad: i morgen man, ons, fre, søn') brud(`overskrift aftensmad: ${ud.overskrift2}`)
     await v.screenshot({ path: join(OUT, '2-aftensmad-i-morgen-390.png') })
 
-    await t.tryk('Atlet: Til tir, tor, lør', () => a.locator('[data-kost-andre-dage]').first().click())
+    await t.tryk('Atlet: Skift til tir, tor, lør', () => a.locator('[data-kost-andre-dage]').first().click())
     await a.waitForTimeout(500)
     ud.overskrift3 = await tekst('[data-kost-vaelg-overskrift]')
-    if (ud.overskrift3 !== 'Tirsdag 22., torsdag 24., lørdag 26.: vælg morgenmad') brud(`overskrift efter Til: ${ud.overskrift3}`)
+    if (ud.overskrift3 !== 'Vælg morgenmad: tir, tor, lør') brud(`overskrift efter Til: ${ud.overskrift3}`)
     await v.screenshot({ path: join(OUT, '3-til-tir-tor-loer-390.png') })
 
     ud.bredde = await vandret(a)
