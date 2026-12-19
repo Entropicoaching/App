@@ -1,5 +1,6 @@
 import { antalOrd } from '../antalOrd.mjs'
 import { createElement as h, useRef, useState } from 'react'
+import { erAnslaaet } from '../nutrition/anslaaet.mjs'
 import { energySuggestion } from './energySuggestion.mjs'
 import { vaegtRaekker, vaegtMaalLinje } from '../kostplan/atlet/vaegtMaalModel.mjs'
 import { nutritionBasis, nutritionWeek, nutritionGoalWeek, nutritionLatestMeals, nutritionLastLog, dageLoggetTekst } from './nutritionWeek.mjs'
@@ -9,9 +10,13 @@ const button = { minHeight: 44, padding: '10px 16px', font: 'inherit', border: '
 const input = { boxSizing: 'border-box', width: '100%', minWidth: 0, minHeight: 44, padding: 10, font: 'inherit', color: 'inherit', background: '#141410', border: '1px solid #777267', borderRadius: 6 }
 
 // Samme tekst som atletens Kost (nutrition/view.mjs); en værdi uden tal udelades.
-const mealLine = meal => [meal.name, `${displayNumber(meal.kcal)} kcal`,
-  ...[['protein', 'protein'], ['carb', 'kulhydrat'], ['fat', 'fedt']]
-    .filter(([key]) => typeof meal[key] === 'number').map(([key, label]) => `${displayNumber(meal[key])} g ${label}`)].join(' · ')
+const mealLine = meal => {
+  // 4463: skønnede kulhydrat og fedt (spist ude) står som "ca." og "anslået", som hos atleten.
+  const ca = erAnslaaet(meal) ? 'ca. ' : ''
+  return [meal.name, `${displayNumber(meal.kcal)} kcal`,
+    ...[['protein', 'protein', ''], ['carb', 'kulhydrat', ca], ['fat', 'fedt', ca]]
+      .filter(([key]) => typeof meal[key] === 'number').map(([key, label, pre]) => `${pre}${displayNumber(meal[key])} g ${label}`)].join(' · ') + (ca ? ' (anslået)' : '')
+}
 
 // Default OFF: do not read data, call callbacks, or mount the hooked editor.
 export default function KostMaal(props = {}) {

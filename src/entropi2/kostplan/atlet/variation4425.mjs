@@ -3,6 +3,7 @@
 // af handlinger, som lægges oven på planen, når dagen vises. Resten af dagen skaleres i gram, så dagen stadig rammer kcal
 // og protein inden for 5 %, med 450 g pr. måltid og 4417's aftenvægt (de sene måltider bærer mest).
 import { MAX_MAALTID_GRAM } from '../maaltidsRegler.mjs'
+import { skoenCarbFat } from '../../nutrition/anslaaet.mjs'
 import { iTidsraekkefoelge } from './iDag4418.mjs'
 
 export const HANDLINGER = ['flyt', 'byt', 'saml', 'spring', 'ude']
@@ -162,8 +163,8 @@ export function logPost(m, navn) {
     v = { ...vaerdier(m.foods), carb: sum('carb'), fat: sum('fat') }
   }
   if (!v || !(v.kcal > 0)) return null
-  const rest = Math.max(0, v.kcal - v.protein * 4)
-  const carb = v.carb ?? rest * 0.55 / 4, fat = v.fat ?? rest * 0.45 / 9
+  const skoen = skoenCarbFat(v.kcal, v.protein)
+  const carb = v.carb ?? skoen.carb, fat = v.fat ?? skoen.fat
   return { meal: navn.trim(), kcal: Math.round(v.kcal), protein: Math.round(v.protein), carb: Math.round(carb), fat: Math.round(fat) }
 }
 

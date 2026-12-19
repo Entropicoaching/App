@@ -138,6 +138,23 @@ export function aabneLoggedeIds(logs, meals) {
   }
   return ids
 }
+// 4450: meal_logs har ingen kolonne til planmåltidets id, så rækken findes på navn og tidspunkt: rækker med måltidets navn
+// står i oprettelsesrækkefølge, de spiste planmåltiders egne rækker springes over, og de åbne måltider med samme navn får
+// hver sin række efter plan-rækkefølgen (samme tælling som aabneLoggedeIds). Null, når måltidet ikke har en række.
+export function loggetRaekkeFor(logs, meal, meals) {
+  const n = navnNoegle(meal?.name)
+  const tid = row => Date.parse(row?.created_at) || 0
+  const raekker = (Array.isArray(logs) ? logs : [])
+    .map((row, i) => ({ row, i }))
+    .filter(({ row }) => !erFriRaekke(row) && !isDayReceipt(row) && typeof row?.meal === 'string' && row.meal.trim() && navnNoegle(row.meal) === n)
+    .sort((a, b) => tid(a.row) - tid(b.row) || a.i - b.i).map(({ row }) => row)
+  const liste = Array.isArray(meals) ? meals : []
+  const samme = liste.filter(item => navnNoegle(item.name) === n)
+  const egne = samme.filter(item => item.eaten || item.blocked).length
+  const aabne = samme.filter(item => !item.eaten && !item.blocked)
+  const plads = aabne.findIndex(item => item === meal || (item.id !== undefined && item.id === meal?.id))
+  return plads < 0 ? null : raekker[egne + plads] ?? null
+}
 const kcalTal = row => Number(String(row.kcal).replace(',', '.')) || 0
 export function friStatus({ friKcal, logs, planNavne }) {
   const pulje = num(friKcal) !== null && friKcal >= 1 ? friKcal : 0
