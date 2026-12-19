@@ -1,5 +1,5 @@
 // 4336 (Marc 15. dec. 21:10: "alt det første over er stadig lidt forvirrende i sær når den samme ting opstår 2 gnge ... det skal være iniativt").
-// Dagens vægt står ét sted: i toppen af det kompakte kort (4318). Med åben log gentager vægtblokken den ikke; feltet og snittet bliver.
+// Dagens vægt står ét sted. 4418: i loggen (toppen af kortet har ingen vægt længere); feltet og snittet bliver.
 // Kun syntetiske data.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -29,25 +29,19 @@ async function vis(t, weightLogs, extra = {}) {
 }
 const antal = (tekst, re) => (tekst.match(re) || []).length
 
-test('4336: med åben log står dagens vægt én gang (i toppen), feltet og snittet bliver', async t => {
+// 4418 (Marc 18. dec.: "den forvirrer"): I dag har ingen vægt i toppen (Vej dig er væk); dagens vægt står ét sted, i loggen.
+test('4336/4418: med åben log står dagens vægt én gang (i loggen), feltet og snittet bliver', async t => {
   const kort = await vis(t, [raekke(0, 82.4), raekke(1, 82.6), raekke(2, 82.8)], { seUgen: true })
   assert.equal(all(kort, '[data-kost-log]')[0]?.getAttribute('data-kost-log'), 'aaben')
-  assert.match(all(kort, '[data-kost-vaegt-top]')[0]?.textContent ?? '', /^82,4 kg i dag$/)
+  assert.equal(all(kort, '[data-kost-vaegt-top]').length, 0)
   assert.equal(antal(kort.textContent, /82,4/g), 1, kort.textContent)
   const blok = all(kort, '[data-kost-i-dag-vaegt]')[0]
-  assert.doesNotMatch(blok.textContent, /Vægt: /)
+  assert.match(blok.textContent, /Vægt: 82,4 kg \(i dag\)/)
   assert.match(blok.textContent, /Snit 7 dage: 82,6 kg/)
   assert.ok(all(blok, 'input').some(n => n.getAttribute('aria-label') === 'Vægt i kg'), 'vægtfeltet bliver')
 })
 
-test('4336: kun én vejning i dag: blokken har intet vægtlinje-afsnit, kun feltet', async t => {
-  const kort = await vis(t, [raekke(0, 82.4)], { seUgen: true })
-  assert.equal(antal(kort.textContent, /82,4/g), 1, kort.textContent)
-  const blok = all(kort, '[data-kost-i-dag-vaegt]')[0]
-  assert.equal(all(blok, 'p').length, 0, blok.textContent)
-})
-
-test('4336: efter Gem vægt siger beskeden "Vægt gemt.", når tallet står i toppen', async t => {
+test('4336/4418: efter Gem vægt står det gemte tal én gang', async t => {
   const dom = hostFixture(), root = createRoot(dom.host)
   t.after(async () => { await act(async () => { root.unmount(); await tick() }); dom.restore() })
   const gemt = []
@@ -61,16 +55,14 @@ test('4336: efter Gem vægt siger beskeden "Vægt gemt.", når tallet står i to
   await act(async () => { propsOf(all(kort(), '[data-kost-log-knap]')[0]).onClick(); await tick() })
   const form = all(kort(), 'form').find(n => all(n, 'input').some(i => i.getAttribute('aria-label') === 'Vægt i kg'))
   await act(async () => { await propsOf(form).onSubmit({ preventDefault() {} }); for (let i = 0; i < 4; i++) await tick() })
-  // Ejeren rydder feltet og henter loggen med dagens vægt.
   await tegn(weight('', [raekke(0, 82.4), raekke(1, 82.6)]))
   assert.deepEqual(gemt, ['82,4'])
-  assert.match(kort().textContent, /Vægt gemt\./)
-  assert.equal(antal(kort().textContent, /82,4/g), 1, kort().textContent)
+  assert.match(kort().textContent, /Vægt gemt: 82,4 kg\./)
 })
 
-test('4336: uden vejning i dag har toppen Vej dig, og blokken viser sidste vægt med dato', async t => {
+test('4336/4418: uden vejning i dag har I dag ingen Vej dig; loggen viser sidste vægt med dato', async t => {
   const kort = await vis(t, [raekke(3, 82.8)], { seUgen: true })
-  assert.equal(all(kort, '[data-kost-vej-dig]').length, 1)
+  assert.equal(all(kort, '[data-kost-vej-dig]').length, 0)
   assert.match(all(kort, '[data-kost-i-dag-vaegt]')[0].textContent, /Vægt: 82,8 kg \(17\. nov\.\)/)
 })
 

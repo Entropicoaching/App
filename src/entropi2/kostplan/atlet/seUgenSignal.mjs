@@ -20,6 +20,13 @@ export function tagSeUgen(nu = Date.now()) {
   return tid != null && tid > 0 && nu - tid >= 0 && nu - tid < VINDUE_MS
 }
 
+// 4418: Ugen ligger bag en knap på Kost; en frisk bestilling fra Hjem åbner den. Kigger kun (sletter ikke; Ugen tager den selv).
+export function seUgenBestilt(nu = Date.now()) {
+  let tid = bestilt
+  try { const gemt = lager()?.getItem(NOEGLE); if (gemt != null) tid = Math.max(tid ?? 0, Number(gemt) || 0) } catch { /* som hukommelsen */ }
+  return tid != null && tid > 0 && nu - tid >= 0 && nu - tid < VINDUE_MS
+}
+
 // Ruller Ugen frem, hvis den findes; bruges af Hjem-signalet og Kost i dags egen knap.
 export function rulTilUgen(doc = globalThis.document) {
   const el = doc?.querySelector?.('[data-uge-overblik]')

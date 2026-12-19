@@ -1,6 +1,7 @@
 import { createElement as h, useLayoutEffect, useMemo, useState } from 'react'
 import { createApprovedShopping } from './approvedShoppingController.mjs'
 import { danskDato, shoppingWindow, preparationSuffix, shoppingNumber, shoppingItemText, maxShoppingText } from './approvedShoppingModel.mjs'
+import { indkoebOverskrift } from '../kunIndkoeb4419.mjs'
 import { lineBought, rowTekst, shoppingLines } from './shoppingGroups.mjs'
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
@@ -45,7 +46,7 @@ export default function ApprovedPlanShopping(props) {
 
 // 4165: husstand=true læser husstandens fælles aftensmad; de dage står eget aftensmåltid ikke på listen.
 // 4394: samlet=true lægger husstandens samlede liste (coachens kobling) bag samme Indkøb-tryk.
-function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, samlet = false, foldet: efterBehov = false }) {
+function ShoppingSession({ athleteId, today, client, currentDay, clipboard, storage, husstand = false, samlet = false, foldet: efterBehov = false, taet = false }) {
   const [aaben, setAaben] = useState(false)
   const scope = useMemo(() => ({ athleteId, today, client, currentDay, storage, husstand }), [athleteId, today, client, currentDay, storage, husstand])
   const [record, setRecord] = useState(null)
@@ -72,7 +73,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
   const foldet = s?.phase === 'no-plan'
   // 4264: en komplet liste med 0 varer giver ingen knap.
   if (efterBehov && !aaben && indkoebKnapSkjult(s)) return null
-  if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: '0 16px 8px' } },
+  // 4418: taet = knappen står i I dag ved siden af Ugen, uden egen margen.
+  if (efterBehov && !aaben) return h('div', { 'data-indkoeb-knap': '', style: { padding: taet ? 0 : '0 16px 8px' } },
     h('button', { type: 'button', style: control, 'aria-expanded': false, onClick: () => setAaben(true) }, indkoebKnapTekst(s)))
   // 4293: i butikken står varerne øverst lige under Luk indkøb; dage, kopiér og print følger efter listen.
   const forrest = efterBehov && s?.complete === true
@@ -89,11 +91,13 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
         h('summary', { style: { ...control, cursor: 'pointer' } }, `I kurven (${iKurven})`),
         varerListe(grupper.map(g => ({ ...g, lines: g.lines.filter(koebt) })), 'I kurven', s, controller)))
   }
+  const overskrift = indkoebOverskrift(s?.uge ?? [])
   const krop = (...born) => foldet ? [h('details', { key: 'indkoeb-foldet' },
-    h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, 'Indkøb fra kostplanen'), ...born)] : born
+    h('summary', { style: { minHeight: 44, cursor: 'pointer', color: '#edeae2' } }, overskrift), ...born)] : born
   return h('section', { 'aria-label': 'Indkøb fra kostplanen', style: { padding: 16, width: '100%', maxWidth: '42rem', boxSizing: 'border-box', overflowWrap: 'anywhere', textAlign: 'left' } },
     efterBehov && h('button', { type: 'button', style: control, 'aria-expanded': true, onClick: () => setAaben(false) }, 'Luk indkøb'),
-    !foldet && h('h2', { style: { color: '#edeae2' } }, 'Indkøb fra kostplanen'),
+    // 4419: overskriften siger, hvilken uge listen gælder (den sendte uge, som Kost også viser).
+    !foldet && h('h2', { style: { color: '#edeae2' } }, overskrift),
     forrest && varer(),
     samlet === true && h(HusstandIndkoeb, { key: 'husstand', client, athleteId, today }),
     ...krop(

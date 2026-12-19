@@ -21,6 +21,8 @@ import { profileCalculation } from './gramPlan.mjs'
 import { vareLofter, holdUnderLoft, loftTekst } from '../portioner.mjs'
 import { planContextView } from './planContextView.mjs'
 import { antalTilGenerer, anbefalTekst } from '../maaltidsRegler.mjs'
+import { husKobling, kobletKcal, kobletValg, laesAften, gemAften, kobletKandidater, fordelingOk } from '../kobletAften4420.mjs'
+import { laesCoachHusstande } from '../praeferencer/praefKlient.mjs'
 import { activeReportScope, startActiveReport, activeReportView } from './activeReport.mjs'
 
 const h = React.createElement
@@ -294,7 +296,18 @@ function PlanEditor(props) {
   const [notes, setNotes] = React.useState({ preferences: '', allergies: '', budget: '' })
   const snapshot = React.useSyncExternalStore(opened.controller.subscribe, opened.controller.snapshot, opened.controller.snapshot)
   const gramGenerator = snapshot.gramGenerator
-  const kcal = snapshot.suggestion?.kcal, valg = antalTilGenerer(antal, kcal)
+  // 4420: er atleten koblet (husstand med en anden atlet med kcal-mål), får Generér uden valg antallet efter begges mål,
+  // og aftensmaden låses til husstandens ret for dagen, når den anden allerede har fået sin (egne gram).
+  const [kobling, setKobling] = React.useState(null)
+  React.useEffect(() => {
+    let aktiv = true
+    laesCoachHusstande(props.weekClient).then(rows => kobletKcal(props.weekClient, husKobling(rows, props.athlete?.id)))
+      .then(k => { if (aktiv) setKobling(k ?? null) })
+    return () => { aktiv = false }
+  }, [props.weekClient, props.athlete?.id])
+  const kcal = snapshot.suggestion?.kcal, valg = (!antal && kobletValg(kcal, kobling)) || antalTilGenerer(antal, kcal)
+  const lager = () => { try { return globalThis.localStorage } catch { return null } }
+  const aftenDag = props.today
   if (props.stateRef) props.stateRef.current = snapshot
   // 4261: coachens min/max kan ikke stå over vareloftet; skifter fødevaren, rettes begge grænser til dens loft.
   const change = (mi, ii, key, value) => setRows(old => old.map((meal, m) => {
@@ -309,7 +322,19 @@ function PlanEditor(props) {
     // 4396: uden valg vælger Generér selv antal måltider efter kcal-målet (antalTilGenerer i maaltidsRegler.mjs).
     const template = forslagSkabelon(rows, gramGenerator ? valg.antal : antal, gramGenerator)
     if (gramGenerator) {
-      setError(''); opened.controller.generate(template, { holdAntal: valg.hold }); return
+      const fast = kobling && template.find(meal => /aften/i.test(meal.name))?.items.length === 0 ? laesAften(lager(), kobling.husstandId, aftenDag) : null
+      setError('')
+      if (fast) {
+        // 4420: den første skabelon, hvis plan holder 4417's fordeling, bruges; ellers den første.
+        const kandidater = kobletKandidater(n => forslagSkabelon(rows, String(n), true), Number(valg.antal), fast.ids,
+          Number(kcal) > Number(fast.kcal) ? fast.gram : null, { valgtAntal: Boolean(antal) })
+        const ok = kandidater.some(k => opened.controller.generate(k, { holdAntal: valg.hold })
+          && opened.controller.snapshot().generation?.status === 'matched' && fordelingOk(opened.controller.snapshot().meals))
+        if (!ok) opened.controller.generate(kandidater[0], { holdAntal: valg.hold })
+        return
+      }
+      if (opened.controller.generate(template, { holdAntal: valg.hold }) && kobling) gemAften(lager(), kobling.husstandId, aftenDag, opened.controller.snapshot().meals, kcal)
+      return
     }
     if (template.some(meal => !meal.items.length || meal.items.some(item => !FOODS.some(food => food.id === item.foodId)
       || !(number(item.grams, 10000) > 0)) || new Set(meal.items.map(item => item.foodId)).size !== meal.items.length)) {
@@ -396,6 +421,9 @@ function PlanEditor(props) {
           h('option', { value: '' }, 'Som forslaget'), ...[3, 4, 5, 6].map(n => h('option', { key: n, value: String(n) }, `${n} måltider`)))),
       gramGenerator && !antal && valg.hold && h('p', { 'data-auto-antal': valg.antal, style: { margin: '0 0 8px' } },
         `Forslaget får ${valg.antal} måltider ved ${Math.round(kcal).toLocaleString('da-DK')} kcal.`),
+      gramGenerator && kobling && h('p', { 'data-koblet-aften': laesAften(lager(), kobling.husstandId, aftenDag) ? 'laast' : 'ny', style: { margin: '0 0 8px' } },
+        laesAften(lager(), kobling.husstandId, aftenDag) ? 'Koblet kost: aftensmaden er husstandens ret i dag, kl. 18-19.30, med egne gram.'
+          : 'Koblet kost: denne aftensmad bliver husstandens ret i dag, kl. 18-19.30; den koblede får samme ret med egne gram.'),
       gramGenerator && valg.anbefal && h('p', { 'data-anbefalet-antal': valg.anbefal, style: { margin: '0 0 8px' } },
         `${anbefalTekst(valg.anbefal, kcal)}. `,
         h('button', { type: 'button', style: button, onClick: () => setAntal(String(valg.anbefal)) }, `Skift til ${valg.anbefal}`)),

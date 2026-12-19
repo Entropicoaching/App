@@ -49,7 +49,8 @@ async function mount(t, net, f = null) {
 
 // 3818 (3747 fund 6): et planmåltid i kø står som spist og tæller i dagens sum, også efter genåbning uden net.
 // Efter genåbning uden godkendt plan er målet profilens; summen (200 kcal) er den samme.
-const sumTekst = r => (r.card().textContent.match(/I dag.*?kcal/) ?? [''])[0]
+// 4418: dagstallet har sit eget afsnit (uden "I dag" foran, overskriften siger det).
+const sumTekst = r => (r.card().textContent.match(/(?:^|\s)[\d.]+ af [\d.]+ kcal/) ?? [''])[0].trim()
 
 test('3818 køet planmåltid tæller i dagens sum, før og efter genåbning uden net', async t => {
   resetMealQueueForTests()
@@ -58,9 +59,9 @@ test('3818 køet planmåltid tæller i dagens sum, før og efter genåbning uden
   await r.press(r.labelled('Frokost <syntetisk>: spist som planlagt'))
   assert.equal(readMealQueue(athleteId).length, 1)
   const efter = sumTekst(r)
-  assert.match(efter, /^I dag 200 /); assert.notEqual(efter, foer, 'summen skal flytte sig: ' + foer + ' / ' + efter)
+  assert.match(efter, /^200 /); assert.notEqual(efter, foer, 'summen skal flytte sig: ' + foer + ' / ' + efter)
   await r.unmount()
   const again = await mount(t, net, r.f)
   assert.equal(readMealQueue(athleteId).length, 1)
-  assert.match(sumTekst(again), /^I dag 200 /, 'genåbnet uden net: ' + again.card().textContent)
+  assert.match(sumTekst(again), /^200 /, 'genåbnet uden net: ' + again.card().textContent)
 })

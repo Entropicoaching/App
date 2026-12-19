@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import Entropi2Kost from '../../Entropi2Kost.mjs'
 import { fixture, athleteId, date } from './daySession.fixture.mjs'
 import { all, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
-import { INGEN_PLAN_TEKST } from './KostIDag.mjs'
+import { INGEN_PLAN_TEKST, INGEN_PLAN_KORT } from './KostIDag.mjs'
 
 // 3003 (kopi af mount fra 1916-prøven): en sendt uge, der starter i morgen eller senere (højst 13 dage), står som én linje
 // i "Kost i dag"; "Se planen" åbner laget på datoen og tæller som set. Syntetisk atlet, ingen database.
@@ -72,10 +72,11 @@ test('ingen plan i dag: én rolig linje lige under tallene, og teksten er den af
   const r = await mount(t, { planFrom: plus(2) })
   assert.equal(INGEN_PLAN_TEKST, TEKST)
   assert.equal(r.ingen().length, 1)
-  assert.equal(r.ingen()[0].textContent, TEKST)
+  // 4418: i I dag (med Ugen bag en knap) står én kort linje lige under overskriften og over dagstallet; loggen er bag én knap.
+  assert.equal(r.ingen()[0].textContent, INGEN_PLAN_KORT)
   assert.ok(r.card().contains(r.ingen()[0]))
   const afsnit = all(r.card(), 'p')
-  assert.equal(afsnit.indexOf(r.ingen()[0]), afsnit.findIndex(n => n.getAttribute('data-kost-i-dag-tal') === '') + 1)
+  assert.equal(afsnit.indexOf(r.ingen()[0]), afsnit.findIndex(n => n.getAttribute('data-kost-i-dag-tal') === '') - 1)
 })
 
 test('ingen plan overhovedet: linjen står også', async t => {
