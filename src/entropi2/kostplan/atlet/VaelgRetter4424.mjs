@@ -119,11 +119,12 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
       ...omfangDage(s, s.dage.length > 1 ? omfang : ALLE).map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, dagChip(d, today)))),
     // Ordre 4470: går måltidet igen på flere dage, står de to valg tydeligt over retterne; det valgte er lyst som "Vælg denne".
-    s.dage.length > 1 && h('div', { role: 'radiogroup', 'aria-label': 'Hvilke dage gælder valget', style: { display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 8, marginTop: 8 } },
-      ...[ALLE, KUN].map(o => h('button', { key: o, type: 'button', role: 'radio', 'aria-checked': omfang === o, 'data-kost-omfang': o, onClick: () => setOmfang(o),
+    // Ordre 4482: det valgte har flueben og aria-pressed, så lys ikke skal tolkes.
+    s.dage.length > 1 && h('div', { role: 'group', 'aria-label': 'Hvilke dage gælder valget', style: { display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 8, marginTop: 8 } },
+      ...[ALLE, KUN].map(o => h('button', { key: o, type: 'button', 'aria-pressed': omfang === o, 'data-kost-omfang': o, onClick: () => setOmfang(o),
         style: { ...control, width: '100%', minHeight: 44, padding: '6px 8px', fontSize: '0.85rem', lineHeight: 1.25, textAlign: 'center',
           ...(omfang === o ? { background: vaelgDenne.background, color: vaelgDenne.color, border: 0, fontWeight: 700 } : {}) } },
-        omfangTekster(s, today)[o]))),
+        omfang === o ? `✓ ${omfangTekster(s, today)[o]}` : omfangTekster(s, today)[o]))),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8, marginTop: 10 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
         onClick: () => vaelg(s, a.nr),

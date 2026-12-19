@@ -78,16 +78,16 @@ async function main() {
     const tekst = async sel => await a.locator(sel).count() ? (await a.locator(sel).first().innerText()).trim() : null
     const omfang = async () => (await a.locator('[data-kost-omfang]').allInnerTexts()).map(x => x.trim())
     ud.omfang1 = await omfang()
-    if (ud.omfang1.join(' | ') !== 'Alle dage med denne ret (man, ons, fre, søn) | Kun i morgen') brud(`valgene i morgen: ${ud.omfang1}`)
+    if (ud.omfang1.join(' | ') !== '✓ Alle dage med denne ret (man, ons, fre, søn) | Kun i morgen') brud(`valgene i morgen: ${ud.omfang1}`)
 
     await t.tryk('Atlet: Skift til tir, tor, lør', () => a.locator('[data-kost-andre-dage]').first().click())
     await a.waitForTimeout(500)
     await t.tryk('Atlet: trin Aftensmad', () => a.locator('[data-kost-trin]').nth(2).click())
     await a.waitForTimeout(500)
     ud.overskrift = await tekst('[data-kost-vaelg-overskrift]'); ud.omfang2 = await omfang()
-    ud.valgtOmfang = await a.locator('[data-kost-omfang][aria-checked="true"]').getAttribute('data-kost-omfang').catch(() => null)
+    ud.valgtOmfang = await a.locator('[data-kost-omfang][aria-pressed="true"]').getAttribute('data-kost-omfang').catch(() => null)
     if (ud.overskrift !== 'Vælg aftensmad: tir, tor, lør') brud(`overskrift: ${ud.overskrift}`)
-    if (ud.omfang2.join(' | ') !== 'Alle dage med denne ret (tir, tor, lør) | Kun tirsdag') brud(`valgene tir: ${ud.omfang2}`)
+    if (ud.omfang2.join(' | ') !== '✓ Alle dage med denne ret (tir, tor, lør) | Kun tirsdag') brud(`valgene tir: ${ud.omfang2}`)
     if (ud.valgtOmfang !== 'alle') brud(`standard er ikke alle dage: ${ud.valgtOmfang}`)
     ud.bredde = await vandret(a)
     if (ud.bredde > 390) brud(`vandret rul: ${ud.bredde} px`)
@@ -99,7 +99,7 @@ async function main() {
     await a.waitForTimeout(800)
     ud.besked = await tekst('[data-kost-valgt-besked]')
     ud.nyeRaekker = mock.table('kost_valg_v1_valg').length - foer
-    if (!/^Valgt til tir, tor, lør\./.test(ud.besked ?? '')) brud(`bekræftelse: ${ud.besked}`)
+    if (!/^Valgt og gemt til tir, tor, lør\./.test(ud.besked ?? '')) brud(`bekræftelse: ${ud.besked}`)
     if (ud.nyeRaekker !== 3) brud(`rækker efter valg til alle dage: ${ud.nyeRaekker}`)
     ud.coachUge = mock.table('kostplan_v1_versions').every(x => x.rationale === 'Syntetisk uge til 4470')
     if (!ud.coachUge) brud('coachens uge er ændret')

@@ -112,12 +112,12 @@ export const omfangDage = (s, omfang = ALLE) => omfang === KUN ? s.dage.slice(0,
 const omfangVersioner = (s, omfang = ALLE) => omfang === KUN ? s.versionIds.slice(0, 1) : s.versionIds
 
 // Ordre 4449: beskeden efter et valg nævner næste trin; ligger det på andre dage, nævnes de.
-// Ordre 4470: med dage siger den først, hvilke dage valget nu gælder ("Valgt til tir, tor, lør. Næste: frokost").
+// Ordre 4470: med dage siger den først, hvilke dage valget nu gælder ("Valgt og gemt til tir, tor, lør. Næste: frokost", 4482).
 export function valgtBesked(s, naeste, dage, today) {
   const navn = naeste?.navn.toLocaleLowerCase('da-DK')
   const til = naeste && naeste.dagtype !== s.dagtype ? ` til ${naeste.dageTekst}` : ''
-  if (!dage) return naeste ? `Valgt, næste: ${navn}${til}` : 'Valgt'
-  return `Valgt til ${dage.map(d => dagChip(d, today)).join(', ')}.${naeste ? ` Næste: ${navn}${til}` : ''}`
+  if (!dage) return naeste ? `Valgt og gemt, næste: ${navn}${til}` : 'Valgt og gemt'
+  return `Valgt og gemt til ${dage.map(d => dagChip(d, today)).join(', ')}.${naeste ? ` Næste: ${navn}${til}` : ''}`
 }
 
 // Ordre 4441: efter et valg går atleten til næste trin uden valg (efter det nuværende, ellers før). Er alt valgt, går det

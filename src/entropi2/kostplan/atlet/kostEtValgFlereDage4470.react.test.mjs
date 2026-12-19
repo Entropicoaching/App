@@ -53,7 +53,7 @@ async function aabn(t, today = '2026-12-20') {
   await tryk(dom.host.querySelector('[data-kost-vaelg-linje]'))
   return { host: dom.host, tryk, skrevet }
 }
-const omfang = host => all(host, '[data-kost-omfang]').map(n => ({ tekst: n.textContent, valgt: n.getAttribute('aria-checked') === 'true' }))
+const omfang = host => all(host, '[data-kost-omfang]').map(n => ({ tekst: n.textContent.replace(/^✓ /, ''), valgt: n.getAttribute('aria-pressed') === 'true' }))
 const besked = host => host.querySelector('[data-kost-valgt-besked]')?.textContent
 const chips = host => all(host, '[data-kost-dagchip]').map(n => n.textContent)
 
@@ -71,7 +71,7 @@ test('kostEtValgFlereDage4470: valg til alle dage giver én række for hver dag 
   assert.equal(skrevet.length, 1)
   assert.equal(skrevet[0].table, 'kost_valg_v1_valg')
   assert.deepEqual(skrevet[0].raekker.map(r => [r.version_id, r.maaltid_nr, r.alternativ_nr]), [['v0', 0, 1], ['v2', 0, 1], ['v4', 0, 1], ['v6', 0, 1]])
-  assert.equal(besked(host), 'Valgt til i morgen man, ons, fre, søn. Næste: frokost')
+  assert.equal(besked(host), 'Valgt og gemt til i morgen man, ons, fre, søn. Næste: frokost')
 })
 
 test('kostEtValgFlereDage4470: "Kun i morgen" giver én række, og chippene viser kun i morgen', async t => {
@@ -82,7 +82,7 @@ test('kostEtValgFlereDage4470: "Kun i morgen" giver én række, og chippene vise
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   assert.equal(skrevet.length, 1)
   assert.deepEqual(skrevet[0].raekker.map(r => [r.version_id, r.maaltid_nr, r.alternativ_nr]), [['v0', 0, 0]])
-  assert.equal(besked(host), 'Valgt til i morgen man. Næste: frokost')
+  assert.equal(besked(host), 'Valgt og gemt til i morgen man. Næste: frokost')
   // Næste måltid starter igen på standarden, så ét tryk stadig gælder alle dage.
   assert.deepEqual(omfang(host).map(o => o.valgt), [true, false])
 })
@@ -93,6 +93,6 @@ test('kostEtValgFlereDage4470: på en anden dagtype hedder det "Kun" med dagens 
   assert.deepEqual(omfang(host).map(o => o.tekst), ['Alle dage med denne ret (tir, tor, lør)', 'Kun tirsdag'])
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   assert.deepEqual(skrevet[0].raekker.map(r => r.version_id), ['v1', 'v3', 'v5'])
-  assert.equal(besked(host), 'Valgt til tir, tor, lør. Næste: frokost')
+  assert.equal(besked(host), 'Valgt og gemt til tir, tor, lør. Næste: frokost')
   assert.ok(skrevet.every(s => s.table === 'kost_valg_v1_valg' && s.metode === 'upsert'))
 })
