@@ -213,6 +213,9 @@ export function coachPlanView(h, snapshot, actions) {
     s.proteinDistribution && h('details', null,
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, 'Om proteinfordelingen'),
       h('p', null, `Markeringen bruger profilvægten ${format(s.proteinDistribution.weightKg)} kg og 0,3 g/kg pr. måltid som planlægningspejlemærke. Det er hverken et individuelt minimum eller et loft. Dagens proteinmål ændres ikke; ingen fødevarer tilføjes automatisk.`)),
+    // 4494: 4471s linje over Aktivér; står ikke, når planen allerede er aktiveret.
+    s.aktiverLinje && (!s.localDraftOnly || s.canPublish) && s.publishedVersion !== s.version
+      && h('p', { 'data-valg-linje': true, style: { margin: 0, fontSize: 14 } }, s.aktiverLinje),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem' } },
       h('button', { type: 'button', style: button, disabled: locked || !s.canSaveAdapter || !s.planTargets || !s.totals
         || s.saved?.status === 'active' && !s.dirty, onClick: () => actions.save() }, 'Gem som kladde'),

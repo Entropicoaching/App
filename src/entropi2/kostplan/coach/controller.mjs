@@ -4,7 +4,8 @@ import { recipeItems, recipeProblems, proteinDistribution } from './connections.
 import { generateCoachGrams, gramFeedback } from './gramPlan.mjs'
 import { vareLofter, holdUnderLoft } from '../portioner.mjs'
 import { parseMealDraft } from './mealDraft.mjs'
-import { activationSnapshot } from '../planAdapter.mjs'
+import { activationSnapshot, alternativRaekker } from '../planAdapter.mjs'
+import { valgLinje } from './claudeValg4444.mjs'
 import { generateCoachValg } from './coachValg4423.mjs'
 import { oenskerFraRaekker, tjekOensker, MAKS_ALTERNATIVER, GRUND_RAMMER } from '../valg4423.mjs'
 
@@ -133,7 +134,7 @@ export function createCoachPlan(options = {}) {
       gramFeedback: gramGenerator ? gramFeedback(totals(state.meals), state.planTargets, state.generation) : null,
       proteinDistribution: proteinDistribution(state.meals, state.planTargets, weightKg),
       dirty: state.meals.length > 0 && state.saved?.clientVersion !== state.version,
-      canRetryActivation: retryable() }))
+      canRetryActivation: retryable(), aktiverLinje: aktiverLinje() }))
     for (const listener of listeners) listener()
   }
   publish({})
@@ -160,9 +161,14 @@ export function createCoachPlan(options = {}) {
       && receipt.date === date && receipt.clientVersion === request.clientVersion && receipt.status === status
       && identifier(receipt.planId) && identifier(receipt.revision)
   }
-  const activationPlan = () => ({ athleteId, date, goal: state.form.goal, intensity: state.form.intensity, meals: copy(state.meals), portionGuidance: portionGuidance(state.portionGuidance),
+  function activationPlan() { return { athleteId, date, goal: state.form.goal, intensity: state.form.intensity, meals: copy(state.meals), portionGuidance: portionGuidance(state.portionGuidance),
     // 4430: retterne pr. måltid (første er editorens måltid); kun når mindst ét måltid har et valg.
-    ...(state.valg?.some(extra => extra.length) ? { alternativer: state.meals.map((meal, j) => copy([meal, ...(state.valg[j] ?? [])])) } : {}) })
+    ...(state.valg?.some(extra => extra.length) ? { alternativer: state.meals.map((meal, j) => copy([meal, ...(state.valg[j] ?? [])])) } : {}) } }
+  // 4494 (4484 fund 2): 4471s linje over Aktivér, regnet af de rækker, Aktivér skriver. Uden valg eller gyldig plan: null.
+  function aktiverLinje() {
+    if (!state.valg?.some(extra => extra.length)) return null
+    try { return valgLinje([{ raekker: alternativRaekker(activationPlan(), null) }]) } catch { return null }
+  }
   // A reopened reservation reconciles its original payload, even when current
   // profile targets are invalid. This never authorizes activation on a new basis.
   const restoredPendingPlan = state.activationPending && restoredPlan ? freeze(copy({ athleteId, date,
