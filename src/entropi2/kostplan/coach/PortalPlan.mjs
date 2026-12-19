@@ -316,7 +316,7 @@ function PlanEditor(props) {
       .then(svar => { if (aktiv && Array.isArray(svar?.data) && !svar.error) { oensker.current = svar.data; opened.controller.setOensker?.(svar.data) } }, () => {})
     return () => { aktiv = false }
   }, [props.weekClient, props.athlete?.id, opened.controller])
-  const kcal = snapshot.suggestion?.kcal, valg =(!antal && kobletValg(kcal, kobling)) || antalTilGenerer(antal, kcal)
+  const kcal = snapshot.suggestion?.kcal, valg = (!antal && kobletValg(kcal, kobling)) || antalTilGenerer(antal, kcal)
   const lager = () => { try { return globalThis.localStorage } catch { return null } }
   const aftenDag = props.today
   if (props.stateRef) props.stateRef.current = snapshot
