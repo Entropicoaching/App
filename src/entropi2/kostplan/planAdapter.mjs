@@ -205,6 +205,34 @@ function activationFood(food) {
   return supportedFoodSnapshot(catalogFoods([food])?.[0]?.nutrition)
 }
 
+// 4430: coachens 2 til 3 retter pr. måltid som rækker til kost_valg_v1_alternativer. Ret 0 er versionens måltid.
+// dagtype er ugedagen (mandag 0), så atleten vælger hver sendt dag for sig. Kun måltider med mindst 2 retter.
+const ALTERNATIVER = 'kost_valg_v1_alternativer'
+export function alternativRaekker(plan, versionId) {
+  if (!Array.isArray(plan?.alternativer) || plan.alternativer.length !== plan.meals?.length || plan.meals.length > 8) return []
+  const dagtype = (new Date(plan.date + 'T12:00:00Z').getUTCDay() + 6) % 7
+  return plan.alternativer.flatMap((retter, j) => Array.isArray(retter) && retter.length >= 2
+    ? retter.slice(0, 3).map((meal, k) => ({ version_id: versionId, dagtype, maaltid_nr: j, alternativ_nr: k,
+      meal: activationSnapshot({ ...plan, meals: [k === 0 ? plan.meals[j] : meal] }).meals[0] }))
+    : [])
+}
+// Uden tabellen (prod før migrationen) eller ved fejl sendes dagen som i dag med første ret; afsendelsen fejler aldrig af valget.
+// En genprøvet afsendelse skriver ikke retterne igen.
+async function gemAlternativer(client, plan, versionId) {
+  let raekker
+  try { raekker = alternativRaekker(plan, versionId) } catch { return 'fejl' }
+  if (!raekker.length) return null
+  try {
+    const fundet = await client.from(ALTERNATIVER).select('alternativ_nr').eq('version_id', versionId).limit(30)
+    if (missing(fundet?.error)) return 'uden-tabel'
+    if (fundet?.error || !Array.isArray(fundet?.data)) return 'fejl'
+    if (fundet.data.length) return 'gemt'
+    const svar = await client.from(ALTERNATIVER).insert(raekker)
+    if (missing(svar?.error)) return 'uden-tabel'
+    return svar?.error ? 'fejl' : 'gemt'
+  } catch { return 'fejl' }
+}
+
 export function activationSnapshot(plan) {
   if (!identifier(plan?.athleteId) || !day(plan.date) || !totals(plan.meals)) fail()
   return supportedPlanSnapshot({ goal: plan.goal === 'maintain' ? 'vedligehold' : plan.goal,
@@ -279,6 +307,8 @@ export function createPlanAdapter(options = {}) {
       await ensure(tables[1], { id: operation.versionId, plan_id: operation.planId,
         version_no: 1, effective_from: date, basis_as_of: date, calculation_basis: basis,
         rationale: 'Coachen har gennemgået og aktiveret den lokale dagsplan.', ...snapshot })
+      // 4430: retterne skrives, mens planen er et forslag (RLS i 20261218220000_kost_valg_4423.sql), før godkendelsen.
+      const valg = await gemAlternativer(client, plan, operation.versionId)
       let approval = await byId(tables[2], operation.versionId, 'version_id')
       if (!approval) {
         const inserted = rows(await client.from(tables[2]).insert({ version_id: operation.versionId, approval_kind: 'coach' }).select('*'))
@@ -290,7 +320,7 @@ export function createPlanAdapter(options = {}) {
       const parent = await byId(tables[0], operation.planId)
       if (parent?.athlete_id !== athleteId || parent.status !== 'godkendt') fail()
       pending = null
-      return { ok: true, athleteId, date, planId: operation.planId, versionId: operation.versionId }
+      return { ok: true, athleteId, date, planId: operation.planId, versionId: operation.versionId, ...(valg ? { valg } : {}) }
     },
     async loadActive({ freshAvailability = false, requireAvailable = false } = {}) {
       if (freshAvailability || !athleteAvailability.has(client)) {
