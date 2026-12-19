@@ -16,7 +16,7 @@ import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { iDagRaekker, dagstal, nuId, typeNavn } from './iDag4418.mjs'
 import VaelgRetter4424 from './VaelgRetter4424.mjs'
-import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
+import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds, navnNoegle } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
 import { parseInputNumber } from '../../../athlete/kostNumbers.mjs'
@@ -24,7 +24,7 @@ import { historyDays, historyMacros } from '../../nutrition/historyDays.mjs'
 import { mealNutritionText, historyReachedText } from '../../nutrition/view.mjs'
 import { mealLabel } from '../../nutrition/mealLabel.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
-import { dagMedAfvigelser, vaerdier } from './variation4425.mjs'
+import { dagMedAfvigelser, vaerdier, logPost } from './variation4425.mjs'
 import { useDagAfvigelser, laesUgensMaaltider, TilpasPanel } from './DagensVariation4425.mjs'
 
 // 1899 (Marc 19. nov.): Kost skal være "rigtig simpelt og overskueligt at indtaste";
@@ -223,6 +223,13 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const spisMedGram = r => {
     if (Array.isArray(r.skaleret) && typeof controller?.setGrams === 'function') for (const f of r.skaleret) if (f.id) controller.setGrams(r.id, f.id, f.grams)
     spisPlan(r.meal)
+  }
+  // 4442: et byttet eller spist ude måltid logges med ét tryk i meal_logs under planmåltidets navn (samme vej som Nyt måltid),
+  // så det står som spist og tæller i dagens kcal, protein og dagstallet. Coachens sendte uge røres ikke.
+  const logAfvigelse = r => {
+    const post = r.logPost
+    if (!post || typeof tracker?.log !== 'function') return
+    run(r.meal.name, post, intent => tracker.log(post, intent), { gemt: `${r.meal.name} er logget med ${post.kcal} kcal og ${post.protein} g protein.` })
   }
   const afvigelser = useDagAfvigelser({ client, athleteId, date, versionId: s?.planId ?? null })
   const [tilpasId, setTilpasId] = useState(null)
@@ -461,19 +468,30 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // 4425 (Marc 18. dec.: "en mulighed for individuel variation på dagen alt efter hvad der passer i livet"): atletens afvigelser
   // lægges oven på coachens måltider (som aldrig ændres), og resten af dagen skaleres i gram mod planens egne kcal og protein.
   const planSum = vaerdier(planMeals.flatMap(meal => meal.foods ?? []))
+  // 4442: et planmåltid logget under sit navn (fx spist ude) regnes med de loggede tal, når resten af dagen rettes til.
+  const loggetTal = meal => {
+    const row = (log.logs ?? []).filter(x => !isDayReceipt(x) && navnNoegle(x?.meal) === navnNoegle(meal.name)).at(-1)
+    return row ? { kcal: Number(row.kcal) || 0, protein: Number(row.protein) || 0 } : null
+  }
   const variation = kompakt && afvigelser.handlinger.length > 0 && planMeals.length > 0
-    ? dagMedAfvigelser(planMeals, afvigelser.handlinger, { maal: planSum, spist: meal => !!meal.eaten || loggedeIds.has(meal.id), nuMinut: kbhNu().date === date ? kbhNu().minut : null }) : null
+    ? dagMedAfvigelser(planMeals, afvigelser.handlinger, { maal: planSum, spist: meal => !!meal.eaten || loggedeIds.has(meal.id), nuMinut: kbhNu().date === date ? kbhNu().minut : null,
+      spistTal: meal => loggedeIds.has(meal.id) ? loggetTal(meal) : null }) : null
   const tid = minut => `${String(Math.floor(minut / 60)).padStart(2, '0')}:${String(minut % 60).padStart(2, '0')}`
   const raekker = !variation ? raekkerPlan : variation.maaltider.map(v => {
     const r = raekkerPlan.find(x => x.id === v.id)
     if (!r) return null
     if (v.forbi) return r
     const vis = { ...r.meal, foods: v.foods }, tal = vaerdier(v.foods), aaben = v.status === 'aaben' || v.status === 'spist'
+    // 4442: byttet og spist ude logges med ét tryk (logPost); spist med en afvigelse viser de loggede tal.
+    const post = !r.spist ? logPost(v, r.meal.name) : null
+    const spistAfvig = v.status === 'spist' && v.afvigelse
     return { ...r, minut: v.minut, tid: tid(v.minut), overskrift: r.overskrift.replace(/^kl\. \d{2}:\d{2}/, `kl. ${tid(v.minut)}`),
-      afvigelse: v.afvigelse, status4425: v.status, ret: v.ret ?? (v.status === 'aaben' && v.afvigelse === 'Byttet' ? null : r.ret),
-      varer: aaben && v.status !== 'spist' ? planVarerLinje(vis) : v.status === 'spist' ? r.varer : null,
-      tal: aaben && v.status !== 'spist' && v.foods.length ? `${Math.round(tal.kcal)} kcal · ${Math.round(tal.protein)} g protein` : v.status === 'ude' ? `ca. ${Math.round(v.fast.kcal)} kcal · ${Math.round(v.fast.protein)} g protein` : v.status === 'spist' ? r.tal : null,
-      spaerret: r.spaerret || !aaben || v.afvigelse === 'Byttet', skaleret: v.skaleret === true ? v.foods : null }
+      afvigelse: v.afvigelse, status4425: v.status, ret: v.ret ?? (v.afvigelse === 'Byttet' ? null : r.ret),
+      varer: aaben && v.status !== 'spist' ? planVarerLinje(vis) : spistAfvig ? null : v.status === 'spist' ? r.varer : null,
+      tal: aaben && v.status !== 'spist' && v.foods.length ? `${Math.round(tal.kcal)} kcal · ${Math.round(tal.protein)} g protein` : v.status === 'ude' ? `ca. ${Math.round(v.fast.kcal)} kcal · ${Math.round(v.fast.protein)} g protein`
+        : spistAfvig && v.logget ? `${Math.round(v.logget.kcal)} kcal · ${Math.round(v.logget.protein)} g protein` : v.status === 'spist' ? r.tal : null,
+      fjernet: v.fjernet?.length ? `Uden ${v.fjernet.join(' og ').toLowerCase()} i dag (for lidt til at give mening).` : null,
+      logPost: post, spaerret: r.spaerret || (!aaben && !post) || (v.afvigelse === 'Byttet' && !post && !r.spist), skaleret: v.skaleret === true && !post ? v.foods : null }
   }).filter(Boolean)
   // Brugertesten (4418: "appen siger ikke selv, hvad der er nu"): dagens næste måltid efter klokken har mærket Spis nu.
   const kbhIDag = kbhNu()
@@ -485,19 +503,20 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const iDagListe = raekker.length > 0 && h('ol', { 'data-i-dag-liste': '', style: { listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 8 } },
     ...raekker.map(r => {
       const gemmer = busy(r.meal.name)
-      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.afvigelse && r.spaerret ? r.afvigelse : r.spaerret ? 'Se Ugen' : r.id === spisNu ? 'Spis nu ○' : '○'
+      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.afvigelse && r.spaerret ? r.afvigelse : r.spaerret ? 'Se Ugen' : r.logPost && r.status4425 === 'ude' ? 'Log ○' : r.id === spisNu ? 'Spis nu ○' : '○'
       const kanTilpasse = !r.spist && !gemmer && (!r.meal?.blocked && r.meal?.canSave !== false)
       const naeste = raekker.slice(raekker.indexOf(r) + 1).find(x => !x.spist && !x.spaerret && !x.afvigelse)
       return h('li', { key: r.id, 'data-afvigelse': r.afvigelse || undefined },
         h('button', { type: 'button', 'data-i-dag-maaltid': r.id, 'data-tid': r.tid, 'data-i-dag-spist': r.spist ? '' : undefined, 'data-i-dag-nu': r.id === spisNu ? '' : undefined,
           'aria-pressed': r.spist, disabled: r.spist || r.spaerret || gemmer,
           style: { ...maaltidKnap, ...(r.id === spisNu ? { border: '2px solid var(--gold, #e0b252)' } : {}), opacity: r.spist ? 0.7 : 1, cursor: r.spist || r.spaerret ? 'default' : 'pointer' },
-          onClick: () => { if (!r.spist && !r.spaerret && !gemmer) spisMedGram(r) } },
+          onClick: () => { if (!r.spist && !r.spaerret && !gemmer) r.logPost ? logAfvigelse(r) : spisMedGram(r) } },
         h('span', { style: { fontSize: 13, opacity: 0.8 } }, r.overskrift),
         h('span', { 'aria-hidden': status === '○' ? true : undefined, style: { gridRow: 1, gridColumn: 2, fontWeight: 600, whiteSpace: 'nowrap', fontSize: status === '○' ? 22 : 14, color: r.spist || r.id === spisNu ? 'var(--gold, #e0b252)' : undefined } }, status),
         r.ret && h('span', { style: { gridColumn: '1 / -1', fontWeight: 600 } }, r.ret),
         r.varer && h('span', { style: { gridColumn: '1 / -1', fontWeight: r.ret ? 400 : 600 } }, r.varer),
         r.tal && h('span', { style: { gridColumn: '1 / -1', fontSize: 14, opacity: 0.85 } }, r.tal),
+        r.fjernet && h('span', { 'data-fjernet': '', style: { gridColumn: '1 / -1', fontSize: 13, opacity: 0.85 } }, r.fjernet),
         r.afvigelse && !r.spaerret && h('span', { style: { gridColumn: '1 / -1', fontSize: 13, color: 'var(--gold, #e0b252)' } }, r.afvigelse)),
         kanTilpasse && tilpasId !== r.id && h('button', { type: 'button', 'data-tilpas-knap': r.id,
           style: { ...control, minHeight: 36, padding: '2px 10px', marginTop: 4, fontSize: 14 }, onClick: () => aabnTilpas(r.id) }, tilpasTekst(r)),
