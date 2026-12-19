@@ -462,11 +462,12 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // lægges oven på coachens måltider (som aldrig ændres), og resten af dagen skaleres i gram mod planens egne kcal og protein.
   const planSum = vaerdier(planMeals.flatMap(meal => meal.foods ?? []))
   const variation = kompakt && afvigelser.handlinger.length > 0 && planMeals.length > 0
-    ? dagMedAfvigelser(planMeals, afvigelser.handlinger, { maal: planSum, spist: meal => !!meal.eaten || loggedeIds.has(meal.id) }) : null
+    ? dagMedAfvigelser(planMeals, afvigelser.handlinger, { maal: planSum, spist: meal => !!meal.eaten || loggedeIds.has(meal.id), nuMinut: kbhNu().date === date ? kbhNu().minut : null }) : null
   const tid = minut => `${String(Math.floor(minut / 60)).padStart(2, '0')}:${String(minut % 60).padStart(2, '0')}`
   const raekker = !variation ? raekkerPlan : variation.maaltider.map(v => {
     const r = raekkerPlan.find(x => x.id === v.id)
     if (!r) return null
+    if (v.forbi) return r
     const vis = { ...r.meal, foods: v.foods }, tal = vaerdier(v.foods), aaben = v.status === 'aaben' || v.status === 'spist'
     return { ...r, minut: v.minut, tid: tid(v.minut), overskrift: r.overskrift.replace(/^kl\. \d{2}:\d{2}/, `kl. ${tid(v.minut)}`),
       afvigelse: v.afvigelse, status4425: v.status, ret: v.ret ?? (v.status === 'aaben' && v.afvigelse === 'Byttet' ? null : r.ret),

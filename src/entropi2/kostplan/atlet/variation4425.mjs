@@ -35,7 +35,9 @@ export function gyldig(h) {
 // Dagen efter afvigelserne. meals: coachens måltider ({ id, name, foods: [{ name, grams, kcal100, protein100 }] }), kopieres.
 // afvigelser: handlinger i den rækkefølge, atleten lavede dem. spist(meal): allerede logget som spist (ligger fast).
 // maal: { kcal, protein } for dagen. Giver { maaltider, rest, besked, sum } hvor maaltider er i tidsrækkefølge.
-export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = () => false } = {}) {
+// nuMinut: minutter efter midnat i dag (dansk tid); et uspist måltid, hvis tid er mere end 90 minutter passeret, regnes som
+// spist efter planen og skaleres ikke (atleten har sjældent sprunget det over uden at sige det). null: ingen ligger fast.
+export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = () => false, nuMinut = null } = {}) {
   let liste = iTidsraekkefoelge(meals).map(({ meal, minut }) => ({
     id: meal.id, name: meal.name, minut, foods: (meal.foods ?? []).map(f => ({ ...f })), status: spist(meal) ? 'spist' : 'aaben',
     afvigelse: null, plan: vaerdier(meal.foods),
@@ -62,6 +64,7 @@ export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = 
     }
   }
   liste.sort((a, b) => a.minut - b.minut)
+  if (typeof nuMinut === 'number') for (const m of liste) if (m.status === 'aaben' && m.minut < nuMinut - 90) { m.status = 'spist'; m.forbi = true }
   const rest = maal ? rebalancer(liste, maal) : null
   const sum = dagSum(liste)
   return { maaltider: liste, rest, sum, besked: maal ? mangelBesked(sum, maal, liste) : null }

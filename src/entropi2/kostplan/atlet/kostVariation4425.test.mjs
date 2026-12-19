@@ -138,3 +138,12 @@ test('4425: coachen læser én linje pr. atlet for de sidste 7 dage; uden tabel 
   assert.deepEqual(ud, { a: { linje: '2 dage tilpasset, 1 spist ude', detaljer: ['tor 17. dec.: mellemmåltid sprunget over', 'fre 18. dec.: frokost spist ude (normal)'] } })
   assert.deepEqual(await laesKostVariation(klient({ data: null, error: { code: '42P01' } }), ['a'], '2026-12-19'), {})
 })
+
+test('4425: et uspist måltid, der er mere end 90 minutter passeret, regnes som planlagt og skaleres ikke', () => {
+  // Kl. 13: morgenmaden kl. 7 er passeret; frokosten spist ude; kun mellemmåltid og aften retter sig.
+  const dag = dagMedAfvigelser(plan(), [{ type: 'ude', mealId: 'm2', skoen: 'normal' }], { maal: MAAL, nuMinut: 13 * 60 })
+  const morgen = dag.maaltider.find(m => m.id === 'm1')
+  assert.equal(morgen.forbi, true)
+  assert.deepEqual(morgen.foods.map(f => f.grams), [200, 60])
+  inden5(dag.sum); gramLoft(dag)
+})
