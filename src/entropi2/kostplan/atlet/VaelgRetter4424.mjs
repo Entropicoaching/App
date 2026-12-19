@@ -1,4 +1,5 @@
 import * as React from 'react'
+import VaelgIndgang4474 from './VaelgIndgang4474.mjs'
 import { RET_VALG, kommendeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
   laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked, startTrin, dagChip,
   ALLE, KUN, omfangTekster, omfangDage } from './vaelgModel4424.mjs'
@@ -40,14 +41,9 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const dage = kommendeDage(uge.dage.filter(d => d.athleteId === athleteId), uge.alternativer, today)
   const skridt = vaelgSkridt(dage, uge.alternativer, uge.valg)
   if (!skridt.length || !kanVaelge(dage, today)) return null
-  const valgt = alleValgt(skridt)
-  if (!aaben) {
-    // Linjen forsvinder, når alt er valgt; en lille knap lader atleten rette, indtil ugen starter.
-    return valgt
-      ? h('button', { type: 'button', 'data-kost-vaelg-ret': '', style: { ...control, margin: '12px 0 0' }, onClick: () => { setAaben(true); setFaerdig(true) } }, RET_VALG)
-      : h('button', { type: 'button', 'data-kost-vaelg-linje': '', style: { ...primary, display: 'block', width: '100%', margin: '12px 0 0', textAlign: 'left' },
-        onClick: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) } }, vaelgLinje(dage), ' ›')
-  }
+  // Ordre 4474: lukket står indgangen (knap eller de valgte retter med "Ret valg") øverst i I dag-kortet.
+  if (!aaben) return h(VaelgIndgang4474, { dage, skridt, alternativer: uge.alternativer, valg: uge.valg,
+    onVaelg: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) }, onRet: () => { setAaben(true); setFaerdig(true) } })
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
   const gaaTil = nr => { setOensker(false); setValgtTekst(''); setOmfang(ALLE); setTrin(nr) }
   const vaelg = async (s, nr) => {
