@@ -144,7 +144,7 @@ export function claudeWeekView(week, { onSend, onReload, onFri, onRetDag, ret = 
         h('p', { style: { margin: 0 } }, aften.tekst),
         ...aften.brud.map(b => h('p', { key: b.date, 'data-aften-brud': b.date, style: { margin: '4px 0 0' } }, `⚠ ${b.tekst}`))),
       aftenBrud && aftenSpoerg ? h('div', { role: 'group', 'aria-label': 'Send alligevel', 'data-aften-spoerg': true },
-        h('p', { style: { margin: '0 0 8px' } }, `${aften.brud.length === 1 ? 'Én dag bryder' : `${aften.brud.length} dage bryder`} aftenreglen. Ugen sendes, som den er.`),
+        h('p', { style: { margin: '0 0 8px', fontSize: 14 } }, `${aften.brud.length === 1 ? 'Én dag bryder' : `${aften.brud.length} dage bryder`} aftenreglen. Ugen sendes, som den er.`),
         h('div', { style: { display: 'flex', gap: 8 } },
           h('button', { type: 'button', style: { ...primaryButton, flex: 1, minHeight: 44 }, disabled: sending, onClick: onSend }, sending ? 'Sender…' : 'Send alligevel'),
           h('button', { type: 'button', style: { ...button, flex: 1, minHeight: 44 }, disabled: sending, onClick: onAftenNej }, 'Fortryd')))
