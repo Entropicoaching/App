@@ -25,7 +25,7 @@ export function retNavn(meal) {
 }
 // De 3 vigtigste varer: dem, der giver flest kcal.
 export const topVarer = meal => [...(meal?.portions ?? [])].filter(p => p?.food?.name)
-  .sort((a, b) => naering(b, 'energyKcal') - naering(a, 'energyKcal')).slice(0, 3).map(p => `${p.food.name} ${Math.round(p.grams)} g`)
+  .sort((a, b) => naering(b, 'energyKcal') - naering(a, 'energyKcal')).slice(0, 3).map(p => `${p.food.name} ${Math.round(p.grams)} g`)
 const FARVER = ['#c8923a', '#5f8f6b', '#5b7fa8']
 
 // dage: [{ date, versionId, meals }] (næste uges godkendte dagsversioner); alternativer og valg: rækker fra 4423's tabeller.

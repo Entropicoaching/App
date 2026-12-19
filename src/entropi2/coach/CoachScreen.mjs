@@ -520,7 +520,6 @@ export function CoachView(input = {}) {
       kost && h('p', { key: 'kost', 'data-coach-nutrition': athlete.id }, kost),
       ...[checkinSetTekst(props.laestStatus?.[athlete.id]), kostSetTekst(props.laestStatus?.[athlete.id])].filter(Boolean)
         .map((text, i) => h('p', { key: `laest${i}`, 'data-coach-laest': athlete.id }, text)),
-      props.kostValg?.[athlete.id] && h('p', { key: 'kost-valg', 'data-coach-kost-valg': athlete.id }, props.kostValg[athlete.id]),
       ...programLinesFor(model, athlete.id), ...(ending ? programEndingLines(ending, athlete.id, props.openProfile) : []),
     ]
     const workspace = summary && h(CoachAthleteWorkspace, { key: `${props.readContext?.coachId}:${athlete.id}:${model.day}`,
@@ -640,7 +639,7 @@ export function CoachView(input = {}) {
             fremgang: true,
             // Ordre 4408: "Månedsrapport" med coachens kommentar, sendt som øjebliksbillede til atleten (ingen push).
             rapport: props.maanedsRapport !== undefined ? props.maanedsRapport : props.notesClient ? { client: props.notesClient, today: props.today } : null,
-            laest: props.laestStatus, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, kostKobling: props.kostKobling ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
+            laest: props.laestStatus, kostValg: props.kostValg ?? null, sidst: props.sidenSidst, sidstForklaring: props.sidstForklaring, foelgOp: props.foelgOp, husstande: props.husstande ?? null, kostKobling: props.kostKobling ?? null, query: athleteQuery, onQueryChange: onAthleteQueryChange }),
           // Ordre 2005a: ny atlet havde ingen knap ved 1280 px (kun i mobilmenuen). Samme modal, som menuen åbner.
           typeof props.onNyAtlet === 'function' && h('button', { type: 'button', 'data-coach-ny-atlet': true,
             style: { ...button, minHeight: 48, paddingBlock: 10, marginTop: 8 }, onClick: props.onNyAtlet }, '+ Ny atlet')),

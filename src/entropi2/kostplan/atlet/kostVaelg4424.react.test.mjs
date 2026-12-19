@@ -106,7 +106,7 @@ test('4424 skærm: linjen åbner valget, ét tryk pr. måltid, Færdig viser ind
   for (const nr of [1, 2, 0, 1]) {
     const kort = all(host, '[data-kost-ret]')
     assert.ok(kort.length === 2 || kort.length === 3, 'to til tre kort side om side')
-    assert.match(kort[0].textContent, /kcal · \d+ g protein/)
+    assert.match(kort[0].textContent, /kcal · \d+ g protein/)
     await tryk(kort[nr]); tryks++
   }
   assert.equal(tryks, 4, 'hele ugen på 4 tryk (dagtyper, ikke 7 dage)')

@@ -64,7 +64,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     h('button', { type: 'button', style: { ...control, marginTop: 8 }, disabled: !tekst.trim(), onClick: () => oensk({ slags: 'tekst', tekst: tekst.trim() }) }, 'Send ønske'),
     !faerdig && h('p', { style: { margin: '12px 0 4px' } }, 'Vil ikke have (tryk på en vare):'),
     !faerdig && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
-      ...[...new Set(s.alts.flatMap(a => a.varer.map(v => v.replace(/ \d+ g$/, ''))))].map(vare =>
+      ...[...new Set(s.alts.flatMap(a => a.varer.map(v => v.replace(/ \d+ g$/, ''))))].map(vare =>
         h('button', { key: vare, type: 'button', 'data-kost-vil-ikke': vare, style: control, onClick: () => oensk({ slags: 'vil_ikke', varer: [vare] }) }, vare))))
   const oenskeKnap = h('button', { type: 'button', 'data-kost-oensker-knap': '', 'aria-expanded': oensker, style: { ...control, marginTop: 12 },
     onClick: () => setOensker(!oensker) }, oensker ? 'Luk ønsker' : 'Ønsk en ret / Vil ikke have')
@@ -94,8 +94,8 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
         h('span', { 'aria-hidden': true, style: { display: 'block', height: 28, background: a.farve } }),
         h('span', { style: { display: 'block', padding: 8 } },
           h('strong', { style: { display: 'block', fontSize: '0.9rem', lineHeight: 1.25 } }, a.navn),
-          ...a.varer.map(v => h('span', { key: v, style: { display: 'block', fontSize: '0.78rem', color: '#c9c5b9', marginTop: 3 } }, v)),
-          h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`))))),
+          ...a.varer.map(v => h('span', { key: v, style: { display: 'block', fontSize: '0.78rem', color: '#c9c5b9', marginTop: 3, lineHeight: 1.3 } }, v)),
+          h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`))))),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 } },
       trin > 0 && h('button', { type: 'button', style: control, onClick: () => setTrin(trin - 1) }, 'Tilbage'),
       alleValgt(skridt) && h('button', { type: 'button', style: control, onClick: () => setFaerdig(true) }, 'Til indkøbslisten')),
