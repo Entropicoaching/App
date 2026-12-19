@@ -101,7 +101,8 @@ test('4453 fund 3: Færdig viser de valgte retter pr. dag over varelisten, samme
   const antal = model.indkoebAfVaelg(kd, tab.kost_valg_v1_alternativer, tab.kost_valg_v1_valg).length
   const p = f.querySelector('p').textContent
   assert.ok(p.startsWith(`${antal} varer til `), p)
-  assert.match(p, /Valget gælder fra søn 20\.12\./)
+  assert.match(p, /Valget gælder fra søn 20\.12\.$/)
+  assert.doesNotMatch(p, /\.\./, 'intet dobbelt punktum')
   // Retterne står over varelisten (første ul i Færdig er retternes, ikke varernes).
   assert.ok(all(f, 'ul')[0].closest?.('[data-kost-vaelg-retter]') ?? retter.contains(all(f, 'ul')[0]))
 })

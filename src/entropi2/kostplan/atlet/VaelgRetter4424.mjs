@@ -76,7 +76,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     const liste = indkoebAfVaelg(dage, uge.alternativer, uge.valg)
     const afdelinger = [...new Set(liste.map(v => v.afdeling))]
     return h('section', { 'data-kost-vaelg-faerdig': '', style: card }, top,
-      h('p', lille, `${faerdigTekst(dage, liste.length)}.`),
+      h('p', lille, faerdigTekst(dage, liste.length)),
       // 4453 (4446 fund 3): de valgte retter pr. dag står over varelisten, så atleten ser, hvad varerne er til.
       h('div', { 'data-kost-vaelg-retter': '', style: { marginTop: 10 } },
         h('h3', { style: { margin: '0 0 4px', fontSize: '0.95rem' } }, 'Dine retter'),

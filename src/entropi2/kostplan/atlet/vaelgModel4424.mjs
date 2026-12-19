@@ -127,8 +127,9 @@ export function vaelgLinje(dage = []) {
 export function faerdigTekst(dage = [], antal) {
   const d = x => `${x.slice(8, 10)}.${x.slice(5, 7)}.`
   const periode = helUge(dage) ? `næste uge, ${d(dage[0].date)} til ${d(dage.at(-1).date)}`
-    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)})`
-  return `${antal} ${antal === 1 ? 'vare' : 'varer'} til ${periode}. Lavet af dine valg. Valget gælder fra ${kortDato(dage[0].date)}`
+    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
+  // Datoerne ender på punktum; sætningens eget punktum fordobles ikke.
+  return `${antal} ${antal === 1 ? 'vare' : 'varer'} til ${periode} Lavet af dine valg. Valget gælder fra ${kortDato(dage[0].date)}`
 }
 // Færdig: de valgte retter pr. dag (uden valg står første ret, som i indkøbet), med ugedag og dato.
 export const valgteRetter = (dage = [], alternativer = [], valg = []) => dage.map(d => {
