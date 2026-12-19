@@ -74,5 +74,5 @@ test('kostVaelgKnap4465: hjælpeteksten siger, at måltidslinjen trykkes, ikke r
 test('kostVaelgKnap4465: overskriften er kort (højst ca. to linjer ved 390 px)', async t => {
   const host = await aabn(t, '2026-12-20')
   assert.ok(overskrift(host).length <= 50, overskrift(host))
-  assert.match(overskrift(host), /^Vælg morgenmad: /)
+  assert.match(overskrift(host), /^Vælg morgenmad /)
 })

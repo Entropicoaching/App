@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { RET_VALG, kommendeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked, startTrin, dagChip } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, vaelgOgsaa, valgtBesked, startTrin, dagChip } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -65,7 +65,9 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const s = skridt[Math.min(trin, skridt.length - 1)]
   const top = h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' } },
-    h('h2', { 'data-kost-vaelg-overskrift': '', style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : vaelgOverskrift(s, today)),
+    h('div', null,
+      h('h2', { 'data-kost-vaelg-overskrift': '', style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : vaelgOverskrift(s, today)),
+      !faerdig && vaelgOgsaa(s, today) && h('p', { 'data-kost-vaelg-ogsaa': '', style: { ...lille, margin: '2px 0 0' } }, vaelgOgsaa(s, today))),
     h('button', { type: 'button', style: { ...control, whiteSpace: 'nowrap', flexShrink: 0 }, onClick: luk }, 'Luk'))
   const oenskePanel = oensker && h('div', { 'data-kost-oensker': '', style: { marginTop: 12, paddingTop: 12, borderTop: '1px solid #414139' } },
     h('label', { style: { display: 'block' } }, 'Ønsk en ret',

@@ -78,7 +78,7 @@ async function main() {
     ud.overskrift = await tekst('[data-kost-vaelg-overskrift]')
     ud.chips = (await a.locator('[data-kost-dagchip]').allInnerTexts()).map(x => x.trim())
     ud.andre = (await a.locator('[data-kost-andre-dage]').allInnerTexts()).map(x => x.trim())
-    if (ud.overskrift !== 'Vælg morgenmad: i morgen søn') brud(`overskrift: ${ud.overskrift}`)
+    if (ud.overskrift !== 'Vælg morgenmad i morgen (søn)') brud(`overskrift: ${ud.overskrift}`)
     if (ud.chips.join() !== 'i morgen søn') brud(`dagchips: ${ud.chips}`)
     if (ud.andre.length !== 7 || !/^Skift til man/.test(ud.andre[0]) || !/^Skift til søn/.test(ud.andre[6])) brud(`næste uges dage: ${ud.andre}`)
     await v.screenshot({ path: join(OUT, '1-loerdag-i-morgen-soendag-390.png') })

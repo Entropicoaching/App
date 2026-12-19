@@ -92,7 +92,20 @@ const stort = s => s.charAt(0).toLocaleUpperCase('da-DK') + s.slice(1)
 const iMorgen = (d, today) => today && d === plusDag(today, 1) ? 'i morgen ' : ''
 export const dageMedDato = (dage, today) => dage.map(d => `${iMorgen(d, today)}${FULDE[ugedag(d)]} ${Number(d.slice(8, 10))}.`).join(', ')
 // Ordre 4465: kort overskrift med verbum først ("Vælg morgenmad: i morgen man, ons, fre, søn"), så den højst fylder to linjer ved 390 px.
-export const vaelgOverskrift = (s, today) => `Vælg ${s.navn.toLocaleLowerCase('da-DK')}: ${s.dage.map(d => dagChip(d, today)).join(', ')}`
+// Ordre 4483: er i morgen med, står den alene i overskriften ("Vælg aftensmad i morgen (lør)"), og de øvrige dage står derunder.
+export const vaelgOverskrift = (s, today) => {
+  const navn = s.navn.toLocaleLowerCase('da-DK'), imorgen = today && s.dage.find(d => d === plusDag(today, 1))
+  return imorgen ? `Vælg ${navn} i morgen (${ugedag(imorgen)})` : `Vælg ${navn}: ${s.dage.map(d => dagChip(d, today)).join(', ')}`
+}
+// "også man, ons, fre"; står en ugedag flere gange, får den dato ("også søn 27.").
+export function vaelgOgsaa(s, today) {
+  const imorgen = today && plusDag(today, 1)
+  if (!imorgen || !s.dage.includes(imorgen)) return ''
+  const andre = s.dage.filter(d => d !== imorgen)
+  if (!andre.length) return ''
+  const gentaget = d => s.dage.filter(x => ugedag(x) === ugedag(d)).length > 1
+  return `også ${andre.map(d => gentaget(d) ? `${ugedag(d)} ${Number(d.slice(8, 10))}.` : ugedag(d)).join(', ')}`
+}
 export const dagChip = (d, today) => `${iMorgen(d, today)}${ugedag(d)}`
 
 // Ordre 4461 (4456s blindtest: vælgeren åbnede ikke på i morgen): vælgeren åbner på dagtypen med i morgen, ellers den
@@ -167,13 +180,14 @@ const helUge = dage => dage.length === 7 && dage[0].date === plusDag(dage.at(-1)
 // 4453: linjen siger, hvilke dage valget gælder. En hel sendt uge er "næste uge" som før.
 export function vaelgLinje(dage = []) {
   if (!dage.length || helUge(dage)) return VAELG_LINJE
-  return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)}`
+  // 4483: linjen siger startdag og antal dage, som Færdig.
+  return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)} i ${dage.length} dage`
 }
 // Færdig: "N varer til ..." (hel uge: "næste uge, 21.12. til 27.12." som i 4434) og fra hvilken dato valget gælder.
 export function faerdigTekst(dage = [], antal) {
   const d = x => `${x.slice(8, 10)}.${x.slice(5, 7)}.`
   const periode = helUge(dage) ? `næste uge, ${d(dage[0].date)} til ${d(dage.at(-1).date)}`
-    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
+    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.length} dage: ${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
   // Datoerne ender på punktum; sætningens eget punktum fordobles ikke.
   return `${antal} ${antal === 1 ? 'vare' : 'varer'} til ${periode} Lavet af dine valg. Valget gælder fra ${kortDato(dage[0].date)}`
 }

@@ -61,7 +61,7 @@ const andre = host => all(host, '[data-kost-andre-dage]').map(b => b.textContent
 
 test('4475: lørdag kan i morgen (søndag) vælges, og næste uge står bagefter som en hel uge', async t => {
   const host = await aabn(t, LOERDAG, uger())
-  assert.equal(overskrift(host), 'Vælg morgenmad: i morgen søn')
+  assert.equal(overskrift(host), 'Vælg morgenmad i morgen (søn)')
   assert.deepEqual(chips(host), ['i morgen søn'])
   // Næste uges 7 dage (mandag til søndag 27.) står som de andre dage, hver for sig.
   assert.deepEqual(andre(host).map(x => x.replace(/ \(.*$/, '')),
@@ -73,7 +73,7 @@ test('4475: lørdag kan i morgen (søndag) vælges, og næste uge står bagefter
 test('4475: lørdag med 4461-dagtyper blandes søndag ikke med næste uges mandagsgruppe', async t => {
   const tables = uger({ dagtype: i => i % 2 })
   const host = await aabn(t, LOERDAG, tables)
-  assert.equal(overskrift(host), 'Vælg morgenmad: i morgen søn')
+  assert.equal(overskrift(host), 'Vælg morgenmad i morgen (søn)')
   assert.deepEqual(chips(host), ['i morgen søn'])
   // Næste uge som i dag: to dagtyper, mandagsgruppen med søndag 27.
   assert.deepEqual(andre(host).map(x => x.replace(/ \(.*$/, '')), ['Skift til man, ons, fre, søn', 'Skift til tir, tor, lør'])
@@ -89,7 +89,7 @@ test('4475: lørdag uden retter i morgen er vælgeren som før (næste uge fra m
 test('4475: onsdag virker stadig: i morgen torsdag vælges for sig, ikke sammen med torsdag 24.', async t => {
   const tables = uger()
   const host = await aabn(t, ONSDAG, tables)
-  assert.equal(overskrift(host), 'Vælg morgenmad: i morgen tor')
+  assert.equal(overskrift(host), 'Vælg morgenmad i morgen (tor)')
   assert.deepEqual(chips(host), ['i morgen tor'])
   const dage = kommendeDage(dageAf(tables), tables.kost_valg_v1_alternativer, ONSDAG)
   assert.equal(dage[0].date, '2026-12-17')

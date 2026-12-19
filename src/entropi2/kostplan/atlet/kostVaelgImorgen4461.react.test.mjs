@@ -59,14 +59,14 @@ const overskrift = host => host.querySelector('[data-kost-vaelg-overskrift]')?.t
 
 test('4461: dagen før ugen åbner vælgeren på i morgens dagtype, og overskriften siger "I morgen"', async t => {
   const host = await aabn(t, '2026-12-20')
-  assert.equal(overskrift(host), 'Vælg morgenmad: i morgen man, ons, fre, søn')
+  assert.equal(overskrift(host), 'Vælg morgenmad i morgen (man)')
   assert.deepEqual(all(host, '[data-kost-dagchip]').map(c => c.textContent), ['i morgen man', 'ons', 'fre', 'søn'])
 })
 
 test('4461: er en anden dagtype halvt valgt, åbner vælgeren stadig på i morgens dagtype', async t => {
   // Tirsdagsgruppen har morgenmad valgt; før åbnede vælgeren på første trin uden valg i ugen.
   const host = await aabn(t, '2026-12-20', [[1, 0]])
-  assert.match(overskrift(host), /^Vælg morgenmad: i morgen man, /)
+  assert.match(overskrift(host), /^Vælg morgenmad i morgen \(man\)$/)
 })
 
 test('4461: er i morgens dagtype færdig, åbner vælgeren på første trin uden valg', async t => {
