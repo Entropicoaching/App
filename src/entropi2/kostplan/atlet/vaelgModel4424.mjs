@@ -90,7 +90,8 @@ const stort = s => s.charAt(0).toLocaleUpperCase('da-DK') + s.slice(1)
 // Ordre 4461: i morgen står først som "i morgen mandag 21.".
 const iMorgen = (d, today) => today && d === plusDag(today, 1) ? 'i morgen ' : ''
 export const dageMedDato = (dage, today) => dage.map(d => `${iMorgen(d, today)}${FULDE[ugedag(d)]} ${Number(d.slice(8, 10))}.`).join(', ')
-export const vaelgOverskrift = (s, today) => `${stort(dageMedDato(s.dage, today))}: vælg ${s.navn.toLocaleLowerCase('da-DK')}`
+// Ordre 4465: kort overskrift med verbum først ("Vælg morgenmad: i morgen man, ons, fre, søn"), så den højst fylder to linjer ved 390 px.
+export const vaelgOverskrift = (s, today) => `Vælg ${s.navn.toLocaleLowerCase('da-DK')}: ${s.dage.map(d => dagChip(d, today)).join(', ')}`
 export const dagChip = (d, today) => `${iMorgen(d, today)}${ugedag(d)}`
 
 // Ordre 4461 (4456s blindtest: vælgeren åbnede ikke på i morgen): vælgeren åbner på dagtypen med i morgen, ellers den

@@ -84,10 +84,10 @@ async function main() {
     const trin = async () => (await a.locator('[data-kost-trin]').allInnerTexts()).map(x => x.trim()).join(' | ')
     ud.overskrift1 = await tekst('[data-kost-vaelg-overskrift]'); ud.trin1 = await trin(); ud.andre1 = await tekst('[data-kost-andre-dage]')
     ud.vaelgDenne = (await a.locator('[data-kost-vaelg-denne]').allInnerTexts()).map(x => x.trim())
-    if (ud.overskrift1 !== 'Mandag 21., onsdag 23., fredag 25., søndag 27.: vælg morgenmad') brud(`overskrift før: ${ud.overskrift1}`)
+    if (ud.overskrift1 !== 'Vælg morgenmad: man, ons, fre, søn') brud(`overskrift før: ${ud.overskrift1}`)
     if (ud.trin1 !== 'Morgenmad | Frokost | Aftensmad') brud(`trin før: ${ud.trin1}`)
     if (!ud.vaelgDenne.length || ud.vaelgDenne.some(x => x !== 'Vælg denne')) brud(`kortene mangler Vælg denne: ${ud.vaelgDenne}`)
-    if (!/^Til tir, tor, lør: vælg/.test(ud.andre1 ?? '') || /›/.test(ud.andre1 ?? '')) brud(`knappen til de andre dage: ${ud.andre1}`)
+    if (!/^Skift til tir, tor, lør/.test(ud.andre1 ?? '') || /›/.test(ud.andre1 ?? '')) brud(`knappen til de andre dage: ${ud.andre1}`)
     await v.screenshot({ path: join(OUT, '1-foer-tryk-390.png') })
 
     await t.tryk('Atlet: Vælg denne (morgenmad)', () => a.locator('[data-kost-ret]').first().click())
@@ -103,13 +103,13 @@ async function main() {
     }
     ud.besked3 = await tekst('[data-kost-valgt-besked]'); ud.overskrift3 = await tekst('[data-kost-vaelg-overskrift]'); ud.andre3 = await tekst('[data-kost-andre-dage]')
     if (ud.besked3 !== 'Valgt, næste: morgenmad til tir, tor, lør') brud(`besked efter alle 3: ${ud.besked3}`)
-    if (ud.overskrift3 !== 'Tirsdag 22., torsdag 24., lørdag 26.: vælg morgenmad') brud(`overskrift efter alle 3: ${ud.overskrift3}`)
+    if (ud.overskrift3 !== 'Vælg morgenmad: tir, tor, lør') brud(`overskrift efter alle 3: ${ud.overskrift3}`)
     await v.screenshot({ path: join(OUT, '3-efter-alle-3-390.png') })
     // Ordre 4456: aftensmadsskærmen for tirsdagsgruppen, til blindtesten.
     await t.tryk('Atlet: trin Aftensmad', () => a.locator('[data-kost-trin]').nth(2).click())
     await a.waitForTimeout(500)
     ud.overskrift4 = await tekst('[data-kost-vaelg-overskrift]')
-    if (ud.overskrift4 !== 'Tirsdag 22., torsdag 24., lørdag 26.: vælg aftensmad') brud(`overskrift aftensmad: ${ud.overskrift4}`)
+    if (ud.overskrift4 !== 'Vælg aftensmad: tir, tor, lør') brud(`overskrift aftensmad: ${ud.overskrift4}`)
     await v.screenshot({ path: join(OUT, '5-aftensmad-390.png') })
     await a.screenshot({ path: join(OUT, '4-hel-side-390.png'), fullPage: true })
 

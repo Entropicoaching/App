@@ -108,7 +108,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
           ...(x === s ? { background: '#edeae2', color: '#16160f', border: 0, fontWeight: 700 } : { background: 'transparent', color: x.valgt !== null ? '#edeae2' : '#c9c5b9' }) } },
         `${x.valgt !== null ? '✓ ' : ''}${x.navn}`))]).filter(Boolean))
   return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top, trinLinje,
-    h('p', { style: { ...lille, margin: '6px 0 0' } }, 'Tryk på et måltid for at gå direkte til det.'),
+    h('p', { style: { ...lille, margin: '6px 0 0' } }, 'Tryk på et måltid i linjen ovenfor for at skifte til det. Retterne vælger du nedenfor.'),
     valgtTekst && h('p', { 'data-kost-valgt-besked': '', role: 'status', style: { margin: '10px 0 0', fontWeight: 600, color: '#9fc7a8' } }, valgtTekst),
     h('p', { style: { ...lille, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
@@ -136,9 +136,9 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
         style: { ...control, display: 'block', width: '100%', marginTop: 8, padding: vaelgDenne.padding, borderRadius: vaelgDenne.borderRadius, textAlign: 'center',
           ...(a.faerdig ? { fontWeight: 400 } : { background: vaelgDenne.background, color: vaelgDenne.color, border: 0, fontWeight: vaelgDenne.fontWeight }) },
         onClick: () => gaaTil(a.trin) },
-        // Ordre 4449: "Til man, ons, fre, søn" uden pil, så knappen ikke ligner "tilbage".
+        // Ordre 4465: "Skift til tir, tor, lør" starter med et verbum. Ordre 4449: uden pil, så knappen ikke ligner "tilbage".
         a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
-          : `Til ${a.dageTekst}: vælg ${a.maaltiderTekst} (${a.valgt} af ${a.antal} valgt)`))),
+          : `Skift til ${a.dageTekst} (${a.valgt} af ${a.antal} valgt)`))),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 } },
       trin > 0 && h('button', { type: 'button', style: control, onClick: () => gaaTil(trin - 1) }, 'Tilbage'),
       alleValgt(skridt) && h('button', { type: 'button', style: control, onClick: () => setFaerdig(true) }, 'Til indkøbslisten')),

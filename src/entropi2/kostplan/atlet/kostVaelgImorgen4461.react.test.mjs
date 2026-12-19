@@ -59,19 +59,19 @@ const overskrift = host => host.querySelector('[data-kost-vaelg-overskrift]')?.t
 
 test('4461: dagen før ugen åbner vælgeren på i morgens dagtype, og overskriften siger "I morgen"', async t => {
   const host = await aabn(t, '2026-12-20')
-  assert.equal(overskrift(host), 'I morgen mandag 21., onsdag 23., fredag 25., søndag 27.: vælg morgenmad')
+  assert.equal(overskrift(host), 'Vælg morgenmad: i morgen man, ons, fre, søn')
   assert.deepEqual(all(host, '[data-kost-dagchip]').map(c => c.textContent), ['i morgen man', 'ons', 'fre', 'søn'])
 })
 
 test('4461: er en anden dagtype halvt valgt, åbner vælgeren stadig på i morgens dagtype', async t => {
   // Tirsdagsgruppen har morgenmad valgt; før åbnede vælgeren på første trin uden valg i ugen.
   const host = await aabn(t, '2026-12-20', [[1, 0]])
-  assert.match(overskrift(host), /^I morgen mandag 21\..*: vælg morgenmad$/)
+  assert.match(overskrift(host), /^Vælg morgenmad: i morgen man, /)
 })
 
 test('4461: er i morgens dagtype færdig, åbner vælgeren på første trin uden valg', async t => {
   const host = await aabn(t, '2026-12-20', [[0, 0], [0, 1], [0, 2]])
-  assert.equal(overskrift(host), 'Tirsdag 22., torsdag 24., lørdag 26.: vælg morgenmad')
+  assert.equal(overskrift(host), 'Vælg morgenmad: tir, tor, lør')
 })
 
 test('4461: startTrin tager i morgens dagtype, ellers den første kommende dag med valg', () => {
@@ -91,5 +91,5 @@ test('4461: knappen til de andre dage har samme form som "Vælg denne"', async t
   for (const k of ['background', 'color', 'borderRadius', 'padding', 'textAlign', 'fontWeight'])
     assert.equal(knap.style[k], denne.style[k], k)
   assert.equal(knap.style.width, '100%')
-  assert.match(knap.textContent, /^Til tir, tor, lør: vælg /)
+  assert.match(knap.textContent, /^Skift til tir, tor, lør /)
 })
