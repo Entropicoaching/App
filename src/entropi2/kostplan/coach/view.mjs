@@ -28,7 +28,7 @@ export function recipeChoice(h, { foods, name, mealName, disabled, onChoose, sca
 // The application passes React.createElement. Hermetic tests pass a tiny element
 // factory to exercise this exact view and its event handlers without a browser.
 const retTekst = ret => ret.items.map(item => `${item.food.name} ${format(Number(item.grams))} g`).join(', ')
-function valgView(h, meal, mi, extra, actions, locked) {
+function valgView(h, meal, mi, extra, actions, locked, field) {
   const retter = [meal, ...extra]
   return h('div', { 'data-valg-retter': retter.length, style: { borderTop: '1px solid currentColor', marginTop: '0.75rem', paddingTop: '0.5rem' } },
     h('p', { style: { fontWeight: 600, margin: '0 0 0.25rem' } }, `Atleten vælger mellem ${retter.length} retter`),
@@ -36,6 +36,15 @@ function valgView(h, meal, mi, extra, actions, locked) {
       const t = totals([ret])
       return h('li', { key: k, style: { marginBottom: '0.5rem' } },
         h('span', { style: { display: 'block' } }, k === 0 ? `${retTekst(ret)} (måltidet ovenfor)` : retTekst(ret)),
+        // 4439: ret 2 og 3 rettes i gram som ret 1; rettelserne sendes med retterne.
+        k > 0 && h('div', { style: grid }, ...ret.items.map((item, ii) => {
+          const loft = vareLofter(ret.name, ret.items.map(row => row.food?.name))[ii]
+          return h('div', { key: ii, style: { display: 'grid', gap: '0.25rem' } },
+            field(`grams-valg-${mi}-${k}-${ii}`, `Gram af ${item.food.name} i ret ${k + 1} i ${meal.name}`, item.grams,
+              value => actions.retGram?.(mi, k, ii, value)),
+            loftTekst(item.food.name, item.grams, loft) && h('span', { 'data-vare-loft': loft, style: { fontSize: '0.875em' } },
+              loftTekst(item.food.name, item.grams, loft)))
+        })),
         t && h('small', { style: { display: 'block' } }, `${format(t.kcal)} kcal · ${format(t.protein)} g protein`),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' } },
           h('button', { type: 'button', style: { ...button, flex: '0 0 auto', display: 'inline-block' }, disabled: locked, 'aria-label': `Fjern ret ${k + 1} i ${meal.name}`,
@@ -191,7 +200,12 @@ export function coachPlanView(h, snapshot, actions) {
           loftTekst(item.food.name, item.maxGrams, lofter[ii]))))),
     h('p', null, macroText(totals([meal]))),
     // 4430: retterne atleten kan vælge imellem i dette måltid. Ret 1 er måltidet ovenfor.
-    s.valg?.[mi]?.length > 0 && valgView(h, meal, mi, s.valg[mi], actions, locked))),
+    s.valg?.[mi]?.length > 0 && valgView(h, meal, mi, s.valg[mi], actions, locked, field),
+    // 4439: efter "Kun denne ret" kan coachen fortryde og få retterne og ret 1s gram tilbage.
+    !s.valg?.[mi]?.length && s.fravalgt?.[mi] && h('div', { 'data-valg-laast': true, style: { borderTop: '1px solid currentColor', marginTop: '0.75rem', paddingTop: '0.5rem' } },
+      h('p', { style: { margin: '0 0 0.25rem' } }, 'Atleten får kun denne ret i måltidet.'),
+      h('button', { type: 'button', style: { ...button, flex: '0 0 auto', display: 'inline-block' }, disabled: locked,
+        'aria-label': `Fortryd kun én ret i ${meal.name}`, onClick: () => actions.fortrydLaas?.(mi) }, 'Fortryd: giv atleten valget igen')))),
     micronutrientsView(h, s.meals),
     s.proteinDistribution && h('details', null,
       h('summary', { style: { minHeight: 44, cursor: 'pointer' } }, 'Om proteinfordelingen'),

@@ -24,7 +24,9 @@ function parsePortalDraft(raw, { coachId, athleteId, date }) {
     || !Number.isSafeInteger(stored.clientVersion) || stored.clientVersion < 0
     || JSON.stringify(targets(stored.form ?? {}, savedCalculation)) !== JSON.stringify(plan.targets)) throw Error('Invalid draft')
   return { plan, form: stored.form, clientVersion: stored.clientVersion, calculation: savedCalculation,
-    activationPending: stored.activationPending === true, manualImport: stored.manualImport === true }
+    activationPending: stored.activationPending === true, manualImport: stored.manualImport === true,
+    // 4439: coachens retter i kladden; controlleren tjekker dem mod kataloget og dropper dem, hvis de er ugyldige.
+    retter: { valg: stored.plan?.valg, fravalgt: stored.plan?.fravalgt } }
 }
 
 // Read only one existing scoped key. No controller, catalogue load or writes.
