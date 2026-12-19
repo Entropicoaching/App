@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { VAELG_LINJE, RET_VALG, ugeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgOverskrift, valgtBesked } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -9,6 +9,7 @@ const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit'
   background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
 const primary = { ...control, background: '#edeae2', color: '#16160f', border: 0, fontWeight: 600 }
 const dato = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`
+// 4449: lille er en stil (før blev den spredt som props, så teksten aldrig blev lille).
 const lille = { margin: '4px 0 0', fontSize: '0.85rem', color: '#c9c5b9' }
 
 // Ordre 4424: øverst i atletens Kost står én linje, når coachen har sendt næste uge med retter at vælge imellem.
@@ -22,6 +23,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const [oensker, setOensker] = useState(false)
   const [besked, setBesked] = useState('')
   const [tekst, setTekst] = useState('')
+  const [valgtTekst, setValgtTekst] = useState('')
   useEffect(() => {
     let live = true
     setUge(null)
@@ -41,14 +43,17 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
       : h('button', { type: 'button', 'data-kost-vaelg-linje': '', style: { ...primary, display: 'block', width: '100%', margin: '12px 0 0', textAlign: 'left' },
         onClick: () => { setAaben(true); setFaerdig(false); setTrin(Math.max(0, skridt.findIndex(s => s.valgt === null))) } }, VAELG_LINJE, ' ›')
   }
-  const luk = () => { setAaben(false); setOensker(false); setBesked('') }
+  const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
+  const gaaTil = nr => { setOensker(false); setValgtTekst(''); setTrin(nr) }
   const vaelg = async (s, nr) => {
     setBesked('')
     try {
       await gemValg(client, valgRaekker(s, nr, athleteId))
       const nyeValg = medNytValg(uge.valg, s, nr)
       setUge({ ...uge, valg: nyeValg })
-      const naeste = naesteTrin(vaelgSkridt(dage, uge.alternativer, nyeValg), trin)
+      const nyeSkridt = vaelgSkridt(dage, uge.alternativer, nyeValg)
+      const naeste = naesteTrin(nyeSkridt, trin)
+      setValgtTekst(valgtBesked(s, nyeSkridt[naeste]))
       if (naeste >= 0) setTrin(naeste); else setFaerdig(true)
     } catch { setBesked('Valget kunne ikke gemmes. Prøv igen.') }
   }
@@ -58,8 +63,8 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const s = skridt[Math.min(trin, skridt.length - 1)]
   const top = h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' } },
-    h('h2', { style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : 'Vælg dine retter'),
-    h('button', { type: 'button', style: control, onClick: luk }, 'Luk'))
+    h('h2', { 'data-kost-vaelg-overskrift': '', style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : vaelgOverskrift(s)),
+    h('button', { type: 'button', style: { ...control, whiteSpace: 'nowrap', flexShrink: 0 }, onClick: luk }, 'Luk'))
   const oenskePanel = oensker && h('div', { 'data-kost-oensker': '', style: { marginTop: 12, paddingTop: 12, borderTop: '1px solid #414139' } },
     h('label', { style: { display: 'block' } }, 'Ønsk en ret',
       h('input', { value: tekst, maxLength: 80, placeholder: 'fx laks i ovn', onChange: e => setTekst(e.target.value),
@@ -76,7 +81,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     const liste = indkoebAfVaelg(dage, uge.alternativer, uge.valg)
     const afdelinger = [...new Set(liste.map(v => v.afdeling))]
     return h('section', { 'data-kost-vaelg-faerdig': '', style: card }, top,
-      h('p', lille, `${liste.length} varer til næste uge, ${dato(dage[0].date)}. til ${dato(dage.at(-1).date)}. Lavet af dine valg.`),
+      h('p', { style: lille }, `${liste.length} varer til næste uge, ${dato(dage[0].date)}. til ${dato(dage.at(-1).date)}. Lavet af dine valg.`),
       ...afdelinger.map(af => h('div', { key: af, style: { marginTop: 10 } },
         h('h3', { style: { margin: '0 0 4px', fontSize: '0.95rem' } }, af),
         h('ul', { style: { margin: 0, paddingLeft: 18 } }, ...liste.filter(v => v.afdeling === af).map(v => h('li', { key: v.name }, `${v.name} ${v.gram} g`))))),
@@ -87,13 +92,22 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const kolonner = s.alts.length
   const andre = andreDagtyper(skridt, s)
-  return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top,
-    h('p', { ...lille, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  // Ordre 4449: dagtypens måltider som trin øverst, det aktuelle fremhævet og flueben ved de valgte; et tryk går til trinnet.
+  const trinLinje = h('ol', { 'aria-label': 'Måltider', style: { listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 } },
+    ...skridt.map((x, i) => [x, i]).filter(([x]) => x.dagtype === s.dagtype).flatMap(([x, i], k) => [
+      k > 0 && h('li', { key: `p${i}`, 'aria-hidden': true, style: { color: '#c9c5b9' } }, '·'),
+      h('li', { key: i }, h('button', { type: 'button', 'data-kost-trin': x.noegle, 'aria-current': x === s ? 'step' : undefined, onClick: () => gaaTil(i),
+        style: { ...control, minHeight: 36, padding: '4px 10px', fontSize: '0.9rem',
+          ...(x === s ? { background: '#edeae2', color: '#16160f', border: 0, fontWeight: 700 } : { background: 'transparent', color: x.valgt !== null ? '#edeae2' : '#c9c5b9' }) } },
+        `${x.valgt !== null ? '✓ ' : ''}${x.navn}`))]).filter(Boolean))
+  return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top, trinLinje,
+    h('p', { style: { ...lille, margin: '6px 0 0' } }, 'Tryk på et måltid for at gå direkte til det.'),
+    valgtTekst && h('p', { 'data-kost-valgt-besked': '', role: 'status', style: { margin: '10px 0 0', fontWeight: 600, color: '#9fc7a8' } }, valgtTekst),
+    h('p', { style: { ...lille, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
-      ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
+      ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, d)),
       h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
-    h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
-    h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8, marginTop: 10 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
         onClick: () => vaelg(s, a.nr),
         style: { ...control, padding: 0, textAlign: 'left', overflow: 'hidden', display: 'flex', flexDirection: 'column',
@@ -103,17 +117,21 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
         h('span', { style: { display: 'block', padding: 8 } },
           h('strong', { style: { display: 'block', fontSize: '0.9rem', lineHeight: 1.25 } }, a.navn),
           ...a.varer.map(v => h('span', { key: v, style: { display: 'block', fontSize: '0.78rem', color: '#c9c5b9', marginTop: 3, lineHeight: 1.3 } }, v)),
-          h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`))))),
+          h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`)),
+        // Ordre 4449: hvert kort siger selv, at et tryk vælger det.
+        h('span', { 'data-kost-vaelg-denne': '', style: { display: 'block', margin: 'auto 8px 8px', padding: '8px 6px', borderRadius: 8, textAlign: 'center', fontWeight: 700, fontSize: '0.9rem',
+          ...(s.valgt === a.nr ? { border: '1px solid #edeae2' } : { background: '#edeae2', color: '#16160f' }) } }, s.valgt === a.nr ? 'Valgt' : 'Vælg denne')))),
     // Ordre 4441: under retterne står ugens andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
     andre.length > 0 && h('div', { style: { marginTop: 14, paddingTop: 10, borderTop: '1px solid #414139' } },
-      h('p', { ...lille, margin: 0 }, 'Ugens andre dage'),
+      h('p', { style: { ...lille, margin: 0 } }, 'Ugens andre dage'),
       ...andre.map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
         style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', fontWeight: a.faerdig ? 400 : 600, border: a.faerdig ? control.border : '2px solid #edeae2' },
-        onClick: () => { setOensker(false); setTrin(a.trin) } },
+        onClick: () => gaaTil(a.trin) },
+        // Ordre 4449: "Til man, ons, fre, søn" uden pil, så knappen ikke ligner "tilbage".
         a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
-          : `Vælg ${a.maaltiderTekst} til ${a.dageTekst} (${a.valgt} af ${a.antal} valgt) ›`))),
+          : `Til ${a.dageTekst}: vælg ${a.maaltiderTekst} (${a.valgt} af ${a.antal} valgt)`))),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 } },
-      trin > 0 && h('button', { type: 'button', style: control, onClick: () => setTrin(trin - 1) }, 'Tilbage'),
+      trin > 0 && h('button', { type: 'button', style: control, onClick: () => gaaTil(trin - 1) }, 'Tilbage'),
       alleValgt(skridt) && h('button', { type: 'button', style: control, onClick: () => setFaerdig(true) }, 'Til indkøbslisten')),
     oenskeKnap, oenskePanel, status)
 }

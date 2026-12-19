@@ -101,7 +101,7 @@ async function main() {
     await skud(a, 'a1-ude-og-byttet-390', true)
     const frokostTekst = (await raekke('Frokost').innerText()).replace(/\n+/g, ' | ')
     const aftenTekst = (await raekke('Aftensmad').innerText()).replace(/\n+/g, ' | ')
-    if (!/Log ○/.test(frokostTekst)) brud('frokosten (spist ude) kan ikke logges: ' + frokostTekst)
+    if (!/Log som spist/.test(frokostTekst)) brud('frokosten (spist ude) kan ikke logges: ' + frokostTekst)
     if (await raekke('Aftensmad').isDisabled()) brud('aftensmaden (byttet) er spærret')
     const ca = tal(frokostTekst.match(/ca\. ([\d.]+) kcal/)?.[1])
     const vistAften = tal(aftenTekst.match(/([\d.]+) kcal/)?.[1])
