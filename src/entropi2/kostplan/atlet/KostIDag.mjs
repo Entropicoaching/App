@@ -14,7 +14,7 @@ import MealRecipe from './MealRecipe.mjs'
 import { harOpskrift, kcalProteinLinje } from './maaltidOpskrift.mjs'
 import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
-import { iDagRaekker, dagstal, nuId } from './iDag4418.mjs'
+import { iDagRaekker, dagstal, nuId, typeNavn } from './iDag4418.mjs'
 import VaelgRetter4424 from './VaelgRetter4424.mjs'
 import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
@@ -24,6 +24,8 @@ import { historyDays, historyMacros } from '../../nutrition/historyDays.mjs'
 import { mealNutritionText, historyReachedText } from '../../nutrition/view.mjs'
 import { mealLabel } from '../../nutrition/mealLabel.mjs'
 import { isDayReceipt } from '../../../mealEvidence.mjs'
+import { dagMedAfvigelser, vaerdier } from './variation4425.mjs'
+import { useDagAfvigelser, laesUgensMaaltider, TilpasPanel } from './DagensVariation4425.mjs'
 
 // 1899 (Marc 19. nov.): Kost skal være "rigtig simpelt og overskueligt at indtaste";
 // detaljerne er et lag, man åbner. Kortet bruger kostloggens egen log og
@@ -217,6 +219,18 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
     return now?.phase === 'uncertain' ? { note: { error: true, text: `${meal.name}: ${now.message || 'Registreringen er uafklaret.'} Se måltidet i Ugen.`,
       retry: () => { controller.load?.(); setNote(null) }, retryText: 'Hent dagen igen' } } : false
   })
+  // 4425: et måltid, der er skaleret efter dagens afvigelser, gemmes med de nye gram (samme varer som planen).
+  const spisMedGram = r => {
+    if (Array.isArray(r.skaleret) && typeof controller?.setGrams === 'function') for (const f of r.skaleret) if (f.id) controller.setGrams(r.id, f.id, f.grams)
+    spisPlan(r.meal)
+  }
+  const afvigelser = useDagAfvigelser({ client, athleteId, date, versionId: s?.planId ?? null })
+  const [tilpasId, setTilpasId] = useState(null)
+  const [ugensMaaltider, setUgensMaaltider] = useState([])
+  const aabnTilpas = id => {
+    setTilpasId(id)
+    if (!ugensMaaltider.length) void laesUgensMaaltider(client, athleteId, date).then(setUgensMaaltider)
+  }
   // 3178: Hjems "<måltid> som planlagt" er bestilt; når dagen og planen er hentet, gemmes det her med samme knap-vej.
   const planKlar = log.loaded === true && !planHenter && s?.mode === 'plan' && readyPhase(s.phase) && !s.pending && planMeals.length > 0
   useEffect(() => {
@@ -443,26 +457,53 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   // rækkefølge, det skal være intuitivt"): med Ugen bag en knap er kortet "I dag": dagens måltider i tidsrækkefølge (ét tryk = spist),
   // et lille dagstal, Indkøb og Ugen som to knapper (knapper fra KostLag) og én knap til loggen. Også uden plan i dag.
   const kompakt = seUgen
-  const raekker = kompakt ? iDagRaekker(planMeals, { spist: meal => !!meal.eaten || loggedeIds.has(meal.id) }) : []
+  const raekkerPlan = kompakt ? iDagRaekker(planMeals, { spist: meal => !!meal.eaten || loggedeIds.has(meal.id) }) : []
+  // 4425 (Marc 18. dec.: "en mulighed for individuel variation på dagen alt efter hvad der passer i livet"): atletens afvigelser
+  // lægges oven på coachens måltider (som aldrig ændres), og resten af dagen skaleres i gram mod planens egne kcal og protein.
+  const planSum = vaerdier(planMeals.flatMap(meal => meal.foods ?? []))
+  const variation = kompakt && afvigelser.handlinger.length > 0 && planMeals.length > 0
+    ? dagMedAfvigelser(planMeals, afvigelser.handlinger, { maal: planSum, spist: meal => !!meal.eaten || loggedeIds.has(meal.id) }) : null
+  const tid = minut => `${String(Math.floor(minut / 60)).padStart(2, '0')}:${String(minut % 60).padStart(2, '0')}`
+  const raekker = !variation ? raekkerPlan : variation.maaltider.map(v => {
+    const r = raekkerPlan.find(x => x.id === v.id)
+    if (!r) return null
+    const vis = { ...r.meal, foods: v.foods }, tal = vaerdier(v.foods), aaben = v.status === 'aaben' || v.status === 'spist'
+    return { ...r, minut: v.minut, tid: tid(v.minut), overskrift: r.overskrift.replace(/^kl\. \d{2}:\d{2}/, `kl. ${tid(v.minut)}`),
+      afvigelse: v.afvigelse, status4425: v.status, ret: v.ret ?? (v.status === 'aaben' && v.afvigelse === 'Byttet' ? null : r.ret),
+      varer: aaben && v.status !== 'spist' ? planVarerLinje(vis) : v.status === 'spist' ? r.varer : null,
+      tal: aaben && v.status !== 'spist' && v.foods.length ? `${Math.round(tal.kcal)} kcal · ${Math.round(tal.protein)} g protein` : v.status === 'ude' ? `ca. ${Math.round(v.fast.kcal)} kcal · ${Math.round(v.fast.protein)} g protein` : v.status === 'spist' ? r.tal : null,
+      spaerret: r.spaerret || !aaben || v.afvigelse === 'Byttet', skaleret: v.skaleret === true ? v.foods : null }
+  }).filter(Boolean)
   // Brugertesten (4418: "appen siger ikke selv, hvad der er nu"): dagens næste måltid efter klokken har mærket Spis nu.
   const kbhIDag = kbhNu()
   const spisNu = nuId(raekker, kbhIDag.date === date ? kbhIDag.minut : null)
+  // 4418: ingen tekst står to gange; to måltider af samme type får klokkeslættet med.
+  const typeAf = r => String(typeNavn(r.meal?.name) ?? 'måltid').toLowerCase()
+  const tilpasTekst = r => raekker.filter(x => typeAf(x) === typeAf(r)).length > 1 ? `Tilpas ${typeAf(r)} kl. ${r.tid}` : `Tilpas ${typeAf(r)}`
   const maaltidKnap = { ...control, width: '100%', textAlign: 'left', display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 12, rowGap: 2, alignItems: 'center', padding: '10px 12px' }
   const iDagListe = raekker.length > 0 && h('ol', { 'data-i-dag-liste': '', style: { listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 8 } },
     ...raekker.map(r => {
       const gemmer = busy(r.meal.name)
-      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.spaerret ? 'Se Ugen' : r.id === spisNu ? 'Spis nu ○' : '○'
-      return h('li', { key: r.id },
+      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.afvigelse && r.spaerret ? r.afvigelse : r.spaerret ? 'Se Ugen' : r.id === spisNu ? 'Spis nu ○' : '○'
+      const kanTilpasse = !r.spist && !gemmer && (!r.meal?.blocked && r.meal?.canSave !== false)
+      const naeste = raekker.slice(raekker.indexOf(r) + 1).find(x => !x.spist && !x.spaerret && !x.afvigelse)
+      return h('li', { key: r.id, 'data-afvigelse': r.afvigelse || undefined },
         h('button', { type: 'button', 'data-i-dag-maaltid': r.id, 'data-tid': r.tid, 'data-i-dag-spist': r.spist ? '' : undefined, 'data-i-dag-nu': r.id === spisNu ? '' : undefined,
           'aria-pressed': r.spist, disabled: r.spist || r.spaerret || gemmer,
           style: { ...maaltidKnap, ...(r.id === spisNu ? { border: '2px solid var(--gold, #e0b252)' } : {}), opacity: r.spist ? 0.7 : 1, cursor: r.spist || r.spaerret ? 'default' : 'pointer' },
-          onClick: () => { if (!r.spist && !r.spaerret && !gemmer) spisPlan(r.meal) } },
+          onClick: () => { if (!r.spist && !r.spaerret && !gemmer) spisMedGram(r) } },
         h('span', { style: { fontSize: 13, opacity: 0.8 } }, r.overskrift),
         h('span', { 'aria-hidden': status === '○' ? true : undefined, style: { gridRow: 1, gridColumn: 2, fontWeight: 600, whiteSpace: 'nowrap', fontSize: status === '○' ? 22 : 14, color: r.spist || r.id === spisNu ? 'var(--gold, #e0b252)' : undefined } }, status),
         r.ret && h('span', { style: { gridColumn: '1 / -1', fontWeight: 600 } }, r.ret),
         r.varer && h('span', { style: { gridColumn: '1 / -1', fontWeight: r.ret ? 400 : 600 } }, r.varer),
-        r.tal && h('span', { style: { gridColumn: '1 / -1', fontSize: 14, opacity: 0.85 } }, r.tal)))
-    }))
+        r.tal && h('span', { style: { gridColumn: '1 / -1', fontSize: 14, opacity: 0.85 } }, r.tal),
+        r.afvigelse && !r.spaerret && h('span', { style: { gridColumn: '1 / -1', fontSize: 13, color: 'var(--gold, #e0b252)' } }, r.afvigelse)),
+        kanTilpasse && tilpasId !== r.id && h('button', { type: 'button', 'data-tilpas-knap': r.id, 'aria-label': `Tilpas ${r.overskrift}`,
+          style: { ...control, minHeight: 36, padding: '2px 10px', marginTop: 4, fontSize: 14 }, onClick: () => aabnTilpas(r.id) }, tilpasTekst(r)),
+        tilpasId === r.id && h(TilpasPanel, { meal: r.meal, minut: r.minut, naeste: naeste?.meal ?? null, ugensMaaltider, tilfoej: afvigelser.tilfoej,
+          fortryd: afvigelser.fortryd, harAfvigelse: !!r.afvigelse, luk: () => setTilpasId(null) }))
+    }),
+    variation?.besked && h('li', { key: 'besked-4425', 'data-variation-besked': '', role: 'status', style: { fontWeight: 600 } }, variation.besked))
   // Fast højde: beskeden skifter uden at flytte knapperne.
   // 4241: i det kompakte kort står beskederne (kø, fortryd) over log-knappen og fylder kun, når der er en besked.
   const beskeder = h('div', { style: { minHeight: kompakt && !note && !(koeAntal > 0) ? 0 : 24, marginTop: 4 } },
