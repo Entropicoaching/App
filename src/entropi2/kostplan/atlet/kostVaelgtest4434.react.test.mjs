@@ -92,10 +92,11 @@ test('4434 fund 3: det valgte retkort er tydeligt markeret med flueben og aria-p
   assert.match(propsOf(kort[1]).style.border, /^3px/)
 })
 
-test('4434 fund 4: igangværende uge uden plan i dag viser ikke valglinjen', async t => {
-  // Ugen startede i går (18.), i dag (19.) mangler planen, og kun 20. til 24. kan læses: ugen er i gang.
+test('4434 fund 4 (ændret i 4453): igangværende uge uden plan i dag viser valglinjen til de kommende dage', async t => {
+  // Ugen startede i går (18.), i dag (19.) mangler planen, og kun 20. til 24. kan læses. Marc 18. dec. kl. 21:24
+  // (variation på dagen): de kommende dage kan vælges, så linjen står og siger fra hvilken dato.
   const igang = uge()
   igang.kostplan_v1_plans = igang.kostplan_v1_plans.slice(0, 5).map((p, i) => ({ ...p, valid_from: `2026-12-${String(20 + i).padStart(2, '0')}` }))
   igang.kostplan_v1_versions = igang.kostplan_v1_versions.slice(0, 5)
-  assert.equal((await monter(t, igang)).host.textContent, '')
+  assert.match((await monter(t, igang)).host.textContent, /^Vælg dine retter fra søn 20\.12\./)
 })
