@@ -290,6 +290,7 @@ export async function confirmedActivation(controller, action, onActivated) {
 
 function PlanEditor(props) {
   const [opened, setOpened] = React.useState(() => openPortalPlan({ enabled: true, ...props }))
+  const oensker = React.useRef([])
   const [rows, setRows] = React.useState(() => props.prefillRows ?? meals.map(() => [{ foodId: '', grams: '' }]))
   const [error, setError] = React.useState('')
   const [antal, setAntal] = React.useState('')
@@ -305,7 +306,17 @@ function PlanEditor(props) {
       .then(k => { if (aktiv) setKobling(k ?? null) })
     return () => { aktiv = false }
   }, [props.weekClient, props.athlete?.id])
-  const kcal = snapshot.suggestion?.kcal, valg = (!antal && kobletValg(kcal, kobling)) || antalTilGenerer(antal, kcal)
+  // 4447: atletens ønsker og "vil ikke have" (kost_oensker_v1) gælder i Generér. Uden tabellen (før migrationen) eller
+  // ved læsefejl er Generér som før.
+  React.useEffect(() => {
+    let aktiv = true
+    const id = props.athlete?.id
+    new Promise(resolve => resolve(id && props.weekClient?.from?.('kost_oensker_v1').select('slags,maaltid,varer,tekst,created_at').eq('athlete_id', id)
+      .order('created_at', { ascending: false }).limit(200)))
+      .then(svar => { if (aktiv && Array.isArray(svar?.data) && !svar.error) { oensker.current = svar.data; opened.controller.setOensker?.(svar.data) } }, () => {})
+    return () => { aktiv = false }
+  }, [props.weekClient, props.athlete?.id, opened.controller])
+  const kcal = snapshot.suggestion?.kcal, valg =(!antal && kobletValg(kcal, kobling)) || antalTilGenerer(antal, kcal)
   const lager = () => { try { return globalThis.localStorage } catch { return null } }
   const aftenDag = props.today
   if (props.stateRef) props.stateRef.current = snapshot
@@ -340,7 +351,7 @@ function PlanEditor(props) {
       || !(number(item.grams, 10000) > 0)) || new Set(meal.items.map(item => item.foodId)).size !== meal.items.length)) {
       setError('Vælg fødevarer og gram over 0 i hvert måltid. Brug hver fødevare én gang pr. måltid.'); return
     }
-    const next = openPortalPlan({ enabled: true, ...props, template })
+    const next = openPortalPlan({ enabled: true, ...props, template, oensker: oensker.current })
     // Preserve explicit target edits made in the existing coach view.
     for (const [field, value] of Object.entries(snapshot.form)) next.controller.set(field, value)
     next.controller.setAdvice(snapshot.portionGuidance)

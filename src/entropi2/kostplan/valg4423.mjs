@@ -133,6 +133,13 @@ export const RETTER_4423 = Object.freeze({
     ['Proteinmælk', 'Skinke mager', 'Rugbrød'],
     ['Skyr naturel', 'Hytteost', 'Müsli uden sukker'],
     ['Hytteost', 'Grovbrød', 'Æg helt', 'Skinke mager'],
+    // Ordre 4447: Generérs mellemmåltid med skyr og proteinpulver (meget protein pr. kcal) og små nøddemåltider fik kun
+    // én ret; disse retter rammer dem uden proteinpulver.
+    ['Kvark naturel', 'Rugbrød'],
+    ['Hytteost', 'Kvark naturel', 'Rugbrød'],
+    ['Kvark naturel', 'Skyr naturel', 'Knækbrød'],
+    ['Valnødder'],
+    ['Græskarkerner'],
   ],
 })
 
@@ -173,6 +180,19 @@ export function loftFejl(input = {}) {
   if (antal(o.retter) + antal(o.tekster) > MAKS_OENSKE_RETTER) return `Du kan højst have ${MAKS_OENSKE_RETTER} ønskeretter. Fjern et ønske først.`
   if (Array.isArray(o.vilIkke) && new Set(o.vilIkke).size > MAKS_VIL_IKKE) return `Du kan højst have ${MAKS_VIL_IKKE} varer under "vil ikke have". Fjern en vare først.`
   return null
+}
+
+// Ordre 4447: atletens rækker fra kost_oensker_v1 (nyeste først) som Generérs ønsker, inden for loftet, så Generér
+// aldrig stopper af for mange ønsker. Atletens "Send ønske" afvises ved loftet med OENSKE_LOFT (gemOenske).
+export const OENSKE_LOFT = `Du kan højst have ${MAKS_OENSKE_RETTER} ønsker. Fjern et ønske først.`
+export function oenskerFraRaekker(rows = []) {
+  const r = Array.isArray(rows) ? rows.filter(x => x && typeof x === 'object') : []
+  const retter = r.filter(x => x.slags === 'ret' && Array.isArray(x.varer)).map(x => ({ maaltid: x.maaltid, varer: x.varer }))
+  const tekster = r.filter(x => x.slags === 'tekst' && typeof x.tekst === 'string' && x.tekst.trim() && x.tekst.trim().length <= MAKS_OENSKE_TEKST).map(x => x.tekst.trim())
+  const vilIkke = [...new Set(r.filter(x => x.slags === 'vil_ikke' && Array.isArray(x.varer)).flatMap(x => x.varer)
+    .filter(n => typeof n === 'string' && DANSKE_DAGLIGVARER[n]))].slice(0, MAKS_VIL_IKKE)
+  const plads = Math.max(0, MAKS_OENSKE_RETTER - Math.min(retter.length, MAKS_OENSKE_RETTER))
+  return { retter: retter.slice(0, MAKS_OENSKE_RETTER), tekster: tekster.slice(0, plads), vilIkke }
 }
 
 // Gramgrænser for en vare i en ret: hovedretsspænd til første protein og kulhydrat i frokost og aftensmad,

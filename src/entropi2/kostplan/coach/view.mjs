@@ -201,6 +201,9 @@ export function coachPlanView(h, snapshot, actions) {
     h('p', null, macroText(totals([meal]))),
     // 4430: retterne atleten kan vælge imellem i dette måltid. Ret 1 er måltidet ovenfor.
     s.valg?.[mi]?.length > 0 && valgView(h, meal, mi, s.valg[mi], actions, locked, field),
+    // 4447: kunne Generér ikke lave en ret mere i måltidet, står grunden her (atleten får kun denne ret).
+    !s.valg?.[mi]?.length && !s.fravalgt?.[mi] && typeof s.valgGrund?.[mi] === 'string' && h('p', { 'data-valg-grund': true,
+      style: { borderTop: '1px solid currentColor', marginTop: '0.75rem', paddingTop: '0.5rem', fontWeight: 600 } }, s.valgGrund[mi]),
     // 4439: efter "Kun denne ret" kan coachen fortryde og få retterne og ret 1s gram tilbage.
     !s.valg?.[mi]?.length && s.fravalgt?.[mi] && h('div', { 'data-valg-laast': true, style: { borderTop: '1px solid currentColor', marginTop: '0.75rem', paddingTop: '0.5rem' } },
       h('p', { style: { margin: '0 0 0.25rem' } }, 'Atleten får kun denne ret i måltidet.'),
