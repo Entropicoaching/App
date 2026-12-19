@@ -84,10 +84,11 @@ export function andreDagtyper(skridt = [], s) {
   })
 }
 
-// Ordre 4449: overskriften siger dagen og måltidet ("Tirsdag: vælg frokost"); flere dage står som "Man, ons: vælg ...".
-const FULDE = { søn: 'Søndag', man: 'Mandag', tir: 'Tirsdag', ons: 'Onsdag', tor: 'Torsdag', fre: 'Fredag', lør: 'Lørdag' }
+// Ordre 4449 og 4456: overskriften siger dagene med hele navne og dato ("Tirsdag 22., torsdag 24.: vælg aftensmad").
+const FULDE = { søn: 'søndag', man: 'mandag', tir: 'tirsdag', ons: 'onsdag', tor: 'torsdag', fre: 'fredag', lør: 'lørdag' }
 const stort = s => s.charAt(0).toLocaleUpperCase('da-DK') + s.slice(1)
-export const vaelgOverskrift = s => `${s.dage.length === 1 ? FULDE[s.dageTekst] : stort(s.dageTekst)}: vælg ${s.navn.toLocaleLowerCase('da-DK')}`
+export const dageMedDato = dage => dage.map(d => `${FULDE[ugedag(d)]} ${Number(d.slice(8, 10))}.`).join(', ')
+export const vaelgOverskrift = s => `${stort(dageMedDato(s.dage))}: vælg ${s.navn.toLocaleLowerCase('da-DK')}`
 
 // Ordre 4449: beskeden efter et valg nævner næste trin; ligger det på andre dage, nævnes de.
 export function valgtBesked(s, naeste) {

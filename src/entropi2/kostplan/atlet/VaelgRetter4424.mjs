@@ -110,8 +110,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     valgtTekst && h('p', { 'data-kost-valgt-besked': '', role: 'status', style: { margin: '10px 0 0', fontWeight: 600, color: '#9fc7a8' } }, valgtTekst),
     h('p', { style: { ...lille, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
-      ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, d)),
-      h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
+      ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, d))),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8, marginTop: 10 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
         onClick: () => vaelg(s, a.nr),
@@ -130,7 +129,8 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     andre.length > 0 && h('div', { style: { marginTop: 14, paddingTop: 10, borderTop: '1px solid #414139' } },
       h('p', { style: { ...lille, margin: 0 } }, 'Ugens andre dage'),
       ...andre.map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
-        style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', fontWeight: a.faerdig ? 400 : 600, border: a.faerdig ? control.border : '2px solid #edeae2' },
+        // Ordre 4456: en dagtype med valg tilbage får samme lyse knapstil som "Vælg denne"; en færdig står dæmpet.
+        style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', ...(a.faerdig ? { fontWeight: 400 } : { background: '#edeae2', color: '#16160f', border: 0, fontWeight: 700 }) },
         onClick: () => gaaTil(a.trin) },
         // Ordre 4449: "Til man, ons, fre, søn" uden pil, så knappen ikke ligner "tilbage".
         a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
