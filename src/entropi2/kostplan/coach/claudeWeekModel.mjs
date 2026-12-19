@@ -7,7 +7,6 @@ import { medMikronaering } from '../ugeMikronaering.mjs'
 import { day, identifier } from './model.mjs'
 import { gaeldende, gaeldendeFoerst, arkiverAeldreGodkendte } from '../gaeldendePlan.mjs'
 import { friFraBasis, friProcent, medFriPct, FRI_NIVEAUER } from '../friPulje.mjs'
-import { aftenRegel, AFTEN_ANDEL_MIN, FOER_KL16_MAX } from '../maaltidsRegler.mjs'
 
 const PLANS = 'kostplan_v1_plans', VERSIONS = 'kostplan_v1_versions', APPROVALS = 'kostplan_v1_approvals', SEEN = 'kostplan_v1_seen'
 export const MAKS_AFVIGELSE_PROCENT = 10
@@ -264,25 +263,6 @@ export async function claudeValgLinje({ client, athlete, today, shown }) {
     return m.valgLinje(await m.claudeUgeRaekker({ client, athleteId: athlete.id, days: fresh.days.filter(d => d.state !== 'sendt'),
       targets: fresh.targets, versions: versions.filter(v => fresh.days.some(d => d.versionId === v.id)) }))
   } catch { return null }
-}
-
-// 4486: aftenreglen (4417/4431) målt på de dage, "Send uge" sender, med dagens egne gemte fødevarer. Kun læsning; ugen
-// ændres aldrig. tekst er linjen over knappen, brud de dage, der bryder reglen. Ingen dag at måle: null.
-export function aftenLinje(week) {
-  if (week?.state !== 'ready' || week.status === 'sendt') return null
-  const maalt = week.days.filter(d => d.state !== 'sendt' && d.mealCount > 0).map(d => {
-    const kcal = d.meals.map((meal, mi) => meal.portions.reduce((sum, p, pi) => {
-      const k = d.foods?.[mi]?.[pi]?.nutrientsPer100g?.energyKcal
-      return sum + (Number.isFinite(k) ? k * p.grams / 100 : NaN)
-    }, 0))
-    return kcal.every(Number.isFinite) ? { d, ...aftenRegel(d.meals.map((meal, i) => ({ name: meal.name, kcal: kcal[i] }))) } : null
-  }).filter(x => x && x.efter !== null)
-  if (!maalt.length) return null
-  const pct = x => Math.floor(x * 100)
-  const flest = Math.max(...maalt.map(x => x.foer))
-  return { tekst: `Aften: mindst ${pct(Math.min(...maalt.map(x => x.efter)))} % efter kl. 16, højst ${flest} ${flest === 1 ? 'måltid' : 'måltider'} før kl. 16`,
-    brud: maalt.filter(x => !x.ok).map(({ d, efter, foer }) => ({ date: d.date, tekst: `${d.label}: ${[
-      foer > FOER_KL16_MAX && `${foer} måltider før kl. 16`, efter < AFTEN_ANDEL_MIN && `${pct(efter)} % efter kl. 16`].filter(Boolean).join(', ')}` })) }
 }
 
 // "Send uge": én godkendelse pr. dag med seneste version. Ugen læses igen først, så

@@ -13,7 +13,8 @@ import { lavUge } from '../../../../scripts/kostplan/lav-uge.mjs'
 import { FOODS } from '../foedevarer/index.mjs'
 import * as regler from '../maaltidsRegler.mjs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { aftenLinje, readClaudeWeek } from './claudeWeekModel.mjs'
+import { readClaudeWeek } from './claudeWeekModel.mjs'
+import { aftenLinje } from './aftenLinje4486.mjs'
 import { claudeWeekView } from './ClaudeWeek.mjs'
 
 const byId = new Map(FOODS.map(food => [food.id, food]))
