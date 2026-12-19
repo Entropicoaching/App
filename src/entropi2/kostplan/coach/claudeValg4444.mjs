@@ -47,9 +47,9 @@ export function claudeDagRaekker({ version, date, varer, vilIkke = [], targets }
     ? retter.map((ret, k) => ({ dagtype, maaltid_nr: j, alternativ_nr: k, meal: ret.meal })) : [])
 }
 
-// Før godkendelserne (RLS: retter skrives kun, mens planen er et forslag). days: ugens dage, der sendes nu.
-// Giver 'uden-tabel', 'fejl' eller antallet af dage med retter; kaster aldrig.
-export async function gemClaudeValg({ client, athleteId, days, versions, targets }) {
+// Rækkerne pr. dag, som "Send uge" skriver (samme regning bruges af coachens linje før afsendelse, 4471).
+// Giver 'uden-tabel', 'fejl' eller [{ d, raekker }]; kaster aldrig.
+export async function claudeUgeRaekker({ client, athleteId, days, versions, targets }) {
   try {
     const oensker = await client.from('kost_oensker_v1').select('slags,varer').eq('athlete_id', athleteId).limit(200)
     if (['42P01', 'PGRST205'].includes(oensker?.error?.code)) return 'uden-tabel'
@@ -57,10 +57,29 @@ export async function gemClaudeValg({ client, athleteId, days, versions, targets
     if (oensker?.error || !Array.isArray(oensker?.data)) return 'fejl'
     const vilIkke = oensker.data.filter(o => o?.slags === 'vil_ikke' && Array.isArray(o.varer)).flatMap(o => o.varer)
     const varer = ugensVarer(versions)
+    return days.map(d => ({ d, raekker: claudeDagRaekker({ version: versions.find(v => v.id === d.versionId), date: d.date, varer, vilIkke, targets })
+      .map(r => ({ version_id: d.versionId, ...r })) }))
+  } catch { return 'fejl' }
+}
+
+// 4471: linjen over "Send uge til atleten", regnet af de rækker, der skrives. Intet at vise giver null.
+export function valgLinje(uge) {
+  if (!Array.isArray(uge)) return null
+  const dage = uge.filter(x => x.raekker.length)
+  if (!dage.length) return null
+  const tael = dage.flatMap(x => { const pr = new Map(); for (const r of x.raekker) pr.set(r.maaltid_nr, (pr.get(r.maaltid_nr) ?? 0) + 1); return [...pr.values()] })
+  const lav = Math.min(...tael), hoej = Math.max(...tael)
+  return `Atleten kan vælge mellem ${lav === hoej ? lav : `${lav} til ${hoej}`} retter på ${dage.length} ${dage.length === 1 ? 'dag' : 'dage'}`
+}
+
+// Før godkendelserne (RLS: retter skrives kun, mens planen er et forslag). days: ugens dage, der sendes nu.
+// Giver 'uden-tabel', 'fejl' eller antallet af dage med retter; kaster aldrig.
+export async function gemClaudeValg({ client, athleteId, days, versions, targets }) {
+  try {
+    const uge = await claudeUgeRaekker({ client, athleteId, days, versions, targets })
+    if (!Array.isArray(uge)) return uge
     let dage = 0
-    for (const d of days) {
-      const version = versions.find(v => v.id === d.versionId)
-      const raekker = claudeDagRaekker({ version, date: d.date, varer, vilIkke, targets }).map(r => ({ version_id: d.versionId, ...r }))
+    for (const { d, raekker } of uge) {
       const svar = await skrivAlternativer(client, d.versionId, raekker)
       if (svar === 'uden-tabel') return svar
       if (svar === 'gemt') dage++
