@@ -93,8 +93,9 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
       h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
     // Ordre 4441: de andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
     ...andreDagtyper(skridt, s).map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
-      style: { ...(a.faerdig ? control : primary), display: 'block', width: '100%', marginTop: 8, textAlign: 'left' }, onClick: () => { setOensker(false); setTrin(a.trin) } },
-      `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: ${a.faerdig ? 'valgt ✓' : `vælg deres måltider her (${a.valgt} af ${a.antal} valgt) ›`}`)),
+      style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', fontWeight: a.faerdig ? 400 : 600, border: a.faerdig ? control.border : '2px solid #edeae2' },
+      onClick: () => { setOensker(false); setTrin(a.trin) } },
+      a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓` : `Vælg måltider til ${a.dageTekst} (${a.valgt} af ${a.antal} valgt) ›`)),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
