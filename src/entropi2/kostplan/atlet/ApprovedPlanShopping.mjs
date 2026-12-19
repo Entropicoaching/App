@@ -6,6 +6,7 @@ import { lineBought, rowTekst, shoppingLines, indkoebAntal } from './shoppingGro
 import { printShoppingList } from '../../nutrition/indkoeb/print.mjs'
 import { laesFaellesAftensmad, vedFaellesMaaltid } from '../faelles/faellesKlient.mjs'
 import HusstandIndkoeb from './HusstandIndkoeb4394.mjs'
+import { valgetsDage, vedValg } from './vaelgModel4424.mjs'
 
 const control = { minHeight: 44, font: 'inherit', maxWidth: '100%', whiteSpace: 'normal', background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 14px' }
 const vaelgDage = 'Vælg kalenderdage. Alle godkendte måltider og portioner for hver valgt dag tælles med. Mængderne gælder den angivne tilberedning; der omregnes ikke til råvarer.'
@@ -18,9 +19,22 @@ const currentDayMatches = scope => {
 
 // 4233 (Marc 15. dec.: indkøbslisten skal være "noget man kan hente efter behov"): på atletens Kost står listen lukket
 // som én knap med antal varer; listen tegnes først ved tryk. Antallet er hele listens varer for de valgte dage.
+// 4462: tæller listen andre dage end valgets dage (Færdig), siger knappen det.
+const andreEndValg = s => s?.valgDage?.length > 0 && (s.dates.some(d => !s.valgDage.includes(d)) || s.valgDage.some(d => !s.dates.includes(d)))
 export const indkoebKnapTekst = s => s?.complete && Array.isArray(s.result?.items)
-  ? `Indkøb (${indkoebAntal(s.result.items)} ${indkoebAntal(s.result.items) === 1 ? 'vare' : 'varer'})`
+  ? `Indkøb (${indkoebAntal(s.result.items)} ${indkoebAntal(s.result.items) === 1 ? 'vare' : 'varer'}${andreEndValg(s) ? ', også andre dage' : ''})`
   : s?.phase === 'loading' ? 'Indkøb (henter…)' : 'Indkøb'
+
+// 4462 (Marc 18. dec. kl. 20:41: kosten "forvirrer" en atlet): Indkøb tæller som standard valgets dage, som Færdig.
+// Er der valgt andre dage, står det, hvilke; null uden valg.
+export function valgDageNote(s) {
+  const valg = s?.valgDage ?? []
+  if (!valg.length || !Array.isArray(s?.dates)) return null
+  const andre = s.dates.filter(d => !valg.includes(d)), mangler = valg.filter(d => !s.dates.includes(d))
+  if (!andre.length && !mangler.length) return `Samme dage som dine valgte retter: ${datoListe(valg)}.`
+  return [andre.length && `Også andre dage end dine valgte retter: ${datoListe(andre)}.`,
+    mangler.length && `Dine valgte retter gælder også: ${datoListe(mangler)}, som ikke er med.`].filter(Boolean).join(' ')
+}
 
 export const indkoebKnapSkjult = s => Boolean(s?.complete) && Array.isArray(s.result?.items) && s.result.items.length === 0
 
@@ -55,6 +69,8 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     let active = true, controller
     try {
       controller = createApprovedShopping({ enabled: true, athleteId, today, client, storage,
+        // 4462: på Kost i dag er standardvalget valgets dage (samme dage som Færdig).
+        ...(efterBehov === true ? { valgDage: () => valgetsDage({ client, athleteId, today }) } : {}),
         ...(husstand === true ? { faellesAftensmad: valgte => laesFaellesAftensmad(client, valgte) } : {}),
         isCurrent: () => active && currentDayMatches(scope) })
     } catch { setRecord({ scope, controller: null }); return undefined }
@@ -62,9 +78,11 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     const unsubscribe = controller.subscribe(update)
     // 4170: vælges eller fjernes en fælles aftensret, hentes indkøbsgrundlaget igen straks (samme som knappen).
     const stopFaelles = husstand === true ? vedFaellesMaaltid(c => { if (active && c === client) void controller.load() }) : () => {}
+    // 4462: et nyt valg af ret ændrer listen; hentes igen straks, så knappen og Færdig tæller det samme.
+    const stopValg = vedValg(c => { if (active && c === client) void controller.load() })
     update(); void controller.load()
-    return () => { active = false; stopFaelles(); unsubscribe(); controller.dispose() }
-  }, [scope, athleteId, today, client, storage, husstand])
+    return () => { active = false; stopFaelles(); stopValg(); unsubscribe(); controller.dispose() }
+  }, [scope, athleteId, today, client, storage, husstand, efterBehov])
   const matches = record?.scope === scope && currentDayMatches(scope)
   const controller = matches ? record.controller : null, s = controller ? record.snapshot : null
   // 3966: knapperne bygges af samme base som controlleren (planugens første dag, hvis den starter efter i dag).
@@ -120,6 +138,7 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     !s && h('p', { role: 'status' }, 'Indkøbsgrundlaget er ikke tilgængeligt for den aktuelle atlet og dag.'),
     s && h('div', { 'aria-live': 'polite', 'data-shopping-complete': String(s.complete) },
       h('p', null, `Valgte dage: ${datoListe(s.dates) || 'ingen'}.`),
+      valgDageNote(s) && h('p', { role: 'note', 'data-indkoeb-valgdage': andreEndValg(s) ? 'andre' : 'samme' }, valgDageNote(s)),
       s.complete && s.result.days.some(d => d.faellesAftensmad) && h('p', { role: 'note', 'data-faelles-aftensmad': '' },
         `Fælles aftensmad i husstanden ${s.result.days.filter(d => d.faellesAftensmad).map(d => danskDato(d.date)).join(', ')}: dit eget aftensmåltid de dage er ikke med. Den fælles aftensmad står på den fælles indkøbsliste under Fælles.`),
       s.phase === 'loading' && h('p', { role: 'status' }, 'Henter godkendte planer… Listen er ufuldstændig.'),
