@@ -50,7 +50,7 @@ async function aabn(t) {
 
 test('4437: linjen siger hvilke dage valget gælder, og at de andre dage har deres eget', async t => {
   const tekst = (await aabn(t)).querySelector('[data-kost-vaelg]').textContent
-  assert.match(tekst, /Valget gælder\s+man\s+ons\s+fre\s+søn\s+· måltid 1 af 2 til disse dage/)
+  assert.match(tekst, /Valget gælder\s+man\s+ons\s+fre\s+søn/)
   // Ordre 4441: "på et andet trin" er afløst af et tryk til de andre dage.
   assert.match(tekst, /Til tir, tor, lør: vælg morgenmad og aftensmad \(0 af 2 valgt\)/)
   assert.doesNotMatch(tekst, /af 4|af 6/)
@@ -59,7 +59,7 @@ test('4437: linjen siger hvilke dage valget gælder, og at de andre dage har der
 test('4437: antallet er valg pr. dagtype, og dagene står som chips', async t => {
   const host = await aabn(t)
   assert.deepEqual(all(host, '[data-kost-dagchip]').map(c => c.textContent), ['man', 'ons', 'fre', 'søn'])
-  assert.match(host.querySelector('[data-kost-vaelg]').textContent, /måltid 1 af 2 til disse dage/)
+  assert.deepEqual(all(host, '[data-kost-trin]').map(n => n.textContent), ['Morgenmad', 'Aftensmad'])
 })
 
 test('4437: modellen giver nr og antal i dagtypen samt de andre dage', () => {

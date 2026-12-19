@@ -67,16 +67,16 @@ const overskrift = host => host.querySelector('[data-kost-vaelg-overskrift]')?.t
 
 test('4449: trinene står øverst med det aktuelle fremhævet, og dagen står i overskriften', async t => {
   const { host, tryk } = await aabn(t)
-  assert.equal(overskrift(host), 'Man, ons, tor, fre, lør, søn: vælg morgenmad')
+  assert.equal(overskrift(host), 'Mandag 21., onsdag 23., torsdag 24., fredag 25., lørdag 26., søndag 27.: vælg morgenmad')
   assert.deepEqual(trin(host), [{ tekst: 'Morgenmad', nu: true }, { tekst: 'Frokost', nu: false }, { tekst: 'Aftensmad', nu: false }])
   await tryk(host.querySelector('[data-kost-andre-dage]'))
-  assert.equal(overskrift(host), 'Tirsdag: vælg morgenmad')
+  assert.equal(overskrift(host), 'Tirsdag 22.: vælg morgenmad')
   await tryk(host.querySelector('[data-kost-ret="1"]'))
-  assert.equal(overskrift(host), 'Tirsdag: vælg frokost')
+  assert.equal(overskrift(host), 'Tirsdag 22.: vælg frokost')
   assert.deepEqual(trin(host), [{ tekst: '✓ Morgenmad', nu: false }, { tekst: 'Frokost', nu: true }, { tekst: 'Aftensmad', nu: false }])
   // Et trin kan trykkes for at gå direkte til det måltid.
   await tryk(all(host, '[data-kost-trin]')[2])
-  assert.equal(overskrift(host), 'Tirsdag: vælg aftensmad')
+  assert.equal(overskrift(host), 'Tirsdag 22.: vælg aftensmad')
 })
 
 test('4449: hvert kort har "Vælg denne", og efter valg står "Valgt, næste: frokost"', async t => {
@@ -92,12 +92,14 @@ test('4449: hvert kort har "Vælg denne", og efter valg står "Valgt, næste: fr
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   // Dagtypen er færdig; næste er tirsdag.
   assert.equal(host.querySelector('[data-kost-valgt-besked]').textContent, 'Valgt, næste: morgenmad til tir')
-  assert.equal(overskrift(host), 'Tirsdag: vælg morgenmad')
+  assert.equal(overskrift(host), 'Tirsdag 22.: vælg morgenmad')
 })
 
-test('4449: knappen til de andre dage hedder "Til ..." uden tilbagepil', async t => {
+test('4449: knappen til de andre dage hedder "Til ..." uden tilbagepil, og 4456: har samme lyse stil som "Vælg denne"', async t => {
   const { host } = await aabn(t)
   const knap = host.querySelector('[data-kost-andre-dage]')
+  assert.equal(knap.style.background, host.querySelector('[data-kost-vaelg-denne]').style.background)
+  assert.equal(knap.style.color, host.querySelector('[data-kost-vaelg-denne]').style.color)
   assert.match(knap.textContent, /^Til tir: vælg morgenmad, frokost og aftensmad \(0 af 3 valgt\)$/)
   assert.doesNotMatch(knap.textContent, /[›‹<←]/)
 })
@@ -123,4 +125,11 @@ test('4449: spist ude viser en knap "Log som spist" i stedet for "Log ○"', asy
   assert.ok(knap, 'knappen findes')
   assert.equal(knap.textContent, 'Log som spist')
   assert.doesNotMatch(raekke.textContent, /Log ○/)
+})
+
+test('4456: gruppeoverskriften har hele dagnavne med dato, og linjen "måltid 1 af 3 til disse dage" er væk', async t => {
+  const { host } = await aabn(t)
+  assert.match(overskrift(host), /^Mandag 21\., onsdag 23\., /)
+  assert.doesNotMatch(host.querySelector('[data-kost-vaelg]').textContent, /måltid \d af \d|til disse dage/)
+  assert.deepEqual(all(host, '[data-kost-dagchip]').map(c => c.textContent), ['man', 'ons', 'tor', 'fre', 'lør', 'søn'])
 })
