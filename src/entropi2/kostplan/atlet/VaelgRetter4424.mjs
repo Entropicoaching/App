@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { RET_VALG, kommendeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked } from './vaelgModel4424.mjs'
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked, startTrin, dagChip } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -10,6 +10,8 @@ const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit'
 const primary = { ...control, background: '#edeae2', color: '#16160f', border: 0, fontWeight: 600 }
 // 4449: lille er en stil (før blev den spredt som props, så teksten aldrig blev lille).
 const lille = { margin: '4px 0 0', fontSize: '0.85rem', color: '#c9c5b9' }
+// Ordre 4461: formen på "Vælg denne"; knappen til de andre dage bruger den samme.
+const vaelgDenne = { padding: '8px 6px', borderRadius: 8, textAlign: 'center', fontWeight: 700, background: '#edeae2', color: '#16160f' }
 
 // Ordre 4424: øverst i atletens Kost står én linje, når coachen har sendt næste uge med retter at vælge imellem.
 // Tryk åbner valget: ét måltid ad gangen, 2 til 3 kort side om side, ét tryk vælger og går videre. Til sidst viser
@@ -41,7 +43,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     return valgt
       ? h('button', { type: 'button', 'data-kost-vaelg-ret': '', style: { ...control, margin: '12px 0 0' }, onClick: () => { setAaben(true); setFaerdig(true) } }, RET_VALG)
       : h('button', { type: 'button', 'data-kost-vaelg-linje': '', style: { ...primary, display: 'block', width: '100%', margin: '12px 0 0', textAlign: 'left' },
-        onClick: () => { setAaben(true); setFaerdig(false); setTrin(Math.max(0, skridt.findIndex(s => s.valgt === null))) } }, vaelgLinje(dage), ' ›')
+        onClick: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) } }, vaelgLinje(dage), ' ›')
   }
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
   const gaaTil = nr => { setOensker(false); setValgtTekst(''); setTrin(nr) }
@@ -63,7 +65,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const s = skridt[Math.min(trin, skridt.length - 1)]
   const top = h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' } },
-    h('h2', { 'data-kost-vaelg-overskrift': '', style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : vaelgOverskrift(s)),
+    h('h2', { 'data-kost-vaelg-overskrift': '', style: { margin: 0, fontSize: '1.15rem' } }, faerdig ? 'Færdig: din indkøbsliste' : vaelgOverskrift(s, today)),
     h('button', { type: 'button', style: { ...control, whiteSpace: 'nowrap', flexShrink: 0 }, onClick: luk }, 'Luk'))
   const oenskePanel = oensker && h('div', { 'data-kost-oensker': '', style: { marginTop: 12, paddingTop: 12, borderTop: '1px solid #414139' } },
     h('label', { style: { display: 'block' } }, 'Ønsk en ret',
@@ -110,7 +112,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     valgtTekst && h('p', { 'data-kost-valgt-besked': '', role: 'status', style: { margin: '10px 0 0', fontWeight: 600, color: '#9fc7a8' } }, valgtTekst),
     h('p', { style: { ...lille, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
       h('span', { style: { whiteSpace: 'nowrap' } }, 'Valget gælder'),
-      ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, d))),
+      ...s.dage.map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { fontWeight: 600, color: '#edeae2' } }, dagChip(d, today)))),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8, marginTop: 10 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
         onClick: () => vaelg(s, a.nr),
@@ -123,14 +125,16 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
           ...a.varer.map(v => h('span', { key: v, style: { display: 'block', fontSize: '0.78rem', color: '#c9c5b9', marginTop: 3, lineHeight: 1.3 } }, v)),
           h('span', { style: { display: 'block', fontSize: '0.8rem', marginTop: 6, fontWeight: 600 } }, `${a.kcal} kcal · ${a.protein} g protein`)),
         // Ordre 4449: hvert kort siger selv, at et tryk vælger det.
-        h('span', { 'data-kost-vaelg-denne': '', style: { display: 'block', margin: 'auto 8px 8px', padding: '8px 6px', borderRadius: 8, textAlign: 'center', fontWeight: 700, fontSize: '0.9rem',
-          ...(s.valgt === a.nr ? { border: '1px solid #edeae2' } : { background: '#edeae2', color: '#16160f' }) } }, s.valgt === a.nr ? 'Valgt' : 'Vælg denne')))),
+        h('span', { 'data-kost-vaelg-denne': '', style: { display: 'block', margin: 'auto 8px 8px', fontSize: '0.9rem',
+          ...(s.valgt === a.nr ? { ...vaelgDenne, background: undefined, color: undefined, border: '1px solid #edeae2' } : vaelgDenne) } }, s.valgt === a.nr ? 'Valgt' : 'Vælg denne')))),
     // Ordre 4441: under retterne står ugens andre dage som tryk, der fører direkte til deres valg; færdige dage står som valgt.
     andre.length > 0 && h('div', { style: { marginTop: 14, paddingTop: 10, borderTop: '1px solid #414139' } },
       h('p', { style: { ...lille, margin: 0 } }, 'Ugens andre dage'),
       ...andre.map(a => h('button', { key: a.dagtype, type: 'button', 'data-kost-andre-dage': a.dagtype,
         // Ordre 4456: en dagtype med valg tilbage får samme lyse knapstil som "Vælg denne"; en færdig står dæmpet.
-        style: { ...control, display: 'block', marginTop: 8, textAlign: 'left', ...(a.faerdig ? { fontWeight: 400 } : { background: '#edeae2', color: '#16160f', border: 0, fontWeight: 700 }) },
+        // Ordre 4461: og samme form (fuld bredde, centreret, samme fyld og hjørner), så den ikke læses som tekst.
+        style: { ...control, display: 'block', width: '100%', marginTop: 8, padding: vaelgDenne.padding, borderRadius: vaelgDenne.borderRadius, textAlign: 'center',
+          ...(a.faerdig ? { fontWeight: 400 } : { background: vaelgDenne.background, color: vaelgDenne.color, border: 0, fontWeight: vaelgDenne.fontWeight }) },
         onClick: () => gaaTil(a.trin) },
         // Ordre 4449: "Til man, ons, fre, søn" uden pil, så knappen ikke ligner "tilbage".
         a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
