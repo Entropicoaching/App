@@ -1,4 +1,4 @@
-import { versionMedValg } from '../valg4423.mjs'
+import { versionMedValg, MAKS_OENSKE_RETTER, MAKS_VIL_IKKE, OENSKE_LOFT } from '../valg4423.mjs'
 import { foodKey } from './approvedShoppingModel.mjs'
 import { shoppingLines } from './shoppingGroups.mjs'
 
@@ -175,7 +175,13 @@ export async function gemValg(client, raekker) {
   return true
 }
 
+// Ordre 4447: højst MAKS_OENSKE_RETTER ønsker (fritekst og ønskeretter) og MAKS_VIL_IKKE "vil ikke have" pr. atlet.
+// Ved loftet gemmes intet, og fejlen har teksten til atleten (e.loft).
 export async function gemOenske(client, raekke) {
+  const vilIkke = raekke?.slags === 'vil_ikke', slags = vilIkke ? ['vil_ikke'] : ['tekst', 'ret']
+  const har = data(await client.from('kost_oensker_v1').select('slags').eq('athlete_id', raekke?.athlete_id).in('slags', slags))
+  if (har.length >= (vilIkke ? MAKS_VIL_IKKE : MAKS_OENSKE_RETTER))
+    throw Object.assign(Error('loft'), { loft: vilIkke ? `Du kan højst have ${MAKS_VIL_IKKE} varer under "vil ikke have". Fjern en vare først.` : OENSKE_LOFT })
   const svar = await client.from('kost_oensker_v1').insert(raekke)
   if (svar?.error) throw Error('gem')
   return true

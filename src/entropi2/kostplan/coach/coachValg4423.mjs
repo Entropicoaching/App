@@ -8,7 +8,8 @@ import { DANSKE_DAGLIGVARER } from '../realisme.mjs'
 
 const fem = (g, op) => op(g / 5) * 5
 
-export function generateCoachValg(selection, targets, catalog, { holdAntal = false, antal = MAKS_ALTERNATIVER, oensker = {}, goal, intensity } = {}) {
+// aften (4447): 4431's aftenpræference går videre til Generér, så editorens måltider er de samme som uden valg.
+export function generateCoachValg(selection, targets, catalog, { holdAntal = false, aften = false, antal = MAKS_ALTERNATIVER, oensker = {}, goal, intensity } = {}) {
   const o = tjekOensker(oensker)
   const ikke = new Set(o.vilIkke)
   const katalog = catalog.filter(food => !ikke.has(food.name))
@@ -16,7 +17,7 @@ export function generateCoachValg(selection, targets, catalog, { holdAntal = fal
   // Kan Generér ikke foreslå uden varerne (fx morgenmadens profil er kun skyr), laves dagen med hele kataloget;
   // retter med varerne springes så over i alternativerne, så første alternativ aldrig har dem.
   let plan
-  try { plan = generateCoachGrams(valgt, targets, katalog, { holdAntal }) } catch { plan = generateCoachGrams(valgt, targets, catalog, { holdAntal }) }
+  try { plan = generateCoachGrams(valgt, targets, katalog, { holdAntal, aften }) } catch { plan = generateCoachGrams(valgt, targets, catalog, { holdAntal, aften }) }
   const sum = key => plan.meals.reduce((s, meal) => s + meal.items.reduce((t, item) => t + item.food.per100g[key] * item.grams / 100, 0), 0)
   const skala = { kcal: targets.kcal / sum('kcal'), protein: targets.protein / sum('protein') }
   // KONTROL 4423: Generér må aldrig stoppe af valget. Kan et måltid ikke få en ret (fx Generérs eget måltid med

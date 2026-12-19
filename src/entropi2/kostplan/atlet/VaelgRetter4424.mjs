@@ -54,7 +54,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const oensk = async raekke => {
     try { await gemOenske(client, { athlete_id: athleteId, ...raekke }); setBesked('Sendt til din coach.'); setTekst('') }
-    catch { setBesked('Ønsket kunne ikke gemmes. Prøv igen.') }
+    catch (e) { setBesked(e?.loft ?? 'Ønsket kunne ikke gemmes. Prøv igen.') }
   }
   const s = skridt[Math.min(trin, skridt.length - 1)]
   const top = h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' } },

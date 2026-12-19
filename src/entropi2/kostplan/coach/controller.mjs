@@ -6,6 +6,7 @@ import { vareLofter, holdUnderLoft } from '../portioner.mjs'
 import { parseMealDraft } from './mealDraft.mjs'
 import { activationSnapshot } from '../planAdapter.mjs'
 import { generateCoachValg } from './coachValg4423.mjs'
+import { oenskerFraRaekker, tjekOensker, MAKS_ALTERNATIVER, GRUND_RAMMER } from '../valg4423.mjs'
 
 // 4261: vareloftet for én vare i et måltid i editoren.
 const loftFor = (meal, itemIndex) => vareLofter(meal.name, meal.items.map(item => item.food?.name))[itemIndex]
@@ -17,11 +18,17 @@ const boundFromGrams = grams => Math.min(1000, Math.max(5, Math.round(Number(gra
 // 4430 (Marc 18. dec.: atleten skal "selv vælge fx mellem 2 til 3 måltider"): Generér laver også 1 til 2 ekstra retter
 // pr. måltid (generateCoachValg, 4423 og 4429). Editorens måltid er altid første ret; valg[j] er de ekstra retter.
 // Kan valget ikke laves, er Generér som før (ingen ekstra retter).
-function ekstraRetter(chosen, suggestion, foods, holdAntal, meals) {
+// 4447: atletens ønsker (kost_oensker_v1) går med, og aften (4431) giver samme plan som editorens. erstat[j]: editorens
+// måltid j har en "vil ikke have"-vare og bliver ret 1. Er ret 1 ikke editorens måltid (fx Generérs mellemmåltid med
+// proteinpulver, som retterne ikke bruger), er den en ekstra ret. grund[j]: teksten til coachen ved kun én ret.
+function ekstraRetter(chosen, suggestion, foods, holdAntal, meals, { aften = false, oensker = {}, erstat = [] } = {}) {
   try {
-    const { alternativer } = generateCoachValg(chosen, suggestion, foods, { holdAntal })
+    const { alternativer } = generateCoachValg(chosen, suggestion, foods, { holdAntal, aften, oensker })
     if (alternativer.length !== meals.length) return null
-    return alternativer.map((alts, j) => alts.slice(1, 3).map(alt => ({ id: meals[j].id, name: meals[j].name, items: alt.items })))
+    const valg = alternativer.map((alts, j) => alts.slice(erstat[j] || alts[0].kilde === 'dagens' ? 1 : 0)
+      .slice(0, MAKS_ALTERNATIVER - 1).map(alt => ({ id: meals[j].id, name: meals[j].name, items: alt.items })))
+    return { valg, foerste: alternativer.map((alts, j) => ({ id: meals[j].id, name: meals[j].name, items: alts[0].items })),
+      grund: valg.map((extra, j) => extra.length ? null : alternativer[j][0].grund ?? GRUND_RAMMER) }
   } catch { return null }
 }
 // 4439: retterne gemmes kort i den lokale kladde (fødevare-id og gram) og bygges op fra kataloget ved genåbning.
@@ -77,6 +84,9 @@ export function createCoachPlan(options = {}) {
       ? basis.context[key].trim() : null]))
   const history = historyReceipt(options.history, athleteId)
   const saveDraft = options.saveDraft, activatePlan = options.activatePlan
+  // 4447: atletens ønsker (rækker fra kost_oensker_v1); PortalPlan læser dem og giver dem med setOensker.
+  const tilOensker = rows => { try { return tjekOensker(oenskerFraRaekker(rows)) } catch { return { retter: [], tekster: [], vilIkke: [] } } }
+  let oensker = tilOensker(options.oensker)
   let form = { goal: Object.hasOwn(GOALS, options.goal) ? options.goal : 'maintain', intensity: 10,
     maintenanceKcal: number(basis.maintenanceKcal) ?? '', protein: number(basis.protein) ?? '', fat: number(basis.fat) ?? '', proteinPct: '' }
   const athleteName = typeof options.athlete.name === 'string' && options.athlete.name.trim()
@@ -90,7 +100,7 @@ export function createCoachPlan(options = {}) {
     || JSON.stringify(targets(restored.form, restored.calculation)) !== JSON.stringify(restoredPlan.targets)))
     throw new TypeError('Den lokale kladde er ugyldig.')
   if (restoredPlan) form = copy(restored.form)
-  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, valg: null, fravalgt: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
+  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, valg: null, fravalgt: null, valgGrund: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
     portionGuidance: restoredPlan?.portionGuidance ?? '', version: 0, saved: null, busy: null, error: null, message: null,
     canPublish: false, publishedVersion: null, activationError: null, activationState: 'checking', activePlan: null,
     activationPending: options.restoreActivationPending === true,
@@ -176,6 +186,8 @@ export function createCoachPlan(options = {}) {
   const controller = Object.freeze({
     snapshot: () => snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+    // 4447: ønskerne gælder fra næste Generér; editorens nuværende måltider ændres ikke.
+    setOensker(rows) { oensker = tilOensker(rows); return true },
     setAdvice(value) {
       if (typeof value !== 'string' || value.length > 4000 || blockedByPending()) return false
       const advice = portionGuidance(value) ?? ''
@@ -195,7 +207,7 @@ export function createCoachPlan(options = {}) {
         if (state.error || !state.manualImport) publish({ error: null, manualImport: true })
         return true
       }
-      return edit({ meals, planTargets: suggestion, manualImport: true, valg: null, fravalgt: null })
+      return edit({ meals, planTargets: suggestion, manualImport: true, valg: null, fravalgt: null, valgGrund: null })
     },
     set(field, value) {
       if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat', 'proteinPct'].includes(field)) return false
@@ -217,9 +229,20 @@ export function createCoachPlan(options = {}) {
           const chosen = selection ?? (state.meals.length ? state.meals.map(meal => ({ id: meal.id, name: meal.name,
             items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams ?? boundFromGrams(item.grams), maxGrams: item.maxGrams ?? boundFromGrams(item.grams) })) })) : template)
           const hold = holdAntal && Boolean(selection)
-          const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: hold, aften: aften === true && Boolean(selection) })
-          return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false,
-            valg: ekstraRetter(chosen, suggestion, foods, hold, generated.meals), fravalgt: null })
+          const opts = { holdAntal: hold, aften: aften === true && Boolean(selection) }
+          // 4447: "vil ikke have"-varerne tages ud af kataloget og coachens valg før Generér (som generateCoachValg);
+          // kan Generér ikke uden dem, laves planen med hele kataloget, og måltider med varerne får ret 1 uden dem.
+          const ikke = new Set(oensker.vilIkke)
+          const udenIkke = foods.filter(food => !ikke.has(food.name))
+          const valgtUden = chosen.map(meal => ({ ...meal, items: meal.items.filter(item => udenIkke.some(food => food.id === item.foodId)) }))
+          let generated
+          try { generated = generateCoachGrams(ikke.size ? valgtUden : chosen, suggestion, ikke.size ? udenIkke : foods, opts) }
+          catch (error) { if (!ikke.size) throw error; generated = generateCoachGrams(chosen, suggestion, foods, opts) }
+          const harIkke = meal => meal.items.some(item => ikke.has(item.food?.name))
+          const ekstra = ekstraRetter(chosen, suggestion, foods, hold, generated.meals, { aften: opts.aften, oensker, erstat: generated.meals.map(harIkke) })
+          const meals = generated.meals.map((meal, j) => ekstra && harIkke(meal) && !harIkke(ekstra.foerste[j]) ? ekstra.foerste[j] : meal)
+          return edit({ meals, planTargets: suggestion, generation: generated.result, manualImport: false,
+            valg: ekstra?.valg ?? null, valgGrund: ekstra ? ekstra.grund : generated.meals.map(() => GRUND_RAMMER), fravalgt: null })
         } catch {
           publish({ error: 'Forslaget kunne ikke genereres. Vælg mindst én kendt fødevare pr. måltid og min./maks. i trin på 5 g fra 5 til 1.000 g. Brug hver fødevare én gang pr. måltid.' })
           return false
@@ -229,7 +252,7 @@ export function createCoachPlan(options = {}) {
         items: meal.items.map(item => ({ foodId: item.food.id, grams: item.grams })) })) : template
       const meals = generateMeals(manualTemplate, foods, suggestion.kcal)
       if (!meals) { publish({ error: 'Et forslag kræver et gyldigt fødevarekatalog og en måltidsskabelon fra coachen.' }); return false }
-      return edit({ meals, planTargets: suggestion, manualImport: false, valg: null, fravalgt: null })
+      return edit({ meals, planTargets: suggestion, manualImport: false, valg: null, fravalgt: null, valgGrund: null })
     },
     // 4430: coachen fjerner en ret (nr 0 er editorens måltid; så rykker næste ret op), før ugen sendes.
     fjernRet(mealIndex, nr) {
