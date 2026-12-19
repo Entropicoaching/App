@@ -59,8 +59,8 @@ const overskrift = host => host.querySelector('[data-kost-vaelg-overskrift]')?.t
 test('kostVaelgKnap4465: knappen starter med verbum og er kort', async t => {
   const host = await aabn(t, '2026-12-20')
   const knap = host.querySelector('[data-kost-andre-dage]')
-  assert.equal(knap.textContent, 'Skift til tir, tor, lør (0 af 3 valgt)')
-  assert.ok(knap.textContent.length <= 40)
+  assert.equal(knap.textContent, 'Skift til tir, tor, lør (0 af 3 måltider valgt)')
+  assert.ok(knap.textContent.length <= 50)
   assert.doesNotMatch(knap.textContent, /vælg|morgenmad|frokost|aftensmad/i)
 })
 

@@ -52,7 +52,7 @@ test('4437: linjen siger hvilke dage valget gælder, og at de andre dage har der
   const tekst = (await aabn(t)).querySelector('[data-kost-vaelg]').textContent
   assert.match(tekst, /Valget gælder\s+man\s+ons\s+fre\s+søn/)
   // Ordre 4441: "på et andet trin" er afløst af et tryk til de andre dage.
-  assert.match(tekst, /Skift til tir, tor, lør \(0 af 2 valgt\)/)
+  assert.match(tekst, /Skift til tir, tor, lør \(0 af 2 måltider valgt\)/)
   assert.doesNotMatch(tekst, /af 4|af 6/)
 })
 

@@ -149,7 +149,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
         onClick: () => gaaTil(a.trin) },
         // Ordre 4465: "Skift til tir, tor, lør" starter med et verbum. Ordre 4449: uden pil, så knappen ikke ligner "tilbage".
         a.faerdig ? `${a.dageTekst.charAt(0).toLocaleUpperCase('da-DK')}${a.dageTekst.slice(1)}: valgt ✓`
-          : `Skift til ${a.dageTekst} (${a.valgt} af ${a.antal} valgt)`))),
+          : `Skift til ${a.dageTekst} (${a.valgt} af ${a.antal} måltider valgt)`))),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 } },
       trin > 0 && h('button', { type: 'button', style: control, onClick: () => gaaTil(trin - 1) }, 'Tilbage'),
       alleValgt(skridt) && h('button', { type: 'button', style: control, onClick: () => setFaerdig(true) }, 'Til indkøbslisten')),
