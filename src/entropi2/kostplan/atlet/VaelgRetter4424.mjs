@@ -85,7 +85,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   }
   const kolonner = s.alts.length
   return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top,
-    h('p', lille, `${trin + 1} af ${skridt.length} · Gælder ${s.dageTekst}`),
+    h('p', lille, `Valg ${trin + 1} af ${skridt.length} · Gælder ${s.dageTekst}`),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
