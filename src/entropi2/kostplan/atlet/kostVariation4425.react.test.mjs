@@ -41,6 +41,7 @@ test('4425: spiste ude til aftensmad med 2 tryk; resten af dagen skaleres i gram
   const efter = r.synlige('[data-i-dag-maaltid]')
   assert.match(efter[0].textContent, /Spist ude \(normal\)/)
   assert.match(efter[0].textContent, /ca\. \d+ kcal/)
+  assert.equal(r.synlige('[data-variation-besked]')[0]?.textContent, 'Resten af dagen er rettet til, så du stadig rammer dagens kcal og protein.')
   assert.notDeepEqual(efter.slice(1).map(n => n.textContent), gramFoer.slice(1), 'resten af dagen har nye gram')
   // Gemt som dagens afvigelse på telefonen (tabellen findes ikke i prøveklienten).
   const gemt = JSON.parse(r.f.storage.getItem(`entropi2:kost:afvigelser:4425:${athleteId}:${date}`))

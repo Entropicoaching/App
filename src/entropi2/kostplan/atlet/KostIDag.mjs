@@ -504,7 +504,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
         tilpasId === r.id && h(TilpasPanel, { meal: r.meal, minut: r.minut, naeste: naeste?.meal ?? null, ugensMaaltider, tilfoej: afvigelser.tilfoej,
           fortryd: afvigelser.fortryd, harAfvigelse: !!r.afvigelse, luk: () => setTilpasId(null) }))
     }),
-    variation?.besked && h('li', { key: 'besked-4425', 'data-variation-besked': '', role: 'status', style: { fontWeight: 600 } }, variation.besked))
+    variation && h('li', { key: 'besked-4425', 'data-variation-besked': '', role: 'status', style: { fontWeight: 600 } },
+      variation.besked ?? 'Resten af dagen er rettet til, så du stadig rammer dagens kcal og protein.'))
   // Fast højde: beskeden skifter uden at flytte knapperne.
   // 4241: i det kompakte kort står beskederne (kø, fortryd) over log-knappen og fylder kun, når der er en besked.
   const beskeder = h('div', { style: { minHeight: kompakt && !note && !(koeAntal > 0) ? 0 : 24, marginTop: 4 } },
