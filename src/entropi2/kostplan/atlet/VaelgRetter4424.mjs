@@ -18,7 +18,7 @@ const vaelgDenne = { padding: '8px 6px', borderRadius: 8, textAlign: 'center', f
 // Ordre 4424: øverst i atletens Kost står én linje, når coachen har sendt næste uge med retter at vælge imellem.
 // Tryk åbner valget: ét måltid ad gangen, 2 til 3 kort side om side, ét tryk vælger og går videre. Til sidst viser
 // "Færdig" indkøbslisten af valgene. "Ønsk en ret" og "Vil ikke have" ligger bag én knap på samme skærm.
-export default function VaelgRetter4424({ client, athleteId, today }) {
+export default function VaelgRetter4424({ client, athleteId, today, iDagAntal }) {
   const [uge, setUge] = useState(null)
   const [aaben, setAaben] = useState(false)
   const [trin, setTrin] = useState(0)
@@ -42,7 +42,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const skridt = vaelgSkridt(dage, uge.alternativer, uge.valg)
   if (!skridt.length || !kanVaelge(dage, today)) return null
   // Ordre 4474: lukket står indgangen (knap eller de valgte retter med "Ret valg") øverst i I dag-kortet.
-  if (!aaben) return h(VaelgIndgang4474, { dage, skridt, alternativer: uge.alternativer, valg: uge.valg,
+  if (!aaben) return h(VaelgIndgang4474, { dage, skridt, alternativer: uge.alternativer, valg: uge.valg, today, iDagAntal,
     onVaelg: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) }, onRet: () => { setAaben(true); setFaerdig(true) } })
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
   const gaaTil = nr => { setOensker(false); setValgtTekst(''); setOmfang(ALLE); setTrin(nr) }

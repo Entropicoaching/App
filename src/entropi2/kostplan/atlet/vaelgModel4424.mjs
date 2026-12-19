@@ -33,12 +33,16 @@ const FARVER = ['#c8923a', '#5f8f6b', '#5b7fa8']
 // dage: [{ date, versionId, meals }] (næste uges godkendte dagsversioner); alternativer og valg: rækker fra 4423's tabeller.
 // Ét skridt pr. dagtype og måltid med mindst 2 retter. Dage med samme dagtype vælges samlet.
 export function vaelgSkridt(dage = [], alternativer = [], valg = []) {
-  const grupper = new Map()
+  const grupper = new Map(), maaltiderAf = new Map()
   for (const d of [...dage].sort((a, b) => a.date.localeCompare(b.date))) {
     const egne = alternativer.filter(a => a.version_id === d.versionId)
     if (!egne.length) continue
     // Ordre 4475: den igangværende uges dage (foerUge fra kommendeDage) vælges for sig, ikke sammen med næste uges.
-    const type = d.foerUge ? `${egne[0].dagtype}·${d.foerUge}` : egne[0].dagtype
+    let type = d.foerUge ? `${egne[0].dagtype}·${d.foerUge}` : egne[0].dagtype
+    // Ordre 4490 (4484 fund 3): en dag med samme dagtype, men andre måltider, vælges for sig, så vælgeren kun viser dagens måltider.
+    const sig = [...new Set(egne.map(a => a.maaltid_nr))].sort((a, b) => a - b).join(',')
+    if (!maaltiderAf.has(type)) maaltiderAf.set(type, sig)
+    else if (maaltiderAf.get(type) !== sig) type = `${type}·${sig}`
     if (!grupper.has(type)) grupper.set(type, [])
     grupper.get(type).push(d)
   }
@@ -102,6 +106,13 @@ export function startTrin(skridt = [], today) {
   const dag = skridt.flatMap(s => s.dage).filter(d => d >= fra).sort()[0]
   const i = skridt.findIndex(s => s.dage.includes(dag) && s.valgt === null)
   return i >= 0 ? i : Math.max(0, skridt.findIndex(s => s.valgt === null))
+}
+
+// Ordre 4490 (4484s blindtest fund 3): i morgen-valget under knappen og antallet af måltider i morgen. I morgen er
+// plusDag(today, 1) som i iMorgen; dagene er sorteret, så i morgen er altid første dag i sit trin.
+export function iMorgenValg(skridt = [], today) {
+  const egne = today ? skridt.filter(s => s.dage[0] === plusDag(today, 1)) : []
+  return { antal: egne.length, retter: egne.filter(s => s.valgt !== null).map(s => s.alts.find(a => a.nr === s.valgt)?.navn).filter(Boolean) }
 }
 
 // Ordre 4470 (4459s blindtest: ét valg gælder flere dage uden at atleten ser det): går måltidet igen på flere dage,

@@ -452,7 +452,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
 
   // Ordre 4474: vælgerens indgang øverst i kortet. Samme plads (andet barn) i alle tre visninger, så vælgeren ikke monteres igen.
   // margin 0 -16px: en åben vælger får kortets fulde bredde; indgangen rykker selv ind.
-  const vaelgPlads = h('div', { key: 'vaelg-plads', 'data-kost-vaelg-plads': '', style: { margin: '0 -16px' } }, vaelg)
+  // Ordre 4490: vælgeren får antallet af dagens måltider, så indgangen kan sige det, når i morgen har flere.
+  const vaelgPlads = h('div', { key: 'vaelg-plads', 'data-kost-vaelg-plads': '', style: { margin: '0 -16px' } },
+    React.isValidElement(vaelg) ? React.cloneElement(vaelg, { iDagAntal: planMeals.length }) : vaelg)
   // 3783: fejler første læsning (ingen tidligere log for dagen), siges det her; fejlen i "Uge og indkøb" ligger i et lukket lag.
   if (!log.loaded && nu.phase === 'load-error') return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-fejl': '', style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
