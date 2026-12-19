@@ -156,7 +156,8 @@ export function createCoachPlan(options = {}) {
       // New target inputs require regeneration, so the saved foods cannot acquire new targets silently.
       return edit({ form: { ...state.form, [field]: value }, planTargets: null })
     },
-    generate(selection, { holdAntal = false } = {}) {
+    // 4431: aften (kun uden coachens valg af antal) går videre til generatoren sammen med holdAntal.
+    generate(selection, { holdAntal = false, aften = false } = {}) {
       if (state.busy) return false
       const suggestion = targets(state.form, calculation)
       if (!suggestion) { publish({ error: state.calculated
@@ -166,7 +167,7 @@ export function createCoachPlan(options = {}) {
         try {
           const chosen = selection ?? (state.meals.length ? state.meals.map(meal => ({ id: meal.id, name: meal.name,
             items: meal.items.map(item => ({ foodId: item.food.id, minGrams: item.minGrams ?? boundFromGrams(item.grams), maxGrams: item.maxGrams ?? boundFromGrams(item.grams) })) })) : template)
-          const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: holdAntal && Boolean(selection) })
+          const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: holdAntal && Boolean(selection), aften: aften === true && Boolean(selection) })
           return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false })
         } catch {
           publish({ error: 'Forslaget kunne ikke genereres. Vælg mindst én kendt fødevare pr. måltid og min./maks. i trin på 5 g fra 5 til 1.000 g. Brug hver fødevare én gang pr. måltid.' })

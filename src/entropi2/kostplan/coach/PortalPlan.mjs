@@ -328,12 +328,12 @@ function PlanEditor(props) {
         // 4420: den første skabelon, hvis plan holder 4417's fordeling, bruges; ellers den første.
         const kandidater = kobletKandidater(n => forslagSkabelon(rows, String(n), true), Number(valg.antal), fast.ids,
           Number(kcal) > Number(fast.kcal) ? fast.gram : null, { valgtAntal: Boolean(antal) })
-        const ok = kandidater.some(k => opened.controller.generate(k, { holdAntal: valg.hold })
+        const ok = kandidater.some(k => opened.controller.generate(k, { holdAntal: valg.hold, aften: valg.aften === true })
           && opened.controller.snapshot().generation?.status === 'matched' && fordelingOk(opened.controller.snapshot().meals))
-        if (!ok) opened.controller.generate(kandidater[0], { holdAntal: valg.hold })
+        if (!ok) opened.controller.generate(kandidater[0], { holdAntal: valg.hold, aften: valg.aften === true })
         return
       }
-      if (opened.controller.generate(template, { holdAntal: valg.hold }) && kobling) gemAften(lager(), kobling.husstandId, aftenDag, opened.controller.snapshot().meals, kcal)
+      if (opened.controller.generate(template, { holdAntal: valg.hold, aften: valg.aften === true }) && kobling) gemAften(lager(), kobling.husstandId, aftenDag, opened.controller.snapshot().meals, kcal)
       return
     }
     if (template.some(meal => !meal.items.length || meal.items.some(item => !FOODS.some(food => food.id === item.foodId)

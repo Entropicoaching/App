@@ -53,8 +53,8 @@ export function iSpaend(name, minGrams, maxGrams, loft = null) {
 // Selected foods keep explicit coach bounds. Empty meals use the generator's
 // disclosed draft bounds and only canonically matching, available foods.
 // 4298: holdAntal (coachens valg af antal måltider ved Generér) går videre til generatoren, som så aldrig lægger et
-// ekstra måltid til.
-export function generateCoachGrams(selection, targets, catalog, { holdAntal = false } = {}) {
+// ekstra måltid til. 4431: aften (Generér uden coachens valg af antal) lader generatoren lægge kcal efter kl. 16.
+export function generateCoachGrams(selection, targets, catalog, { holdAntal = false, aften = false } = {}) {
   const navn = item => foods.find(food => food.id === item.foodId)?.name ?? ''
   const meals = selection.map(meal => ({ id: meal.id, name: meal.name,
     items: meal.items.map((item, i, alle) => {
@@ -69,7 +69,7 @@ export function generateCoachGrams(selection, targets, catalog, { holdAntal = fa
     const canonical = foods.find(food => food.id === selected.id)
     return canonical && keys.every(key => canonical.per100g[key] === selected.per100g[key])
   }).map(food => food.id)
-  const result = generateGramPlan({ targets, mealCount: meals.length, meals, availableFoodIds, ...(holdAntal ? { holdAntal: true } : {}) })
+  const result = generateGramPlan({ targets, mealCount: meals.length, meals, availableFoodIds, ...(holdAntal ? { holdAntal: true } : {}), ...(aften === true ? { aften: true } : {}) })
   if (result.status === 'no-plan') throw TypeError(result.message)
   return { result: { status: result.status, message: result.message },
     meals: result.meals.map(meal => ({ id: meal.id, name: meal.name,

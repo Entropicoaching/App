@@ -55,7 +55,8 @@ export function antalTilGenerer(valgt, kcal) {
     return { antal: String(valgt), hold: true, anbefal: anbefalet && Number(valgt) < anbefalet ? anbefalet : null }
   }
   // 4417: også under 2.800 kcal (4 måltider), så de ekstra måltider altid kommer efter kl. 16.
-  return anbefalet ? { antal: String(anbefalet), hold: true, anbefal: null } : { antal: '', hold: false, anbefal: null }
+  // 4431: aften: true kun uden coachens valg; så må generatoren lægge kcal efter kl. 16 (generateGramPlan).
+  return anbefalet ? { antal: String(anbefalet), hold: true, anbefal: null, aften: true } : { antal: '', hold: false, anbefal: null }
 }
 export const anbefalTekst = (antal, kcal) => `${antal} måltider anbefales ved ${Math.round(kcal).toLocaleString('da-DK')} kcal`
 
