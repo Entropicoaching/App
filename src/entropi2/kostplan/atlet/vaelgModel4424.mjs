@@ -75,7 +75,9 @@ export function andreDagtyper(skridt = [], s) {
     const egne = skridt.filter(x => x.dagtype === dagtype)
     const valgt = egne.filter(x => x.valgt !== null).length
     const aaben = skridt.findIndex(x => x.dagtype === dagtype && x.valgt === null)
-    return { dagtype, dageTekst: egne[0].dageTekst, valgt, antal: egne.length, faerdig: valgt === egne.length,
+    const navne = egne.map(x => x.navn.toLocaleLowerCase('da-DK'))
+    const maaltiderTekst = navne.length > 1 ? `${navne.slice(0, -1).join(', ')} og ${navne.at(-1)}` : navne[0]
+    return { dagtype, dageTekst: egne[0].dageTekst, maaltiderTekst, valgt, antal: egne.length, faerdig: valgt === egne.length,
       trin: aaben >= 0 ? aaben : skridt.indexOf(egne[0]) }
   })
 }

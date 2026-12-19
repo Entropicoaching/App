@@ -63,7 +63,7 @@ test('4441: under "Valget gælder" står de andre dage som et tryk med hvor mang
   const knapper = all(host, '[data-kost-andre-dage]')
   assert.equal(knapper.length, 1)
   assert.equal(knapper[0].tagName, 'BUTTON')
-  assert.match(knapper[0].textContent, /^Vælg måltider til tir, tor, lør \(0 af 2 måltider valgt\)/)
+  assert.match(knapper[0].textContent, /^Vælg morgenmad og aftensmad til tir, tor, lør \(0 af 2 valgt\)/)
   assert.doesNotMatch(host.textContent, /på et andet trin/)
 })
 
@@ -72,7 +72,7 @@ test('4441: trykket fører direkte til de andre dages valg, og de står som valg
   assert.deepEqual(chips(host), ['man', 'ons', 'fre', 'søn'])
   await tryk(host.querySelector('[data-kost-andre-dage]'))
   assert.deepEqual(chips(host), ['tir', 'tor', 'lør'])
-  assert.match(host.querySelector('[data-kost-andre-dage]').textContent, /^Vælg måltider til man, ons, fre, søn \(0 af 2 måltider valgt\)/)
+  assert.match(host.querySelector('[data-kost-andre-dage]').textContent, /^Vælg morgenmad og aftensmad til man, ons, fre, søn \(0 af 2 valgt\)/)
   await tryk(host.querySelector('[data-kost-ret="0"]'))
   assert.deepEqual(chips(host), ['tir', 'tor', 'lør'])
   await tryk(host.querySelector('[data-kost-ret="1"]'))
@@ -86,8 +86,8 @@ test('4441: modellen giver de andre dagtyper med valgt, antal og trin', () => {
   const tb = uge()
   const dage = tb.kostplan_v1_versions.map((v, i) => ({ athleteId, date: dato(i), versionId: v.id, meals: v.meals }))
   const s = vaelgSkridt(dage, tb.kost_valg_v1_alternativer, [{ version_id: 'v1', maaltid_nr: 0, alternativ_nr: 1 }])
-  assert.deepEqual(andreDagtyper(s, s[0]).map(({ dageTekst, valgt, antal, faerdig, trin }) => ({ dageTekst, valgt, antal, faerdig, trin })),
-    [{ dageTekst: 'tir, tor, lør', valgt: 1, antal: 2, faerdig: false, trin: 3 }])
+  assert.deepEqual(andreDagtyper(s, s[0]).map(({ dageTekst, maaltiderTekst, valgt, antal, faerdig, trin }) => ({ dageTekst, maaltiderTekst, valgt, antal, faerdig, trin })),
+    [{ dageTekst: 'tir, tor, lør', maaltiderTekst: 'morgenmad og aftensmad', valgt: 1, antal: 2, faerdig: false, trin: 3 }])
   assert.deepEqual(andreDagtyper(s, s[2]).map(x => [x.dageTekst, x.valgt, x.trin]), [['man, ons, fre, søn', 0, 0]])
   assert.deepEqual(andreDagtyper([s[0], s[1]], s[0]), [])
 })
