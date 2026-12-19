@@ -167,7 +167,7 @@ export function samlHusstande(rows, husstande) {
   return [...rows].map((row, i) => ({ row, i, n: noegle(row) })).sort((a, b) => a.n.localeCompare(b.n, 'da') || a.i - b.i).map(x => x.row)
 }
 
-export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null, kostKobling = null, rapport = null, kostValg = null }) {
+export default function AthleteOverview({ context, openProfile, details, laest, sidst, sidstForklaring = null, foelgOp = null, husstande = null, query = '', onQueryChange, video = null, onOpenVideo, fremgang = null, kostKobling = null, rapport = null, kostValg = null, kostVariation = null }) {
   // Ordre 3919: har atleten set check-in-svaret eller kostugen? Står kun som rækkens note, når der ikke er en vigtigere.
   // Ordre 3929: coachens egen opfølgning står øverst og som rækkens note; kontrollen ligger under "⋯".
   const model = athleteOverviewModel(context).map(row => row.note ? row : { ...row, note: (laest && laestNote(laest[row.athlete.id])) || sidstNote(sidst?.[row.athlete.id]) || row.note })
@@ -232,13 +232,18 @@ export default function AthleteOverview({ context, openProfile, details, laest, 
     // Ordre 4424: har atleten valgt næste uges retter, og hvad ønsker atleten? Én linje i kortet; intet uden data.
     const valgLinje = kostValg?.[row.athlete.id] && h('p', { 'data-coach-kost-valg': row.athlete.id,
       style: { margin: '0 12px 8px', color: '#b9b4a8', fontSize: 14, overflowWrap: 'anywhere' } }, kostValg[row.athlete.id])
+    // Ordre 4425: hvordan atleten har tilpasset dagene de sidste 7 dage; detaljerne bag ét tryk.
+    const variation = kostVariation?.[row.athlete.id]
+    const variationLinje = variation && h('details', { 'data-coach-kost-variation': row.athlete.id, style: { margin: '0 12px 8px', color: '#b9b4a8', fontSize: 14 } },
+      h('summary', { style: { cursor: 'pointer', minHeight: 32, overflowWrap: 'anywhere' } }, `Kost denne uge: ${variation.linje}`),
+      h('ul', { style: { margin: '4px 0 0', paddingLeft: 18 } }, ...variation.detaljer.map((d, i) => h('li', { key: i }, d))))
     const videoMaerke = venter && h('button', { type: 'button', 'data-coach-dine-atleter-video': row.athlete.id, 'data-coach-atletkort-video': row.athlete.id, disabled: !kanVideo,
       'aria-label': `${venter.text} fra ${row.athlete.name}, åbn videoen`, onClick: kanVideo ? () => onOpenVideo(venter.row) : undefined,
       style: { ...tones.warn, display: 'flex', alignItems: 'center', width: 'fit-content', maxWidth: 'calc(100% - 24px)', minHeight: 44, margin: '0 0 8px 12px', padding: '0 14px', font: 'inherit', fontSize: 14,
         border: '1px solid #d8b16b', borderRadius: 999, cursor: kanVideo ? 'pointer' : 'default' } }, venter.text)
     const fremgangKnap = medFremgang && h(CoachFremgangKnap, { athlete: row.athlete, ...(typeof fremgang === 'function' ? { hent: fremgang } : {}) })
     const rapportKnap = medRapport && h(CoachMaanedsRapport, { athlete: row.athlete, client: rapport.client, today: rapport.today, ...(rapport.hent ? { hent: rapport.hent } : {}), ...(rapport.send ? { send: rapport.send } : {}) })
-    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, valgLinje, fremgangKnap, rapportKnap) : raekkeKnap,
+    return h('li', { key: row.athlete.id, style: { position: 'relative' } }, kort ? h('div', { 'data-u11-kort': row.athlete.id, style: { margin: '0 0 4px', background: '#1c1c18', border: '1px solid #414139', borderRadius: 10 } }, raekkeKnap, videoMaerke, valgLinje, variationLinje, fremgangKnap, rapportKnap) : raekkeKnap,
       h(NoterKnap, { athlete: row.athlete, openProfile: canOpen ? openProfile : undefined }), more)
   }))
   return h('div', null,
