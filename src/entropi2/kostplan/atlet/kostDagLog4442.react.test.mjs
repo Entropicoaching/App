@@ -29,7 +29,7 @@ test('4442: spist ude logges med ét tryk; meal_logs har rækken, måltidet er s
   await tryk(synlige('[data-tilpas-knap]')[0])
   await tryk(synlige('[data-tilpas="ude-normal"]')[0])
   const raekke = synlige('[data-i-dag-maaltid]')[0]
-  assert.match(raekke.textContent, /Log ○/, 'måltidet kan logges')
+  assert.match(raekke.textContent, /Log som spist/, 'måltidet kan logges (4449: før Log ○)')
   assert.equal(propsOf(raekke).disabled, false)
   const ca = Number(raekke.textContent.match(/ca\. ([\d.]+) kcal/)[1].replace('.', ''))
   const navn = raekke.getAttribute('data-i-dag-maaltid')

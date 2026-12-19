@@ -495,6 +495,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   }).filter(Boolean)
   // Brugertesten (4418: "appen siger ikke selv, hvad der er nu"): dagens næste måltid efter klokken har mærket Spis nu.
   const kbhIDag = kbhNu()
+  const LOG_SOM_SPIST = 'Log som spist'
   const spisNu = nuId(raekker, kbhIDag.date === date ? kbhIDag.minut : null)
   // 4418: ingen tekst står to gange; to måltider af samme type får klokkeslættet med.
   const typeAf = r => String(typeNavn(r.meal?.name) ?? 'måltid').toLowerCase()
@@ -503,7 +504,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const iDagListe = raekker.length > 0 && h('ol', { 'data-i-dag-liste': '', style: { listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 8 } },
     ...raekker.map(r => {
       const gemmer = busy(r.meal.name)
-      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.afvigelse && r.spaerret ? r.afvigelse : r.spaerret ? 'Se Ugen' : r.logPost && r.status4425 === 'ude' ? 'Log ○' : r.id === spisNu ? 'Spis nu ○' : '○'
+      const status = r.spist ? '✓ Spist' : gemmer ? 'Gemmer…' : r.afvigelse && r.spaerret ? r.afvigelse : r.spaerret ? 'Se Ugen' : r.logPost ? LOG_SOM_SPIST : r.id === spisNu ? 'Spis nu ○' : '○'
       const kanTilpasse = !r.spist && !gemmer && (!r.meal?.blocked && r.meal?.canSave !== false)
       const naeste = raekker.slice(raekker.indexOf(r) + 1).find(x => !x.spist && !x.spaerret && !x.afvigelse)
       return h('li', { key: r.id, 'data-afvigelse': r.afvigelse || undefined },
@@ -512,6 +513,9 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
           style: { ...maaltidKnap, ...(r.id === spisNu ? { border: '2px solid var(--gold, #e0b252)' } : {}), opacity: r.spist ? 0.7 : 1, cursor: r.spist || r.spaerret ? 'default' : 'pointer' },
           onClick: () => { if (!r.spist && !r.spaerret && !gemmer) r.logPost ? logAfvigelse(r) : spisMedGram(r) } },
         h('span', { style: { fontSize: 13, opacity: 0.8 } }, r.overskrift),
+        // Ordre 4449: spist ude og byttet logges med et tryk; det står som en knap "Log som spist", ikke kun "Log ○".
+        status === LOG_SOM_SPIST ? h('span', { 'data-log-som-spist': '', style: { gridRow: 1, gridColumn: 2, fontWeight: 700, whiteSpace: 'nowrap', fontSize: 14,
+          padding: '6px 10px', borderRadius: 8, background: 'var(--gold, #e0b252)', color: '#16160f' } }, status) :
         h('span', { 'aria-hidden': status === '○' ? true : undefined, style: { gridRow: 1, gridColumn: 2, fontWeight: 600, whiteSpace: 'nowrap', fontSize: status === '○' ? 22 : 14, color: r.spist || r.id === spisNu ? 'var(--gold, #e0b252)' : undefined } }, status),
         r.ret && h('span', { style: { gridColumn: '1 / -1', fontWeight: 600 } }, r.ret),
         r.varer && h('span', { style: { gridColumn: '1 / -1', fontWeight: r.ret ? 400 : 600 } }, r.varer),

@@ -84,6 +84,18 @@ export function andreDagtyper(skridt = [], s) {
   })
 }
 
+// Ordre 4449: overskriften siger dagen og måltidet ("Tirsdag: vælg frokost"); flere dage står som "Man, ons: vælg ...".
+const FULDE = { søn: 'Søndag', man: 'Mandag', tir: 'Tirsdag', ons: 'Onsdag', tor: 'Torsdag', fre: 'Fredag', lør: 'Lørdag' }
+const stort = s => s.charAt(0).toLocaleUpperCase('da-DK') + s.slice(1)
+export const vaelgOverskrift = s => `${s.dage.length === 1 ? FULDE[s.dageTekst] : stort(s.dageTekst)}: vælg ${s.navn.toLocaleLowerCase('da-DK')}`
+
+// Ordre 4449: beskeden efter et valg nævner næste trin; ligger det på andre dage, nævnes de.
+export function valgtBesked(s, naeste) {
+  if (!naeste) return 'Valgt'
+  const navn = naeste.navn.toLocaleLowerCase('da-DK')
+  return `Valgt, næste: ${navn}${naeste.dagtype === s.dagtype ? '' : ` til ${naeste.dageTekst}`}`
+}
+
 // Ordre 4441: efter et valg går atleten til næste trin uden valg (efter det nuværende, ellers før). Er alt valgt, går det
 // som før ét trin frem, og efter sidste trin vises Færdig (-1).
 export function naesteTrin(skridt = [], trin) {
