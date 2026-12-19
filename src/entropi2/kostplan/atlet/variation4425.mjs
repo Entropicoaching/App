@@ -12,6 +12,8 @@ const SKOEN_FAKTOR = { lille: { kcal: 0.75, protein: 0.6 }, normal: { kcal: 1.15
 export const TOLERANCE = 0.05
 const AFTEN_MINUT = 16 * 60
 const MIN_FAKTOR = 0.25, MAX_FAKTOR = 2.5
+// 4442 (KONTROL 4425: "små fødevarer groteske"): en skaleret vare under 10 g rundes op til 10 g eller tages ud med tekst, aldrig "5 g".
+export const MIN_GRAM = 10
 
 const tal = value => new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0))
 const gram5 = g => Math.max(0, Math.round(g / 5) * 5)
@@ -37,14 +39,23 @@ export function gyldig(h) {
 // maal: { kcal, protein } for dagen. Giver { maaltider, rest, besked, sum } hvor maaltider er i tidsrækkefølge.
 // nuMinut: minutter efter midnat i dag (dansk tid); et uspist måltid, hvis tid er mere end 90 minutter passeret, regnes som
 // spist efter planen og skaleres ikke (atleten har sjældent sprunget det over uden at sige det). null: ingen ligger fast.
-export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = () => false, nuMinut = null } = {}) {
-  let liste = iTidsraekkefoelge(meals).map(({ meal, minut }) => ({
-    id: meal.id, name: meal.name, minut, foods: (meal.foods ?? []).map(f => ({ ...f })), status: spist(meal) ? 'spist' : 'aaben',
-    afvigelse: null, plan: vaerdier(meal.foods),
-  }))
+// spistTal(meal): 4442, de tal, et spist måltid er logget med i meal_logs ({ kcal, protein }), eller null (planens tal).
+export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = () => false, nuMinut = null, spistTal = () => null } = {}) {
+  let liste = iTidsraekkefoelge(meals).map(({ meal, minut }) => {
+    const erSpist = spist(meal)
+    const logget = erSpist ? spistTal(meal) : null
+    return { id: meal.id, name: meal.name, minut, foods: (meal.foods ?? []).map(f => ({ ...f })), status: erSpist ? 'spist' : 'aaben',
+      afvigelse: null, plan: vaerdier(meal.foods), ...(logget ? { logget } : {}) }
+  })
   for (const h of (afvigelser ?? []).filter(gyldig)) {
     const m = liste.find(x => x.id === h.mealId)
-    if (!m || m.status === 'spist' || m.status === 'samlet') continue
+    if (!m || m.status === 'samlet') continue
+    // 4442: et byttet eller spist ude måltid, der er logget, ligger fast med de loggede tal; afvigelsen står stadig på rækken.
+    if (m.status === 'spist') {
+      if (h.type === 'byt') { m.afvigelse = 'Byttet'; m.ret = h.ret.navn ?? null }
+      if (h.type === 'ude') m.afvigelse = udeTekst(h)
+      continue
+    }
     if (h.type === 'flyt') { m.minut = h.minut; m.afvigelse = 'Flyttet' }
     if (h.type === 'byt') { m.foods = h.ret.foods.map(f => ({ ...f })); m.ret = h.ret.navn ?? null; m.afvigelse = 'Byttet'; m.plan = vaerdier(m.foods) }
     if (h.type === 'spring') { m.status = 'sprunget'; m.foods = []; m.afvigelse = 'Sprunget over' }
@@ -52,7 +63,7 @@ export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = 
       const f = SKOEN_FAKTOR[h.skoen]
       m.status = 'ude'; m.foods = []
       m.fast = f ? { kcal: m.plan.kcal * f.kcal, protein: m.plan.protein * f.protein } : { kcal: h.vare.kcal, protein: h.vare.protein }
-      m.afvigelse = f ? `Spist ude (${SKOEN[h.skoen].toLowerCase()})` : `Spist ude: ${h.vare.navn ?? 'vare'}`
+      m.afvigelse = udeTekst(h)
     }
     if (h.type === 'saml') {
       const med = liste.find(x => x.id === h.medId)
@@ -70,7 +81,8 @@ export function dagMedAfvigelser(meals, afvigelser = [], { maal = null, spist = 
   return { maaltider: liste, rest, sum, besked: maal ? mangelBesked(sum, maal, liste) : null }
 }
 
-const fastVaerdi = m => m.status === 'ude' ? m.fast : m.status === 'spist' ? vaerdier(m.foods) : { kcal: 0, protein: 0 }
+const udeTekst = h => SKOEN[h.skoen] ? `Spist ude (${SKOEN[h.skoen].toLowerCase()})` : `Spist ude: ${h.vare.navn ?? 'vare'}`
+const fastVaerdi = m => m.status === 'ude' ? m.fast : m.status === 'spist' ? m.logget ?? vaerdier(m.foods) : { kcal: 0, protein: 0 }
 export const dagSum = liste => liste.reduce((s, m) => {
   const v = m.status === 'aaben' ? vaerdier(m.foods) : fastVaerdi(m)
   return { kcal: s.kcal + v.kcal, protein: s.protein + v.protein }
@@ -118,8 +130,41 @@ export function rebalancer(liste, maal) {
     }
     frie = frie.filter(m => !laast.includes(m))
   }
-  for (const m of aabne) m.skaleret = true
+  for (const m of aabne) { bundgraense(m, orig.get(m)); m.skaleret = true }
   return rest
+}
+
+// 4442: en vare, coachen selv har sat under 10 g (fx olie), beholder coachens gram. En skaleret vare under 10 g rundes op
+// til 10 g; blev den 0 g, tages den ud, og navnet står i m.fjernet, så rækken kan sige det.
+function bundgraense(m, plan) {
+  const ud = [], fjernet = []
+  m.foods.forEach((f, i) => {
+    const p = Number(plan[i]?.grams) || 0, g = Number(f.grams) || 0
+    if (p < MIN_GRAM) ud.push({ ...f, grams: p })
+    else if (g >= MIN_GRAM) ud.push(f)
+    else if (g > 0) ud.push({ ...f, grams: MIN_GRAM })
+    else fjernet.push(f.name)
+  })
+  m.foods = ud
+  if (fjernet.length) m.fjernet = fjernet
+}
+
+// 4442: rækken, et byttet eller spist ude måltid gemmes med i meal_logs. Samme navn som planmåltidet, så måltidet står som
+// spist (aabneLoggedeIds) og tæller i dagens kcal, protein og dagstallet. Hele tal som meal_logs' kolonner (integer).
+// Kulhydrat og fedt: varernes egne tal, når alle har dem; ellers et skøn af resten efter protein (55 % kulhydrat, 45 % fedt).
+export function logPost(m, navn) {
+  if (!m || typeof navn !== 'string' || !navn.trim()) return null
+  let v = null
+  if (m.status === 'ude' && m.fast) v = { kcal: m.fast.kcal, protein: m.fast.protein, carb: null, fat: null }
+  else if (m.status === 'aaben' && m.afvigelse === 'Byttet' && m.foods.length) {
+    const sum = key => m.foods.every(f => Number.isFinite(Number(f[key + '100'])) && f[key + '100'] !== null && f[key + '100'] !== undefined)
+      ? m.foods.reduce((n, f) => n + Number(f[key + '100']) * (Number(f.grams) || 0) / 100, 0) : null
+    v = { ...vaerdier(m.foods), carb: sum('carb'), fat: sum('fat') }
+  }
+  if (!v || !(v.kcal > 0)) return null
+  const rest = Math.max(0, v.kcal - v.protein * 4)
+  const carb = v.carb ?? rest * 0.55 / 4, fat = v.fat ?? rest * 0.45 / 9
+  return { meal: navn.trim(), kcal: Math.round(v.kcal), protein: Math.round(v.protein), carb: Math.round(carb), fat: Math.round(fat) }
 }
 
 const inden = (v, m) => !(m > 0) || Math.abs(v - m) <= m * TOLERANCE

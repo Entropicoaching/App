@@ -47,7 +47,8 @@ export async function gemAfvigelser(client, athleteId, date, handlinger, version
 
 const plusDag = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 const tilFoods = meal => ({ id: meal?.id, name: meal?.name, foods: (meal?.portions ?? meal?.foods ?? []).map(p => p.food
-  ? { name: p.food.name, grams: p.grams, kcal100: p.food.nutrientsPer100g?.energyKcal, protein100: p.food.nutrientsPer100g?.proteinG }
+  ? { name: p.food.name, grams: p.grams, kcal100: p.food.nutrientsPer100g?.energyKcal, protein100: p.food.nutrientsPer100g?.proteinG,
+    carb100: p.food.nutrientsPer100g?.carbohydrateG ?? null, fat100: p.food.nutrientsPer100g?.fatG ?? null }
   : { ...p }) })
 // Retterne i den sendte uge, som dagen hører til (4419: kun dage inden for ugen; ugens indkøb er lavet af dem). [{ date, meal }].
 export async function laesUgensMaaltider(client, athleteId, date) {
