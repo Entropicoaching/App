@@ -24,6 +24,38 @@ function ekstraRetter(chosen, suggestion, foods, holdAntal, meals) {
     return alternativer.map((alts, j) => alts.slice(1, 3).map(alt => ({ id: meals[j].id, name: meals[j].name, items: alt.items })))
   } catch { return null }
 }
+// 4439: retterne gemmes kort i den lokale kladde (fødevare-id og gram) og bygges op fra kataloget ved genåbning.
+// fravalgt[j] er måltidets retter fra før "Kun denne ret", så coachen kan fortryde uden at miste ret 1s gram.
+const kortRet = ret => ({ items: ret.items.map(item => ({ foodId: item.food.id, grams: number(item.grams) })) })
+export function kladdeRetter(valg, fravalgt) {
+  if (!valg?.some(extra => extra.length) && !fravalgt?.some(Boolean)) return {}
+  return { valg: valg.map(extra => extra.map(kortRet)),
+    ...(fravalgt?.some(Boolean) ? { fravalgt: fravalgt.map(f => f ? { items: kortRet(f).items, valg: f.valg.map(kortRet) } : null) } : {}) }
+}
+// En ødelagt eller gammel kladde uden retter åbner som før uden retter.
+export function retterFraKladde(raw, meals, foods) {
+  const ret = (r, meal) => {
+    if (!Array.isArray(r?.items) || !r.items.length || r.items.length > 20) return null
+    const items = r.items.map(item => ({ grams: number(item?.grams), food: copy(foods.find(food => food.id === item?.foodId) ?? null) }))
+    const opbygget = { id: meal.id, name: meal.name, items }
+    return items.every(item => item.food && item.grams > 0) && totals([opbygget]) ? opbygget : null
+  }
+  const liste = (rows, meal) => Array.isArray(rows) && rows.length <= 2 ? rows.map(r => ret(r, meal)) : [null]
+  try {
+    if (!Array.isArray(raw?.valg) || raw.valg.length !== meals.length) return { valg: null, fravalgt: null }
+    const valg = raw.valg.map((rows, j) => liste(rows, meals[j]))
+    if (valg.some(extra => extra.some(r => !r))) return { valg: null, fravalgt: null }
+    let fravalgt = null
+    if (Array.isArray(raw.fravalgt) && raw.fravalgt.length === meals.length) {
+      fravalgt = raw.fravalgt.map((f, j) => {
+        if (!f || valg[j].length) return null
+        const foer = ret(f, meals[j]), extra = liste(f.valg, meals[j])
+        return foer && extra.length && extra.every(Boolean) ? { items: foer.items, valg: extra } : null
+      })
+    }
+    return { valg, fravalgt: fravalgt?.some(Boolean) ? fravalgt : null }
+  } catch { return { valg: null, fravalgt: null } }
+}
 
 export function createCoachPlan(options = {}) {
   if (options.enabled !== true) return Object.freeze({ snapshot: () => null, subscribe: () => () => {},
@@ -58,7 +90,7 @@ export function createCoachPlan(options = {}) {
     || JSON.stringify(targets(restored.form, restored.calculation)) !== JSON.stringify(restoredPlan.targets)))
     throw new TypeError('Den lokale kladde er ugyldig.')
   if (restoredPlan) form = copy(restored.form)
-  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, valg: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
+  let state = { localDraftOnly, gramGenerator, manualImport: restored?.manualImport === true, generation: null, valg: null, fravalgt: null, athleteId, athleteName, date, foods, form, context, history, meals: [], planTargets: null,
     portionGuidance: restoredPlan?.portionGuidance ?? '', version: 0, saved: null, busy: null, error: null, message: null,
     canPublish: false, publishedVersion: null, activationError: null, activationState: 'checking', activePlan: null,
     activationPending: options.restoreActivationPending === true,
@@ -74,7 +106,9 @@ export function createCoachPlan(options = {}) {
     draftBase = { planId: restoredPlan.id, revision: restoredPlan.revision }
     const current = options.restoreBasisCurrent !== false
       && JSON.stringify(targets(form, calculation)) === JSON.stringify(restoredPlan.targets)
+    // 4439: retterne fra kladden kommer tilbage; en kladde uden retter åbner som før.
     state = { ...state, form, meals: restoredPlan.meals, planTargets: current ? restoredPlan.targets : null,
+      ...retterFraKladde(restored.retter, restoredPlan.meals, foods),
       version: restored.clientVersion, saved: { ...draftBase, status: 'draft', clientVersion: restored.clientVersion },
       message: current ? 'Lokal kladde indlæst.' : 'Lokal kladde indlæst. Beregningsgrundlaget er ændret; generér igen før gemning.' }
   }
@@ -107,7 +141,9 @@ export function createCoachPlan(options = {}) {
     publish({ generation: null, ...patch, version: state.version + 1, error: null, message: null })
     return true
   }
+  // 4439: ret 2 og 3 skal også have gyldige gram, før kladden gemmes eller sendes.
   const validCurrent = () => state.planTargets && totals(state.meals) && targets(state.form, calculation)
+    && (state.valg ?? []).every(extra => extra.every(ret => totals([ret])))
     && JSON.stringify(state.planTargets) === JSON.stringify(targets(state.form, calculation))
   function receiptMatches(receipt, request, status) {
     return receipt?.ok === true && receipt.namespace === NAMESPACE && receipt.athleteId === athleteId
@@ -159,7 +195,7 @@ export function createCoachPlan(options = {}) {
         if (state.error || !state.manualImport) publish({ error: null, manualImport: true })
         return true
       }
-      return edit({ meals, planTargets: suggestion, manualImport: true, valg: null })
+      return edit({ meals, planTargets: suggestion, manualImport: true, valg: null, fravalgt: null })
     },
     set(field, value) {
       if (!['goal', 'intensity', 'maintenanceKcal', 'protein', 'fat', 'proteinPct'].includes(field)) return false
@@ -182,7 +218,7 @@ export function createCoachPlan(options = {}) {
           const hold = holdAntal && Boolean(selection)
           const generated = generateCoachGrams(chosen, suggestion, foods, { holdAntal: hold })
           return edit({ meals: generated.meals, planTargets: suggestion, generation: generated.result, manualImport: false,
-            valg: ekstraRetter(chosen, suggestion, foods, hold, generated.meals) })
+            valg: ekstraRetter(chosen, suggestion, foods, hold, generated.meals), fravalgt: null })
         } catch {
           publish({ error: 'Forslaget kunne ikke genereres. Vælg mindst én kendt fødevare pr. måltid og min./maks. i trin på 5 g fra 5 til 1.000 g. Brug hver fødevare én gang pr. måltid.' })
           return false
@@ -192,7 +228,7 @@ export function createCoachPlan(options = {}) {
         items: meal.items.map(item => ({ foodId: item.food.id, grams: item.grams })) })) : template
       const meals = generateMeals(manualTemplate, foods, suggestion.kcal)
       if (!meals) { publish({ error: 'Et forslag kræver et gyldigt fødevarekatalog og en måltidsskabelon fra coachen.' }); return false }
-      return edit({ meals, planTargets: suggestion, manualImport: false, valg: null })
+      return edit({ meals, planTargets: suggestion, manualImport: false, valg: null, fravalgt: null })
     },
     // 4430: coachen fjerner en ret (nr 0 er editorens måltid; så rykker næste ret op), før ugen sendes.
     fjernRet(mealIndex, nr) {
@@ -204,13 +240,34 @@ export function createCoachPlan(options = {}) {
       return edit({ meals, valg })
     },
     // 4430: coachen låser et måltid til én ret; atleten får ikke valg i det måltid.
+    // 4439: den valgte ret beholder sine rettede gram, og måltidet før låsen gemmes, så Fortryd giver ret 1s gram tilbage.
     laasRet(mealIndex, nr) {
       const extra = state.valg?.[mealIndex]
       if (!extra?.length || !Number.isInteger(nr) || nr < 0 || nr > extra.length) return false
       const meals = copy(state.meals), valg = copy(state.valg)
+      const fravalgt = copy(state.fravalgt ?? state.meals.map(() => null))
+      fravalgt[mealIndex] = { items: copy(meals[mealIndex].items), valg: copy(extra) }
       if (nr > 0) meals[mealIndex] = { ...meals[mealIndex], items: copy(extra[nr - 1].items) }
       valg[mealIndex] = []
-      return edit({ meals, valg })
+      return edit({ meals, valg, fravalgt })
+    },
+    // 4439: coachen fortryder "Kun denne ret"; måltidet og retterne er som før låsen, med deres gram.
+    fortrydLaas(mealIndex) {
+      const foer = state.fravalgt?.[mealIndex]
+      if (!foer || state.valg?.[mealIndex]?.length) return false
+      const meals = copy(state.meals), valg = copy(state.valg), fravalgt = copy(state.fravalgt)
+      meals[mealIndex] = { ...meals[mealIndex], items: copy(foer.items) }
+      valg[mealIndex] = copy(foer.valg); fravalgt[mealIndex] = null
+      return edit({ meals, valg, fravalgt: fravalgt.some(Boolean) ? fravalgt : null })
+    },
+    // 4439: gram i ret 2 og 3 rettes som i ret 1 (nr 0 er editorens måltid) og sendes med retterne.
+    retGram(mealIndex, nr, itemIndex, value) {
+      if (nr === 0) return controller.editGrams(mealIndex, itemIndex, value)
+      const ret = state.valg?.[mealIndex]?.[nr - 1]
+      if (!Number.isInteger(nr) || !ret?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
+      const valg = copy(state.valg), items = valg[mealIndex][nr - 1].items
+      items[itemIndex].grams = holdUnderLoft(value, vareLofter(ret.name, items.map(item => item.food?.name))[itemIndex])
+      return edit({ valg })
     },
     editGrams(mealIndex, itemIndex, value) {
       if (!state.meals[mealIndex]?.items[itemIndex] || typeof value !== 'string' && typeof value !== 'number') return false
@@ -251,7 +308,7 @@ export function createCoachPlan(options = {}) {
       if (typeof saveDraft !== 'function') { publish({ error: 'Gemning er ikke tilgængelig. Kladden er kun på skærmen.' }); return false }
       if (state.saved?.status === 'active' && state.saved.clientVersion === state.version) return false
       const plan = { namespace: NAMESPACE, athleteId, date, goal: state.form.goal, intensity: state.form.intensity,
-        targets: copy(state.planTargets), meals: copy(state.meals),
+        targets: copy(state.planTargets), meals: copy(state.meals), ...kladdeRetter(state.valg, state.fravalgt),
         ...(portionGuidance(state.portionGuidance) === undefined ? {} : { portionGuidance: state.portionGuidance }) }
       for (const meal of plan.meals) for (const item of meal.items) item.grams = number(item.grams)
       const request = { namespace: NAMESPACE, athleteId, date, clientVersion: state.version,
