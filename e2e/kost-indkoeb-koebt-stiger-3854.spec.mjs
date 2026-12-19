@@ -45,10 +45,10 @@ async function aabnListe(ctx, nu, log, heleUgen) {
   if (heleUgen && await hele.count()) await hele.click({ timeout: 20000 })
   const liste = indkoeb.getByRole('list', { name: 'Samlet bruttobehov' })
   await liste.waitFor({ state: 'visible', timeout: 20000 })
-  await indkoeb.getByText(/Mangler at købe/).waitFor({ timeout: 20000 })
+  await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor({ timeout: 20000 })
   return { page, indkoeb, liste }
 }
-const mangler = async indkoeb => (await indkoeb.getByText(/Mangler at købe/).innerText()).trim()
+const mangler = async indkoeb => (await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).innerText()).trim()
 try {
   const ctx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
   const mandag = await aabnListe(ctx, MANDAG, true, false)
@@ -56,7 +56,7 @@ try {
   const dage = mandag.indkoeb.getByRole('group', { name: 'Dage til indkøb' }).getByRole('checkbox')
   const antal = await dage.count()
   for (let i = antal - 1; i >= 4; i--) await dage.nth(i).uncheck()
-  await mandag.indkoeb.getByText(/Mangler at købe/).waitFor()
+  await mandag.indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor()
   const foer = await mangler(mandag.indkoeb)
   await mandag.liste.locator('[aria-checked]').first().click()
   const efterMandag = await mangler(mandag.indkoeb)

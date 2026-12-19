@@ -40,7 +40,7 @@ test('pinned missing-checkbox behavior: actual mounted consumer offers bought ch
   const r = await mounted(t)
   // 4293: Linser kogte fra to kataloger og Ris fra to id'er står som én linje hver; 5 varer, 3 linjer.
   assert.equal(marks(r.host).length, 3)
-  assert.match(shop(r.host).textContent, /Mangler at købe: 5 af 5/)
+  assert.match(shop(r.host).textContent, /Køb 5 varer/)
   for (const n of marks(r.host)) {
     const p = propsOf(n); assert.equal(p.type, 'button'); assert.equal(p.style.minHeight, 44); assert.equal(p.style.minWidth, 44)
     assert.ok(p['aria-label'].includes('Tilberedning:')); assert.equal(p.tabIndex, undefined, 'native button keyboard focus')
@@ -48,7 +48,7 @@ test('pinned missing-checkbox behavior: actual mounted consumer offers bought ch
   }
   // Ét tryk krydser begge linser-varer; linjen falder ned i "I kurven" sidst i listen.
   await r.mark(0); assert.equal(checked(r.host).at(-1), true)
-  assert.match(shop(r.host).textContent, /Mangler at købe: 3 af 5/)
+  assert.match(shop(r.host).textContent, /2 af 5 købt/)
   assert.match(shop(r.host).textContent, /ikke spist mad.*ikke lager.*ikke grambehov.*ikke til coachen/)
   assert.match(shop(r.host).textContent, /Linser: 450 g/)
   await r.remount(); assert.equal(checked(r.host).at(-1), true)

@@ -106,8 +106,8 @@ try {
     }
     await a.waitForTimeout(1500)
     ud.valgteDage = (await a.getByText(/^Valgte dage:/).first().textContent()).trim()
-    ud.knapTekst = (await a.getByText(/^Mangler at købe:/).first().textContent()).trim()
-    ud.knapAntal = Number(/af (\d+) varer/.exec(ud.knapTekst)?.[1])
+    ud.knapTekst = (await a.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).first().textContent()).trim()
+    ud.knapAntal = Number((/af (\d+) købt/.exec(ud.knapTekst) || /(\d+) varer?/.exec(ud.knapTekst))?.[1])
     await a.screenshot({ path: `${OUT}/a4-atlet-kost-indkoebknap-390.png` })
     krav(ud.faerdigAntal === ud.knapAntal, `to tal: færdig ${ud.faerdigAntal}, knap ${ud.knapAntal}`)
     ud.valg = mock.table('kost_valg_v1_valg').length

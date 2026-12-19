@@ -69,10 +69,10 @@ async function aabnListe(ctx, nu, log, medPlanIDag) {
   if (await hele.count()) await hele.click({ timeout: 90000 })
   const liste = indkoeb.getByRole('list', { name: 'Samlet bruttobehov' })
   await liste.waitFor({ state: 'visible', timeout: 90000 })
-  await indkoeb.getByText(/Mangler at købe/).waitFor({ timeout: 90000 })
+  await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor({ timeout: 90000 })
   return { page, indkoeb, liste }
 }
-const mangler = async indkoeb => (await indkoeb.getByText(/Mangler at købe/).innerText()).trim()
+const mangler = async indkoeb => (await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).innerText()).trim()
 const krydsede = async liste => (await liste.locator('[aria-checked="true"]').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()).sort()
 const ingenScroll = async page => (await page.evaluate(() => document.documentElement.scrollWidth)) <= MOBILE.width + 1
 try {

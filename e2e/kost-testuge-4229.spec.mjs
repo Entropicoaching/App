@@ -151,7 +151,7 @@ try {
     noter(`indkøb (${tryk - t0} tryk): ` + dage.join(', '))
     tjek(dage.length === 7 - d, `${DAGE[d]}: indkøb tilbyder ${7 - d} dage fra i dag til søndag (fik ${dage.length})`)
     tjek(dage.length > 0 && dage.every(x => x.endsWith(' valgt')), `${DAGE[d]}: alle dage fra i dag valgt`)
-    noter(await indkoeb.getByText(/^Mangler at købe:/).innerText())
+    noter(await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).innerText())
     if (d === 2) await page.screenshot({ path: join(SKAERM, 'onsdag-indkoeb-390.png') })
     // Kostloggen længere nede skal kende dagens vægt.
     tjek(await page.getByText(/Ingen vejninger endnu/).count() === 0, `${DAGE[d]}: "Ingen vejninger endnu" står ikke, når dagens vægt er gemt`)

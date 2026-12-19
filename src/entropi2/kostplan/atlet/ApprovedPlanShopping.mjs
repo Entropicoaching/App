@@ -36,6 +36,9 @@ export function valgDageNote(s) {
     mangler.length && `Dine valgte retter gælder også: ${datoListe(mangler)}, som ikke er med.`].filter(Boolean).join(' ')
 }
 
+// 4491: status i hverdagssprog (ingen "Mangler at købe: 11 af 11"): ingen købt, nogle købt, alt købt, ental.
+export const indkoebStatusTekst = (antal, koebt) => koebt >= antal ? 'Alt er købt'
+  : koebt > 0 ? `${koebt} af ${antal} købt` : `Køb ${antal} ${antal === 1 ? 'vare' : 'varer'}`
 export const indkoebKnapSkjult = s => Boolean(s?.complete) && Array.isArray(s.result?.items) && s.result.items.length === 0
 
 // 4293: varelinjer pr. afdeling. Rækkens plads (første vare) skelner linjer med ens tekst; ét tryk krydser alle linjens varer.
@@ -103,7 +106,7 @@ function ShoppingSession({ athleteId, today, client, currentDay, clipboard, stor
     const grupper = shoppingLines(s.result.items), koebt = line => lineBought(line, s.purchases.bought)
     const iKurven = grupper.flatMap(g => g.lines).filter(koebt).length
     return h('div', { key: 'varer', 'data-shopping-varer': '' },
-      h('p', { role: 'status' }, `Mangler at købe: ${s.result.items.length - s.purchases.bought.length} af ${s.result.items.length} varer.`),
+      h('p', { role: 'status' }, indkoebStatusTekst(s.result.items.length, s.purchases.bought.length)),
       varerListe(grupper.map(g => ({ ...g, lines: g.lines.filter(l => !koebt(l)) })), 'Samlet bruttobehov', s, controller),
       iKurven > 0 && h('details', { 'data-i-kurven': '', style: { marginBlock: 8 } },
         h('summary', { style: { ...control, cursor: 'pointer' } }, `I kurven (${iKurven})`),

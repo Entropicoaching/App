@@ -54,10 +54,10 @@ async function aabnListe(ctx, nu, log) {
   if (await hele.count()) await hele.click({ timeout: 90000 })
   const liste = indkoeb.getByRole('list', { name: 'Samlet bruttobehov' })
   await liste.waitFor({ state: 'visible', timeout: 90000 })
-  await indkoeb.getByText(/Mangler at købe/).waitFor({ timeout: 90000 })
+  await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor({ timeout: 90000 })
   return { page, indkoeb, liste }
 }
-const mangler = async indkoeb => (await indkoeb.getByText(/Mangler at købe/).innerText()).trim()
+const mangler = async indkoeb => (await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).innerText()).trim()
 async function aabnIgen(page) {
   await page.reload({ timeout: 180000 })
   const kost = await page.getByRole('button', { name: 'Kost', exact: true }).first()
@@ -73,7 +73,7 @@ async function aabnIgen(page) {
   if (await hele.count()) await hele.click({ timeout: 90000 })
   const liste = indkoeb.getByRole('list', { name: 'Samlet bruttobehov' })
   await liste.waitFor({ state: 'visible', timeout: 90000 })
-  await indkoeb.getByText(/Mangler at købe/).waitFor({ timeout: 90000 })
+  await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor({ timeout: 90000 })
   return { indkoeb, liste }
 }
 try {

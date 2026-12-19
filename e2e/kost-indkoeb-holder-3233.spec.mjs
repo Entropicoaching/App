@@ -45,10 +45,10 @@ async function aabnListe(ctx, nu, log) {
   if (await hele.count()) await hele.click({ timeout: 20000 })
   const liste = indkoeb.getByRole('list', { name: 'Samlet bruttobehov' })
   await liste.waitFor({ state: 'visible', timeout: 20000 })
-  await indkoeb.getByText(/Mangler at købe/).waitFor({ timeout: 20000 })
+  await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).waitFor({ timeout: 20000 })
   return { page, indkoeb, liste }
 }
-const mangler = async indkoeb => (await indkoeb.getByText(/Mangler at købe/).innerText()).trim()
+const mangler = async indkoeb => (await indkoeb.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).innerText()).trim()
 try {
   const ctx = await browser.newContext({ viewport: MOBILE, colorScheme: 'light' })
   const mandag = await aabnListe(ctx, MANDAG, true)

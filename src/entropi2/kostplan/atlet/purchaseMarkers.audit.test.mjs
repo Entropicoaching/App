@@ -45,7 +45,7 @@ test('same-engine audit: exact original SQL/RLS + mounted decimal items, local r
       assert.equal(writes.length, 0)
       await act(async () => { propsOf(marked()[0]).onClick(); await tick() })
       assert.equal(propsOf(marked()[0])['aria-checked'], true)
-      assert.match(dom.host.textContent, /Mangler at købe: 1 af 2/)
+      assert.match(dom.host.textContent, /1 af 2 købt/)
       await act(async () => { await propsOf(button(dom.host, 'Kopiér indkøbsliste')).onClick(); await tick() })
       assert.match(copies[0], /0,9 g/); assert.match(copies[0], /3,375 g/)
       for (const date of dates) assert.ok(copies[0].includes(date))

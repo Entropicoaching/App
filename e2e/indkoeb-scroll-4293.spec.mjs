@@ -19,8 +19,8 @@ let ok = true
 const noter = t => { log.push(t); console.log(t) }
 const tjek = (betingelse, tekst) => { if (!betingelse) { ok = false; noter('FEJL: ' + tekst) } }
 const mangler = async sektion => {
-  const t = await sektion.getByText(/^Mangler at købe: \d+ af \d+ varer\.$/).first().textContent()
-  const [, rest, alle] = t.match(/(\d+) af (\d+)/); return { rest: Number(rest), alle: Number(alle) }
+  const t = await sektion.getByText(/^(Køb \d+ varer?|\d+ af \d+ købt|Alt er købt)$/).first().textContent()
+  const [, k, alle] = t.match(/^(?:(\d+) af )?(?:Køb )?(\d+)/) || []; return { rest: Number(alle) - Number(k || 0), alle: Number(alle) }
 }
 
 try {
