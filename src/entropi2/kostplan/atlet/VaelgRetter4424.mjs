@@ -86,10 +86,10 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const kolonner = s.alts.length
   return h('section', { 'data-kost-vaelg': s.noegle, style: card }, top,
     h('p', { ...lille, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-      h('span', null, 'Gælder'),
+      h('span', null, 'Valget gælder'),
       ...s.dageTekst.split(', ').map(d => h('span', { key: d, 'data-kost-dagchip': '', style: { border: '1px solid #414139', borderRadius: 10, padding: '0 8px' } }, d)),
-      h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} at vælge`)),
-    s.andreDageTekst && h('p', lille, `${s.andreDageTekst.charAt(0).toLocaleUpperCase('da-DK')}${s.andreDageTekst.slice(1)} vælger du for sig.`),
+      h('span', { style: { whiteSpace: 'nowrap' } }, `· måltid ${s.nrITypen} af ${s.antalITypen} til disse dage`)),
+    s.andreDageTekst && h('p', lille, `${s.andreDageTekst.charAt(0).toLocaleUpperCase('da-DK')}${s.andreDageTekst.slice(1)} har deres egne valg på et andet trin.`),
     h('h3', { style: { margin: '10px 0 8px', fontSize: '1.05rem' } }, s.navn),
     h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${kolonner}, minmax(0, 1fr))`, gap: 8 } },
       ...s.alts.map(a => h('button', { key: a.nr, type: 'button', 'data-kost-ret': a.nr, 'aria-pressed': s.valgt === a.nr, 'data-valgt': s.valgt === a.nr ? '' : undefined,
