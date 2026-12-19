@@ -113,11 +113,47 @@ export function ugeDage(dage = [], alternativer = []) {
   return med.filter(d => d.date >= fra).sort((a, b) => a.date.localeCompare(b.date))
 }
 
+// Ordre 4453 (Marc 18. dec. kl. 21:24: variation på dagen for atleten): atleten vælger til de kommende dage med retter at
+// vælge imellem, også når coachen kun har aktiveret én dag i dags-editoren. I dag er låst (RLS låser hver dag, når den
+// starter). Dagene tages fra den første kommende dag og 7 dage frem, så to ugers dagtyper ikke blandes.
+export function kommendeDage(dage = [], alternativer = [], today) {
+  const med = dage.filter(d => d.date > today && alternativer.some(a => a.version_id === d.versionId))
+  if (!med.length) return []
+  const til = plusDag(med.map(d => d.date).sort()[0], 6)
+  return med.filter(d => d.date <= til).sort((a, b) => a.date.localeCompare(b.date))
+}
+
 export const alleValgt = skridt => skridt.length > 0 && skridt.every(s => s.valgt !== null)
-// Valg kan ændres, indtil ugens første dag starter (RLS i 4424-migrationen låser hver dag, når den starter).
-// En sendt uge er 7 dage; mangler ugens første dage, er ugen igangværende (uden plan i dag), og linjen skjules.
-export const kanVaelge = (dage, today) => dage.length > 0 && dage.every(d => d.date > today)
-  && dage[0].date === plusDag(dage.at(-1).date, -6)
+// Valg kan ændres for hver dag, indtil dagen starter (RLS i 4424-migrationen låser hver dag, når den starter).
+// 4453: mindst én kommende dag er nok; en hel uge kræves ikke længere.
+export const kanVaelge = (dage, today) => dage.some(d => d.date > today)
+
+const kortDato = date => `${ugedag(date)} ${date.slice(8, 10)}.${date.slice(5, 7)}.`
+const helUge = dage => dage.length === 7 && dage[0].date === plusDag(dage.at(-1).date, -6)
+// 4453: linjen siger, hvilke dage valget gælder. En hel sendt uge er "næste uge" som før.
+export function vaelgLinje(dage = []) {
+  if (!dage.length || helUge(dage)) return VAELG_LINJE
+  return dage.length === 1 ? `Vælg dine retter til ${kortDato(dage[0].date)}` : `Vælg dine retter fra ${kortDato(dage[0].date)}`
+}
+// Færdig: "N varer til ..." (hel uge: "næste uge, 21.12. til 27.12." som i 4434) og fra hvilken dato valget gælder.
+export function faerdigTekst(dage = [], antal) {
+  const d = x => `${x.slice(8, 10)}.${x.slice(5, 7)}.`
+  const periode = helUge(dage) ? `næste uge, ${d(dage[0].date)} til ${d(dage.at(-1).date)}`
+    : dage.length === 1 ? kortDato(dage[0].date) : `${dage.map(x => ugedag(x.date)).join(', ')} (${d(dage[0].date)} til ${d(dage.at(-1).date)}).`
+  // Datoerne ender på punktum; sætningens eget punktum fordobles ikke.
+  return `${antal} ${antal === 1 ? 'vare' : 'varer'} til ${periode} Lavet af dine valg. Valget gælder fra ${kortDato(dage[0].date)}`
+}
+// Færdig: de valgte retter pr. dag (uden valg står første ret, som i indkøbet), med ugedag og dato.
+export const valgteRetter = (dage = [], alternativer = [], valg = []) => dage.map(d => {
+  const egne = alternativer.filter(a => a.version_id === d.versionId)
+  const retter = [...new Set(egne.map(a => a.maaltid_nr))].sort((a, b) => a - b).map(j => {
+    const alts = egne.filter(a => a.maaltid_nr === j).sort((a, b) => a.alternativ_nr - b.alternativ_nr)
+    const v = valg.find(x => x.version_id === d.versionId && x.maaltid_nr === j)
+    const ret = alts.find(a => a.alternativ_nr === v?.alternativ_nr) ?? alts[0]
+    return { maaltidNr: j, maaltid: d.meals?.[j]?.name ?? ret?.meal?.name ?? 'Måltid', navn: retNavn(ret?.meal) }
+  })
+  return { date: d.date, dag: kortDato(d.date), retter }
+})
 
 // Rækker til kost_valg_v1_valg: valget gælder alle dage med samme dagtype.
 export const valgRaekker = (skridt, nr, athleteId) => skridt.versionIds.map(version_id =>

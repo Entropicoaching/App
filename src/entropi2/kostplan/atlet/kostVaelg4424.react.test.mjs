@@ -72,7 +72,9 @@ test('4424 model: ét skridt pr. dagtype og måltid, kort med navn, 3 varer og k
   assert.ok(laks.kcal > 300 && laks.protein > 20)
   assert.equal(alleValgt(skridt), false)
   assert.equal(kanVaelge(dage(t), today), true)
-  assert.equal(kanVaelge(dage(t), '2026-12-21'), false, 'låst når ugen er startet')
+  // 4453: hver dag låses, når den starter; først når ugens sidste dag er startet, er der intet at vælge.
+  assert.equal(kanVaelge(dage(t), '2026-12-21'), true, 'resten af ugen kan vælges (4453)')
+  assert.equal(kanVaelge(dage(t), '2026-12-27'), false, 'låst når ugens sidste dag er startet')
 })
 
 test('4424 model: indkøbslisten laves af valgene, og I dag og Indkøb får den valgte ret (medValg)', async () => {
@@ -146,9 +148,14 @@ test('4424 skærm: ingen linje uden retter at vælge', async t => {
 })
 
 test('4424 skærm: ingen linje, når ugen er startet', async t => {
-  // Ugen startede i går: dagene fra i dag er stadig ugens, og valget er låst.
+  // 4453: ugen startede i går; de kommende dage (fra i morgen) kan stadig vælges, i dag er låst.
   const startet = uge(); startet.kostplan_v1_plans.forEach((p, i) => { p.valid_from = `2026-12-${String(18 + i).padStart(2, '0')}` })
-  assert.equal((await monter(t, startet)).host.textContent, '')
+  assert.match((await monter(t, startet)).host.textContent, /^Vælg dine retter fra søn 20\.12\./)
+})
+
+test('4424 skærm: ingen linje, når ugens sidste dag er i dag (4453)', async t => {
+  const slut = uge(); slut.kostplan_v1_plans.forEach((p, i) => { p.valid_from = `2026-12-${String(13 + i).padStart(2, '0')}` })
+  assert.equal((await monter(t, slut)).host.textContent, '')
 })
 
 test('4424 skærm: slutter den gamle uge i dag, står linjen til næste uge', async t => {

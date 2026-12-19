@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { VAELG_LINJE, RET_VALG, ugeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
-  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgOverskrift, valgtBesked } from './vaelgModel4424.mjs'
+import { RET_VALG, kommendeDage, vaelgSkridt, alleValgt, kanVaelge, valgRaekker, medNytValg, indkoebAfVaelg,
+  laesNaesteUge, gemValg, gemOenske, andreDagtyper, naesteTrin, vaelgLinje, faerdigTekst, valgteRetter, vaelgOverskrift, valgtBesked } from './vaelgModel4424.mjs'
 
 const h = React.createElement
 const { useEffect, useState } = React
@@ -8,7 +8,6 @@ const card = { margin: '16px 0', padding: 16, borderRadius: 12, background: '#24
 const control = { minHeight: 44, minWidth: 44, maxWidth: '100%', font: 'inherit', whiteSpace: 'normal', boxSizing: 'border-box',
   background: '#1c1c18', color: '#edeae2', border: '1px solid #414139', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }
 const primary = { ...control, background: '#edeae2', color: '#16160f', border: 0, fontWeight: 600 }
-const dato = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`
 // 4449: lille er en stil (før blev den spredt som props, så teksten aldrig blev lille).
 const lille = { margin: '4px 0 0', fontSize: '0.85rem', color: '#c9c5b9' }
 
@@ -32,7 +31,8 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     return () => { live = false }
   }, [client, athleteId, today])
   if (!uge) return null
-  const dage = ugeDage(uge.dage.filter(d => d.athleteId === athleteId), uge.alternativer)
+  // 4453: de kommende dage med retter at vælge imellem (én dag fra dags-editoren er nok); kun dage med valg vises.
+  const dage = kommendeDage(uge.dage.filter(d => d.athleteId === athleteId), uge.alternativer, today)
   const skridt = vaelgSkridt(dage, uge.alternativer, uge.valg)
   if (!skridt.length || !kanVaelge(dage, today)) return null
   const valgt = alleValgt(skridt)
@@ -41,7 +41,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     return valgt
       ? h('button', { type: 'button', 'data-kost-vaelg-ret': '', style: { ...control, margin: '12px 0 0' }, onClick: () => { setAaben(true); setFaerdig(true) } }, RET_VALG)
       : h('button', { type: 'button', 'data-kost-vaelg-linje': '', style: { ...primary, display: 'block', width: '100%', margin: '12px 0 0', textAlign: 'left' },
-        onClick: () => { setAaben(true); setFaerdig(false); setTrin(Math.max(0, skridt.findIndex(s => s.valgt === null))) } }, VAELG_LINJE, ' ›')
+        onClick: () => { setAaben(true); setFaerdig(false); setTrin(Math.max(0, skridt.findIndex(s => s.valgt === null))) } }, vaelgLinje(dage), ' ›')
   }
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
   const gaaTil = nr => { setOensker(false); setValgtTekst(''); setTrin(nr) }
@@ -81,7 +81,12 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
     const liste = indkoebAfVaelg(dage, uge.alternativer, uge.valg)
     const afdelinger = [...new Set(liste.map(v => v.afdeling))]
     return h('section', { 'data-kost-vaelg-faerdig': '', style: card }, top,
-      h('p', { style: lille }, `${liste.length} varer til næste uge, ${dato(dage[0].date)}. til ${dato(dage.at(-1).date)}. Lavet af dine valg.`),
+      h('p', { style: lille }, faerdigTekst(dage, liste.length)),
+      // 4453 (4446 fund 3): de valgte retter pr. dag står over varelisten, så atleten ser, hvad varerne er til.
+      h('div', { 'data-kost-vaelg-retter': '', style: { marginTop: 10 } },
+        h('h3', { style: { margin: '0 0 4px', fontSize: '0.95rem' } }, 'Dine retter'),
+        h('ul', { style: { margin: 0, paddingLeft: 18 } }, ...valgteRetter(dage, uge.alternativer, uge.valg).map(d => h('li', { key: d.date, style: { marginTop: 4 } },
+          h('strong', null, d.dag), ' ', d.retter.map(r => `${r.maaltid}: ${r.navn}`).join(' · '))))),
       ...afdelinger.map(af => h('div', { key: af, style: { marginTop: 10 } },
         h('h3', { style: { margin: '0 0 4px', fontSize: '0.95rem' } }, af),
         h('ul', { style: { margin: 0, paddingLeft: 18 } }, ...liste.filter(v => v.afdeling === af).map(v => h('li', { key: v.name }, `${v.name} ${v.gram} g`))))),
