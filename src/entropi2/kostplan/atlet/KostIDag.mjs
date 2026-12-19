@@ -16,7 +16,8 @@ import WaterDayLog from './WaterDayLog.mjs'
 import { readNextPlanStart } from './upcomingPlanModel.mjs'
 import { iDagRaekker, dagstal, nuId, typeNavn } from './iDag4418.mjs'
 import VaelgRetter4424 from './VaelgRetter4424.mjs'
-import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds, navnNoegle } from '../friPulje.mjs'
+import { dagHarAnslaaet } from '../../nutrition/anslaaet.mjs'
+import { FRI_STOERRELSER, friStatus, friPost, erFriRaekke, aabneLoggedeIds, loggetRaekkeFor, navnNoegle } from '../friPulje.mjs'
 import { ugeFriLinje, readUgeFri } from './ugeFriModel.mjs'
 import { manualFields, manualDraftErrors } from '../../nutrition/manualDraft.mjs'
 import { parseInputNumber } from '../../../athlete/kostNumbers.mjs'
@@ -470,7 +471,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const planSum = vaerdier(planMeals.flatMap(meal => meal.foods ?? []))
   // 4442: et planmåltid logget under sit navn (fx spist ude) regnes med de loggede tal, når resten af dagen rettes til.
   const loggetTal = meal => {
-    const row = (log.logs ?? []).filter(x => !isDayReceipt(x) && navnNoegle(x?.meal) === navnNoegle(meal.name)).at(-1)
+    // 4450: rækken findes på navn og tidspunkt (meal_logs har ingen måltids-id), så to rækker med samme navn ikke blandes.
+    const row = loggetRaekkeFor(log.logs, meal, planMeals)
     return row ? { kcal: Number(row.kcal) || 0, protein: Number(row.protein) || 0 } : null
   }
   const variation = kompakt && afvigelser.handlinger.length > 0 && planMeals.length > 0
@@ -835,7 +837,7 @@ function Historik({ rows, targets }) {
         h('h4', { style: { margin: 0 } }, h('time', { dateTime: day.date }, historikDato.format(new Date(day.date + 'T00:00:00Z')))),
         h('p', { style: { margin: 0, opacity: 0.85 } }, day.kcal === null || day.protein === null ? 'Næringsdata skal kontrolleres'
           : `${displayNumber(day.kcal)} kcal · ${displayNumber(day.protein)} g protein`),
-        dayMacros && day.kcal !== null && h('p', { style: { margin: 0, opacity: 0.85 } }, `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`),
+        dayMacros && day.kcal !== null && h('p', { style: { margin: 0, opacity: 0.85 } }, dagHarAnslaaet(rows, day.date) ? `Kulhydrat ca. ${displayNumber(dayMacros.carb)} g · fedt ca. ${displayNumber(dayMacros.fat)} g (anslået)` : `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`),
         reached && h('p', { style: { margin: 0, fontSize: 13, color: reached === 'Mål nået' ? 'var(--gold)' : 'var(--ink)' } }, reached),
         h('ul', { style: { margin: '4px 0 0', paddingLeft: 18 } },
           ...rows.filter(row => row.date === day.date && !isDayReceipt(row)).map((row, i) => h('li', { key: row.id ?? i }, mealLabel(row.meal) + ' · ' + mealNutritionText(row)))))

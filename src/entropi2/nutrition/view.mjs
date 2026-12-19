@@ -10,6 +10,7 @@ import { mealLabel } from './mealLabel.mjs'
 import { mealProtein, eveningProtein } from './dailyProtein.mjs'
 import { isDayReceipt } from '../../mealEvidence.mjs'
 import { parseInputNumber } from '../../athlete/kostNumbers.mjs'
+import { erAnslaaet, dagHarAnslaaet } from './anslaaet.mjs'
 import { vaegtVurdering, sidsteVaegt, VAEGT_TJEK_TEKST, VAEGT_SPOERG_TEKST } from '../../vaegtGraense.mjs'
 import { calendarDay } from '../../calendarDate.js'
 import { manualFields, manualDraftErrors } from './manualDraft.mjs'
@@ -28,7 +29,9 @@ let mountSequence = 0
 export function mealNutritionText(row) {
   const valid = typeof row.meal === 'string' && row.meal.trim()
     && ['kcal', 'protein', 'carb', 'fat'].every(key => parseInputNumber(row[key]) !== null)
-  return valid ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${displayNumber(parseInputNumber(row.fat))} g fedt` : 'Kontrollér næringsværdierne for dette måltid.'
+  // 4450: skønnede kulhydrat og fedt (spist ude) står som "ca." og "anslået".
+  const ca = valid && erAnslaaet(row) ? 'ca. ' : ''
+  return valid ? `${displayNumber(parseInputNumber(row.kcal))} kcal · ${displayNumber(parseInputNumber(row.protein))} g protein · ${ca}${displayNumber(parseInputNumber(row.carb))} g kulhydrat · ${ca}${displayNumber(parseInputNumber(row.fat))} g fedt${ca ? ' (anslået)' : ''}` : 'Kontrollér næringsværdierne for dette måltid.'
 }
 
 // ISO week number of a calendar week's Monday (weekStart is an ISO date).
@@ -774,7 +777,9 @@ export function mountNutrition(host, controller, { onCoach, onNavigate, clock = 
             : `${displayNumber(day.kcal)} kcal · ${displayNumber(day.protein)} g protein`)
           const dayMacros = macros.get(day.date)
           if (dayMacros && day.kcal !== null) {
-            append(group, 'p', 'muted', `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`)
+            append(group, 'p', 'muted', dagHarAnslaaet(s.historyRows, day.date)
+              ? `Kulhydrat ca. ${displayNumber(dayMacros.carb)} g · fedt ca. ${displayNumber(dayMacros.fat)} g (anslået)`
+              : `Kulhydrat ${displayNumber(dayMacros.carb)} g · fedt ${displayNumber(dayMacros.fat)} g`)
               .setAttribute('data-focus', 'history-macros')
           }
           const reachedText = historyReachedText(day.reached)
