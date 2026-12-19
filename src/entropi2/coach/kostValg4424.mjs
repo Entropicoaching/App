@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { civil } from './kostKlienter.mjs'
-import { ugeDage, vaelgSkridt, alleValgt, oenskeTekst, laesNaesteUge, laesOensker, VALGT, IKKE_VALGT } from '../kostplan/atlet/vaelgModel4424.mjs'
 
 // Ordre 4424: coachen ser pr. atlet én linje om næste uges retter: "Valgt" eller "Ikke valgt endnu", og atletens ønsker.
 // Kun atleter med retter at vælge imellem eller med ønsker får en linje. Læses som laestStatus; fejl giver ingen linjer.
-export function kostValgLinjer(uge, oensker, athleteIds) {
+// Modellen (med valg4423 og fødevaretabellen) hentes med lazy import, så coachens start ikke bliver tungere.
+export function kostValgLinjer({ ugeDage, vaelgSkridt, alleValgt, oenskeTekst, VALGT, IKKE_VALGT }, uge, oensker, athleteIds) {
   const ud = {}
   for (const id of athleteIds) {
     const skridt = vaelgSkridt(ugeDage((uge?.dage ?? []).filter(d => d.athleteId === id), uge?.alternativer ?? []), uge?.alternativer ?? [], uge?.valg ?? [])
@@ -16,8 +16,9 @@ export function kostValgLinjer(uge, oensker, athleteIds) {
 }
 
 export async function laesKostValg(client, athleteIds, day) {
+  const model = await import('../kostplan/atlet/vaelgModel4424.mjs'), { laesNaesteUge, laesOensker } = model
   const [uge, oensker] = await Promise.all([laesNaesteUge({ client, athleteIds, today: day }), laesOensker(client, athleteIds).catch(() => [])])
-  return kostValgLinjer(uge, oensker, athleteIds)
+  return kostValgLinjer(model, uge, oensker, athleteIds)
 }
 
 export function useKostValg({ client, athleteIds, day }) {

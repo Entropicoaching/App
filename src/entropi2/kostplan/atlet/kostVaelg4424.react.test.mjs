@@ -9,6 +9,7 @@ import { FOODS } from '../foedevarer/index.mjs'
 import { supportedFoodSnapshot } from '../sqlSnapshot.mjs'
 import { all, propsOf, tick, button, hostFixture } from '../../nutrition/diaryTemplate.fixture.mjs'
 import VaelgRetter4424 from './VaelgRetter4424.mjs'
+import * as model from './vaelgModel4424.mjs'
 import { VAELG_LINJE, RET_VALG, vaelgSkridt, alleValgt, kanVaelge, indkoebAfVaelg, medValg, retNavn } from './vaelgModel4424.mjs'
 import { kostValgLinjer } from '../../coach/kostValg4424.mjs'
 
@@ -161,9 +162,9 @@ test('4424 skærm: slutter den gamle uge i dag, står linjen til næste uge', as
 
 test('4424 coach: én linje pr. atlet, "Ikke valgt endnu" eller "Valgt", og atletens ønsker', () => {
   const t = uge(), u = { dage: dage(t), alternativer: t.kost_valg_v1_alternativer, valg: [] }
-  assert.deepEqual(kostValgLinjer(u, [], [athleteId, 'anden']), { [athleteId]: 'Retter til næste uge: Ikke valgt endnu' })
+  assert.deepEqual(kostValgLinjer(model, u, [], [athleteId, 'anden']), { [athleteId]: 'Retter til næste uge: Ikke valgt endnu' })
   const alle = t.kostplan_v1_versions.flatMap(v => [0, 1].map(maaltid_nr => ({ version_id: v.id, maaltid_nr, alternativ_nr: 1 })))
   const oensker = [{ athlete_id: athleteId, slags: 'tekst', tekst: 'gerne laks i ovn' }, { athlete_id: athleteId, slags: 'vil_ikke', varer: ['Havregryn'] }]
-  assert.equal(kostValgLinjer({ ...u, valg: alle }, oensker, [athleteId])[athleteId],
+  assert.equal(kostValgLinjer(model, { ...u, valg: alle }, oensker, [athleteId])[athleteId],
     'Retter til næste uge: Valgt · Kost: ønsker gerne laks i ovn · vil ikke have Havregryn')
 })
