@@ -12,6 +12,7 @@ import { begrundelseTekst } from './foersteUgeModel.mjs'
 import NaesteUge from './NaesteUge.mjs'
 import { naesteUgeValg } from './naesteUgeModel.mjs'
 import KostCoachDag4445 from './KostCoachDag4445.mjs'
+import KostCoachValg4436 from './KostCoachValg4436.mjs'
 
 // U10b: "Forslag fra Claude" øverst i coachens kostplan. Ét fokus: ugens 7 dage, ét
 // statusmærke og én knap. Læser kun ved visning; kun "Send uge" skriver (godkendelser).
@@ -227,10 +228,12 @@ export default function ClaudeWeek({ client, athlete, today, onRetMere }) {
   } })
   if (state.week.state === 'empty') return h(React.Fragment, null, view, foerste)
   // 4445: under ugen står pr. dag, hvad atleten tilpassede (kost_dag_afvigelser_v1); ingen afvigelser eller ingen tabel: intet.
+  // 4455: ved siden af står atletens valgte retter og ønsker ("vil ikke have"), kun læsning; uden valgtabellerne intet.
+  const valgOgOensker = h(KostCoachValg4436, { key: 'valg-4455', client, athlete, today })
   const dage = state.week.state === 'ready' && h(KostCoachDag4445, { client, athlete, fra: state.week.start })
   // 4382: er ugen sendt, og intet ligger fra næste mandag, står "Generér næste uge" øverst; Start fra sidste uge står under ugen.
   const valg = naesteUgeValg(state.week, today)
   return valg ? h(React.Fragment, null, h(NaesteUge, { key: `naeste-${valg.start}`, client, athlete, today, valg,
-    onUge: week => { setRet(null); setState({ week, error: '', sending: false, kopiSpoerg: false }) } }), view, dage)
-    : dage ? h(React.Fragment, null, view, dage) : view
+    onUge: week => { setRet(null); setState({ week, error: '', sending: false, kopiSpoerg: false }) } }), view, valgOgOensker, dage)
+    : h(React.Fragment, null, view, valgOgOensker, dage)
 }
