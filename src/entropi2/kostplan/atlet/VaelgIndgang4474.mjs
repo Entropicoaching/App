@@ -22,7 +22,7 @@ export function indgangTekst(skridt = []) {
 // Ordre 4474 (4469s blindtest fund 3: linjen "Vælg dine retter til næste uge" overses). Øverst i I dag-kortet står en tydelig
 // knap med en linje, der siger hvad den gør; når alt er valgt, står de valgte retter kort samme sted med "Ret valg".
 // Vælgerens indhold (VaelgRetter4424) er uændret; VaelgRetter4424 viser kun denne indgang, når den er lukket.
-export default function VaelgIndgang4474({ dage, skridt, alternativer, valg, onVaelg, onRet }) {
+export default function VaelgIndgang4474({ dage, today, skridt, alternativer, valg, onVaelg, onRet }) {
   if (alleValgt(skridt)) {
     const valgte = valgteRetter(dage, alternativer, valg)
     return h('section', { 'data-kost-vaelg-indgang': 'valgt', 'aria-label': 'Dine valgte retter',
@@ -36,6 +36,6 @@ export default function VaelgIndgang4474({ dage, skridt, alternativer, valg, onV
   return h('div', { 'data-kost-vaelg-indgang': 'vaelg', style: plads },
     h('button', { type: 'button', 'data-kost-vaelg-linje': '', onClick: onVaelg,
       style: { ...primary, display: 'grid', gap: 2, width: '100%', textAlign: 'left', padding: '10px 14px', border: '2px solid #e2b04a' } },
-      h('span', { style: { fontSize: '1.05rem', fontWeight: 700 } }, vaelgLinje(dage), ' ›'),
+      h('span', { style: { fontSize: '1.05rem', fontWeight: 700 } }, vaelgLinje(dage, today), ' ›'),
       h('span', { 'data-kost-vaelg-undertekst': '', style: { fontSize: '0.85rem', fontWeight: 400 } }, indgangTekst(skridt))))
 }

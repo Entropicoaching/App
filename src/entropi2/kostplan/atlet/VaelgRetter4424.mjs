@@ -42,7 +42,7 @@ export default function VaelgRetter4424({ client, athleteId, today }) {
   const skridt = vaelgSkridt(dage, uge.alternativer, uge.valg)
   if (!skridt.length || !kanVaelge(dage, today)) return null
   // Ordre 4474: lukket står indgangen (knap eller de valgte retter med "Ret valg") øverst i I dag-kortet.
-  if (!aaben) return h(VaelgIndgang4474, { dage, skridt, alternativer: uge.alternativer, valg: uge.valg,
+  if (!aaben) return h(VaelgIndgang4474, { dage, today, skridt, alternativer: uge.alternativer, valg: uge.valg,
     onVaelg: () => { setAaben(true); setFaerdig(false); setTrin(startTrin(skridt, today)) }, onRet: () => { setAaben(true); setFaerdig(true) } })
   const luk = () => { setAaben(false); setOensker(false); setBesked(''); setValgtTekst('') }
   const gaaTil = nr => { setOensker(false); setValgtTekst(''); setOmfang(ALLE); setTrin(nr) }
