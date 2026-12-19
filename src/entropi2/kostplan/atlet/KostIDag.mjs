@@ -70,7 +70,7 @@ function whenReady(sources, ms = 10000) {
   })
 }
 
-export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false, skjult = false, knapper = null }) {
+export default function KostIDag({ tracker, controller, planHenter = false, athleteId, date, weight = {}, water, nyPlan, customNote, client, skjulVaegt = false, ingenPlan = false, seUgen = false, skjult = false, knapper = null, vaelg = null }) {
   const t = useSyncExternalStore(tracker?.subscribe || noSubscribe, tracker?.snapshot || noneState, tracker?.snapshot || noneState)
   const s = useSyncExternalStore(controller?.subscribe || noSubscribe, controller?.snapshot || idle, controller?.snapshot || idle)
   // 2411: under en genhentning (efter gem) bliver loggen et øjeblik "ikke hentet"; behold den senest hentede for samme dag, så headeren ikke blinker til "Henter dagens tal…".
@@ -450,9 +450,13 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
       h('button', { type: 'submit', style: control, disabled: savingWeight === true }, vaegt?.phase === 'spoerg' ? VAEGT_SPOERG_TEKST : 'Gem vægt'),
       vaegtBesked && h('span', { role: ['error', 'invalid', 'tjek', 'spoerg'].includes(vaegt?.phase) ? 'alert' : 'status' }, vaegtBesked)))
 
+  // Ordre 4474: vælgerens indgang øverst i kortet. Samme plads (andet barn) i alle tre visninger, så vælgeren ikke monteres igen.
+  // margin 0 -16px: en åben vælger får kortets fulde bredde; indgangen rykker selv ind.
+  const vaelgPlads = h('div', { key: 'vaelg-plads', 'data-kost-vaelg-plads': '', style: { margin: '0 -16px' } }, vaelg)
   // 3783: fejler første læsning (ingen tidligere log for dagen), siges det her; fejlen i "Uge og indkøb" ligger i et lukket lag.
   if (!log.loaded && nu.phase === 'load-error') return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-fejl': '', style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
+    vaelgPlads,
     h('p', { role: 'alert', style: { margin: 0, fontWeight: 600 } }, 'Kostloggen kunne ikke hentes.'),
     typeof tracker?.load === 'function' && h('button', { type: 'button', style: { ...control, minHeight: 44, marginTop: 8 }, onClick: () => tracker.load() }, 'Hent igen'),
     knapper)
@@ -460,6 +464,7 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   const henter = henterNu
   if (henter) return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', 'data-kost-i-dag-henter': '', style: card },
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, 'Kost i dag'),
+    vaelgPlads,
     h('p', { role: 'status', 'aria-busy': true, style: { margin: 0, minHeight: 120 } }, 'Henter dagens kost…'))
   // 4418 (Marc 18. dec.: "den forvirrer [atleten]"; 15. dec.: "forvent ikke altid brugeren sætter sig og læser alt i kronologisk
   // rækkefølge, det skal være intuitivt"): med Ugen bag en knap er kortet "I dag": dagens måltider i tidsrækkefølge (ét tryk = spist),
@@ -583,7 +588,8 @@ export default function KostIDag({ tracker, controller, planHenter = false, athl
   return h('section', { 'aria-label': 'Kost i dag', 'data-kost-i-dag': '', style: card },
     // Ordre 2370 (fund 9): samme serif-overskrift som Hjem og Beskeder; tallet brydes jævnt, så protein ikke står alene.
     h('h2', { style: { margin: '0 0 4px', color: '#edeae2', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.15, fontWeight: 400 } }, kompakt ? 'I dag' : 'Kost i dag'),
-    // 4418: dagens måltider står først; intet andet over dem.
+    // 4418: dagens måltider står først. 4474: kun vælgerens indgang står over dem, når der er retter at vælge imellem.
+    vaelgPlads,
     iDagListe,
     kompakt && ingenPlan && h('p', { 'data-kost-ingen-plan': '', style: { margin: 0 } }, INGEN_PLAN_KORT),
     kompakt && nyPlan && h('div', { 'data-kost-ny-plan': nyPlan.date, style: { ...row, alignItems: 'center' } },
@@ -911,8 +917,6 @@ export function KostLag({ quick, bevarIDag = false, preview, athleteId, date, ch
     React.isValidElement(indkoeb) ? React.cloneElement(indkoeb, { taet: true }) : indkoeb,
     h('button', { type: 'button', 'data-kost-ugen-knap': '', 'aria-expanded': ugeAaben, style: control, onClick: () => setUgeAaben(!ugeAaben) }, ugeAaben ? 'Luk Ugen' : 'Ugen')) : null
   return h('div', { style: { textAlign: 'left' } },
-    // 4424: "Vælg dine retter til næste uge" står øverst, når næste uge har retter at vælge imellem (ellers intet).
-    quick && client && h(VaelgRetter4424, { key: 'vaelg-4424', client, athleteId, today: date }),
     // Ordre 2145: kostklient, hul efter sidste sendte dag. Står over alt andet, så Kost ikke ser tom ud.
     nyUge && h('section', { 'data-ny-kostuge': '', role: 'status', 'aria-label': NY_KOSTUGE_TEKST, style: card },
       h('h2', { style: { margin: '0 0 8px', fontSize: '1.15rem' } }, NY_KOSTUGE_TEKST),
@@ -920,7 +924,9 @@ export function KostLag({ quick, bevarIDag = false, preview, athleteId, date, ch
     // 4288: "Nyt måltid" og Egne tal bruger kun kostloggens log (tracker.log); intet åbner den gamle formular.
     // 4294: under en kommende dag (bevarIDag) står kortet skjult og monteret, så kladden i Nyt måltid overlever; vandet står så i laget.
     (quick || bevarIDag) && h('div', { key: 'kost-i-dag', hidden: !quick, inert: !quick || undefined, 'data-kost-i-dag-ramme': quick ? 'vist' : 'skjult' },
-      h(KostIDag, { planHenter, tracker: checkin, controller, athleteId, date, weight, client, water: quick ? waterLog : null, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik, skjult: !quick, knapper })),
+      h(KostIDag, { planHenter, tracker: checkin, controller, athleteId, date, weight, client, water: quick ? waterLog : null, nyPlan, ingenPlan: noPlanToday && !nyUge, seUgen: !!ugeOverblik, skjult: !quick, knapper,
+        // 4424 + 4474: "Vælg dine retter" står øverst i I dag-kortet, når der er retter at vælge imellem (ellers intet).
+        vaelg: quick && client ? h(VaelgRetter4424, { key: 'vaelg-4424', client, athleteId, today: date }) : null })),
     // 4233: indkøb som én knap "Indkøb (N varer)"; listen hentes efter behov. 4418: med Ugen står den i kortet (knapper).
     !medKnapper && indkoeb,
     // 4101: Ugen (alle ugens måltider på ét blik) står i Kost, uden for laget. 4418: monteret, men skjult til tryk på Ugen.
